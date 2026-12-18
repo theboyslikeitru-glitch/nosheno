@@ -3,132 +3,338 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>НОШЕНО — Премиальный P2P Fetish Маркет</title>
+  <title>NOSHENO — Каталог</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="header">
-    <div class="logo-group" id="logoBtn">
-      <span class="logo">НОШЕНО</span>
-      <span class="logo-badge">18+</span>
-    </div>
-    <div class="header-search">
-      <input type="text" class="search-input" id="searchInput" placeholder="Поиск лотов: трусики, чулки, боди, продавец...">
-    </div>
-    <div class="header-actions">
-      <div class="balance-pill" id="balanceBtn" title="Крипто-кошелек и баланс">
-        <span>💎</span>
-        <span id="headerBalance">0.00 USDT</span>
+    <div class="header-left">
+      <div class="logo-group" id="logoBtn">
+        <svg class="logo-star" width="22" height="22" viewBox="0 0 24 24" fill="#f9327b">
+          <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z"/>
+        </svg>
+        <span class="logo">NOSHENO</span>
       </div>
-      <button class="action-btn" id="btnDashboard" title="Кабинет продавца и мои лоты">
-        <span>📊</span>
-        <span class="btn-label-desktop">Кабинет</span>
-      </button>
-      <button class="action-btn" id="btnWishlist" title="Показать избранные лоты">
-        <span class="wish-icon-header">♡</span>
-        <span class="badge-count hidden" id="wishlistCount">0</span>
-      </button>
-      <button class="action-btn" id="btnDeals" title="Мои сделки Escrow">
-        <span>📦</span>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" id="navCatalog">
+          <span>Каталог</span>
+        </button>
+        <button class="nav-item" id="navWishlist">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <span>Избранное</span>
+          <span class="nav-badge hidden" id="wishlistBadge">0</span>
+        </button>
+        <button class="nav-item" id="navMessages">
+          <div class="nav-icon-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="nav-dot" id="msgNotificationDot"></span>
+          </div>
+          <span>Сообщения</span>
+        </button>
+        <button class="nav-item" id="navProfile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>Профиль</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="header-search">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="Поиск товаров...">
+    </div>
+
+    <div class="header-right">
+      <div class="balance-pill" id="balanceBtn" title="Кошелек">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f9327b" stroke-width="2">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span id="headerBalance">45.00 USDT</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <button class="action-btn" id="btnDeals" title="Сделки">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="21 8 21 21 3 21 3 8"/>
+          <rect x="1" y="3" width="22" height="5"/>
+          <line x1="10" y1="12" x2="14" y2="12"/>
+        </svg>
         <span class="badge-count hidden" id="dealsCount">0</span>
       </button>
-      <button class="action-btn" id="btnChat" title="Анонимный P2P чат">
-        <span>💬</span>
-        <span class="badge-count hidden" id="chatCount">0</span>
-      </button>
-      <button class="action-btn btn-accent btn-shimmer" id="btnOpenCreateLot">+ Продать</button>
+      <button class="action-btn btn-create-lot" id="btnOpenCreateLot">+ Продать</button>
+      <div class="user-avatar-wrap" id="headerAvatar" title="Настройки профиля">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Аватар">
+      </div>
     </div>
   </header>
 
   <div class="app-layout">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <span class="sidebar-title">Фильтры поиска</span>
-        <button class="sidebar-toggle-btn" id="btnToggleSidebar" title="Свернуть панель">◀</button>
+        <div class="sidebar-title-group">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+          </svg>
+          <span class="sidebar-title">Фильтры</span>
+        </div>
+        <button class="sidebar-reset-link" id="btnResetFilters">Сбросить</button>
       </div>
-      <div class="filter-group">
-        <label class="filter-title">Категория</label>
-        <select class="filter-select" id="filterCategory">
-          <option value="all">Все категории</option>
-          <option value="panties">Трусики</option>
-          <option value="socks">Носочки</option>
-          <option value="stockings">Чулки</option>
-          <option value="bodysuit">Боди</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-title">Срок носки</label>
-        <select class="filter-select" id="filterWearDays">
-          <option value="all">Любой срок</option>
-          <option value="1">От 1 дня</option>
-          <option value="2">От 2 дней</option>
-          <option value="3">От 3 дней</option>
-          <option value="5">5+ дней (Экстрим)</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label class="filter-title">Особенности</label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="filterSport"> Спортивная тренировка
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="filterNatural"> Без парфюма (натуральный)
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="filterPhotoProcess"> С фото в процессе
-        </label>
-      </div>
-      <div class="filter-group price-slider-group">
-        <label class="filter-title">Максимальная цена</label>
-        <input type="range" class="range-slider" id="filterPriceRange" min="10" max="300" value="300">
-        <div class="price-labels">
-          <span>10 $</span>
-          <span id="priceRangeValue">300 USDT</span>
+
+      <div class="filter-block">
+        <div class="filter-block-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span>Срок ношения</span>
+        </div>
+        <div class="wear-pills-grid" id="wearPillsGroup">
+          <button class="wear-pill active" data-wear="1-3">1–3 ч</button>
+          <button class="wear-pill" data-wear="3-6">3–6 ч</button>
+          <button class="wear-pill" data-wear="6-12">6–12 ч</button>
+          <button class="wear-pill" data-wear="12+">12+ ч</button>
+          <button class="wear-pill" data-wear="any">Любой</button>
         </div>
       </div>
-      <button class="btn-reset" id="btnResetFilters">Сбросить фильтры</button>
+
+      <div class="filter-block">
+        <div class="filter-block-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
+          </svg>
+          <span>Категории</span>
+        </div>
+        <div class="custom-check-list" id="catCheckList">
+          <label class="custom-check-row">
+            <input type="checkbox" checked value="lingerie">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Нижнее бельё</span>
+            <span class="check-count">842</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="stockings">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Чулки и колготки</span>
+            <span class="check-count">421</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="swimwear">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Купальники</span>
+            <span class="check-count">210</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="erotic">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Эротическое бельё</span>
+            <span class="check-count">678</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="accessories">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Аксессуары</span>
+            <span class="check-count">134</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="toys">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Игрушки</span>
+            <span class="check-count">56</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="other">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Другое</span>
+            <span class="check-count">97</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <div class="filter-block-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+          <span>Аромат</span>
+        </div>
+        <div class="custom-check-list" id="scentCheckList">
+          <label class="custom-check-row">
+            <input type="checkbox" value="none">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Без запаха</span>
+            <span class="check-count">643</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="fruity">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Фруктовый</span>
+            <span class="check-count">312</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="floral">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Цветочный</span>
+            <span class="check-count">287</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="vanilla">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Ванильный</span>
+            <span class="check-count">190</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="any">
+            <span class="custom-box"></span>
+            <span class="check-label-text">Не важно</span>
+            <span class="check-count">118</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <div class="filter-block-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>Особенности</span>
+        </div>
+        <div class="custom-check-list" id="featuresCheckList">
+          <label class="custom-check-row">
+            <input type="checkbox" value="masturbation">
+            <span class="custom-box"></span>
+            <span class="check-label-text">После мастурбации</span>
+            <span class="check-count">245</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="discharge">
+            <span class="custom-box"></span>
+            <span class="check-label-text">С выделениями</span>
+            <span class="check-count">180</span>
+          </label>
+          <label class="custom-check-row">
+            <input type="checkbox" value="periods">
+            <span class="custom-box"></span>
+            <span class="check-label-text">После месячных</span>
+            <span class="check-count">92</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="premium-promo-card">
+        <div class="promo-content">
+          <div class="promo-header">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f9327b" stroke-width="2">
+              <polygon points="6 2 18 2 22 8 12 22 2 8 6 2"/>
+            </svg>
+            <span class="promo-title">Премиум-доступ</span>
+          </div>
+          <div class="promo-desc">Больше эксклюзивных лотов и привилегий</div>
+          <button class="promo-btn" id="btnPromoMore">Узнать больше →</button>
+        </div>
+      </div>
     </aside>
 
     <main class="main-content">
-      <button class="sidebar-reopen-btn hidden" id="btnReopenSidebar">▶ Открыть фильтры</button>
+      <div class="catalog-top-bar">
+        <div class="sort-tabs">
+          <button class="sort-tab active" data-sort="all">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            <span>Все товары</span>
+          </button>
+          <button class="sort-tab" data-sort="popular">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+            <span>Популярные</span>
+          </button>
+          <button class="sort-tab" data-sort="new">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+            <span>Новые</span>
+          </button>
+          <button class="sort-tab" data-sort="price-asc">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <polyline points="19 12 12 19 5 12"/>
+            </svg>
+            <span>Сначала дешёвые</span>
+          </button>
+          <button class="sort-tab" data-sort="price-desc">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="19" x2="12" y2="5"/>
+              <polyline points="5 12 12 5 19 12"/>
+            </svg>
+            <span>Сначала дорогие</span>
+          </button>
+        </div>
 
-      <div class="hero-banner">
-        <div class="hero-glow-orb"></div>
-        <h1 class="hero-title">Премиальный P2P Fetish Маркет</h1>
-        <p class="hero-subtitle">Анонимные сделки в криптовалюте (TON / USDT). Средства продавца удерживаются в независимом Escrow-депо до получения посылки в постамате.</p>
-        <div class="hero-stats">
-          <button class="action-btn btn-accent btn-shimmer" id="heroTopUpBtn">💎 Пополнить баланс</button>
-          <div class="stat-item"><span>🔒</span> Защита Escrow + Арбитраж</div>
-          <div class="stat-item"><span>📦</span> СДЭК / Постаматы РФ</div>
-          <div class="stat-item"><span>🛡</span> Анонимный DLP-чат</div>
+        <div class="view-switchers">
+          <button class="view-btn active" id="btnViewGrid" title="Сетка">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </button>
+          <button class="view-btn" id="btnViewList" title="Список">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"/>
+              <line x1="8" y1="12" x2="21" y2="12"/>
+              <line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/>
+              <line x1="3" y1="12" x2="3.01" y2="12"/>
+              <line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+          </button>
         </div>
       </div>
 
-      <div class="wishlist-mode-banner hidden" id="wishlistModeBanner">
-        <span>♥ Режим просмотра: <strong>Избранные лоты</strong></span>
-        <button class="btn-exit-wishlist" id="btnExitWishlistMode">Показать весь каталог</button>
-      </div>
+      <div class="catalog-grid view-grid" id="catalogGrid"></div>
 
-      <div class="categories-nav" id="categoriesNav">
-        <button class="category-pill active" data-category="all">Все лоты</button>
-        <button class="category-pill" data-category="panties">Трусики</button>
-        <button class="category-pill" data-category="socks">Носочки</button>
-        <button class="category-pill" data-category="stockings">Чулки</button>
-        <button class="category-pill" data-category="bodysuit">Боди</button>
+      <div class="catalog-bottom-bar">
+        <div class="total-found-text" id="totalFoundLabel">Найдено: 3 842 товара</div>
+        <div class="pagination-list">
+          <button class="page-pill active">1</button>
+          <button class="page-pill">2</button>
+          <button class="page-pill">3</button>
+          <button class="page-pill">4</button>
+          <button class="page-pill">5</button>
+          <span class="page-dots">...</span>
+          <button class="page-pill">129</button>
+          <button class="page-pill page-next">›</button>
+        </div>
       </div>
-
-      <div class="catalog-grid" id="catalogGrid"></div>
     </main>
   </div>
 
   <div class="modal" id="modalWallet">
-    <div class="modal-overlay" data-close="modalWallet"></div>
+    <div class="modal-overlay"></div>
     <div class="modal-window">
       <button class="modal-close" id="btnCloseWallet">✕</button>
       <div class="modal-title">Крипто-кошелек & Баланс</div>
       <div class="wallet-balance-card">
         <div class="wallet-balance-label">Доступный баланс</div>
-        <div class="wallet-balance-val" id="walletBalanceVal">0.00 USDT</div>
+        <div class="wallet-balance-val" id="walletBalanceVal">45.00 USDT</div>
       </div>
       <div class="wallet-tabs">
         <button class="wallet-tab active" data-tab="deposit">Пополнение</button>
@@ -156,13 +362,10 @@
           </div>
         </div>
         <div class="deposit-memo-box" id="memoBox">
-          <span class="memo-title">MEMO / Комментарий (Обязательно):</span>
+          <span class="memo-title">MEMO / Комментарий:</span>
           <span class="memo-value" id="depositMemoVal">108492</span>
         </div>
-        <div class="info-notice">
-          Минимальный депозит — 5 USDT. Зачисление происходит после 1 подтверждения сети (обычно 1–2 минуты).
-        </div>
-        <button class="form-submit-btn btn-shimmer" id="btnSimulateDeposit">⚡ Симулировать депозит +50 USDT (Тест)</button>
+        <button class="form-submit-btn" id="btnSimulateDeposit">⚡ Симулировать депозит +50 USDT</button>
       </div>
       <div class="wallet-tab-content" id="tabContentWithdraw">
         <div class="wallet-network-selector">
@@ -173,12 +376,12 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Адрес кошелька получателя</label>
-          <input type="text" class="form-input" id="withdrawAddressInput" placeholder="Введите ваш адрес USDT...">
+          <label class="form-label">Адрес получателя</label>
+          <input type="text" class="form-input" id="withdrawAddressInput" placeholder="Введите адрес кошелька...">
         </div>
         <div class="form-group">
           <label class="form-label">Сумма вывода (USDT)</label>
-          <input type="number" class="form-input" id="withdrawAmountInput" placeholder="Мин. 10 USDT" min="10" step="1">
+          <input type="number" class="form-input" id="withdrawAmountInput" placeholder="Мин. 10 USDT" min="10">
         </div>
         <div class="payout-calc-box">
           <div class="calc-row">
@@ -186,11 +389,11 @@
             <span id="withdrawFeeVal">0.00 USDT</span>
           </div>
           <div class="calc-row total">
-            <span>К получению на кошелек:</span>
+            <span>К получению:</span>
             <span id="withdrawTotalVal">0.00 USDT</span>
           </div>
         </div>
-        <button class="form-submit-btn btn-shimmer" id="btnSubmitWithdrawal">Запросить вывод средств</button>
+        <button class="form-submit-btn" id="btnSubmitWithdrawal">Запросить вывод</button>
       </div>
       <div class="wallet-tab-content" id="tabContentHistory">
         <div class="tx-history-list" id="txHistoryList"></div>
@@ -199,7 +402,7 @@
   </div>
 
   <div class="modal" id="modalLotDetails">
-    <div class="modal-overlay" data-close="modalLotDetails"></div>
+    <div class="modal-overlay"></div>
     <div class="modal-window modal-window-lg">
       <button class="modal-close" id="btnCloseLotDetails">✕</button>
       <div class="lot-details-grid">
@@ -207,36 +410,23 @@
           <img id="lotDetailImg" src="" alt="Детали лота">
           <div class="ppv-box" id="ppvBox">
             <div class="ppv-header">
-              <span>PPV Эксклюзив (Доказательство носки)</span>
+              <span>PPV Эксклюзив</span>
               <span class="ppv-price">5.00 USDT</span>
             </div>
             <div class="ppv-media-container">
               <img id="ppvBlurredImg" class="ppv-blurred-img" src="" alt="PPV Фото">
               <div class="ppv-lock-overlay" id="ppvLockOverlay">
-                <span>🔒 Приватное фото на модели</span>
-                <button class="btn-unlock-ppv btn-shimmer" id="btnUnlockPPV">Разблокировать за 5 USDT</button>
+                <span>🔒 Фото в процессе носки</span>
+                <button class="btn-unlock-ppv" id="btnUnlockPPV">Разблокировать</button>
               </div>
             </div>
           </div>
         </div>
         <div class="lot-info-pane">
-          <div class="lot-title-row">
-            <h2 class="modal-title" id="lotDetailTitle" style="margin-bottom: 0;"></h2>
-            <span class="lot-price-tag" id="lotDetailPriceBadge"></span>
-          </div>
-          <div class="seller-mini-card" id="lotDetailSellerCard">
-            <div class="seller-mini-left">
-              <div class="seller-mini-avatar" id="lotDetailSellerAvatar">A</div>
-              <div>
-                <div class="seller-mini-name" id="lotDetailSellerName"></div>
-                <div class="seller-mini-meta" id="lotDetailSellerRating"></div>
-              </div>
-            </div>
-            <button class="action-btn" id="btnOpenSellerFromLot">Профиль →</button>
-          </div>
+          <h2 class="modal-title" id="lotDetailTitle"></h2>
           <div class="lot-specs-card">
             <div class="spec-row">
-              <span class="spec-label">Срок непрерывной носки</span>
+              <span class="spec-label">Срок носки</span>
               <span class="spec-value" id="lotDetailWear"></span>
             </div>
             <div class="spec-row">
@@ -244,218 +434,99 @@
               <span class="spec-value" id="lotDetailFabric"></span>
             </div>
             <div class="spec-row">
-              <span class="spec-label">Интенсивность аромата</span>
+              <span class="spec-label">Аромат</span>
               <span class="spec-value" id="lotDetailScent"></span>
             </div>
             <div class="spec-row">
-              <span class="spec-label">Герметизация</span>
-              <span class="spec-value" style="color: var(--status-success);">✓ Двойной медицинский вакуум</span>
+              <span class="spec-label">Упаковка</span>
+              <span class="spec-value">Стерильный вакуум</span>
             </div>
           </div>
           <div class="form-group" style="margin-top: 16px;">
             <label class="form-label">Анонимная доставка (Постамат / СДЭК)</label>
-            <input type="text" class="form-input" id="shippingAddressInput" placeholder="Город, номер постамата или ПВЗ СДЭК">
+            <input type="text" class="form-input" id="shippingAddressInput" placeholder="Код постамата или адрес">
           </div>
-          <div class="lot-action-buttons">
-            <button class="form-submit-btn btn-shimmer" id="btnBuyEscrow" style="margin-top: 0;">🔒 Купить через Escrow</button>
-            <button class="action-btn" id="btnOpenChatFromLot" title="Написать продавцу">💬 Чат</button>
-          </div>
+          <button class="form-submit-btn btn-cart-theme" id="btnBuyEscrow">Оформить заказ в Escrow</button>
+          <div class="seller-rating-box"></div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalSellerProfile">
-    <div class="modal-overlay" data-close="modalSellerProfile"></div>
-    <div class="modal-window">
-      <button class="modal-close" id="btnCloseSellerProfile">✕</button>
-      <div class="seller-profile-header">
-        <div class="seller-avatar-lg" id="sellerAvatarBox">A</div>
-        <div class="seller-header-info">
-          <div class="seller-name-row">
-            <h2 id="sellerProfileName">Alina_Fitness</h2>
-            <span class="verified-pill">✓ Верифицирована 18+</span>
-          </div>
-          <p class="seller-bio" id="sellerProfileBio"></p>
-        </div>
-      </div>
-      <div class="seller-stats-grid">
-        <div class="s-stat-box">
-          <span class="s-stat-val" id="sellerStatRating">★ 4.9</span>
-          <span class="s-stat-lbl">Рейтинг</span>
-        </div>
-        <div class="s-stat-box">
-          <span class="s-stat-val" id="sellerStatDeals">42</span>
-          <span class="s-stat-lbl">Успешных сделок</span>
-        </div>
-        <div class="s-stat-box">
-          <span class="s-stat-val" id="sellerStatDispatch">~5 ч</span>
-          <span class="s-stat-lbl">Скорость отправки</span>
-        </div>
-      </div>
-      <button class="action-btn btn-accent" id="btnChatWithSellerProfile" style="width: 100%; justify-content: center; margin-bottom: 20px;">
-        💬 Начать анонимный диалог с продавцом
-      </button>
-      <div class="reviews-section-title">Подтверждённые отзывы покупателей</div>
-      <div class="reviews-list" id="sellerReviewsList"></div>
-    </div>
-  </div>
-
-  <div class="modal" id="modalDashboard">
-    <div class="modal-overlay" data-close="modalDashboard"></div>
-    <div class="modal-window modal-window-lg">
-      <button class="modal-close" id="btnCloseDashboard">✕</button>
-      <div class="modal-title">Кабинет продавца & Аналитика</div>
-      <div class="dash-stats-grid">
-        <div class="dash-stat-card">
-          <span class="dash-stat-label">Оборот продаж</span>
-          <span class="dash-stat-num" id="dashStatEarned">0.00 USDT</span>
-        </div>
-        <div class="dash-stat-card">
-          <span class="dash-stat-label">Активных лотов</span>
-          <span class="dash-stat-num" id="dashStatActiveLots">0</span>
-        </div>
-        <div class="dash-stat-card">
-          <span class="dash-stat-label">Просмотры витрины</span>
-          <span class="dash-stat-num" id="dashStatViews">1,284</span>
-        </div>
-        <div class="dash-stat-card">
-          <span class="dash-stat-label">Завершено сделок</span>
-          <span class="dash-stat-num" id="dashStatSales">0</span>
-        </div>
-      </div>
-      <div class="dash-header-row">
-        <h3>Управление вашими лотами</h3>
-        <button class="action-btn btn-accent" id="btnCreateFromDash">+ Добавить новый лот</button>
-      </div>
-      <div class="dash-lots-list" id="dashMyLotsList"></div>
     </div>
   </div>
 
   <div class="modal" id="modalCreateLot">
-    <div class="modal-overlay" data-close="modalCreateLot"></div>
+    <div class="modal-overlay"></div>
     <div class="modal-window">
       <button class="modal-close" id="btnCloseCreateLot">✕</button>
       <div class="modal-title">Создать объявление</div>
       <div class="form-group">
         <label class="form-label">Заголовок лота</label>
-        <input type="text" class="form-input" id="newLotTitle" placeholder="Кружевные стринги после тренировки...">
-      </div>
-      <div class="form-row-two">
-        <div class="form-group">
-          <label class="form-label">Категория</label>
-          <select class="form-input" id="newLotCategory">
-            <option value="panties">Трусики</option>
-            <option value="socks">Носочки</option>
-            <option value="stockings">Чулки</option>
-            <option value="bodysuit">Боди</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Срок носки (дней)</label>
-          <input type="number" class="form-input" id="newLotWearDays" min="1" max="14" value="2">
-        </div>
-      </div>
-      <div class="form-row-two">
-        <div class="form-group">
-          <label class="form-label">Материал изделия</label>
-          <input type="text" class="form-input" id="newLotFabric" placeholder="Кружево и шелк">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Цена в USDT</label>
-          <input type="number" class="form-input" id="newLotPrice" min="5" value="40">
-        </div>
+        <input type="text" class="form-input" id="newLotTitle" placeholder="Чёрный кружевной комплект...">
       </div>
       <div class="form-group">
-        <label class="form-label">Интенсивность аромата</label>
-        <select class="form-input" id="newLotScent">
-          <option value="Легкий">Легкий (1 день)</option>
-          <option value="Умеренный" selected>Умеренный (повседневный)</option>
-          <option value="Стойкий">Стойкий (после тренировки)</option>
-          <option value="Максимальный">Максимальный (экстремальный)</option>
+        <label class="form-label">Категория</label>
+        <select class="form-input" id="newLotCategory">
+          <option value="lingerie">Нижнее бельё</option>
+          <option value="stockings">Чулки и колготки</option>
+          <option value="swimwear">Купальники</option>
+          <option value="erotic">Эротическое бельё</option>
+          <option value="accessories">Аксессуары</option>
+          <option value="other">Другое</option>
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Дополнительные теги</label>
-        <div class="create-tags-checks">
-          <label class="checkbox-label"><input type="checkbox" id="newLotSport"> Спортзал</label>
-          <label class="checkbox-label"><input type="checkbox" id="newLotNatural" checked> Без парфюма</label>
-          <label class="checkbox-label"><input type="checkbox" id="newLotPhotoProcess" checked> Есть PPV-фото</label>
-        </div>
+        <label class="form-label">Срок ношения</label>
+        <select class="form-input" id="newLotWearDays">
+          <option value="1-3">1–3 ч</option>
+          <option value="3-6" selected>3–6 ч</option>
+          <option value="6-12">6–12 ч</option>
+          <option value="12+">12+ ч</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Материал</label>
+        <input type="text" class="form-input" id="newLotFabric" placeholder="Французское кружево и шелк">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Аромат</label>
+        <select class="form-input" id="newLotScent">
+          <option value="Без запаха">Без запаха</option>
+          <option value="Фруктовый">Фруктовый</option>
+          <option value="Цветочный" selected>Цветочный</option>
+          <option value="Ванильный">Ванильный</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Цена (USDT)</label>
+        <input type="number" class="form-input" id="newLotPrice" min="5" value="59">
       </div>
       <div class="form-group">
         <label class="form-label">Фотография лота</label>
-        <div class="upload-dropzone" id="dropzonePhoto">📸 Нажмите для выбора фото (авто-сжатие и очистка геотегов)</div>
+        <div class="upload-dropzone" id="dropzonePhoto">Нажмите для выбора фото</div>
         <input type="file" id="fileInputPhoto" accept="image/*" style="display: none;">
       </div>
-      <button class="form-submit-btn btn-shimmer" id="btnSubmitLot">Опубликовать на витрине</button>
+      <button class="form-submit-btn btn-cart-theme" id="btnSubmitLot">Опубликовать лот</button>
     </div>
   </div>
 
   <div class="modal" id="modalEscrowDeal">
-    <div class="modal-overlay" data-close="modalEscrowDeal"></div>
+    <div class="modal-overlay"></div>
     <div class="modal-window">
       <button class="modal-close" id="btnCloseEscrowDeal">✕</button>
-      <div class="modal-title">Реестр сделок Escrow & Арбитраж</div>
+      <div class="modal-title">Мои активные сделки Escrow</div>
       <div id="escrowDealsContainer"></div>
     </div>
   </div>
 
-  <div class="modal" id="modalReview">
-    <div class="modal-overlay" data-close="modalReview"></div>
-    <div class="modal-window">
-      <button class="modal-close" id="btnCloseReview">✕</button>
-      <div class="modal-title">Оставить отзыв о сделке</div>
-      <p class="modal-subtext" id="reviewDealSubtitle"></p>
-      <div class="star-rating-picker" id="starRatingSelector">
-        <button class="star-pick active" data-val="1">★</button>
-        <button class="star-pick active" data-val="2">★</button>
-        <button class="star-pick active" data-val="3">★</button>
-        <button class="star-pick active" data-val="4">★</button>
-        <button class="star-pick active" data-val="5">★</button>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Ваш анонимный комментарий</label>
-        <textarea class="form-input" id="reviewTextInput" rows="3" placeholder="Оцените герметичность вакуума, скорость отправки и соответствие описанию..."></textarea>
-      </div>
-      <button class="form-submit-btn btn-shimmer" id="btnSubmitReview">Опубликовать подтверждённый отзыв</button>
-    </div>
-  </div>
-
-  <div class="modal" id="modalDispute">
-    <div class="modal-overlay" data-close="modalDispute"></div>
-    <div class="modal-window">
-      <button class="modal-close" id="btnCloseDispute">✕</button>
-      <div class="modal-title" style="color: var(--status-danger);">⚖ Открытие спора (Арбитраж)</div>
-      <p class="modal-subtext" id="disputeDealSubtitle"></p>
-      <div class="form-group">
-        <label class="form-label">Причина обращения в арбитраж</label>
-        <select class="form-input" id="disputeReasonSelect">
-          <option value="Нарушена герметичность вакуумного пакета">Нарушена герметичность вакуумного пакета</option>
-          <option value="Продавец не передал посылку в СДЭК вовремя">Продавец не передал посылку в СДЭК вовремя</option>
-          <option value="Товар не соответствует заявленному сроку носки">Товар не соответствует заявленному сроку носки</option>
-          <option value="Неверный код получения постамата">Неверный код получения постамата</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Подробности претензии для модератора</label>
-        <textarea class="form-input" id="disputeTextInput" rows="3" placeholder="Опишите проблему. Средства в Escrow будут заморожены до решения арбитра (до 48 часов)..."></textarea>
-      </div>
-      <button class="form-submit-btn" id="btnSubmitDispute" style="background: var(--status-danger);">Заморозить выплату и вызвать арбитра</button>
-    </div>
-  </div>
-
   <div class="modal" id="modalChat">
-    <div class="modal-overlay" data-close="modalChat"></div>
+    <div class="modal-overlay"></div>
     <div class="modal-window">
       <button class="modal-close" id="btnCloseChat">✕</button>
       <div class="modal-title" id="chatSellerTitle">Анонимный P2P Чат</div>
-      <div class="chat-security-banner">🛡 DLP-защита активна: передача внешних контактов блокируется автоматически</div>
       <div class="chat-box">
         <div class="chat-messages" id="chatMessages"></div>
         <div class="chat-input-row">
-          <input type="text" class="form-input" id="chatInput" placeholder="Напишите сообщение продавцу...">
-          <button class="action-btn btn-accent" id="btnSendChat">Отправить</button>
+          <input type="text" class="form-input" id="chatInput" placeholder="Напишите сообщение...">
+          <button class="action-btn btn-cart-theme" id="btnSendChat">Отправить</button>
         </div>
       </div>
     </div>
