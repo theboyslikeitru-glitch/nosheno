@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НОШЕНО — Закрытый фетиш-маркетплейс</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Подключаем современный шрифт Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (HEADER) -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo-area">
+                <span class="logo">НОШЕНО</span>
+                <span class="badge-beta">BETA</span>
+            </div>
+            
+            <div class="search-bar">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Искать по фетишу, запаху, сроку носки...">
+            </div>
+
+            <div class="header-actions">
+                <button class="btn btn-sell" onclick="openModal('sellModal')">+ Продать</button>
+                <div class="icon-btn" onclick="openModal('chatStubModal')">
+                    💬 <span class="counter">3</span>
+                </div>
+                <div class="wallet-badge" onclick="openModal('walletModal')">
+                    <span class="wallet-dot"></span>
+                    <span class="wallet-balance">45.00 USDT</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="main-container">
+        
+        <!-- КАТЕГОРИИ (ФИЛЬТРЫ) -->
+        <nav class="categories-bar">
+            <button class="category-chip active" data-category="all">Все лоты</button>
+            <button class="category-chip" data-category="panties">Трусики</button>
+            <button class="category-chip" data-category="socks">Носочки и гольфы</button>
+            <button class="category-chip" data-category="stockings">Чулки</button>
+            <button class="category-chip" data-category="sport">Спортивное</button>
+            <button class="category-chip" data-category="exclusive">Эксклюзив 18+</button>
+        </nav>
+
+        <!-- БАННЕР БЕЗОПАСНОСТИ ESCROW -->
+        <div class="escrow-banner">
+            <div class="escrow-icon">🛡️</div>
+            <div class="escrow-text">
+                <strong>Безопасная Escrow-сделка:</strong> Деньги замораживаются сервисом и уходят продавцу только после получения вами посылки в постамате.
+            </div>
+        </div>
+
+        <!-- СЕТКА ТОВАРОВ (GRID) -->
+        <section class="products-grid" id="productsGrid">
+            <!-- Карточки генерируются скриптом app.js -->
+        </section>
+
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО ТОВАРА (КАСТОМИЗАТОР И ЗАКАЗ) -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('productModal')">&times;</button>
+            <div class="modal-content" id="modalProductDetails">
+                <!-- Контент модалки вставит JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЫЕ ОКНА-ЗАГЛУШКИ ДЛЯ БУДУЩИХ ФУНКЦИЙ -->
+    <div class="modal-overlay" id="sellModal">
+        <div class="modal-card modal-small">
+            <button class="modal-close" onclick="closeModal('sellModal')">&times;</button>
+            <h3>Стать продавщицей</h3>
+            <p class="text-muted">Для доступа к публикации объявлений требуется верификация возраста (KYC 18+) через бота платформы.</p>
+            <button class="btn btn-primary" onclick="alert('Переход в Telegram-бот верификации')">Пройти верификацию 18+</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="walletModal">
+        <div class="modal-card modal-small">
+            <button class="modal-close" onclick="closeModal('walletModal')">&times;</button>
+            <h3>Крипто-кошелек</h3>
+            <div class="wallet-balance-big">45.00 USDT</div>
+            <p class="text-muted">В холде (на сделках): <strong>70.00 USDT</strong></p>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="alert('Адрес сети TON / TRC-20 скопирован!')">Пополнить через USDT</button>
+                <button class="btn btn-secondary" onclick="alert('Инструкция по оплате с карты МИР')">Купить с карты РФ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="chatStubModal">
+        <div class="modal-card modal-small">
+            <button class="modal-close" onclick="closeModal('chatStubModal')">&times;</button>
+            <h3>Сообщения (DLP Защита)</h3>
+            <p class="text-muted">Чат открывается индивидуально с продавцом после подтверждения заявки. Передача внешних контактов (Telegram/номеров) строго запрещена.</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
