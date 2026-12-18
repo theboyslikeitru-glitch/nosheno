@@ -24,7 +24,7 @@
             </div>
 
             <div class="nav-actions">
-                <div class="balance-pill">
+                <div class="balance-pill" id="btnOpenWallet" style="cursor: pointer;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v12M15 9.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0Z"></path></svg>
                     <span id="userBalanceDisplay">0.00 USDT</span>
                 </div>
@@ -131,6 +131,82 @@
         </main>
     </div>
 
+    <div class="modal-overlay" id="modalLotDetails">
+        <div class="modal-box modal-box-large">
+            <button class="modal-close" id="btnCloseLotDetails">&times;</button>
+            
+            <div class="lot-details-grid">
+                <div class="lot-media-column">
+                    <div class="lot-main-image-wrap">
+                        <img src="" id="detailImage" class="lot-detail-img" alt="">
+                    </div>
+
+                    <div class="ppv-preview-box" id="ppvBox">
+                        <div class="ppv-header">
+                            <span class="ppv-tag">PPV Эксклюзив</span>
+                            <span class="ppv-cost" id="ppvPriceText">5.00 USDT</span>
+                        </div>
+                        <div class="ppv-content-wrapper">
+                            <img src="" id="ppvBlurredImage" class="ppv-blurred-img" alt="">
+                            <div class="ppv-lock-overlay" id="ppvLockOverlay">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                <span>Фото в процессе носки</span>
+                                <button class="btn-primary btn-sm" id="btnUnlockPpv">Разблокировать</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lot-info-column">
+                    <div class="seller-strip" id="detailSellerStrip"></div>
+                    <h2 class="lot-detail-title" id="detailTitle"></h2>
+                    
+                    <div class="specs-grid">
+                        <div class="spec-card">
+                            <span class="spec-label">Срок носки</span>
+                            <span class="spec-value" id="detailDays"></span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Ткань / Материал</span>
+                            <span class="spec-value" id="detailFabric"></span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Интенсивность</span>
+                            <span class="spec-value" id="detailScent"></span>
+                        </div>
+                        <div class="spec-card">
+                            <span class="spec-label">Упаковка</span>
+                            <span class="spec-value" style="color: var(--status-success);">Двойной вакуум</span>
+                        </div>
+                    </div>
+
+                    <p class="lot-description" id="detailDescription"></p>
+
+                    <div class="checkout-box">
+                        <div class="price-row">
+                            <span class="checkout-price" id="detailPriceCrypto"></span>
+                            <span class="checkout-fiat" id="detailPriceFiat"></span>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 12px;">
+                            <label class="form-label">Анонимная доставка (Постамат / СДЭК)</label>
+                            <input type="text" class="form-input" id="deliveryAddressInput" placeholder="Код постамата или адрес отделения">
+                        </div>
+
+                        <button class="btn-primary" id="btnBuyFromDetail" style="width: 100%; justify-content: center;">
+                            Купить через Escrow
+                        </button>
+                    </div>
+
+                    <div class="reviews-section">
+                        <h4 class="reviews-header">Отзывы о продавце</h4>
+                        <div class="reviews-list" id="detailReviewsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="modalCreateLot">
         <div class="modal-box">
             <button class="modal-close" id="btnCloseCreateModal">&times;</button>
@@ -158,6 +234,20 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label">Материал изделия</label>
+                    <input type="text" class="form-input" id="lotFabric" placeholder="100% Шелк, Хлопок, Капрон..." value="Кружево и шелк" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Интенсивность аромата</label>
+                    <select class="form-select" id="lotScent">
+                        <option value="Легкий">Легкий (1 день носки)</option>
+                        <option value="Умеренный" selected>Умеренный (повседневный)</option>
+                        <option value="Насыщенный">Насыщенный (интенсивный спорт)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label">Цена в USDT</label>
                     <input type="number" class="form-input" id="lotPrice" min="5" step="1" value="35" required>
                 </div>
@@ -178,25 +268,11 @@
     </div>
 
     <div class="modal-overlay" id="modalEscrowDeal">
-        <div class="modal-box">
+        <div class="modal-box modal-box-large">
             <button class="modal-close" id="btnCloseEscrowModal">&times;</button>
-            <h2 class="modal-title">Безопасная сделка (Escrow)</h2>
+            <h2 class="modal-title">Сделки под защитой Escrow</h2>
             
-            <div class="escrow-status-box">
-                <div>
-                    <div style="font-size: 13px; color: var(--text-muted);">Статус заморозки</div>
-                    <div style="font-weight: 700; color: var(--status-success);">Средства заблокированы</div>
-                </div>
-                <div class="escrow-timer" id="escrowCountdown">47:59:59</div>
-            </div>
-
-            <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px;">
-                Криптовалюта удерживается смарт-контрактом. Продавец отправляет трек-номер в анонимный постамат. Вы подтверждаете получение после проверки аромата.
-            </p>
-
-            <button class="btn-primary" id="btnConfirmReceipt" style="width: 100%; justify-content: center;">
-                Подтвердить получение и выплатить продавцу
-            </button>
+            <div id="escrowDealsContainer"></div>
         </div>
     </div>
 
