@@ -3,20 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>НОШЕНО — Закрытый P2P-маркетплейс</title>
+    <title>НОШЕНО — Закрытый фетиш-маркетплейс</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <!-- ВЕРХНЯЯ ШАПКА (ДЛЯ ВСЕХ УСТРОЙСТВ) -->
+    <!-- ДЕКОРАТИВНЫЙ НЕОНОВЫЙ ФОН (AMBIENT LIGHTS) -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <!-- КОНТЕЙНЕР ДЛЯ КРАСИВЫХ TOAST-УВЕДОМЛЕНИЙ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ШАПКА -->
     <header class="header">
         <div class="header-container">
             <div class="logo-area" onclick="switchTab('catalog')">
                 <span class="logo">НОШЕНО</span>
-                <span class="badge-beta">BETA</span>
+                <span class="badge-beta">PRO</span>
             </div>
             
             <div class="search-bar">
@@ -24,9 +31,10 @@
                 <input type="text" id="searchInput" placeholder="Поиск по запаху, вещи, модели...">
             </div>
 
-            <!-- Десктоп-меню (скрывается на смартфонах) -->
             <div class="header-actions desktop-only">
-                <button class="btn btn-sell" onclick="openModal('sellModal')">+ Продать</button>
+                <button class="btn btn-sell ripple-btn" onclick="openModal('sellModal')">
+                    <span class="btn-glow"></span>+ Продать
+                </button>
                 <div class="icon-btn" onclick="switchTab('deals')">
                     📦 <span class="counter" id="dealsCountBadge">1</span>
                 </div>
@@ -34,112 +42,115 @@
                     💬 <span class="counter">1</span>
                 </div>
                 <div class="wallet-badge" onclick="openModal('walletModal')">
-                    <span class="wallet-dot"></span>
+                    <span class="wallet-dot pulse"></span>
                     <span class="wallet-balance" id="topWalletBalance">45.00 USDT</span>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ С ЭКРАНАМИ -->
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
     <main class="main-container">
 
         <!-- ================= ЭКРАН 1: КАТАЛОГ ================= -->
         <section id="tab-catalog" class="tab-view active">
             <nav class="categories-bar">
-                <button class="category-chip active" data-category="all">Все лоты</button>
-                <button class="category-chip" data-category="panties">Трусики</button>
-                <button class="category-chip" data-category="socks">Носочки</button>
-                <button class="category-chip" data-category="stockings">Чулки</button>
-                <button class="category-chip" data-category="sport">Спортивное</button>
+                <button class="category-chip active" data-category="all">✨ Все лоты</button>
+                <button class="category-chip" data-category="panties">👙 Трусики</button>
+                <button class="category-chip" data-category="socks">🧦 Носочки</button>
+                <button class="category-chip" data-category="stockings">👠 Чулки</button>
+                <button class="category-chip" data-category="sport">🏋️ Спортивное</button>
             </nav>
 
-            <div class="escrow-banner">
-                <div class="escrow-icon">🛡️</div>
+            <div class="escrow-banner glass-card">
+                <div class="escrow-icon-animated">🛡️</div>
                 <div class="escrow-text">
-                    <strong>Безопасная сделка:</strong> Средства заморожены на балансе и переводятся продавцу только после забора посылки в постамате.
+                    <strong>Умная Escrow-защита:</strong> Твои средства заморожены в смарт-контракте сервиса. Продавец получит выплату только после забора посылки в постамате.
                 </div>
             </div>
 
             <div class="products-grid" id="productsGrid">
-                <!-- Карточки генерируются app.js -->
+                <!-- Карточки с hover-эффектами генерируются JS -->
             </div>
         </section>
 
-        <!-- ================= ЭКРАН 2: МОИ СДЕЛКИ (ESCROW ТРЕКЕР) ================= -->
+        <!-- ================= ЭКРАН 2: ESCROW СДЕЛКИ ================= -->
         <section id="tab-deals" class="tab-view">
             <h2 class="section-title">Активные заказы (Escrow)</h2>
             
-            <div class="deal-card">
+            <div class="deal-card glass-card">
                 <div class="deal-header">
                     <div>
                         <span class="deal-id">Заказ #ESC-9481</span>
                         <div class="deal-product-name">Кружевные шелковые стринги (Бордо)</div>
                     </div>
-                    <span class="badge-status">В постамате</span>
+                    <span class="badge-status-pulse">В постамате</span>
                 </div>
 
                 <div class="deal-steps">
-                    <div class="step done">1. Оплачено</div>
-                    <div class="step done">2. Отправлено</div>
-                    <div class="step active">3. Ждет в ячейке</div>
-                    <div class="step">4. Завершено</div>
+                    <div class="step done"><span class="step-check">✓</span> Оплачено</div>
+                    <div class="step done"><span class="step-check">✓</span> Отправлено</div>
+                    <div class="step active"><span class="step-dot"></span> В ячейке</div>
+                    <div class="step">Завершение</div>
                 </div>
 
                 <div class="deal-details-box">
                     <div class="deal-info-row">
-                        <span>Служба доставки:</span>
-                        <strong>СДЭК Постамат (Код: 3941)</strong>
+                        <span>Пункт выдачи:</span>
+                        <strong>СДЭК Постамат (Терминал #3941)</strong>
                     </div>
                     <div class="deal-info-row">
                         <span>Трек-номер:</span>
-                        <code>1498230194</code>
+                        <code class="copyable" onclick="copyTrack()">1498230194 📋</code>
                     </div>
                     <div class="deal-info-row">
-                        <span>Сумма в холде:</span>
-                        <strong class="text-accent">45.00 USDT</strong>
+                        <span>Заморожено в Escrow:</span>
+                        <strong class="text-accent">45.00 USDT (~4 140 ₽)</strong>
                     </div>
                     <div class="deal-info-row countdown-row">
                         <span>Автозавершение через:</span>
-                        <strong id="escrowTimer" class="timer">47:59:12</strong>
+                        <strong id="escrowLiveTimer" class="timer">47:59:59</strong>
                     </div>
                 </div>
 
                 <div class="deal-actions">
-                    <button class="btn btn-success" onclick="confirmDelivery()">✓ Подтвердить получение</button>
-                    <button class="btn btn-outline-danger" onclick="openDisputeModal()">Открыть спор (Обман)</button>
+                    <button class="btn btn-success ripple-btn" onclick="confirmDelivery()">✓ Подтвердить получение</button>
+                    <button class="btn btn-outline-danger" onclick="openDisputeModal()">⚠️ Открыть спор (Обман)</button>
                 </div>
             </div>
         </section>
 
-        <!-- ================= ЭКРАН 3: ЧАТ С DLP-ЗАЩИТОЙ ================= -->
+        <!-- ================= ЭКРАН 3: ЧАТ С ИНТЕРАКТИВОМ ================= -->
         <section id="tab-chat" class="tab-view">
-            <div class="chat-wrapper">
+            <div class="chat-wrapper glass-card">
                 <div class="chat-header">
-                    <div class="chat-user">
-                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100" class="seller-avatar">
+                    <div class="chat-user" onclick="openSellerProfile('Alina_Sweet')">
+                        <div class="avatar-wrapper">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100" class="seller-avatar">
+                            <span class="online-status"></span>
+                        </div>
                         <div>
                             <div class="seller-name">@Alina_Sweet <span class="seller-badge">✓ 18+</span></div>
-                            <div class="chat-sub">В сети • Диалог защищен DLP</div>
+                            <div class="chat-sub" id="chatSubStatus">В сети • Диалог защищен DLP</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="dlp-warning-banner">
-                    ⚠️ <strong>Анти-увод защита:</strong> Передача контактов (Телеграм, телефоны, ссылки) блокируется.
+                    🔒 <strong>DLP Анти-увод:</strong> Обмен внешними контактами (ТГ, номера) строго блокируется.
                 </div>
 
                 <div class="chat-messages" id="chatMessages">
                     <div class="msg incoming">
-                        Привет! Мои шелковые стринги готовы к отправке в постамат. Добавила сладкий парфюм, как просил ❤️
+                        Привет! Мои шелковые стринги готовы к отправке в постамат. Добавила сладкий парфюм, как ты и просил ❤️
                         <span class="msg-time">14:21</span>
                     </div>
 
-                    <!-- ПЛАТНЫЙ БЛЮР-МЕДИА КОНТЕНТ (PPV) -->
+                    <!-- ПЛАТНЫЙ БЛЮР-МЕДИА (PPV) -->
                     <div class="msg incoming ppv-msg" id="ppvMediaBlock">
                         <div class="ppv-blur-box">
-                            <div class="ppv-lock-icon">🔒</div>
-                            <div class="ppv-text">Фото-пруф в белье перед упаковкой</div>
+                            <div class="ppv-lock-icon">🔐</div>
+                            <div class="ppv-text">Фото-пруф белья перед отправкой</div>
                             <button class="btn btn-pay-ppv" onclick="unlockMedia()">Разблокировать за 3.00 USDT</button>
                         </div>
                         <img src="https://images.unsplash.com/photo-1583846783214-7229a91b20ed?w=600" class="ppv-hidden-img" id="ppvImage">
@@ -147,16 +158,21 @@
                     </div>
                 </div>
 
+                <!-- ИНДИКАТОР ПЕЧАТИ (TYPING) -->
+                <div class="typing-indicator" id="typingIndicator">
+                    <span></span><span></span><span></span>
+                </div>
+
                 <div class="chat-input-area">
-                    <input type="text" id="chatInput" placeholder="Напишите сообщение (проверьте DLP)...">
-                    <button class="btn-send" onclick="sendMessage()">➤</button>
+                    <input type="text" id="chatInput" placeholder="Напиши сообщение (или проверь DLP)...">
+                    <button class="btn-send ripple-btn" onclick="sendMessage()">➤</button>
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ (ДЛЯ СМАРТФОНОВ) -->
+    <!-- МОБИЛЬНАЯ ПАНЕЛЬ С СЕНСОРНЫМ ЭФФЕКТОМ -->
     <nav class="mobile-bottom-nav">
         <div class="nav-item active" onclick="switchTab('catalog')" id="nav-btn-catalog">
             <span class="nav-icon">🛍️</span>
@@ -178,42 +194,57 @@
         </div>
     </nav>
 
-    <!-- ВСПОМОГАТЕЛЬНЫЕ МОДАЛКИ (КАСТОМИЗАТОР, СПОР, ВЕРИФИКАЦИЯ) -->
+    <!-- МОДАЛКА: ПРОФИЛЬ МОДЕЛИ / ПРОДАВЩИЦЫ -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-card profile-card glass-card">
+            <button class="modal-close" onclick="closeModal('profileModal')">&times;</button>
+            <div id="modalProfileContent">
+                <!-- Контент профиля динамически формирует JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА: КАСТОМИЗАТОР ЗАКАЗА -->
     <div class="modal-overlay" id="productModal">
-        <div class="modal-card">
+        <div class="modal-card glass-card">
             <button class="modal-close" onclick="closeModal('productModal')">&times;</button>
             <div id="modalProductDetails"></div>
         </div>
     </div>
 
+    <!-- МОДАЛКА: СПОР (АРБИТРАЖ) -->
     <div class="modal-overlay" id="disputeModal">
-        <div class="modal-card modal-small">
+        <div class="modal-card modal-small glass-card">
             <button class="modal-close" onclick="closeModal('disputeModal')">&times;</button>
-            <h3 style="color: var(--status-danger)">Открыть спор (Арбитраж)</h3>
-            <p class="text-muted">Таймер автовыплаты заморожен. Для возврата средств прикрепите видео распаковки посылки без склеек.</p>
-            <input type="file" style="margin-bottom: 15px; font-size: 12px;">
-            <button class="btn btn-primary" onclick="alert('Спор открыт! Модератор подключен в чат сделки.'); closeModal('disputeModal');">Отправить на рассмотрение</button>
+            <div class="dispute-icon">⚠️</div>
+            <h3 style="color: var(--status-danger)">Открыть Арбитраж</h3>
+            <p class="text-muted">Таймер автовыплаты заморожен. Прикрепи непрерывное видео вскрытия посылки постамата.</p>
+            <input type="file" class="file-input-styled">
+            <button class="btn btn-primary" onclick="submitDispute()">Отправить на проверку</button>
         </div>
     </div>
 
+    <!-- МОДАЛКА: СТАТЬ ПРОДАВЦОМ -->
     <div class="modal-overlay" id="sellModal">
-        <div class="modal-card modal-small">
+        <div class="modal-card modal-small glass-card">
             <button class="modal-close" onclick="closeModal('sellModal')">&times;</button>
-            <h3>Стать продавщицей</h3>
-            <p class="text-muted">Для безопасности площадки требуется быстрая анонимная проверка возраста 18+.</p>
-            <button class="btn btn-primary" onclick="alert('Форма проверки возраста (KYC 18+)')">Пройти верификацию 18+</button>
+            <div class="verify-icon">💎</div>
+            <h3>Кабинет продавца</h3>
+            <p class="text-muted">Зарабатывай на продаже своих вещей и медиа. Требуется анонимное подтверждение возраста (KYC 18+).</p>
+            <button class="btn btn-primary" onclick="showToast('Верификация', 'Запущена форма проверки паспорта 18+', 'success')">Пройти верификацию 18+</button>
         </div>
     </div>
 
+    <!-- МОДАЛКА: КРИПТО-КОШЕЛЕК -->
     <div class="modal-overlay" id="walletModal">
-        <div class="modal-card modal-small">
+        <div class="modal-card modal-small glass-card">
             <button class="modal-close" onclick="closeModal('walletModal')">&times;</button>
             <h3>Крипто-кошелек</h3>
             <div class="wallet-balance-big" id="modalWalletBalance">45.00 USDT</div>
-            <p class="text-muted">В сделках (Escrow-холд): <strong>45.00 USDT</strong></p>
+            <div class="wallet-hold-badge">Заморожено в Escrow: 45.00 USDT</div>
             <div class="modal-actions">
-                <button class="btn btn-primary" onclick="topUpBalance(20)">+ Пополнить на 20 USDT</button>
-                <button class="btn btn-secondary" onclick="alert('Инструкция по покупке USDT через @Wallet в Telegram с карт МИР')">Оплата с карты РФ</button>
+                <button class="btn btn-primary" onclick="topUpBalance(25)">+ Пополнить на 25 USDT</button>
+                <button class="btn btn-secondary" onclick="showToast('Оплата РФ', 'Открываем бота @Wallet в Telegram...', 'info')">Оплата картой МИР / СБП</button>
             </div>
         </div>
     </div>
