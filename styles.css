@@ -1,1123 +1,572 @@
-:root {
-    --bg-base: #08080C;
-    --bg-surface: rgba(20, 20, 30, 0.75);
-    --bg-card: rgba(25, 25, 38, 0.65);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-hover: rgba(255, 46, 99, 0.4);
-    --accent: #FF2E63;
-    --accent-gradient: linear-gradient(135deg, #FF2E63, #8A2BE2);
-    --accent-purple: #8A2BE2;
-    --text-main: #FFFFFF;
-    --text-muted: #8E8E9F;
-    --status-success: #00E676;
-    --status-warning: #FFB300;
-    --status-danger: #FF3D71;
-    --radius-card: 18px;
-    --radius-btn: 12px;
-    --radius-pill: 100px;
-    --font-main: 'Inter', -apple-system, sans-serif;
-    --font-display: 'Cabinet Grotesk', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-    --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-}
-
-body {
-    background-color: var(--bg-base);
-    color: var(--text-main);
-    font-family: var(--font-main);
-    min-height: 100vh;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    background-image: 
-        radial-gradient(circle at 10% 15%, rgba(255, 46, 99, 0.06) 0%, transparent 40%),
-        radial-gradient(circle at 90% 85%, rgba(138, 43, 226, 0.06) 0%, transparent 40%);
-}
-
-.header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(8, 8, 12, 0.85);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--border-subtle);
-    width: 100%;
-}
-
-.header-container {
-    width: 100%;
-    max-width: 100%;
-    padding: 0 40px;
-    height: 76px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-}
-
-.logo-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-decoration: none;
-    flex-shrink: 0;
-}
-
-.logo-text {
-    font-family: var(--font-display);
-    font-size: 26px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    background: var(--accent-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-transform: uppercase;
-}
-
-.badge-adult {
-    background: rgba(255, 46, 99, 0.15);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    letter-spacing: 0.5px;
-}
-
-.search-bar {
-    flex: 1;
-    max-width: 560px;
-    position: relative;
-}
-
-.search-input {
-    width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    padding: 12px 20px 12px 46px;
-    color: var(--text-main);
-    font-size: 14px;
-    outline: none;
-    transition: var(--transition);
-}
-
-.search-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 15px rgba(255, 46, 99, 0.2);
-}
-
-.search-icon {
-    position: absolute;
-    left: 18px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-muted);
-    pointer-events: none;
-}
-
-.nav-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-shrink: 0;
-}
-
-.balance-pill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    padding: 8px 16px;
-    border-radius: var(--radius-pill);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--status-success);
-}
-
-.btn-icon {
-    position: relative;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-main);
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.btn-icon:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    transform: translateY(-2px);
-}
-
-.counter-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    min-width: 18px;
-    height: 18px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 4px;
-    border: 2px solid var(--bg-base);
-}
-
-.counter-badge.hidden {
-    display: none;
-}
-
-.btn-primary {
-    background: var(--accent-gradient);
-    color: #fff;
-    border: none;
-    border-radius: var(--radius-btn);
-    padding: 12px 22px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: var(--transition);
-    box-shadow: 0 4px 20px rgba(255, 46, 99, 0.3);
-}
-
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 25px rgba(255, 46, 99, 0.45);
-}
-
-.btn-sm {
-    padding: 6px 14px;
-    font-size: 12px;
-}
-
-.btn-secondary {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-main);
-    border-radius: var(--radius-btn);
-    padding: 12px 20px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.btn-secondary:hover {
-    border-color: var(--border-hover);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.main-layout {
-    display: flex;
-    flex: 1;
-    width: 100%;
-    max-width: 100%;
-    padding: 30px 40px;
-    gap: 32px;
-}
-
-.sidebar-filters {
-    width: 310px;
-    flex-shrink: 0;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    padding: 24px;
-    height: fit-content;
-    transition: var(--transition);
-    backdrop-filter: blur(12px);
-}
-
-.sidebar-filters.collapsed {
-    width: 60px;
-    padding: 16px 8px;
-    overflow: hidden;
-}
-
-.sidebar-filters.collapsed .filter-content,
-.sidebar-filters.collapsed .filter-header h3 {
-    display: none;
-}
-
-.filter-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.filter-header h3 {
-    font-family: var(--font-display);
-    font-size: 18px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.btn-collapse {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px;
-    transition: var(--transition);
-}
-
-.btn-collapse:hover {
-    color: var(--accent);
-}
-
-.filter-group {
-    margin-bottom: 24px;
-}
-
-.filter-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.filter-select {
-    width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 10px 14px;
-    color: var(--text-main);
-    font-size: 14px;
-    outline: none;
-    cursor: pointer;
-}
-
-.checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-    font-size: 14px;
-    cursor: pointer;
-    color: var(--text-main);
-}
-
-.checkbox-label input[type="checkbox"] {
-    accent-color: var(--accent);
-    width: 16px;
-    height: 16px;
-}
-
-.range-container {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.range-slider {
-    width: 100%;
-    accent-color: var(--accent);
-}
-
-.range-values {
-    display: flex;
-    justify-content: space-between;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--text-muted);
-}
-
-.btn-reset-filter {
-    width: 100%;
-    background: transparent;
-    border: 1px dashed var(--border-subtle);
-    color: var(--text-muted);
-    padding: 10px;
-    border-radius: var(--radius-btn);
-    font-size: 13px;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.btn-reset-filter:hover {
-    border-color: var(--status-danger);
-    color: var(--status-danger);
-}
-
-.content-area {
-    flex: 1;
-    min-width: 0;
-}
-
-.hero-banner {
-    background: linear-gradient(135deg, rgba(255, 46, 99, 0.12), rgba(138, 43, 226, 0.12));
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    padding: 32px 40px;
-    margin-bottom: 30px;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.hero-banner::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: 400px;
-    height: 400px;
-    background: radial-gradient(circle, rgba(255, 46, 99, 0.15) 0%, transparent 70%);
-    pointer-events: none;
-}
-
-.hero-text h1 {
-    font-family: var(--font-display);
-    font-size: 32px;
-    font-weight: 900;
-    line-height: 1.2;
-    margin-bottom: 8px;
-}
-
-.hero-text p {
-    color: var(--text-muted);
-    font-size: 15px;
-    max-width: 520px;
-}
-
-.pills-container {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 16px;
-    margin-bottom: 24px;
-    scrollbar-width: none;
-}
-
-.pills-container::-webkit-scrollbar {
-    display: none;
-}
-
-.pill-item {
-    padding: 8px 18px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: var(--transition);
-}
-
-.pill-item:hover, .pill-item.active {
-    border-color: var(--accent);
-    color: #fff;
-    background: rgba(255, 46, 99, 0.1);
-}
-
-.catalog-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 24px;
-}
-
-.card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: var(--transition);
-    position: relative;
-    backdrop-filter: blur(10px);
-    opacity: 0;
-    transform: translateY(20px);
-    cursor: pointer;
-}
-
-.card.stagger-in {
-    animation: cardEntrance 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes cardEntrance {
-    to {
-        opacity: 1;
-        transform: translateY(0);
+const INITIAL_PRODUCTS = [
+    {
+        id: 1,
+        title: "Шелковые стринги после 48ч носки",
+        category: "panties",
+        days: 2,
+        price: 45,
+        fabric: "100% Натуральный шелк",
+        scent: "Насыщенный",
+        sport: true,
+        perfume: false,
+        seller: "Alina_K",
+        verified: true,
+        description: "Носились непрерывно в течение двух суток, включая интенсивную кардио-тренировку. Сразу после снятия герметично упакованы в двойной вакуумный рукав с сохранением аромата.",
+        image: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=600&q=80",
+        ppvImage: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80",
+        ppvPrice: 5,
+        ppvUnlocked: false,
+        reviews: [
+            { user: "Secret_Buyer", rating: 5, text: "Аромат невероятный! Упаковка надежная, запаха снаружи не было вообще." },
+            { user: "Alex_M", rating: 5, text: "Доехало быстро в постамат. Все идеально соответствует описанию." }
+        ]
+    },
+    {
+        id: 2,
+        title: "Белые хлопковые носочки с пробежки",
+        category: "socks",
+        days: 1,
+        price: 25,
+        fabric: "95% Хлопок, 5% Эластан",
+        scent: "Умеренный",
+        sport: true,
+        perfume: false,
+        seller: "Fitness_Eva",
+        verified: true,
+        description: "Белые плотные носочки после 10-километрового кросса в тесных кроссовках. Насыщенный естественный мускусный аромат.",
+        image: "https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?auto=format&fit=crop&w=600&q=80",
+        ppvImage: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=600&q=80",
+        ppvPrice: 3,
+        ppvUnlocked: false,
+        reviews: [
+            { user: "FootLover_99", rating: 5, text: "Именно то, что искал. Свежие следы носки на стельке." }
+        ]
+    },
+    {
+        id: 3,
+        title: "Капроновые чулки 20 DEN (3 дня)",
+        category: "stockings",
+        days: 3,
+        price: 60,
+        fabric: "Полиамид 85%, Лайкра 15%",
+        scent: "Насыщенный",
+        sport: false,
+        perfume: true,
+        seller: "Mistress_V",
+        verified: true,
+        description: "Черные чулки с кружевной резинкой на силиконе. Носились 3 дня в офисе под кожаные туфли. Легкий шлейф дорогого французского парфюма вперемешку с естественным теплом.",
+        image: "https://images.unsplash.com/photo-1516762689617-e1cffcef479d?auto=format&fit=crop&w=600&q=80",
+        ppvImage: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
+        ppvPrice: 6,
+        ppvUnlocked: false,
+        reviews: [
+            { user: "DarkKnight", rating: 5, text: "Госпожа великолепна, чулки сохранили аромат на все 100%." }
+        ]
+    },
+    {
+        id: 4,
+        title: "Атласное кружевное боди (интенсив)",
+        category: "bodysuit",
+        days: 2,
+        price: 85,
+        fabric: "Атлас и стрейч-кружево",
+        scent: "Умеренный",
+        sport: false,
+        perfume: false,
+        seller: "Diana_Wild",
+        verified: false,
+        description: "Черное приталенное боди, носилось двое суток дома под теплым пледом. Полностью натуральный интимный аромат без сторонних дезодорантов.",
+        image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80",
+        ppvImage: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
+        ppvPrice: 7,
+        ppvUnlocked: false,
+        reviews: [
+            { user: "Anonymous", rating: 5, text: "Очень качественное белье и глубокий мускусный запах." }
+        ]
     }
-}
-
-.card:hover {
-    border-color: var(--border-hover);
-    transform: translateY(-4px);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(255, 46, 99, 0.15);
-}
-
-.card-media-wrapper {
-    position: relative;
-    width: 100%;
-    height: 280px;
-    background: #101018;
-    overflow: hidden;
-}
-
-.card-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-}
-
-.card:hover .card-img {
-    transform: scale(1.04);
-}
-
-.card-wishlist-btn {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: rgba(8, 8, 12, 0.65);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: var(--transition);
-    z-index: 2;
-}
-
-.card-wishlist-btn.active {
-    color: var(--accent);
-    border-color: var(--accent);
-}
-
-.card-badge-days {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    background: rgba(8, 8, 12, 0.8);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--border-subtle);
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    font-size: 11px;
-    font-weight: 600;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.card-content {
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.seller-info {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
-.seller-avatar {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.seller-name {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-weight: 500;
-}
-
-.seller-verified {
-    color: var(--status-success);
-}
-
-.card-title {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    line-height: 1.3;
-    color: var(--text-main);
-}
-
-.card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-}
-
-.card-tag {
-    font-size: 11px;
-    padding: 2px 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    color: var(--text-muted);
-}
-
-.card-footer {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 14px;
-    border-top: 1px solid var(--border-subtle);
-}
-
-.price-crypto {
-    font-family: var(--font-mono);
-    font-size: 17px;
-    font-weight: 700;
-    color: #fff;
-}
-
-.price-fiat {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-left: 4px;
-}
-
-.btn-card-action {
-    background: rgba(255, 46, 99, 0.1);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    padding: 6px 14px;
-    border-radius: var(--radius-btn);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.btn-card-action:hover {
-    background: var(--accent);
-    color: #fff;
-}
-
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(4, 4, 8, 0.85);
-    backdrop-filter: blur(16px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    opacity: 0;
-    pointer-events: none;
-    transition: var(--transition);
-}
-
-.modal-overlay.active {
-    opacity: 1;
-    pointer-events: all;
-}
-
-.modal-box {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    width: 100%;
-    max-width: 520px;
-    padding: 32px;
-    position: relative;
-    transform: scale(0.95);
-    transition: var(--transition);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
-    max-height: 90vh;
-    overflow-y: auto;
-}
-
-.modal-box-large {
-    max-width: 860px;
-    padding: 28px;
-}
-
-.modal-overlay.active .modal-box {
-    transform: scale(1);
-}
-
-.modal-close {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 24px;
-    transition: var(--transition);
-    z-index: 10;
-}
-
-.modal-close:hover {
-    color: #fff;
-}
-
-.modal-title {
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 800;
-    margin-bottom: 20px;
-}
-
-.lot-details-grid {
-    display: grid;
-    grid-template-columns: 360px 1fr;
-    gap: 28px;
-}
-
-.lot-main-image-wrap {
-    width: 100%;
-    height: 380px;
-    border-radius: var(--radius-card);
-    overflow: hidden;
-    background: #101018;
-    margin-bottom: 16px;
-    border: 1px solid var(--border-subtle);
-}
-
-.lot-detail-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.ppv-preview-box {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 12px;
-}
-
-.ppv-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-}
-
-.ppv-tag {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--accent);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.ppv-cost {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--status-success);
-}
-
-.ppv-content-wrapper {
-    position: relative;
-    height: 120px;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #000;
-}
-
-.ppv-blurred-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(14px);
-    opacity: 0.6;
-}
-
-.ppv-blurred-img.unlocked {
-    filter: none;
-    opacity: 1;
-}
-
-.ppv-lock-overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: rgba(8, 8, 12, 0.4);
-    font-size: 11px;
-    font-weight: 600;
-    color: #fff;
-}
-
-.ppv-lock-overlay.hidden {
-    display: none;
-}
-
-.lot-detail-title {
-    font-size: 22px;
-    font-weight: 800;
-    line-height: 1.3;
-    margin-bottom: 18px;
-}
-
-.specs-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.spec-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 12px;
-}
-
-.spec-label {
-    display: block;
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-bottom: 4px;
-    text-transform: uppercase;
-}
-
-.spec-value {
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-}
-
-.lot-description {
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--text-muted);
-    margin-bottom: 24px;
-}
-
-.checkout-box {
-    background: rgba(255, 46, 99, 0.05);
-    border: 1px solid rgba(255, 46, 99, 0.3);
-    border-radius: var(--radius-card);
-    padding: 20px;
-    margin-bottom: 24px;
-}
-
-.price-row {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.checkout-price {
-    font-family: var(--font-mono);
-    font-size: 26px;
-    font-weight: 900;
-    color: #fff;
-}
-
-.checkout-fiat {
-    font-size: 14px;
-    color: var(--text-muted);
-}
-
-.reviews-section {
-    border-top: 1px solid var(--border-subtle);
-    padding-top: 18px;
-}
-
-.reviews-header {
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.review-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 12px;
-    margin-bottom: 10px;
-}
-
-.review-top {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 6px;
-    font-size: 12px;
-}
-
-.review-user {
-    font-weight: 600;
-    color: var(--text-main);
-}
-
-.review-stars {
-    color: var(--status-warning);
-}
-
-.review-text {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.4;
-}
-
-.form-group {
-    margin-bottom: 18px;
-}
-
-.form-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 8px;
-}
-
-.form-input, .form-textarea, .form-select {
-    width: 100%;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 12px 14px;
-    color: #fff;
-    font-size: 14px;
-    outline: none;
-    transition: var(--transition);
-}
-
-.form-textarea {
-    resize: vertical;
-    min-height: 80px;
-}
-
-.form-input:focus, .form-textarea:focus, .form-select:focus {
-    border-color: var(--accent);
-}
-
-.file-dropzone {
-    border: 2px dashed var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: var(--transition);
-    background: rgba(255, 255, 255, 0.02);
-}
-
-.file-dropzone:hover {
-    border-color: var(--accent);
-}
-
-.dropzone-text {
-    font-size: 13px;
-    color: var(--text-muted);
-}
-
-.chat-container {
-    display: flex;
-    flex-direction: column;
-    height: 480px;
-}
-
-.chat-messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.chat-msg {
-    max-width: 80%;
-    padding: 10px 14px;
-    border-radius: var(--radius-btn);
-    font-size: 14px;
-    line-height: 1.4;
-}
-
-.chat-msg.incoming {
-    align-self: flex-start;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-main);
-}
-
-.chat-msg.outgoing {
-    align-self: flex-end;
-    background: var(--accent-gradient);
-    color: #fff;
-}
-
-.chat-input-row {
-    display: flex;
-    gap: 10px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border-subtle);
-}
-
-.escrow-deal-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-btn);
-    padding: 20px;
-    margin-bottom: 16px;
-}
-
-.deal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.deal-id {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--text-muted);
-}
-
-.deal-badge-active {
-    background: rgba(0, 230, 118, 0.12);
-    border: 1px solid var(--status-success);
-    color: var(--status-success);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-}
-
-.deal-badge-completed {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-muted);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-}
-
-.deal-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    font-size: 14px;
-}
-
-.toast-box {
-    position: fixed;
-    bottom: 30px;
-    right: 30px;
-    background: var(--bg-surface);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-btn);
-    padding: 14px 20px;
-    color: #fff;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 15px rgba(255, 46, 99, 0.3);
-    z-index: 9999;
-    transform: translateY(100px);
-    opacity: 0;
-    transition: var(--transition);
-    font-size: 14px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.toast-box.visible {
-    transform: translateY(0);
-    opacity: 1;
-}
-
-@media (max-width: 1024px) {
-    .sidebar-filters {
-        position: fixed;
-        left: -320px;
-        top: 76px;
-        height: calc(100vh - 76px);
-        z-index: 90;
+];
+
+let products = JSON.parse(localStorage.getItem('nosheno_products')) || INITIAL_PRODUCTS;
+let wishlist = JSON.parse(localStorage.getItem('nosheno_wishlist')) || [];
+let userBalance = parseFloat(localStorage.getItem('nosheno_balance')) || 120.00;
+let deals = JSON.parse(localStorage.getItem('nosheno_deals')) || [];
+let currentViewingProduct = null;
+let compressedUploadedImage = null;
+
+const catalogGrid = document.getElementById('catalogGrid');
+const userBalanceDisplay = document.getElementById('userBalanceDisplay');
+const toastBox = document.getElementById('toastBox');
+const toastMessage = document.getElementById('toastMessage');
+const chatBadge = document.getElementById('chatBadge');
+const dealsBadge = document.getElementById('dealsBadge');
+
+function updateBalanceDisplay() {
+    userBalanceDisplay.textContent = `${userBalance.toFixed(2)} USDT`;
+    localStorage.setItem('nosheno_balance', userBalance.toString());
+}
+
+function showToast(msg) {
+    toastMessage.textContent = msg;
+    toastBox.classList.add('visible');
+    setTimeout(() => {
+        toastBox.classList.remove('visible');
+    }, 3000);
+}
+
+function compressImage(file, callback) {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = function(e) {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 600;
+            const scaleSize = MAX_WIDTH / img.width;
+            canvas.width = MAX_WIDTH;
+            canvas.height = img.height * scaleSize;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+            callback(compressedDataUrl);
+        };
+    };
+}
+
+function renderCatalog(items) {
+    catalogGrid.innerHTML = '';
+    if (items.length === 0) {
+        catalogGrid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 40px;">Лоты по выбранным фильтрам не найдены</div>';
+        return;
     }
-    .sidebar-filters.mobile-open {
-        left: 0;
-    }
-    .main-layout {
-        padding: 20px;
-    }
-    .lot-details-grid {
-        grid-template-columns: 1fr;
-    }
-    .lot-main-image-wrap {
-        height: 280px;
-    }
+
+    items.forEach((item, index) => {
+        const isWishlisted = wishlist.includes(item.id);
+        const card = document.createElement('div');
+        card.className = 'card stagger-in';
+        card.style.animationDelay = `${index * 0.05}s`;
+        card.dataset.id = item.id;
+
+        card.innerHTML = `
+            <div class="card-media-wrapper">
+                <img src="${item.image}" alt="${item.title}" class="card-img" loading="lazy">
+                <button class="card-wishlist-btn ${isWishlisted ? 'active' : ''}" data-id="${item.id}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="${isWishlisted ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </button>
+                <div class="card-badge-days">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    ${item.days} дня носки
+                </div>
+            </div>
+            <div class="card-content">
+                <div class="seller-info">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${item.seller}" class="seller-avatar">
+                    <span class="seller-name">@${item.seller}</span>
+                    ${item.verified ? '<svg class="seller-verified" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : ''}
+                </div>
+                <div class="card-title">${item.title}</div>
+                <div class="card-tags">
+                    ${item.sport ? '<span class="card-tag">Тренировка</span>' : ''}
+                    ${!item.perfume ? '<span class="card-tag">Без духов</span>' : '<span class="card-tag">Парфюм</span>'}
+                    <span class="card-tag">Вакуум</span>
+                </div>
+                <div class="card-footer">
+                    <div>
+                        <span class="price-crypto">${item.price} USDT</span>
+                        <span class="price-fiat">~${item.price * 95}₽</span>
+                    </div>
+                    <button class="btn-card-action btn-quick-buy" data-id="${item.id}" data-price="${item.price}">Купить</button>
+                </div>
+            </div>
+        `;
+        catalogGrid.appendChild(card);
+    });
 }
 
-@media (max-width: 768px) {
-    .header-container {
-        padding: 0 16px;
+function openLotDetails(lot) {
+    currentViewingProduct = lot;
+    document.getElementById('detailImage').src = lot.image;
+    document.getElementById('detailTitle').textContent = lot.title;
+    document.getElementById('detailDays').textContent = `${lot.days} дня носки`;
+    document.getElementById('detailFabric').textContent = lot.fabric || "Шелк / Эластан";
+    document.getElementById('detailScent').textContent = lot.scent || "Умеренный";
+    document.getElementById('detailDescription').textContent = lot.description || "Анонимный лот, упакован сразу после снятия.";
+    document.getElementById('detailPriceCrypto').textContent = `${lot.price} USDT`;
+    document.getElementById('detailPriceFiat').textContent = `~${lot.price * 95} ₽`;
+
+    const sellerStrip = document.getElementById('detailSellerStrip');
+    sellerStrip.innerHTML = `
+        <div class="seller-info" style="margin-bottom: 12px;">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${lot.seller}" class="seller-avatar" style="width: 28px; height: 28px;">
+            <span class="seller-name" style="font-size: 14px; font-weight: 700;">@${lot.seller}</span>
+            ${lot.verified ? '<svg class="seller-verified" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : ''}
+        </div>
+    `;
+
+    const ppvImg = document.getElementById('ppvBlurredImage');
+    const ppvLock = document.getElementById('ppvLockOverlay');
+    ppvImg.src = lot.ppvImage || lot.image;
+    document.getElementById('ppvPriceText').textContent = `${lot.ppvPrice || 5}.00 USDT`;
+
+    if (lot.ppvUnlocked) {
+        ppvImg.classList.add('unlocked');
+        ppvLock.classList.add('hidden');
+    } else {
+        ppvImg.classList.remove('unlocked');
+        ppvLock.classList.remove('hidden');
     }
-    .search-bar {
-        display: none;
+
+    const reviewsList = document.getElementById('detailReviewsList');
+    reviewsList.innerHTML = '';
+    const reviews = lot.reviews || [
+        { user: "Buyer_102", rating: 5, text: "Полностью совпадает с описанием, вакуум плотный." }
+    ];
+    reviews.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'review-card';
+        item.innerHTML = `
+            <div class="review-top">
+                <span class="review-user">${r.user}</span>
+                <span class="review-stars">★★★★★</span>
+            </div>
+            <div class="review-text">${r.text}</div>
+        `;
+        reviewsList.appendChild(item);
+    });
+
+    document.getElementById('modalLotDetails').classList.add('active');
+}
+
+document.getElementById('btnCloseLotDetails').addEventListener('click', () => {
+    document.getElementById('modalLotDetails').classList.remove('active');
+});
+
+document.getElementById('btnUnlockPpv').addEventListener('click', () => {
+    if (!currentViewingProduct) return;
+    const cost = currentViewingProduct.ppvPrice || 5;
+    if (userBalance < cost) {
+        showToast('Недостаточно USDT для разблокировки контента');
+        return;
     }
-    .hero-banner {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 16px;
-        padding: 20px;
+
+    userBalance -= cost;
+    updateBalanceDisplay();
+    currentViewingProduct.ppvUnlocked = true;
+
+    document.getElementById('ppvBlurredImage').classList.add('unlocked');
+    document.getElementById('ppvLockOverlay').classList.add('hidden');
+    showToast('PPV Медиа успешно разблокировано!');
+});
+
+function createEscrowDeal(product, deliveryLocation) {
+    if (userBalance < product.price) {
+        showToast('Недостаточно средств. Пополните баланс');
+        return false;
     }
+
+    userBalance -= product.price;
+    updateBalanceDisplay();
+
+    const newDeal = {
+        id: 'ESC-' + Math.floor(100000 + Math.random() * 900000),
+        title: product.title,
+        seller: product.seller,
+        price: product.price,
+        location: deliveryLocation || 'Постамат CDEK #714 (Анонимно)',
+        status: 'frozen',
+        date: new Date().toLocaleDateString('ru-RU')
+    };
+
+    deals.unshift(newDeal);
+    localStorage.setItem('nosheno_deals', JSON.stringify(deals));
+
+    dealsBadge.textContent = deals.filter(d => d.status === 'frozen').length.toString();
+    dealsBadge.classList.remove('hidden');
+
+    showToast(`Сделка #${newDeal.id} открыта. Средства в Escrow!`);
+    return true;
+}
+
+document.getElementById('btnBuyFromDetail').addEventListener('click', () => {
+    if (!currentViewingProduct) return;
+    const address = document.getElementById('deliveryAddressInput').value.trim();
+    const success = createEscrowDeal(currentViewingProduct, address);
+    if (success) {
+        document.getElementById('modalLotDetails').classList.remove('active');
+        document.getElementById('deliveryAddressInput').value = '';
+    }
+});
+
+function renderDealsList() {
+    const container = document.getElementById('escrowDealsContainer');
+    container.innerHTML = '';
+
+    if (deals.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 30px;">У вас нет активных сделок</div>';
+        return;
+    }
+
+    deals.forEach((deal, idx) => {
+        const isFrozen = deal.status === 'frozen';
+        const card = document.createElement('div');
+        card.className = 'escrow-deal-card';
+
+        card.innerHTML = `
+            <div class="deal-header">
+                <div>
+                    <span class="deal-id">${deal.id}</span>
+                    <h4 style="font-size: 15px; margin-top: 4px;">${deal.title}</h4>
+                </div>
+                <span class="${isFrozen ? 'deal-badge-active' : 'deal-badge-completed'}">
+                    ${isFrozen ? 'Escrow Заморозка' : 'Завершена'}
+                </span>
+            </div>
+            <div class="deal-row">
+                <span style="color: var(--text-muted);">Продавец:</span>
+                <span style="font-weight: 600;">@${deal.seller}</span>
+            </div>
+            <div class="deal-row">
+                <span style="color: var(--text-muted);">Сумма заморозки:</span>
+                <span style="font-family: var(--font-mono); font-weight: 700; color: var(--status-success);">${deal.price} USDT</span>
+            </div>
+            <div class="deal-row">
+                <span style="color: var(--text-muted);">Точка получения:</span>
+                <span style="font-size: 13px;">${deal.location}</span>
+            </div>
+            ${isFrozen ? `
+                <button class="btn-primary btn-confirm-deal" data-index="${idx}" style="width: 100%; justify-content: center; margin-top: 14px;">
+                    Подтвердить получение (выплатить продавцу)
+                </button>
+            ` : ''}
+        `;
+        container.appendChild(card);
+    });
+}
+
+document.getElementById('escrowDealsContainer').addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-confirm-deal');
+    if (btn) {
+        const index = parseInt(btn.dataset.index);
+        deals[index].status = 'completed';
+        localStorage.setItem('nosheno_deals', JSON.stringify(deals));
+        renderDealsList();
+        
+        const activeCount = deals.filter(d => d.status === 'frozen').length;
+        if (activeCount > 0) {
+            dealsBadge.textContent = activeCount.toString();
+        } else {
+            dealsBadge.classList.add('hidden');
+        }
+
+        showToast('Посылка принята! Деньги переведены продавцу за вычетом 15% комиссии сервиса.');
+    }
+});
+
+function applyFilters() {
+    const category = document.getElementById('filterCategory').value;
+    const wearDays = document.getElementById('filterWearDuration').value;
+    const isSport = document.getElementById('filterSport').checked;
+    const isPerfume = document.getElementById('filterPerfume').checked;
+    const maxPrice = parseFloat(document.getElementById('filterPriceRange').value);
+    const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+    const filtered = products.filter(item => {
+        if (category !== 'all' && item.category !== category) return false;
+        if (wearDays !== 'all' && item.days < parseInt(wearDays)) return false;
+        if (isSport && !item.sport) return false;
+        if (isPerfume && item.perfume) return false;
+        if (item.price > maxPrice) return false;
+        if (searchQuery && !item.title.toLowerCase().includes(searchQuery)) return false;
+        return true;
+    });
+
+    renderCatalog(filtered);
+}
+
+catalogGrid.addEventListener('click', (e) => {
+    const wishlistBtn = e.target.closest('.card-wishlist-btn');
+    if (wishlistBtn) {
+        e.stopPropagation();
+        const id = parseInt(wishlistBtn.dataset.id);
+        if (wishlist.includes(id)) {
+            wishlist = wishlist.filter(item => item !== id);
+            showToast('Удалено из избранного');
+        } else {
+            wishlist.push(id);
+            showToast('Добавлено в избранное');
+        }
+        localStorage.setItem('nosheno_wishlist', JSON.stringify(wishlist));
+        applyFilters();
+        return;
+    }
+
+    const buyBtn = e.target.closest('.btn-quick-buy');
+    if (buyBtn) {
+        e.stopPropagation();
+        const lotId = parseInt(buyBtn.dataset.id);
+        const lot = products.find(p => p.id === lotId);
+        if (lot) openLotDetails(lot);
+        return;
+    }
+
+    const card = e.target.closest('.card');
+    if (card) {
+        const lotId = parseInt(card.dataset.id);
+        const lot = products.find(p => p.id === lotId);
+        if (lot) openLotDetails(lot);
+    }
+});
+
+const sidebar = document.getElementById('sidebarFilters');
+document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+});
+
+document.getElementById('filterPriceRange').addEventListener('input', (e) => {
+    document.getElementById('priceRangeValue').textContent = `${e.target.value} USDT`;
+    applyFilters();
+});
+
+document.getElementById('filterCategory').addEventListener('change', applyFilters);
+document.getElementById('filterWearDuration').addEventListener('change', applyFilters);
+document.getElementById('filterSport').addEventListener('change', applyFilters);
+document.getElementById('filterPerfume').addEventListener('change', applyFilters);
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+document.getElementById('btnResetFilters').addEventListener('click', () => {
+    document.getElementById('filterCategory').value = 'all';
+    document.getElementById('filterWearDuration').value = 'all';
+    document.getElementById('filterSport').checked = false;
+    document.getElementById('filterPerfume').checked = false;
+    document.getElementById('filterPriceRange').value = 300;
+    document.getElementById('priceRangeValue').textContent = '300 USDT';
+    document.getElementById('searchInput').value = '';
+    applyFilters();
+    showToast('Фильтры сброшены');
+});
+
+document.querySelectorAll('.pill-item').forEach(pill => {
+    pill.addEventListener('click', () => {
+        document.querySelectorAll('.pill-item').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        document.getElementById('filterCategory').value = pill.dataset.category;
+        applyFilters();
+    });
+});
+
+const modalCreateLot = document.getElementById('modalCreateLot');
+document.getElementById('btnOpenCreateLot').addEventListener('click', () => {
+    modalCreateLot.classList.add('active');
+});
+document.getElementById('btnCloseCreateModal').addEventListener('click', () => {
+    modalCreateLot.classList.remove('active');
+});
+
+const dropzone = document.getElementById('dropzonePhoto');
+const fileInput = document.getElementById('lotFileInput');
+dropzone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        document.getElementById('dropzoneText').textContent = 'Сжатие изображения...';
+        compressImage(file, (dataUrl) => {
+            compressedUploadedImage = dataUrl;
+            document.getElementById('dropzoneText').textContent = 'Фото загружено и оптимизировано!';
+        });
+    }
+});
+
+document.getElementById('formCreateLot').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const newLot = {
+        id: Date.now(),
+        title: document.getElementById('lotTitle').value,
+        category: document.getElementById('lotCategory').value,
+        days: parseInt(document.getElementById('lotDays').value),
+        fabric: document.getElementById('lotFabric').value,
+        scent: document.getElementById('lotScent').value,
+        price: parseFloat(document.getElementById('lotPrice').value),
+        sport: false,
+        perfume: false,
+        seller: "My_Profile",
+        verified: true,
+        description: "Свежий лот. Гарантия двойной вакуумной упаковки перед отправкой.",
+        image: compressedUploadedImage || "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=600&q=80",
+        ppvImage: compressedUploadedImage || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80",
+        ppvPrice: 5,
+        ppvUnlocked: false,
+        reviews: []
+    };
+
+    products.unshift(newLot);
+    localStorage.setItem('nosheno_products', JSON.stringify(products));
+    modalCreateLot.classList.remove('active');
+    e.target.reset();
+    compressedUploadedImage = null;
+    document.getElementById('dropzoneText').textContent = 'Нажмите для выбора фото (сжатие на лету)';
+    applyFilters();
+    showToast('Объявление успешно размещено!');
+});
+
+const modalChat = document.getElementById('modalChat');
+document.getElementById('btnChat').addEventListener('click', () => {
+    modalChat.classList.add('active');
+    chatBadge.classList.add('hidden');
+    chatBadge.textContent = '0';
+});
+document.getElementById('btnCloseChatModal').addEventListener('click', () => {
+    modalChat.classList.remove('active');
+});
+
+const modalEscrow = document.getElementById('modalEscrowDeal');
+document.getElementById('btnDeals').addEventListener('click', () => {
+    renderDealsList();
+    modalEscrow.classList.add('active');
+    dealsBadge.classList.add('hidden');
+});
+document.getElementById('btnCloseEscrowModal').addEventListener('click', () => {
+    modalEscrow.classList.remove('active');
+});
+
+const DLP_REGEX = /(?:\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}|@[\w\d_]{4,}|(?:t\.me|telegram|телеграм|телега|тг|whatsapp|ватсап|vk\.com|инста)|https?:\/\/[^\s]+/i;
+
+document.getElementById('btnSendChatMessage').addEventListener('click', () => {
+    const input = document.getElementById('chatInputText');
+    const text = input.value.trim();
+    if (!text) return;
+
+    if (DLP_REGEX.test(text)) {
+        showToast('DLP Защита: передача контактов и ссылок запрещена!');
+        return;
+    }
+
+    const box = document.getElementById('chatMessagesBox');
+    const msgEl = document.createElement('div');
+    msgEl.className = 'chat-msg outgoing';
+    msgEl.textContent = text;
+    box.appendChild(msgEl);
+    input.value = '';
+    box.scrollTop = box.scrollHeight;
+});
+
+document.getElementById('btnTopUpBalance').addEventListener('click', () => {
+    userBalance += 50.00;
+    updateBalanceDisplay();
+    showToast('Тестовый баланс пополнен на +50 USDT');
+});
+
+document.getElementById('btnOpenWallet').addEventListener('click', () => {
+    userBalance += 50.00;
+    updateBalanceDisplay();
+    showToast('Тестовый баланс пополнен на +50 USDT');
+});
+
+updateBalanceDisplay();
+renderCatalog(products);
+
+const activeDealsOnStart = deals.filter(d => d.status === 'frozen').length;
+if (activeDealsOnStart > 0) {
+    dealsBadge.textContent = activeDealsOnStart.toString();
+    dealsBadge.classList.remove('hidden');
 }
