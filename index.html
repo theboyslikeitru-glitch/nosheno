@@ -3,41 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NOSHENO — Каталог</title>
+  <title>NOSHENO — Премиальный Fetish Маркетплейс</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="header">
     <div class="header-left">
       <div class="logo-group" id="logoBtn">
-        <svg class="logo-star" width="22" height="22" viewBox="0 0 24 24" fill="#f9327b">
-          <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z"/>
+        <svg class="logo-star" width="34" height="34" viewBox="0 0 34 34" fill="#FF3985">
+          <path d="M17 0L21.5 12.5L34 17L21.5 21.5L17 34L12.5 21.5L0 17L12.5 12.5L17 0Z"/>
         </svg>
-        <span class="logo">NOSHENO</span>
+        <span class="logo-text">NOSHENO</span>
       </div>
 
-      <nav class="nav-menu">
-        <button class="nav-item active" id="navCatalog">
+      <nav class="header-nav">
+        <button class="nav-link active" id="navCatalog">
           <span>Каталог</span>
         </button>
-        <button class="nav-item" id="navWishlist">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button class="nav-link" id="navWishlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
           <span>Избранное</span>
           <span class="nav-badge hidden" id="wishlistBadge">0</span>
         </button>
-        <button class="nav-item" id="navMessages">
-          <div class="nav-icon-wrap">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button class="nav-link" id="navMessages">
+          <div class="nav-icon-container">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
-            <span class="nav-dot" id="msgNotificationDot"></span>
+            <span class="msg-dot-indicator hidden" id="msgNotificationDot"></span>
           </div>
           <span>Сообщения</span>
         </button>
-        <button class="nav-item" id="navProfile">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button class="nav-link" id="navProfile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
@@ -46,8 +49,8 @@
       </nav>
     </div>
 
-    <div class="header-search">
-      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <div class="header-search-wrap">
+      <svg class="search-input-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#AAA5B0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"/>
         <line x1="21" y1="21" x2="16.65" y2="16.65"/>
       </svg>
@@ -55,28 +58,30 @@
     </div>
 
     <div class="header-right">
-      <div class="balance-pill" id="balanceBtn" title="Кошелек">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f9327b" stroke-width="2">
+      <div class="wallet-badge" id="balanceBtn" title="Кошелек и баланс">
+        <svg class="wallet-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
           <line x1="3" y1="6" x2="21" y2="6"/>
           <path d="M16 10a4 4 0 0 1-8 0"/>
         </svg>
-        <span id="headerBalance">45.00 USDT</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <span class="wallet-amount" id="headerBalance">45.00 USDT</span>
+        <svg class="wallet-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F3F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </div>
-      <button class="action-btn" id="btnDeals" title="Сделки">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+      <button class="deals-icon-btn" id="btnDeals" title="Сделки Escrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C2BEC8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="21 8 21 21 3 21 3 8"/>
           <rect x="1" y="3" width="22" height="5"/>
           <line x1="10" y1="12" x2="14" y2="12"/>
         </svg>
-        <span class="badge-count hidden" id="dealsCount">0</span>
+        <span class="deals-badge hidden" id="dealsCount">0</span>
       </button>
-      <button class="action-btn btn-create-lot" id="btnOpenCreateLot">+ Продать</button>
-      <div class="user-avatar-wrap" id="headerAvatar" title="Настройки профиля">
-        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Аватар">
+
+      <div class="header-avatar-wrap" id="headerAvatar" title="Настройки аккаунта">
+        <img class="header-avatar-img" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="Аватар пользователя">
+        <span class="online-status-dot"></span>
       </div>
     </div>
   </header>
@@ -85,201 +90,170 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <div class="sidebar-title-group">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F3F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
           </svg>
           <span class="sidebar-title">Фильтры</span>
         </div>
-        <button class="sidebar-reset-link" id="btnResetFilters">Сбросить</button>
+        <button class="sidebar-reset-btn" id="btnResetFilters">Сбросить</button>
       </div>
 
-      <div class="filter-block">
-        <div class="filter-block-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5F3F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
             <polyline points="12 6 12 12 16 14"/>
           </svg>
           <span>Срок ношения</span>
         </div>
-        <div class="wear-pills-grid" id="wearPillsGroup">
-          <button class="wear-pill active" data-wear="1-3">1–3 ч</button>
-          <button class="wear-pill" data-wear="3-6">3–6 ч</button>
-          <button class="wear-pill" data-wear="6-12">6–12 ч</button>
-          <button class="wear-pill" data-wear="12+">12+ ч</button>
-          <button class="wear-pill" data-wear="any">Любой</button>
+        <div class="wear-buttons-grid" id="wearPillsGroup">
+          <button class="wear-btn active" data-wear="1-3">1–3 ч</button>
+          <button class="wear-btn" data-wear="3-6">3–6 ч</button>
+          <button class="wear-btn" data-wear="6-12">6–12 ч</button>
+          <button class="wear-btn" data-wear="12+">12+ ч</button>
+          <button class="wear-btn" data-wear="any">Любой</button>
         </div>
       </div>
 
-      <div class="filter-block">
-        <div class="filter-block-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F3F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
           </svg>
           <span>Категории</span>
         </div>
-        <div class="custom-check-list" id="catCheckList">
-          <label class="custom-check-row">
+        <div class="filter-checkbox-list" id="catCheckList">
+          <label class="filter-checkbox-row">
             <input type="checkbox" checked value="lingerie">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Нижнее бельё</span>
-            <span class="check-count">842</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Нижнее бельё</span>
+            <span class="checkbox-count">842</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="stockings">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Чулки и колготки</span>
-            <span class="check-count">421</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Чулки и колготки</span>
+            <span class="checkbox-count">421</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="swimwear">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Купальники</span>
-            <span class="check-count">210</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Купальники</span>
+            <span class="checkbox-count">210</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="erotic">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Эротическое бельё</span>
-            <span class="check-count">678</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Эротическое бельё</span>
+            <span class="checkbox-count">678</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="accessories">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Аксессуары</span>
-            <span class="check-count">134</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Аксессуары</span>
+            <span class="checkbox-count">134</span>
           </label>
-          <label class="custom-check-row">
-            <input type="checkbox" value="toys">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Игрушки</span>
-            <span class="check-count">56</span>
-          </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="other">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Другое</span>
-            <span class="check-count">97</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Другое</span>
+            <span class="checkbox-count">97</span>
           </label>
         </div>
       </div>
 
-      <div class="filter-block">
-        <div class="filter-block-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+      <div class="filter-section">
+        <div class="filter-section-title">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F3F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 2v2a2 2 0 0 1-2 2H6a2 2 0 0 0-2 2v10a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V8a2 2 0 0 0-2-2h-2a2 2 0 0 1-2-2V2"/>
+            <path d="M14 2H10"/>
           </svg>
           <span>Аромат</span>
         </div>
-        <div class="custom-check-list" id="scentCheckList">
-          <label class="custom-check-row">
+        <div class="filter-checkbox-list" id="scentCheckList">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="none">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Без запаха</span>
-            <span class="check-count">643</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Без запаха</span>
+            <span class="checkbox-count">643</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="fruity">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Фруктовый</span>
-            <span class="check-count">312</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Фруктовый</span>
+            <span class="checkbox-count">312</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="floral">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Цветочный</span>
-            <span class="check-count">287</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Цветочный</span>
+            <span class="checkbox-count">287</span>
           </label>
-          <label class="custom-check-row">
+          <label class="filter-checkbox-row">
             <input type="checkbox" value="vanilla">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Ванильный</span>
-            <span class="check-count">190</span>
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Ванильный</span>
+            <span class="checkbox-count">190</span>
           </label>
-          <label class="custom-check-row">
-            <input type="checkbox" value="any">
-            <span class="custom-box"></span>
-            <span class="check-label-text">Не важно</span>
-            <span class="check-count">118</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="filter-block">
-        <div class="filter-block-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-          <span>Особенности</span>
-        </div>
-        <div class="custom-check-list" id="featuresCheckList">
-          <label class="custom-check-row">
-            <input type="checkbox" value="masturbation">
-            <span class="custom-box"></span>
-            <span class="check-label-text">После мастурбации</span>
-            <span class="check-count">245</span>
-          </label>
-          <label class="custom-check-row">
-            <input type="checkbox" value="discharge">
-            <span class="custom-box"></span>
-            <span class="check-label-text">С выделениями</span>
-            <span class="check-count">180</span>
-          </label>
-          <label class="custom-check-row">
-            <input type="checkbox" value="periods">
-            <span class="custom-box"></span>
-            <span class="check-label-text">После месячных</span>
-            <span class="check-count">92</span>
+          <label class="filter-checkbox-row">
+            <input type="checkbox" value="other">
+            <span class="checkbox-custom"></span>
+            <span class="checkbox-label-text">Другой</span>
+            <span class="checkbox-count">118</span>
           </label>
         </div>
       </div>
 
-      <div class="premium-promo-card">
-        <div class="promo-content">
-          <div class="promo-header">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f9327b" stroke-width="2">
+      <div class="premium-promo-box">
+        <div class="promo-header-row">
+          <div class="promo-title-left">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="6 2 18 2 22 8 12 22 2 8 6 2"/>
             </svg>
-            <span class="promo-title">Премиум-доступ</span>
+            <span class="promo-heading">Премиум-доступ</span>
           </div>
-          <div class="promo-desc">Больше эксклюзивных лотов и привилегий</div>
-          <button class="promo-btn" id="btnPromoMore">Узнать больше →</button>
+          <svg class="promo-crown-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A4A6D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>
+          </svg>
         </div>
+        <div class="promo-description">Больше эксклюзивных лотов и привилегий</div>
+        <button class="promo-action-btn" id="btnPromoMore">Узнать больше →</button>
       </div>
     </aside>
 
     <main class="main-content">
-      <div class="catalog-top-bar">
-        <div class="sort-tabs">
-          <button class="sort-tab active" data-sort="all">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7"/>
-              <rect x="14" y="3" width="7" height="7"/>
-              <rect x="14" y="14" width="7" height="7"/>
-              <rect x="3" y="14" width="7" height="7"/>
+      <div class="catalog-header-bar">
+        <div class="sort-pills-row">
+          <button class="sort-btn active" data-sort="all">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="14" y="14" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/>
             </svg>
             <span>Все товары</span>
           </button>
-          <button class="sort-tab" data-sort="popular">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="sort-btn" data-sort="popular">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
             </svg>
             <span>Популярные</span>
           </button>
-          <button class="sort-tab" data-sort="new">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="sort-btn" data-sort="new">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
             <span>Новые</span>
           </button>
-          <button class="sort-tab" data-sort="price-asc">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="sort-btn" data-sort="price-asc">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/>
               <polyline points="19 12 12 19 5 12"/>
             </svg>
             <span>Сначала дешёвые</span>
           </button>
-          <button class="sort-tab" data-sort="price-desc">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="sort-btn" data-sort="price-desc">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="19" x2="12" y2="5"/>
               <polyline points="5 12 12 5 19 12"/>
             </svg>
@@ -287,17 +261,17 @@
           </button>
         </div>
 
-        <div class="view-switchers">
-          <button class="view-btn active" id="btnViewGrid" title="Сетка">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <div class="view-toggle-group">
+          <button class="view-toggle-btn active" id="btnViewGrid" title="Вид сеткой">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1"/>
               <rect x="14" y="3" width="7" height="7" rx="1"/>
               <rect x="14" y="14" width="7" height="7" rx="1"/>
               <rect x="3" y="14" width="7" height="7" rx="1"/>
             </svg>
           </button>
-          <button class="view-btn" id="btnViewList" title="Список">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <button class="view-toggle-btn" id="btnViewList" title="Вид списком">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="8" y1="6" x2="21" y2="6"/>
               <line x1="8" y1="12" x2="21" y2="12"/>
               <line x1="8" y1="18" x2="21" y2="18"/>
@@ -311,17 +285,21 @@
 
       <div class="catalog-grid view-grid" id="catalogGrid"></div>
 
-      <div class="catalog-bottom-bar">
-        <div class="total-found-text" id="totalFoundLabel">Найдено: 3 842 товара</div>
-        <div class="pagination-list">
-          <button class="page-pill active">1</button>
-          <button class="page-pill">2</button>
-          <button class="page-pill">3</button>
-          <button class="page-pill">4</button>
-          <button class="page-pill">5</button>
-          <span class="page-dots">...</span>
-          <button class="page-pill">129</button>
-          <button class="page-pill page-next">›</button>
+      <div class="catalog-footer-row">
+        <div class="catalog-count-label" id="totalFoundLabel">Найдено: 3 842 товара</div>
+        <div class="pagination-container">
+          <button class="page-num active">1</button>
+          <button class="page-num">2</button>
+          <button class="page-num">3</button>
+          <button class="page-num">4</button>
+          <button class="page-num">5</button>
+          <span class="page-ellipsis">...</span>
+          <button class="page-num">129</button>
+          <button class="page-arrow" title="Следующая страница">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
         </div>
       </div>
     </main>
@@ -362,10 +340,10 @@
           </div>
         </div>
         <div class="deposit-memo-box" id="memoBox">
-          <span class="memo-title">MEMO / Комментарий:</span>
+          <span class="memo-title">MEMO / Комментарий (Обязательно):</span>
           <span class="memo-value" id="depositMemoVal">108492</span>
         </div>
-        <button class="form-submit-btn" id="btnSimulateDeposit">⚡ Симулировать депозит +50 USDT</button>
+        <button class="form-submit-btn" id="btnSimulateDeposit">⚡ Симулировать депозит +50 USDT (Тест)</button>
       </div>
       <div class="wallet-tab-content" id="tabContentWithdraw">
         <div class="wallet-network-selector">
@@ -393,7 +371,7 @@
             <span id="withdrawTotalVal">0.00 USDT</span>
           </div>
         </div>
-        <button class="form-submit-btn" id="btnSubmitWithdrawal">Запросить вывод</button>
+        <button class="form-submit-btn" id="btnSubmitWithdrawal">Запросить вывод средств</button>
       </div>
       <div class="wallet-tab-content" id="tabContentHistory">
         <div class="tx-history-list" id="txHistoryList"></div>
@@ -446,7 +424,7 @@
             <label class="form-label">Анонимная доставка (Постамат / СДЭК)</label>
             <input type="text" class="form-input" id="shippingAddressInput" placeholder="Код постамата или адрес">
           </div>
-          <button class="form-submit-btn btn-cart-theme" id="btnBuyEscrow">Оформить заказ в Escrow</button>
+          <button class="form-submit-btn btn-cart-action" id="btnBuyEscrow">Купить через Escrow</button>
           <div class="seller-rating-box"></div>
         </div>
       </div>
@@ -504,7 +482,7 @@
         <div class="upload-dropzone" id="dropzonePhoto">Нажмите для выбора фото</div>
         <input type="file" id="fileInputPhoto" accept="image/*" style="display: none;">
       </div>
-      <button class="form-submit-btn btn-cart-theme" id="btnSubmitLot">Опубликовать лот</button>
+      <button class="form-submit-btn btn-cart-action" id="btnSubmitLot">Опубликовать лот</button>
     </div>
   </div>
 
@@ -526,7 +504,7 @@
         <div class="chat-messages" id="chatMessages"></div>
         <div class="chat-input-row">
           <input type="text" class="form-input" id="chatInput" placeholder="Напишите сообщение...">
-          <button class="action-btn btn-cart-theme" id="btnSendChat">Отправить</button>
+          <button class="action-btn btn-cart-action" id="btnSendChat">Отправить</button>
         </div>
       </div>
     </div>
