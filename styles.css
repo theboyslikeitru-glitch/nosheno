@@ -1,4 +1,3 @@
-/* --- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ --- */
 :root {
     --bg-main: #08080C;
     --bg-card: rgba(20, 20, 30, 0.7);
@@ -36,7 +35,6 @@ body {
     position: relative;
 }
 
-/* --- НЕОНОВОЕ ФОНОВОЕ СВЕЧЕНИЕ (AMBIENT GLOW) --- */
 .ambient-glow {
     position: fixed;
     width: 450px;
@@ -56,7 +54,6 @@ body {
     100% { transform: scale(1.2) translate(40px, 30px); opacity: 0.22; }
 }
 
-/* --- СТИЛЬ МАТОВОГО СТЕКЛА (GLASSMORPHISM) --- */
 .glass-card {
     background: var(--bg-card);
     backdrop-filter: blur(20px);
@@ -64,7 +61,6 @@ body {
     border: 1px solid var(--border-color);
 }
 
-/* --- КАСТОМНЫЕ TOAST УВЕДОМЛЕНИЯ --- */
 .toast-container {
     position: fixed;
     top: 20px;
@@ -92,11 +88,9 @@ body {
     animation: toastSlideDown 0.3s var(--ease);
     pointer-events: auto;
 }
-
 .toast.toast-success { border-color: var(--status-success); }
 .toast.toast-danger { border-color: var(--status-danger); }
 .toast.toast-info { border-color: var(--accent-primary); }
-
 .toast-icon { font-size: 20px; }
 .toast-title { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
 .toast-desc { font-size: 11px; color: var(--text-secondary); }
@@ -106,7 +100,6 @@ body {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* --- ШАПКА --- */
 .header {
     position: sticky;
     top: 0;
@@ -126,9 +119,24 @@ body {
     gap: 16px;
 }
 
-.logo-area { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.logo { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; background: linear-gradient(135deg, #fff 60%, var(--accent-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-.badge-beta { background: var(--accent-purple); font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.5px; }
+.logo-area { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.logo {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, #fff 60%, var(--accent-primary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.badge-age {
+    background: rgba(255, 46, 99, 0.15);
+    border: 1px solid var(--accent-primary);
+    color: var(--accent-primary);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
 
 .search-bar {
     flex: 1;
@@ -137,7 +145,6 @@ body {
     display: flex;
     align-items: center;
 }
-
 .search-icon { position: absolute; left: 14px; width: 16px; height: 16px; stroke: var(--text-muted); }
 .search-bar input {
     width: 100%;
@@ -171,14 +178,12 @@ body {
 
 .counter {
     position: absolute;
-    top: -5px;
-    right: -5px;
+    top: -5px; right: -5px;
     background: var(--accent-gradient);
     font-size: 10px;
     padding: 2px 6px;
     border-radius: 10px;
     font-weight: 800;
-    box-shadow: 0 2px 8px rgba(255, 46, 99, 0.5);
 }
 
 .wallet-badge {
@@ -197,11 +202,9 @@ body {
 .wallet-badge:hover { border-color: var(--accent-primary); box-shadow: 0 0 15px rgba(255, 46, 99, 0.25); }
 
 .wallet-dot.pulse {
-    width: 8px;
-    height: 8px;
+    width: 8px; height: 8px;
     background: var(--status-success);
     border-radius: 50%;
-    box-shadow: 0 0 8px var(--status-success);
     animation: dotPulse 1.5s infinite;
 }
 
@@ -211,7 +214,6 @@ body {
     100% { transform: scale(0.9); opacity: 0.7; }
 }
 
-/* --- КНОПКИ И RIPPLE --- */
 .btn {
     border: none;
     padding: 11px 18px;
@@ -226,7 +228,6 @@ body {
     position: relative;
     overflow: hidden;
 }
-
 .btn:active { transform: scale(0.96); }
 
 .btn-sell {
@@ -248,15 +249,10 @@ body {
     background: linear-gradient(135deg, #00E676 0%, #00B050 100%);
     color: #000;
     width: 100%;
-    box-shadow: 0 4px 15px rgba(0, 230, 118, 0.25);
 }
-
 .btn-secondary { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-color); width: 100%; }
-.btn-secondary:hover { background: rgba(255,255,255,0.1); }
 .btn-outline-danger { background: transparent; border: 1px solid var(--status-danger); color: var(--status-danger); width: 100%; }
-.btn-outline-danger:hover { background: rgba(255, 61, 113, 0.1); }
 
-/* --- ОСНОВНЫЕ ВКЛАДКИ --- */
 .main-container {
     max-width: 1200px;
     margin: 18px auto;
@@ -275,7 +271,6 @@ body {
 
 .section-title { font-size: 22px; font-weight: 800; margin-bottom: 18px; }
 
-/* --- КАТАЛОГ --- */
 .categories-bar {
     display: flex;
     gap: 8px;
@@ -298,7 +293,6 @@ body {
     white-space: nowrap;
     transition: all 0.2s var(--ease);
 }
-.category-chip:hover { border-color: rgba(255,255,255,0.2); }
 .category-chip.active {
     background: var(--accent-gradient);
     color: #fff;
@@ -322,7 +316,6 @@ body {
     50% { transform: scale(1.12); }
 }
 
-/* СЕТКА ТОВАРОВ */
 .products-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -337,7 +330,6 @@ body {
     transition: all 0.3s var(--ease);
     position: relative;
 }
-
 .product-card:hover {
     transform: translateY(-5px);
     border-color: var(--border-glow);
@@ -351,8 +343,6 @@ body {
     padding: 12px 14px;
     cursor: pointer;
 }
-.card-seller:hover .seller-name { color: var(--accent-primary); }
-
 .seller-info { display: flex; align-items: center; gap: 8px; }
 .seller-avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color); }
 .seller-name { font-weight: 700; font-size: 13px; transition: color 0.2s; }
@@ -403,14 +393,48 @@ body {
 .price-crypto { font-size: 18px; font-weight: 800; color: #fff; }
 .price-rub { font-size: 11px; color: var(--text-muted); }
 
-/* --- ESCROW СДЕЛКИ --- */
+/* ФОРМА СОЗДАНИЯ ЛОТА */
+.upload-zone {
+    width: 100%;
+    height: 160px;
+    border: 2px dashed var(--border-color);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-bottom: 14px;
+    overflow: hidden;
+    position: relative;
+    background: rgba(0,0,0,0.25);
+    transition: all 0.2s;
+}
+.upload-zone:hover { border-color: var(--accent-primary); background: rgba(255, 46, 99, 0.05); }
+.upload-preview { width: 100%; height: 100%; object-fit: cover; }
+
+.form-group { margin-bottom: 12px; }
+.form-row { display: flex; gap: 10px; }
+.form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.form-input {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--accent-primary); }
+
 .deal-card {
     border-radius: var(--radius-card);
     padding: 20px;
     max-width: 600px;
     margin: 0 auto;
 }
-
 .deal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
 .deal-id { font-size: 12px; color: var(--text-muted); }
 .deal-product-name { font-size: 16px; font-weight: 800; margin-top: 2px; }
@@ -425,25 +449,14 @@ body {
     border-radius: 20px;
 }
 
-.deal-steps {
-    display: flex;
-    justify-content: space-between;
-    margin: 16px 0;
-    gap: 4px;
-}
+.deal-steps { display: flex; justify-content: space-between; margin: 16px 0; gap: 4px; }
 .step {
-    flex: 1;
-    text-align: center;
-    padding: 8px 4px;
-    background: rgba(0,0,0,0.3);
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-    border-bottom: 2px solid transparent;
+    flex: 1; text-align: center; padding: 8px 4px;
+    background: rgba(0,0,0,0.3); border-radius: 8px;
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
 }
-.step.done { color: var(--status-success); border-color: var(--status-success); }
-.step.active { color: #fff; border-color: var(--accent-primary); background: rgba(255, 46, 99, 0.08); }
+.step.done { color: var(--status-success); }
+.step.active { color: #fff; border-bottom: 2px solid var(--accent-primary); background: rgba(255, 46, 99, 0.08); }
 
 .deal-details-box {
     background: rgba(0,0,0,0.3);
@@ -459,7 +472,6 @@ body {
 .timer { color: var(--status-warning); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .deal-actions { display: flex; flex-direction: column; gap: 10px; }
 
-/* --- ЧАТ --- */
 .chat-wrapper {
     max-width: 650px;
     margin: 0 auto;
@@ -469,7 +481,6 @@ body {
     height: 72vh;
     overflow: hidden;
 }
-
 .chat-header { padding: 12px 18px; border-bottom: 1px solid var(--border-color); background: rgba(0,0,0,0.2); }
 .chat-user { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .avatar-wrapper { position: relative; }
@@ -499,241 +510,125 @@ body {
     flex-direction: column;
     gap: 12px;
 }
-
 .msg {
     max-width: 80%;
     padding: 10px 14px;
     border-radius: 16px;
     font-size: 13px;
     line-height: 1.45;
-    animation: msgPop 0.2s var(--ease);
 }
-@keyframes msgPop {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-}
-
-.msg.incoming { background: #181824; border: 1px solid var(--border-color); align-self: flex-start; border-bottom-left-radius: 4px; }
-.msg.outgoing { background: var(--accent-gradient); align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 4px 15px rgba(255, 46, 99, 0.25); }
+.msg.incoming { background: #181824; border: 1px solid var(--border-color); align-self: flex-start; }
+.msg.outgoing { background: var(--accent-gradient); align-self: flex-end; }
 .msg-time { display: block; font-size: 9px; opacity: 0.6; text-align: right; margin-top: 4px; }
 
-/* ПЛАТНЫЙ БЛЮР В ЧАТЕ */
 .ppv-msg { width: 230px; }
 .ppv-blur-box {
-    text-align: center;
-    padding: 16px 10px;
-    background: rgba(0,0,0,0.8);
-    backdrop-filter: blur(10px);
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
+    text-align: center; padding: 16px 10px;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+    border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
     border: 1px dashed var(--accent-primary);
 }
 .ppv-lock-icon { font-size: 26px; }
 .ppv-text { font-size: 11px; color: var(--text-secondary); }
 .btn-pay-ppv {
-    background: var(--accent-gradient);
-    border: none;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 7px 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(255, 46, 99, 0.35);
+    background: var(--accent-gradient); border: none; color: #fff;
+    font-size: 11px; font-weight: 800; padding: 7px 12px; border-radius: 8px; cursor: pointer;
 }
 .ppv-hidden-img { display: none; width: 100%; border-radius: 10px; margin-top: 6px; }
 
-/* ИНДИКАТОР ПЕЧАТИ */
 .typing-indicator {
-    display: none;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 16px;
-    background: transparent;
+    display: none; align-items: center; gap: 4px; padding: 8px 16px;
 }
 .typing-indicator span {
-    width: 6px; height: 6px;
-    background: var(--text-muted);
-    border-radius: 50%;
+    width: 6px; height: 6px; background: var(--text-muted); border-radius: 50%;
     animation: typingBounce 1.2s infinite ease-in-out;
 }
 .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
 .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
-
 @keyframes typingBounce {
     0%, 60%, 100% { transform: translateY(0); }
     30% { transform: translateY(-4px); }
 }
 
 .chat-input-area {
-    display: flex;
-    gap: 8px;
-    padding: 12px 14px;
-    background: rgba(0,0,0,0.25);
-    border-top: 1px solid var(--border-color);
+    display: flex; gap: 8px; padding: 12px 14px;
+    background: rgba(0,0,0,0.25); border-top: 1px solid var(--border-color);
 }
 .chat-input-area input {
-    flex: 1;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-btn);
-    padding: 11px 16px;
-    color: #fff;
-    outline: none;
-    font-size: 13px;
-    transition: all 0.2s;
+    flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn); padding: 11px 16px; color: #fff; outline: none; font-size: 13px;
 }
-.chat-input-area input:focus { border-color: var(--accent-primary); background: rgba(255, 255, 255, 0.08); }
 .btn-send {
-    background: var(--accent-gradient);
-    border: none;
-    color: #fff;
-    width: 44px;
-    border-radius: var(--radius-btn);
-    cursor: pointer;
-    font-size: 16px;
+    background: var(--accent-gradient); border: none; color: #fff;
+    width: 44px; border-radius: var(--radius-btn); cursor: pointer;
 }
 
-/* --- МОБИЛЬНАЯ ПАНЕЛЬ --- */
 .mobile-bottom-nav {
     display: none;
     position: fixed;
     bottom: 0; left: 0; width: 100%;
-    background: rgba(8, 8, 12, 0.85);
-    backdrop-filter: blur(25px);
+    background: rgba(8, 8, 12, 0.85); backdrop-filter: blur(25px);
     border-top: 1px solid var(--border-color);
     padding: 10px 14px 18px;
     justify-content: space-around;
     z-index: 90;
 }
-
 .nav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 600;
-    cursor: pointer;
-    position: relative;
-    transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: var(--text-muted); font-size: 10px; font-weight: 600; cursor: pointer; position: relative;
 }
 .nav-item.active { color: var(--accent-primary); }
-.nav-item:active { transform: scale(0.9); }
 .nav-icon { font-size: 20px; }
 .nav-badge {
-    position: absolute;
-    top: -3px; right: 6px;
-    background: var(--accent-gradient);
-    color: #fff;
-    font-size: 9px;
-    padding: 1px 5px;
-    border-radius: 8px;
-    font-weight: 800;
+    position: absolute; top: -3px; right: 6px;
+    background: var(--accent-gradient); color: #fff; font-size: 9px;
+    padding: 1px 5px; border-radius: 8px; font-weight: 800;
 }
 
-/* --- МОДАЛЬНЫЕ ОКНА --- */
 .modal-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.75);
-    backdrop-filter: blur(12px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-    padding: 16px;
-    animation: modalFadeIn 0.2s var(--ease);
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.75); backdrop-filter: blur(12px);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
 }
 .modal-overlay.active { display: flex; }
 
-@keyframes modalFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
 .modal-card {
-    border-radius: var(--radius-card);
-    padding: 24px;
-    max-width: 480px;
-    width: 100%;
-    position: relative;
-    animation: modalCardPop 0.25s var(--ease);
+    border-radius: var(--radius-card); padding: 24px;
+    max-width: 480px; width: 100%; position: relative;
 }
-
-@keyframes modalCardPop {
-    from { transform: scale(0.94) translateY(10px); }
-    to { transform: scale(1) translateY(0); }
-}
-
 .modal-small { max-width: 360px; text-align: center; }
 .modal-close { position: absolute; top: 14px; right: 14px; background: none; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
-.modal-close:hover { color: #fff; }
 
-.dispute-icon, .verify-icon { font-size: 40px; margin-bottom: 10px; }
+.dispute-icon { font-size: 40px; margin-bottom: 10px; }
 .file-input-styled { width: 100%; background: rgba(255,255,255,0.05); border: 1px dashed var(--border-color); padding: 12px; border-radius: 10px; margin: 12px 0 16px; font-size: 11px; }
 
-.text-muted { color: var(--text-muted); font-size: 13px; margin: 10px 0 18px; line-height: 1.45; }
+.text-muted { color: var(--text-muted); font-size: 13px; margin: 6px 0 16px; line-height: 1.45; }
 .wallet-balance-big { font-size: 32px; font-weight: 900; }
 .wallet-hold-badge { font-size: 12px; color: var(--status-warning); background: rgba(255, 179, 0, 0.1); padding: 4px 10px; border-radius: 20px; display: inline-block; margin: 6px 0 18px; }
 .modal-actions { display: flex; flex-direction: column; gap: 8px; }
 
-/* КАСТОМИЗАТОР */
 .custom-option {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: rgba(0,0,0,0.3);
-    border: 1px solid var(--border-color);
-    padding: 12px 14px;
-    border-radius: 10px;
-    margin-bottom: 8px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: border-color 0.2s;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border-color);
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 8px; font-size: 13px; cursor: pointer;
 }
-.custom-option:hover { border-color: rgba(255,255,255,0.2); }
 .custom-option label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 
-/* СТИЛИ ПРОФИЛЯ МОДЕЛИ */
 .profile-cover {
-    height: 90px;
-    border-radius: 12px 12px 0 0;
-    margin: -24px -24px 0 -24px;
+    height: 90px; border-radius: 12px 12px 0 0; margin: -24px -24px 0 -24px;
     background: linear-gradient(135deg, #FF2E63, #8A2BE2);
-    position: relative;
 }
 .profile-avatar-container {
-    margin-top: -35px;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
+    margin-top: -35px; margin-bottom: 10px; display: flex; align-items: flex-end; gap: 12px;
 }
-.profile-avatar {
-    width: 70px; height: 70px;
-    border-radius: 50%;
-    border: 3px solid #14141E;
-    object-fit: cover;
-}
+.profile-avatar { width: 70px; height: 70px; border-radius: 50%; border: 3px solid #14141E; object-fit: cover; }
 .profile-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    background: rgba(0,0,0,0.3);
-    padding: 12px;
-    border-radius: 12px;
-    margin: 14px 0;
-    text-align: center;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: rgba(0,0,0,0.3); padding: 12px; border-radius: 12px; margin: 14px 0; text-align: center;
 }
-.stat-val { font-weight: 800; font-size: 15px; color: #fff; }
+.stat-val { font-weight: 800; font-size: 15px; }
 .stat-lbl { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
-/* АДАПТАЦИЯ ПОД СМАРТФОНЫ */
 @media (max-width: 768px) {
     .desktop-only { display: none !important; }
     .mobile-bottom-nav { display: flex; }
@@ -747,11 +642,5 @@ body {
         border-radius: 24px 24px 0 0;
         max-height: 88vh;
         overflow-y: auto;
-        animation: mobileSheetUp 0.3s var(--ease);
-    }
-
-    @keyframes mobileSheetUp {
-        from { transform: translateY(100%); }
-        to { transform: translateY(0); }
     }
 }
