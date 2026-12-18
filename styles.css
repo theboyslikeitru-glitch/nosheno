@@ -209,6 +209,11 @@ body {
     box-shadow: 0 6px 25px rgba(255, 46, 99, 0.45);
 }
 
+.btn-sm {
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
 .btn-secondary {
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
@@ -462,6 +467,7 @@ body {
     backdrop-filter: blur(10px);
     opacity: 0;
     transform: translateY(20px);
+    cursor: pointer;
 }
 
 .card.stagger-in {
@@ -668,6 +674,13 @@ body {
     transform: scale(0.95);
     transition: var(--transition);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-box-large {
+    max-width: 860px;
+    padding: 28px;
 }
 
 .modal-overlay.active .modal-box {
@@ -682,8 +695,9 @@ body {
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    font-size: 20px;
+    font-size: 24px;
     transition: var(--transition);
+    z-index: 10;
 }
 
 .modal-close:hover {
@@ -695,6 +709,208 @@ body {
     font-size: 22px;
     font-weight: 800;
     margin-bottom: 20px;
+}
+
+.lot-details-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 28px;
+}
+
+.lot-main-image-wrap {
+    width: 100%;
+    height: 380px;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: #101018;
+    margin-bottom: 16px;
+    border: 1px solid var(--border-subtle);
+}
+
+.lot-detail-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ppv-preview-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-btn);
+    padding: 12px;
+}
+
+.ppv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.ppv-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.ppv-cost {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--status-success);
+}
+
+.ppv-content-wrapper {
+    position: relative;
+    height: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+}
+
+.ppv-blurred-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(14px);
+    opacity: 0.6;
+}
+
+.ppv-blurred-img.unlocked {
+    filter: none;
+    opacity: 1;
+}
+
+.ppv-lock-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(8, 8, 12, 0.4);
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.ppv-lock-overlay.hidden {
+    display: none;
+}
+
+.lot-detail-title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.3;
+    margin-bottom: 18px;
+}
+
+.specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.spec-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-btn);
+    padding: 12px;
+}
+
+.spec-label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+
+.spec-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.lot-description {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+.checkout-box {
+    background: rgba(255, 46, 99, 0.05);
+    border: 1px solid rgba(255, 46, 99, 0.3);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    margin-bottom: 24px;
+}
+
+.price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.checkout-price {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+}
+
+.checkout-fiat {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.reviews-section {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 18px;
+}
+
+.reviews-header {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.review-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-btn);
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.review-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.review-user {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.review-stars {
+    color: var(--status-warning);
+}
+
+.review-text {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.4;
 }
 
 .form-group {
@@ -792,22 +1008,55 @@ body {
     border-top: 1px solid var(--border-subtle);
 }
 
-.escrow-status-box {
-    background: rgba(0, 230, 118, 0.08);
-    border: 1px solid rgba(0, 230, 118, 0.3);
+.escrow-deal-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-btn);
-    padding: 16px;
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    padding: 20px;
+    margin-bottom: 16px;
 }
 
-.escrow-timer {
+.deal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.deal-id {
     font-family: var(--font-mono);
-    font-size: 16px;
-    font-weight: 700;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.deal-badge-active {
+    background: rgba(0, 230, 118, 0.12);
+    border: 1px solid var(--status-success);
     color: var(--status-success);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+}
+
+.deal-badge-completed {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+}
+
+.deal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 14px;
 }
 
 .toast-box {
@@ -849,6 +1098,12 @@ body {
     }
     .main-layout {
         padding: 20px;
+    }
+    .lot-details-grid {
+        grid-template-columns: 1fr;
+    }
+    .lot-main-image-wrap {
+        height: 280px;
     }
 }
 
