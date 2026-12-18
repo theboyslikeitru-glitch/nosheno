@@ -7,7 +7,7 @@ const DEFAULT_PRODUCTS = [
     fabric: "Шелк и кружево",
     scent: "Стойкий",
     price: 45,
-    seller: "Alina_Fitness (★ 4.9)",
+    seller: "Alina_Fitness",
     sport: true,
     natural: true,
     photoProcess: true,
@@ -22,7 +22,7 @@ const DEFAULT_PRODUCTS = [
     fabric: "100% органический хлопок",
     scent: "Максимальный",
     price: 30,
-    seller: "Kira_Cute (★ 5.0)",
+    seller: "Kira_Cute",
     sport: true,
     natural: true,
     photoProcess: false,
@@ -37,7 +37,7 @@ const DEFAULT_PRODUCTS = [
     fabric: "Нейлон 20 DEN",
     scent: "Легкий",
     price: 55,
-    seller: "Vika_Model (★ 4.8)",
+    seller: "Vika_Model",
     sport: false,
     natural: false,
     photoProcess: true,
@@ -52,7 +52,7 @@ const DEFAULT_PRODUCTS = [
     fabric: "Атлас и сетка",
     scent: "Умеренный",
     price: 80,
-    seller: "Elena_Secret (★ 4.95)",
+    seller: "Elena_Secret",
     sport: false,
     natural: true,
     photoProcess: true,
@@ -61,6 +61,29 @@ const DEFAULT_PRODUCTS = [
   }
 ];
 
+const SELLERS_INFO = {
+  "Alina_Fitness": { name: "Alina_Fitness", bio: "Фитнес-тренер. Спортивная носка 2–3 дня. Стерильная вакуумная запайка перед отправкой.", deals: 34, rating: 4.9 },
+  "Kira_Cute": { name: "Kira_Cute", bio: "Студентка. Кардио тренировки, натуральные ароматы без химического парфюма.", deals: 21, rating: 5.0 },
+  "Vika_Model": { name: "Vika_Model", bio: "Фотомодель. Чулки и белье для съемок. Полная анонимность через постаматы.", deals: 48, rating: 4.8 },
+  "Elena_Secret": { name: "Elena_Secret", bio: "Премиальное кружевное белье, шелк и атлас. Двойной вакуум с контролем свежести.", deals: 19, rating: 4.95 }
+};
+
+const DEFAULT_REVIEWS = {
+  "Alina_Fitness": [
+    { id: 1, author: "Аноним #8192", rating: 5, text: "Двойной вакуум, вещь очень свежая и аромат насыщенный. Доехало за 2 дня в СДЭК.", date: "12 дек. 2026" },
+    { id: 2, author: "Аноним #3401", rating: 5, text: "Полное соответствие фото в PPV! Буду заказывать еще у этого продавца.", date: "06 дек. 2026" }
+  ],
+  "Kira_Cute": [
+    { id: 3, author: "Аноним #1102", rating: 5, text: "Носочки супер, хлопок мягкий, запах стойкий и абсолютно натуральный.", date: "09 дек. 2026" }
+  ],
+  "Vika_Model": [
+    { id: 4, author: "Аноним #9940", rating: 5, text: "Чулки отличные, продавец быстро передала посылку в постамат. Рекомендую!", date: "03 дек. 2026" }
+  ],
+  "Elena_Secret": [
+    { id: 5, author: "Аноним #7721", rating: 5, text: "Атласное боди шикарное, очень приятный тонкий аромат. Упаковано на совесть.", date: "29 нояб. 2026" }
+  ]
+};
+
 let balance = parseFloat(localStorage.getItem("nosheno_balance")) || 50.0;
 let products = JSON.parse(localStorage.getItem("nosheno_products")) || DEFAULT_PRODUCTS;
 let wishlist = JSON.parse(localStorage.getItem("nosheno_wishlist")) || [];
@@ -68,12 +91,15 @@ let deals = JSON.parse(localStorage.getItem("nosheno_deals")) || [];
 let transactions = JSON.parse(localStorage.getItem("nosheno_txs")) || [
   { id: 1, type: "Стартовый баланс", amount: "+50.00 USDT", date: "Декабрь 2026", isPositive: true }
 ];
+let reviews = JSON.parse(localStorage.getItem("nosheno_reviews")) || DEFAULT_REVIEWS;
 
 let currentLot = null;
 let activeCategory = "all";
 let uploadedCompressedPhoto = null;
 let activeDepositNetwork = "TON";
 let activeWithdrawNetwork = "TON";
+let currentReviewRating = 5;
+let currentReviewDealId = null;
 
 const DLP_REGEX = /(?:\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}|@[\w\d_]{4,}|(?:t\.me|telegram|телеграм|телега|тг|whatsapp|ватсап|vk\.com|инста)|https?:\/\/[^\s]+/i;
 
@@ -154,6 +180,13 @@ function updateBadges() {
   chatCount.classList.add("hidden");
 }
 
+function getSellerRating(sellerName) {
+  const sellerReviews = reviews[sellerName] || [];
+  if (sellerReviews.length === 0) return "5.0";
+  const sum = sellerReviews.reduce((acc, r) => acc + r.rating, 0);
+  return (sum / sellerReviews.length).toFixed(1);
+}
+
 function renderCatalog() {
   const grid = document.getElementById("catalogGrid");
   const catFilter = document.getElementById("filterCategory").value;
@@ -183,6 +216,7 @@ function renderCatalog() {
 
   grid.innerHTML = filtered.map(p => {
     const isWished = wishlist.includes(p.id);
+    const rating = getSellerRating(p.seller);
     return `
       <div class="lot-card" data-id="${p.id}">
         <div class="card-img-wrapper">
@@ -192,6 +226,10 @@ function renderCatalog() {
         </div>
         <div class="card-body">
           <div class="card-title">${p.title}</div>
+          <div class="card-seller-row">
+            <span>Модель:</span>
+            <span class="card-seller-link" data-sellername="${p.seller}">${p.seller} (★ ${rating})</span>
+          </div>
           <div class="card-tags">
             <span class="tag-badge">🌸 ${p.scent}</span>
             <span class="tag-badge">🧵 ${p.fabric}</span>
@@ -205,26 +243,30 @@ function renderCatalog() {
     `;
   }).join("");
 
+  document.querySelectorAll(".card-seller-link").forEach(link => {
+    link.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openSellerProfile(link.dataset.sellername);
+    });
+  });
+
   document.querySelectorAll(".card-wish-btn").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const id = parseInt(btn.dataset.wishid);
-      toggleWishlist(id);
+      toggleWishlist(parseInt(btn.dataset.wishid));
     });
   });
 
   document.querySelectorAll(".card-btn-buy").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const id = parseInt(btn.dataset.buyid);
-      openLotDetails(id);
+      openLotDetails(parseInt(btn.dataset.buyid));
     });
   });
 
   document.querySelectorAll(".lot-card").forEach(card => {
     card.addEventListener("click", () => {
-      const id = parseInt(card.dataset.id);
-      openLotDetails(id);
+      openLotDetails(parseInt(card.dataset.id));
     });
   });
 }
@@ -252,7 +294,19 @@ function openLotDetails(id) {
   document.getElementById("lotDetailWear").innerText = `${currentLot.wearDays} дн.`;
   document.getElementById("lotDetailFabric").innerText = currentLot.fabric;
   document.getElementById("lotDetailScent").innerText = currentLot.scent;
-  document.getElementById("lotDetailSeller").innerText = `Продавец: ${currentLot.seller}`;
+
+  const rating = getSellerRating(currentLot.seller);
+  const sellerBox = document.querySelector(".seller-rating-box");
+  if (sellerBox) {
+    sellerBox.innerHTML = `
+      <div class="seller-box-left">
+        <span>Продавец: <strong>${currentLot.seller}</strong> (★ ${rating})</span>
+        <span class="verified-badge">✓ Проверен</span>
+      </div>
+      <span class="seller-open-hint">Профиль и отзывы ▶</span>
+    `;
+    sellerBox.onclick = () => openSellerProfile(currentLot.seller);
+  }
 
   const ppvImg = document.getElementById("ppvBlurredImg");
   const ppvLock = document.getElementById("ppvLockOverlay");
@@ -303,6 +357,7 @@ function handleEscrowBuy() {
     price: currentLot.price,
     address: address,
     status: "active",
+    hasReview: false,
     date: new Date().toLocaleDateString("ru-RU")
   };
 
@@ -327,16 +382,24 @@ function renderEscrowDeals() {
         <span class="deal-status ${d.status}">${d.status === 'active' ? 'В доставке' : 'Завершена'}</span>
       </div>
       <div style="font-size: 13px;">Товар: <strong>${d.lotTitle}</strong></div>
-      <div style="font-size: 12px; color: var(--text-secondary);">Сумма в депо: <strong>${d.price} USDT</strong></div>
+      <div style="font-size: 12px; color: var(--text-secondary);">Продавец: <strong>${d.seller}</strong> | Сумма: <strong>${d.price} USDT</strong></div>
       <div style="font-size: 12px; color: var(--text-secondary);">Пункт выдачи: ${d.address}</div>
-      ${d.status === 'active' ? `<button class="deal-confirm-btn" data-dealid="${d.id}">Подтвердить получение посылки</button>` : ''}
+      <div class="deal-actions-row">
+        ${d.status === 'active' ? `<button class="deal-confirm-btn" data-dealid="${d.id}">Подтвердить получение посылки</button>` : ''}
+        ${d.status === 'completed' && !d.hasReview ? `<button class="deal-review-btn" data-reviewdealid="${d.id}">★ Оставить отзыв</button>` : ''}
+      </div>
     </div>
   `).join("");
 
   container.querySelectorAll(".deal-confirm-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      const dealId = parseInt(btn.dataset.dealid);
-      confirmDealReceived(dealId);
+      confirmDealReceived(parseInt(btn.dataset.dealid));
+    });
+  });
+
+  container.querySelectorAll(".deal-review-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      openAddReviewModal(parseInt(btn.dataset.reviewdealid));
     });
   });
 }
@@ -349,6 +412,179 @@ function confirmDealReceived(id) {
   updateBadges();
   renderEscrowDeals();
   showToast("Сделка закрыта. 15% комиссия сервиса удержана, средства переведены продавцу.");
+}
+
+function initSellerProfileModals() {
+  if (!document.getElementById("modalSellerProfile")) {
+    const profileModal = document.createElement("div");
+    profileModal.className = "modal";
+    profileModal.id = "modalSellerProfile";
+    profileModal.innerHTML = `
+      <div class="modal-overlay"></div>
+      <div class="modal-window modal-window-lg">
+        <button class="modal-close" id="btnCloseSellerProfile">✕</button>
+        <div class="seller-profile-header">
+          <div class="seller-avatar-lg" id="sellerProfileAvatar">A</div>
+          <div class="seller-profile-meta">
+            <div class="seller-name-row">
+              <span id="sellerProfileName"></span>
+              <span class="verified-badge">✓ Проверен</span>
+            </div>
+            <div class="seller-bio" id="sellerProfileBio"></div>
+          </div>
+        </div>
+        <div class="seller-stats-grid">
+          <div class="seller-stat-box">
+            <div class="seller-stat-val" id="sellerStatDeals">0</div>
+            <div class="seller-stat-label">Успешных сделок</div>
+          </div>
+          <div class="seller-stat-box">
+            <div class="seller-stat-val" id="sellerStatRating">★ 5.0</div>
+            <div class="seller-stat-label">Средний рейтинг</div>
+          </div>
+          <div class="seller-stat-box">
+            <div class="seller-stat-val">0%</div>
+            <div class="seller-stat-label">Споров / Претензий</div>
+          </div>
+        </div>
+        <div class="reviews-section-title">
+          <span>Подтвержденные отзывы покупателей</span>
+          <span style="font-size:12px; color:var(--text-muted);" id="sellerReviewsCount">0 отзывов</span>
+        </div>
+        <div class="reviews-list" id="sellerReviewsList"></div>
+      </div>
+    `;
+    document.body.appendChild(profileModal);
+    document.getElementById("btnCloseSellerProfile").onclick = () => profileModal.classList.remove("active");
+  }
+
+  if (!document.getElementById("modalAddReview")) {
+    const reviewModal = document.createElement("div");
+    reviewModal.className = "modal";
+    reviewModal.id = "modalAddReview";
+    reviewModal.innerHTML = `
+      <div class="modal-overlay"></div>
+      <div class="modal-window">
+        <button class="modal-close" id="btnCloseAddReview">✕</button>
+        <div class="modal-title">Оставить отзыв о сделке</div>
+        <div class="form-group">
+          <label class="form-label">Ваша оценка</label>
+          <div class="star-rating-select" id="starRatingSelect">
+            <button class="star-btn active" data-rating="1">★</button>
+            <button class="star-btn active" data-rating="2">★</button>
+            <button class="star-btn active" data-rating="3">★</button>
+            <button class="star-btn active" data-rating="4">★</button>
+            <button class="star-btn active" data-rating="5">★</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Текст отзыва</label>
+          <textarea class="form-textarea" id="reviewTextInput" placeholder="Опишите состояние вещи, запах и качество вакуумной упаковки..."></textarea>
+        </div>
+        <button class="form-submit-btn" id="btnSubmitReview">Опубликовать отзыв</button>
+      </div>
+    `;
+    document.body.appendChild(reviewModal);
+    document.getElementById("btnCloseAddReview").onclick = () => reviewModal.classList.remove("active");
+
+    const starBtns = reviewModal.querySelectorAll(".star-btn");
+    starBtns.forEach(btn => {
+      btn.onclick = () => {
+        currentReviewRating = parseInt(btn.dataset.rating);
+        starBtns.forEach((b, idx) => {
+          if (idx < currentReviewRating) {
+            b.classList.add("active");
+          } else {
+            b.classList.remove("active");
+          }
+        });
+      };
+    });
+
+    document.getElementById("btnSubmitReview").onclick = submitReview;
+  }
+}
+
+function openSellerProfile(sellerName) {
+  initSellerProfileModals();
+  const modal = document.getElementById("modalSellerProfile");
+  const info = SELLERS_INFO[sellerName] || {
+    name: sellerName,
+    bio: "Проверенный участник P2P маркета. Анонимные отправки через постаматы и СДЭК.",
+    deals: 12,
+    rating: 5.0
+  };
+
+  document.getElementById("sellerProfileAvatar").innerText = sellerName.charAt(0).toUpperCase();
+  document.getElementById("sellerProfileName").innerText = sellerName;
+  document.getElementById("sellerProfileBio").innerText = info.bio;
+  document.getElementById("sellerStatDeals").innerText = info.deals;
+  document.getElementById("sellerStatRating").innerText = `★ ${getSellerRating(sellerName)}`;
+
+  const sellerReviews = reviews[sellerName] || [];
+  document.getElementById("sellerReviewsCount").innerText = `${sellerReviews.length} отзывов`;
+
+  const list = document.getElementById("sellerReviewsList");
+  if (sellerReviews.length === 0) {
+    list.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px 0;">У данного продавца пока нет отзывов</div>`;
+  } else {
+    list.innerHTML = sellerReviews.map(r => `
+      <div class="review-card">
+        <div class="review-header">
+          <span class="review-author">${r.author}</span>
+          <span class="review-stars">${"★".repeat(r.rating)}</span>
+        </div>
+        <div class="review-text">${r.text}</div>
+        <div class="review-date">${r.date}</div>
+      </div>
+    `).join("");
+  }
+
+  modal.classList.add("active");
+}
+
+function openAddReviewModal(dealId) {
+  initSellerProfileModals();
+  currentReviewDealId = dealId;
+  currentReviewRating = 5;
+  document.getElementById("reviewTextInput").value = "";
+  const starBtns = document.querySelectorAll("#starRatingSelect .star-btn");
+  starBtns.forEach(b => b.classList.add("active"));
+  document.getElementById("modalAddReview").classList.add("active");
+}
+
+function submitReview() {
+  const text = document.getElementById("reviewTextInput").value.trim();
+  if (!text) {
+    showToast("Напишите текст отзыва!");
+    return;
+  }
+
+  const deal = deals.find(d => d.id === currentReviewDealId);
+  if (!deal) return;
+
+  if (!reviews[deal.seller]) {
+    reviews[deal.seller] = [];
+  }
+
+  const newReview = {
+    id: Date.now(),
+    author: `Покупатель #${Math.floor(1000 + Math.random() * 9000)}`,
+    rating: currentReviewRating,
+    text: text,
+    date: new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })
+  };
+
+  reviews[deal.seller].unshift(newReview);
+  localStorage.setItem("nosheno_reviews", JSON.stringify(reviews));
+
+  deal.hasReview = true;
+  localStorage.setItem("nosheno_deals", JSON.stringify(deals));
+
+  document.getElementById("modalAddReview").classList.remove("active");
+  renderEscrowDeals();
+  renderCatalog();
+  showToast("Отзыв успешно опубликован и добавлен в рейтинг продавца!");
 }
 
 function compressImage(file, callback) {
@@ -634,6 +870,7 @@ function setupEventListeners() {
 
   setupWalletModal();
   setupChatModal();
+  initSellerProfileModals();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
