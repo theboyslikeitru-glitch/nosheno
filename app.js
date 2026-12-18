@@ -1,1634 +1,629 @@
-Вот оба файла — **`styles.css`** и **`app.js`**, полностью переработанные под приложенный макет:
-* Системный шрифт iOS (`SF Pro Display / Text`).
-* Кнопка **«В корзину»** цвета `#f9327b` с белой SVG-иконкой тележки.
-* Круглый аватар профиля в правом углу шапки.
-* Навигация с интерактивной светящейся точкой уведомлений на иконке «Сообщения».
-* Фильтры единым блоком (плашки срока носки, категории, ароматы, особенности).
-* Плавное переключение режимов **Сетка / Список**.
-* Верхняя панель сортировки («Все товары», «Популярные», «Новые», «Сначала дешёвые», «Сначала дорогие») с векторными SVG.
-* Полный отказ от эмодзи в пользу чистых SVG-иконок.
-
----
-
-### Файл `styles.css`:
-
-```css
-:root {
-  --bg-base: #0e0f14;
-  --bg-surface: #13141b;
-  --bg-card: #181922;
-  --bg-card-hover: #1f202c;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(249, 50, 123, 0.4);
-  --accent: #f9327b;
-  --accent-hover: #ff4b8d;
-  --accent-gradient: linear-gradient(135deg, #f9327b, #c1125f);
-  --status-success: #00E676;
-  --status-warning: #FFB300;
-  --status-danger: #FF3D71;
-  --text-primary: #FFFFFF;
-  --text-secondary: #9E9EA8;
-  --text-muted: #5C5D69;
-  --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background-color: var(--bg-base);
-  color: var(--text-primary);
-  font-family: var(--font-ios);
-  min-height: 100vh;
-  line-height: 1.45;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 28px;
-  background: rgba(19, 20, 27, 0.92);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border-subtle);
-  gap: 20px;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-}
-
-.logo-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.logo-star {
-  filter: drop-shadow(0 0 8px rgba(249, 50, 123, 0.6));
-}
-
-.logo {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #FFF;
-}
-
-.nav-menu {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.nav-item:hover,
-.nav-item.active {
-  color: #FFF;
-}
-
-.nav-item.active {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.nav-icon-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.nav-dot {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-  display: block;
-}
-
-.nav-dot.hidden {
-  display: none !important;
-}
-
-.nav-badge {
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #FFF;
-  font-weight: 700;
-}
-
-.header-search {
-  flex: 1;
-  max-width: 440px;
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 14px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 9px 16px 9px 38px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  font-size: 13.5px;
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.search-input:focus {
-  border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.balance-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 20px;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.balance-pill:hover {
-  border-color: var(--accent);
-}
-
-.action-btn {
-  position: relative;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  padding: 8px 12px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: all 0.2s ease;
-}
-
-.action-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.btn-create-lot {
-  background: rgba(249, 50, 123, 0.12);
-  border: 1px solid rgba(249, 50, 123, 0.35);
-  color: #FFF;
-  font-weight: 700;
-}
-
-.btn-create-lot:hover {
-  background: var(--accent);
-}
-
-.user-avatar-wrap {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  overflow: hidden;
-  cursor: pointer;
-  border: 1.5px solid var(--border-subtle);
-  transition: border-color 0.2s ease;
-}
-
-.user-avatar-wrap:hover {
-  border-color: var(--accent);
-}
-
-.user-avatar-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.badge-count {
-  background: var(--accent);
-  color: #FFF;
-  font-size: 10px;
-  font-weight: bold;
-  padding: 2px 5px;
-  border-radius: 10px;
-}
-
-.app-layout {
-  display: flex;
-  min-height: calc(100vh - 66px);
-  width: 100%;
-}
-
-.sidebar {
-  width: 290px;
-  padding: 24px;
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-
-.sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sidebar-title-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.sidebar-reset-link {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 13px;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.sidebar-reset-link:hover {
-  color: var(--accent);
-}
-
-.filter-block {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.filter-block-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #FFF;
-}
-
-.wear-pills-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.wear-pill {
-  padding: 8px 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.2s ease;
-}
-
-.wear-pill.active,
-.wear-pill:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #FFF;
-}
-
-.custom-check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.custom-check-row {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 13.5px;
-  user-select: none;
-}
-
-.custom-check-row input {
-  display: none;
-}
-
-.custom-box {
-  width: 17px;
-  height: 17px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  margin-right: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  position: relative;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.custom-check-row input:checked + .custom-box {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.custom-check-row input:checked + .custom-box::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 2px;
-  width: 4px;
-  height: 8px;
-  border: solid #FFF;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.check-label-text {
-  color: var(--text-secondary);
-  flex: 1;
-}
-
-.custom-check-row input:checked ~ .check-label-text {
-  color: #FFF;
-}
-
-.check-count {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.premium-promo-card {
-  margin-top: auto;
-  background: linear-gradient(135deg, rgba(249, 50, 123, 0.12), rgba(20, 14, 28, 0.9));
-  border: 1px solid rgba(249, 50, 123, 0.25);
-  border-radius: 16px;
-  padding: 16px;
-}
-
-.promo-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
-.promo-title {
-  font-size: 14px;
-  font-weight: 800;
-  color: #FFF;
-}
-
-.promo-desc {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-  margin-bottom: 12px;
-}
-
-.promo-btn {
-  width: 100%;
-  padding: 8px 12px;
-  background: var(--accent);
-  border: none;
-  border-radius: 10px;
-  color: #FFF;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.promo-btn:hover {
-  opacity: 0.9;
-}
-
-.main-content {
-  flex: 1;
-  padding: 24px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.catalog-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.sort-tabs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sort-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.sort-tab.active,
-.sort-tab:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #FFF;
-}
-
-.sort-tab.active {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.view-switchers {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.view-btn {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.view-btn.active,
-.view-btn:hover {
-  color: #FFF;
-  border-color: var(--border-hover);
-}
-
-.catalog-grid {
-  display: grid;
-  transition: all 0.3s ease;
-}
-
-.catalog-grid.view-grid {
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 22px;
-}
-
-.catalog-grid.view-list {
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-
-.lot-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.lot-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-}
-
-.catalog-grid.view-list .lot-card {
-  flex-direction: row;
-  height: 180px;
-}
-
-.card-img-wrapper {
-  position: relative;
-  width: 100%;
-  height: 240px;
-  background: #111118;
-}
-
-.catalog-grid.view-list .card-img-wrapper {
-  width: 240px;
-  height: 100%;
-  flex-shrink: 0;
-}
-
-.card-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.card-badges-row {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  gap: 6px;
-}
-
-.card-top-badge {
-  background: rgba(14, 15, 20, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 4px 8px;
-  border-radius: 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.card-wish-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: rgba(14, 15, 20, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #FFF;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.card-wish-btn.active {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.card-body {
-  padding: 14px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-}
-
-.card-title {
-  font-size: 14.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card-seller-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.card-seller-left {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-}
-
-.card-rating-right {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--text-muted);
-}
-
-.card-footer {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 10px;
-}
-
-.card-price {
-  font-size: 17px;
-  font-weight: 800;
-  color: #FFF;
-}
-
-.btn-add-cart {
-  padding: 8px 14px;
-  background: var(--accent);
-  border: none;
-  border-radius: 10px;
-  color: #FFF;
-  font-size: 12.5px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.btn-add-cart:hover {
-  background: var(--accent-hover);
-}
-
-.catalog-bottom-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.total-found-text {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.pagination-list {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.page-pill {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-}
-
-.page-pill:hover {
-  border-color: var(--border-subtle);
-  color: #FFF;
-}
-
-.page-pill.active {
-  background: var(--accent);
-  color: #FFF;
-}
-
-.page-dots {
-  color: var(--text-muted);
-  font-size: 12px;
-  padding: 0 4px;
-}
-
-.modal {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal.active {
-  display: flex;
-}
-
-.modal-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(10px);
-}
-
-.modal-window {
-  position: relative;
-  z-index: 2;
-  background: #14151D;
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  width: 90%;
-  max-width: 580px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 28px;
-}
-
-.modal-window-lg {
-  max-width: 880px;
-}
-
-.modal-close {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.modal-title {
-  font-size: 19px;
-  font-weight: 800;
-  margin-bottom: 20px;
-}
-
-.wallet-balance-card {
-  background: rgba(249, 50, 123, 0.1);
-  border: 1px solid rgba(249, 50, 123, 0.25);
-  border-radius: 14px;
-  padding: 18px;
-  text-align: center;
-  margin-bottom: 18px;
-}
-
-.wallet-balance-label {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-}
-
-.wallet-balance-val {
-  font-size: 30px;
-  font-weight: 800;
-  color: #FFF;
-}
-
-.wallet-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: 12px;
-}
-
-.wallet-tab {
-  flex: 1;
-  padding: 8px 12px;
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.wallet-tab.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #FFF;
-}
-
-.wallet-tab-content {
-  display: none;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.wallet-tab-content.active {
-  display: flex;
-}
-
-.wallet-network-selector {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.network-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.network-btn {
-  flex: 1;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.network-btn.active {
-  border-color: var(--accent);
-  color: #FFF;
-  background: rgba(249, 50, 123, 0.12);
-}
-
-.qr-preview-box {
-  display: flex;
-  justify-content: center;
-  margin: 4px 0;
-}
-
-.qr-mock-frame {
-  width: 130px;
-  height: 130px;
-  background: #FFF;
-  border-radius: 12px;
-  padding: 8px;
-}
-
-.qr-matrix-sim {
-  width: 100%;
-  height: 100%;
-  background: repeating-conic-gradient(#000 0% 25%, #FFF 0% 50%) 50% / 12px 12px;
-  border-radius: 4px;
-}
-
-.address-copy-row {
-  display: flex;
-  gap: 8px;
-}
-
-.address-copy-row .form-input {
-  flex: 1;
-  font-family: monospace;
-  font-size: 12px;
-}
-
-.deposit-memo-box {
-  background: rgba(255, 179, 0, 0.1);
-  border: 1px solid var(--status-warning);
-  border-radius: 8px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.memo-title {
-  font-size: 11px;
-  color: var(--status-warning);
-  font-weight: 700;
-}
-
-.memo-value {
-  font-family: monospace;
-  font-size: 15px;
-  font-weight: 800;
-  color: #FFF;
-}
-
-.payout-calc-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.calc-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.calc-row.total {
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 6px;
-  font-weight: 700;
-  color: #FFF;
-}
-
-.tx-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.tx-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 10px 14px;
-}
-
-.tx-type {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tx-date {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.tx-amount {
-  font-size: 13.5px;
-  font-weight: 800;
-}
-
-.tx-amount.positive {
-  color: var(--status-success);
-}
-
-.tx-amount.negative {
-  color: var(--status-danger);
-}
-
-.lot-details-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px;
-}
-
-.lot-gallery img {
-  width: 100%;
-  height: 280px;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 1px solid var(--border-subtle);
-}
-
-.lot-specs-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.spec-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  padding-bottom: 6px;
-}
-
-.spec-label {
-  color: var(--text-secondary);
-}
-
-.spec-value {
-  font-weight: 600;
-}
-
-.seller-rating-box {
-  margin-top: 14px;
-  padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-}
-
-.seller-rating-box:hover {
-  border-color: var(--accent);
-}
-
-.ppv-box {
-  margin: 14px 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #181824;
-}
-
-.ppv-header {
-  padding: 8px 12px;
-  font-size: 12.5px;
-  font-weight: 700;
-  display: flex;
-  justify-content: space-between;
-}
-
-.ppv-price {
-  color: var(--accent);
-}
-
-.ppv-media-container {
-  position: relative;
-  width: 100%;
-  height: 180px;
-}
-
-.ppv-blurred-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(22px);
-  transform: scale(1.1);
-  transition: filter 0.5s ease;
-}
-
-.ppv-blurred-img.unlocked {
-  filter: blur(0);
-  transform: scale(1);
-}
-
-.ppv-lock-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  gap: 8px;
-  font-size: 13px;
-}
-
-.btn-unlock-ppv {
-  padding: 7px 14px;
-  background: var(--accent);
-  border: none;
-  border-radius: 8px;
-  color: #FFF;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.form-label {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.form-input {
-  width: 100%;
-  padding: 9px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  color: #FFF;
-  font-size: 13.5px;
-  outline: none;
-}
-
-.form-input:focus {
-  border-color: var(--accent);
-}
-
-.upload-dropzone {
-  border: 2px dashed var(--border-subtle);
-  border-radius: 12px;
-  padding: 20px;
-  text-align: center;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-.upload-dropzone:hover {
-  border-color: var(--accent);
-}
-
-.form-submit-btn {
-  width: 100%;
-  padding: 11px;
-  background: var(--accent);
-  border: none;
-  border-radius: 10px;
-  color: #FFF;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-top: 10px;
-}
-
-.form-submit-btn:hover {
-  background: var(--accent-hover);
-}
-
-.btn-cart-theme {
-  background: var(--accent) !important;
-}
-
-.btn-cart-theme:hover {
-  background: var(--accent-hover) !important;
-}
-
-.escrow-deal-card {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.deal-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-}
-
-.deal-status {
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.deal-status.active {
-  background: rgba(255, 179, 0, 0.15);
-  color: var(--status-warning);
-}
-
-.deal-status.completed {
-  background: rgba(0, 230, 118, 0.15);
-  color: var(--status-success);
-}
-
-.chat-box {
-  display: flex;
-  flex-direction: column;
-  height: 360px;
-}
-
-.chat-messages {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.chat-bubble {
-  max-width: 80%;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 13px;
-}
-
-.chat-bubble.seller {
-  background: rgba(255, 255, 255, 0.08);
-  align-self: flex-start;
-}
-
-.chat-bubble.buyer {
-  background: var(--accent);
-  align-self: flex-end;
-}
-
-.chat-input-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-#toastContainer {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.toast {
-  background: #181922;
-  border: 1px solid var(--accent);
-  color: #FFF;
-  padding: 11px 18px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  transform: translateY(20px);
-  opacity: 0;
-  transition: all 0.3s ease;
-}
-
-.toast.show {
-  transform: translateY(0);
-  opacity: 1;
-}
-
-.hidden {
-  display: none !important;
-}
-
-@media (max-width: 1024px) {
-  .app-layout {
-    flex-direction: column;
-  }
-  .sidebar {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .lot-details-grid {
-    grid-template-columns: 1fr;
-  }
-  .catalog-grid.view-list .lot-card {
-    flex-direction: column;
-    height: auto;
-  }
-  .catalog-grid.view-list .card-img-wrapper {
-    width: 100%;
-    height: 220px;
-  }
-}
-```
-
----
-
-### Файл `app.js`:
-
-```javascript
-const DEFAULT_PRODUCTS = [
-  {
-    id: 1,
-    title: "Нежный комплект с бантиками ♡",
-    category: "lingerie",
-    wearHours: "1-3",
-    fabric: "Шелк и тюль",
-    scent: "Цветочный",
-    scentKey: "floral",
-    price: 62.00,
-    seller: "LunaShop",
-    rating: "4.9 (342)",
-    features: ["masturbation"],
-    popularScore: 342,
-    dateAdded: 5,
-    img: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 2,
-    title: "Чёрный кружевной комплект",
-    category: "lingerie",
-    wearHours: "3-6",
-    fabric: "Французское кружево",
-    scent: "Ванильный",
-    scentKey: "vanilla",
-    price: 59.00,
-    seller: "DarkLace",
-    rating: "4.8 (127)",
-    features: ["discharge"],
-    popularScore: 127,
-    dateAdded: 4,
-    img: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 3,
-    title: "Милый комплект с розовыми бантиками",
-    category: "lingerie",
-    wearHours: "6-12",
-    fabric: "Атлас и кружево",
-    scent: "Фруктовый",
-    scentKey: "fruity",
-    price: 54.00,
-    seller: "KittyDream",
-    rating: "4.9 (201)",
-    features: [],
-    popularScore: 201,
-    dateAdded: 6,
-    img: "https://images.unsplash.com/photo-1582966772680-860e372bb558?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 4,
-    title: "Сексуальный комплект «Heart»",
-    category: "erotic",
-    wearHours: "12+",
-    fabric: "Красный бархат и гипюр",
-    scent: "Цветочный",
-    scentKey: "floral",
-    price: 69.00,
-    seller: "RosesShop",
-    rating: "4.9 (176)",
-    features: ["periods"],
-    popularScore: 176,
-    dateAdded: 3,
-    img: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 5,
-    title: "Боди с подвязками",
-    category: "erotic",
-    wearHours: "1-3",
-    fabric: "Нейлон и корсетная сетка",
-    scent: "Без запаха",
-    scentKey: "none",
-    price: 74.00,
-    seller: "ArdorStore",
-    rating: "4.8 (93)",
-    features: ["masturbation"],
-    popularScore: 93,
-    dateAdded: 2,
-    img: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=700&q=80"
-  },
-  {
-    id: 6,
-    title: "Нежный лавандовый комплект",
-    category: "lingerie",
-    wearHours: "3-6",
-    fabric: "Шелк и шифон",
-    scent: "Цветочный",
-    scentKey: "floral",
-    price: 57.00,
-    seller: "SweetLace",
-    rating: "4.9 (119)",
-    features: [],
-    popularScore: 119,
-    dateAdded: 1,
-    img: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=700&q=80"
-  }
-];
-
-let balance = parseFloat(localStorage.getItem("nosheno_balance")) || 45.00;
-let products = JSON.parse(localStorage.getItem("nosheno_products")) || DEFAULT_PRODUCTS;
-let wishlist = JSON.parse(localStorage.getItem("nosheno_wishlist")) || [];
-let deals = JSON.parse(localStorage.getItem("nosheno_deals")) || [];
-let transactions = JSON.parse(localStorage.getItem("nosheno_txs")) || [
-  { id: 1, type: "Стартовый баланс", amount: "+45.00 USDT", date: "Декабрь 2026", isPositive: true }
-];
-
-let currentLot = null;
-let currentSort = "all";
-let currentView = "grid";
-let selectedWearHour = "1-3";
-let uploadedCompressedPhoto = null;
-let activeDepositNetwork = "TON";
-let activeWithdrawNetwork = "TON";
-
 const DLP_REGEX = /(?:\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}|@[\w\d_]{4,}|(?:t\.me|telegram|телеграм|телега|тг|whatsapp|ватсап|vk\.com|инста)|https?:\/\/[^\s]+/i;
 
-function showToast(message) {
-  const container = document.getElementById("toastContainer");
+const DEFAULT_PRODUCTS = [
+  {
+    id: "lot-101",
+    title: "Шёлковые кружевные трусики La Perla (бордо)",
+    category: "Трусики",
+    wearTime: "6–12 ч",
+    scent: "Цветочный",
+    price: 85,
+    seller: {
+      name: "Eva_Dark",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+      rating: 4.98,
+      dealsCount: 142
+    },
+    image: "https://images.unsplash.com/photo-1583846783214-7229a91b20ed?auto=format&fit=crop&w=800&q=80",
+    description: "Натуральный шёлк, ручное кружево. Носились во время вечернего мероприятия и съёмок. Специфический парфюмерный шлейф с нотами вишни и жасмина.",
+    createdAt: Date.now() - 3600000 * 4,
+    views: 312
+  },
+  {
+    id: "lot-102",
+    title: "Чёрные матовые чулки 20 DEN со стрелкой",
+    category: "Чулки и колготки",
+    wearTime: "12+ ч",
+    scent: "Интенсивный",
+    price: 110,
+    seller: {
+      name: "Alice_V",
+      avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=150&q=80",
+      rating: 5.0,
+      dealsCount: 89
+    },
+    image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80",
+    description: "Итальянские чулки премиум-класса на силиконовой ленте. Носились полный рабочий день под облегающую юбку. Насыщенный мускусный аромат.",
+    createdAt: Date.now() - 3600000 * 12,
+    views: 540
+  },
+  {
+    id: "lot-103",
+    title: "Белые спортивные носочки Nike Dri-FIT",
+    category: "Носочки",
+    wearTime: "3–6 ч",
+    scent: "Мускусный",
+    price: 45,
+    seller: {
+      name: "Mia_Sport",
+      avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=150&q=80",
+      rating: 4.92,
+      dealsCount: 204
+    },
+    image: "https://images.unsplash.com/photo-1582966772680-860e372bb558?auto=format&fit=crop&w=800&q=80",
+    description: "Плотный хлопок. Использовались во время интенсивной кардио-тренировки и пробежки в парке. Сохранены в герметичном вакуумном пакете.",
+    createdAt: Date.now() - 3600000 * 20,
+    views: 420
+  },
+  {
+    id: "lot-104",
+    title: "Атласное боди с глубоким вырезом (чёрное)",
+    category: "Боди",
+    wearTime: "6–12 ч",
+    scent: "Сладкий",
+    price: 140,
+    seller: {
+      name: "Victoria_R",
+      avatar: "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=150&q=80",
+      rating: 4.99,
+      dealsCount: 77
+    },
+    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80",
+    description: "Сексуальное боди из плотного эластичного атласа. Провело со мной весь вечер на закрытой вечеринке. Сладкий восточный аромат ванили и кожи.",
+    createdAt: Date.now() - 3600000 * 30,
+    views: 890
+  },
+  {
+    id: "lot-105",
+    title: "Кружевной бралетт Agent Provocateur",
+    category: "Лифы",
+    wearTime: "12+ ч",
+    scent: "Натуральный",
+    price: 165,
+    seller: {
+      name: "Eva_Dark",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+      rating: 4.98,
+      dealsCount: 142
+    },
+    image: "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80",
+    description: "Мягкая тонкая сетка с вышивкой. Идеальное прилегание к телу, естественный тёплый аромат кожи без использования агрессивных духов.",
+    createdAt: Date.now() - 3600000 * 48,
+    views: 630
+  },
+  {
+    id: "lot-106",
+    title: "Микро-стринги из прозрачной сетки",
+    category: "Трусики",
+    wearTime: "1–3 ч",
+    scent: "Без запаха",
+    price: 60,
+    seller: {
+      name: "Chloe_Fox",
+      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80",
+      rating: 4.88,
+      dealsCount: 53
+    },
+    image: "https://images.unsplash.com/photo-1502716119720-b23a93e5fe1b?auto=format&fit=crop&w=800&q=80",
+    description: "Надевались исключительно для приватной фотосессии в студии. Лёгкий едва уловимый естественный запах чистого женского тела.",
+    createdAt: Date.now() - 3600000 * 2,
+    views: 280
+  }
+];
+
+const state = {
+  balance: parseFloat(localStorage.getItem("nosheno_balance")) || 320.0,
+  products: JSON.parse(localStorage.getItem("nosheno_products")) || DEFAULT_PRODUCTS,
+  wishlist: JSON.parse(localStorage.getItem("nosheno_wishlist")) || [],
+  deals: JSON.parse(localStorage.getItem("nosheno_deals")) || [],
+  filters: {
+    wearTime: "Любой",
+    categories: [],
+    scents: [],
+    search: "",
+    sort: "all"
+  },
+  viewMode: "grid",
+  currentPage: 1,
+  itemsPerPage: 6,
+  activeDealId: null,
+  uploadedImageBase64: null
+};
+
+const dom = {
+  headerBalance: document.getElementById("headerBalance"),
+  balanceBtn: document.getElementById("balanceBtn"),
+  btnDeals: document.getElementById("btnDeals"),
+  dealsBadge: document.getElementById("dealsBadge"),
+  btnMessages: document.getElementById("btnMessages"),
+  messagesBadge: document.getElementById("messagesBadge"),
+  btnCreateLotTop: document.getElementById("btnCreateLotTop"),
+  searchInput: document.getElementById("searchInput"),
+  searchClear: document.getElementById("searchClear"),
+  btnResetFilters: document.getElementById("btnResetFilters"),
+  wearPillsGroup: document.getElementById("wearPillsGroup"),
+  catCheckList: document.getElementById("catCheckList"),
+  scentCheckList: document.getElementById("scentCheckList"),
+  sortPillsGroup: document.getElementById("sortPillsGroup"),
+  viewGridBtn: document.getElementById("viewGridBtn"),
+  viewListBtn: document.getElementById("viewListBtn"),
+  catalogGrid: document.getElementById("catalogGrid"),
+  totalFoundLabel: document.getElementById("totalFoundLabel"),
+  paginationGroup: document.getElementById("paginationGroup"),
+  toastContainer: document.getElementById("toastContainer"),
+  modalWallet: document.getElementById("modalWallet"),
+  modalLotDetails: document.getElementById("modalLotDetails"),
+  modalCreateLot: document.getElementById("modalCreateLot"),
+  modalEscrowDeal: document.getElementById("modalEscrowDeal"),
+  modalChat: document.getElementById("modalChat"),
+  walletBalanceDisplay: document.getElementById("walletBalanceDisplay"),
+  btnDepositTestUsdt: document.getElementById("btnDepositTestUsdt"),
+  btnWithdrawSubmit: document.getElementById("btnWithdrawSubmit"),
+  lotPhotoInput: document.getElementById("lotPhotoInput"),
+  lotPhotoDropzone: document.getElementById("lotPhotoDropzone"),
+  lotPhotoPreview: document.getElementById("lotPhotoPreview"),
+  createLotForm: document.getElementById("createLotForm"),
+  escrowDealContent: document.getElementById("escrowDealContent"),
+  chatMessages: document.getElementById("chatMessages"),
+  chatInput: document.getElementById("chatInput"),
+  btnSendChatMsg: document.getElementById("btnSendChatMsg"),
+  dlpWarning: document.getElementById("dlpWarning")
+};
+
+function initApp() {
+  updateBalanceDisplay();
+  updateBadgeStates();
+  setupEventListeners();
+  renderCatalog();
+}
+
+function updateBalanceDisplay() {
+  const formatted = `${state.balance.toFixed(2)} USDT`;
+  if (dom.headerBalance) dom.headerBalance.textContent = formatted;
+  if (dom.walletBalanceDisplay) dom.walletBalanceDisplay.textContent = formatted;
+  localStorage.setItem("nosheno_balance", state.balance.toString());
+}
+
+function updateBadgeStates() {
+  const activeDeals = state.deals.filter(d => d.status !== "Завершена" && d.status !== "Отменена");
+  if (dom.dealsBadge) {
+    dom.dealsBadge.classList.toggle("visible", activeDeals.length > 0);
+  }
+}
+
+function showToast(message, type = "info") {
+  if (!dom.toastContainer) return;
   const toast = document.createElement("div");
-  toast.className = "toast";
-  toast.innerText = message;
-  container.appendChild(toast);
-  setTimeout(() => toast.classList.add("show"), 10);
+  toast.className = `toast-item ${type}`;
+
+  let iconSvg = `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+  if (type === "success") {
+    iconSvg = `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+  } else if (type === "error") {
+    iconSvg = `<svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
+  }
+
+  toast.innerHTML = `${iconSvg}<span>${escapeHtml(message)}</span>`;
+  dom.toastContainer.appendChild(toast);
+
   setTimeout(() => {
-    toast.classList.remove("show");
-    setTimeout(() => toast.remove(), 300);
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(100%)";
+    toast.style.transition = "all 0.25s ease-out";
+    setTimeout(() => toast.remove(), 250);
   }, 3500);
 }
 
-function updateBalanceUI() {
-  localStorage.setItem("nosheno_balance", balance.toFixed(2));
-  document.getElementById("headerBalance").innerText = `${balance.toFixed(2)} USDT`;
-  document.getElementById("walletBalanceVal").innerText = `${balance.toFixed(2)} USDT`;
+function openModal(modalEl) {
+  if (!modalEl) return;
+  modalEl.classList.add("active");
+  document.body.style.overflow = "hidden";
 }
 
-function saveTransactions() {
-  localStorage.setItem("nosheno_txs", JSON.stringify(transactions));
-  renderTransactions();
+function closeModal(modalEl) {
+  if (!modalEl) return;
+  modalEl.classList.remove("active");
+  if (!document.querySelector(".modal-overlay.active")) {
+    document.body.style.overflow = "";
+  }
 }
 
-function addTransaction(type, amountNum, isPositive) {
-  const tx = {
-    id: Date.now(),
-    type: type,
-    amount: (isPositive ? "+" : "-") + Math.abs(amountNum).toFixed(2) + " USDT",
-    date: new Date().toLocaleString("ru-RU", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
-    isPositive: isPositive
-  };
-  transactions.unshift(tx);
-  saveTransactions();
+function closeAllModals() {
+  document.querySelectorAll(".modal-overlay.active").forEach(m => closeModal(m));
 }
 
-function renderTransactions() {
-  const list = document.getElementById("txHistoryList");
-  if (!list) return;
-  if (transactions.length === 0) {
-    list.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px 0;">История операций пуста</div>`;
+function setupEventListeners() {
+  if (dom.balanceBtn) dom.balanceBtn.addEventListener("click", () => openModal(dom.modalWallet));
+  if (dom.btnCreateLotTop) dom.btnCreateLotTop.addEventListener("click", () => openModal(dom.modalCreateLot));
+  if (dom.btnDeals) dom.btnDeals.addEventListener("click", () => openDealsListModal());
+  if (dom.btnMessages) dom.btnMessages.addEventListener("click", () => openChatModalDefault());
+
+  document.querySelectorAll("[data-modal-close]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const modal = e.target.closest(".modal-overlay");
+      closeModal(modal);
+    });
+  });
+
+  document.querySelectorAll(".modal-overlay").forEach(overlay => {
+    overlay.addEventListener("click", e => {
+      if (e.target === overlay) closeModal(overlay);
+    });
+  });
+
+  if (dom.searchInput) {
+    dom.searchInput.addEventListener("input", e => {
+      state.filters.search = e.target.value.trim().toLowerCase();
+      dom.searchClear.classList.toggle("visible", state.filters.search.length > 0);
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.searchClear) {
+    dom.searchClear.addEventListener("click", () => {
+      dom.searchInput.value = "";
+      state.filters.search = "";
+      dom.searchClear.classList.remove("visible");
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.wearPillsGroup) {
+    dom.wearPillsGroup.addEventListener("click", e => {
+      const pill = e.target.closest(".wear-pill");
+      if (!pill) return;
+      dom.wearPillsGroup.querySelectorAll(".wear-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      state.filters.wearTime = pill.dataset.wear || "Любой";
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.catCheckList) {
+    dom.catCheckList.addEventListener("change", () => {
+      const checked = Array.from(dom.catCheckList.querySelectorAll(".custom-checkbox-input:checked")).map(i => i.value);
+      state.filters.categories = checked;
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.scentCheckList) {
+    dom.scentCheckList.addEventListener("change", () => {
+      const checked = Array.from(dom.scentCheckList.querySelectorAll(".custom-checkbox-input:checked")).map(i => i.value);
+      state.filters.scents = checked;
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.btnResetFilters) {
+    dom.btnResetFilters.addEventListener("click", () => {
+      state.filters.wearTime = "Любой";
+      state.filters.categories = [];
+      state.filters.scents = [];
+      state.filters.search = "";
+      state.filters.sort = "all";
+      state.currentPage = 1;
+
+      if (dom.searchInput) dom.searchInput.value = "";
+      if (dom.searchClear) dom.searchClear.classList.remove("visible");
+
+      if (dom.wearPillsGroup) {
+        dom.wearPillsGroup.querySelectorAll(".wear-pill").forEach(p => {
+          p.classList.toggle("active", p.dataset.wear === "Любой");
+        });
+      }
+
+      if (dom.catCheckList) {
+        dom.catCheckList.querySelectorAll(".custom-checkbox-input").forEach(i => i.checked = false);
+      }
+
+      if (dom.scentCheckList) {
+        dom.scentCheckList.querySelectorAll(".custom-checkbox-input").forEach(i => i.checked = false);
+      }
+
+      if (dom.sortPillsGroup) {
+        dom.sortPillsGroup.querySelectorAll(".sort-pill").forEach(p => {
+          p.classList.toggle("active", p.dataset.sort === "all");
+        });
+      }
+
+      renderCatalog();
+      showToast("Фильтры сброшены", "info");
+    });
+  }
+
+  if (dom.sortPillsGroup) {
+    dom.sortPillsGroup.addEventListener("click", e => {
+      const pill = e.target.closest(".sort-pill");
+      if (!pill) return;
+      dom.sortPillsGroup.querySelectorAll(".sort-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      state.filters.sort = pill.dataset.sort || "all";
+      state.currentPage = 1;
+      renderCatalog();
+    });
+  }
+
+  if (dom.viewGridBtn) {
+    dom.viewGridBtn.addEventListener("click", () => {
+      state.viewMode = "grid";
+      dom.viewGridBtn.classList.add("active");
+      dom.viewListBtn.classList.remove("active");
+      dom.catalogGrid.classList.remove("list-view");
+    });
+  }
+
+  if (dom.viewListBtn) {
+    dom.viewListBtn.addEventListener("click", () => {
+      state.viewMode = "list";
+      dom.viewListBtn.classList.add("active");
+      dom.viewGridBtn.classList.remove("active");
+      dom.catalogGrid.classList.add("list-view");
+    });
+  }
+
+  if (dom.btnDepositTestUsdt) {
+    dom.btnDepositTestUsdt.addEventListener("click", () => {
+      state.balance += 100;
+      updateBalanceDisplay();
+      showToast("Кошелёк пополнен на +100.00 USDT (Testnet Escrow)", "success");
+    });
+  }
+
+  if (dom.btnWithdrawSubmit) {
+    dom.btnWithdrawSubmit.addEventListener("click", () => {
+      const amountInput = document.getElementById("withdrawAmountInput");
+      const addrInput = document.getElementById("withdrawAddressInput");
+      const amount = parseFloat(amountInput ? amountInput.value : 0);
+      const addr = addrInput ? addrInput.value.trim() : "";
+
+      if (!addr || addr.length < 16) {
+        showToast("Укажите корректный TRC-20 / TON кошелёк", "error");
+        return;
+      }
+      if (isNaN(amount) || amount <= 0 || amount > state.balance) {
+        showToast("Недостаточно средств для вывода", "error");
+        return;
+      }
+
+      state.balance -= amount;
+      updateBalanceDisplay();
+      if (amountInput) amountInput.value = "";
+      if (addrInput) addrInput.value = "";
+      closeModal(dom.modalWallet);
+      showToast(`Заявка на вывод ${amount.toFixed(2)} USDT отправлена в сеть`, "success");
+    });
+  }
+
+  setupPhotoUpload();
+  setupLotCreation();
+  setupChatMessaging();
+}
+
+function setupPhotoUpload() {
+  if (!dom.lotPhotoDropzone || !dom.lotPhotoInput) return;
+
+  dom.lotPhotoDropzone.addEventListener("click", () => dom.lotPhotoInput.click());
+
+  dom.lotPhotoDropzone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dom.lotPhotoDropzone.style.borderColor = "var(--accent)";
+  });
+
+  dom.lotPhotoDropzone.addEventListener("dragleave", () => {
+    dom.lotPhotoDropzone.style.borderColor = "";
+  });
+
+  dom.lotPhotoDropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dom.lotPhotoDropzone.style.borderColor = "";
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handlePhotoCompression(e.dataTransfer.files[0]);
+    }
+  });
+
+  dom.lotPhotoInput.addEventListener("change", e => {
+    if (e.target.files && e.target.files[0]) {
+      handlePhotoCompression(e.target.files[0]);
+    }
+  });
+}
+
+function handlePhotoCompression(file) {
+  if (!file.type.startsWith("image/")) {
+    showToast("Поддерживаются только изображения (JPEG, PNG, WEBP)", "error");
     return;
   }
-  list.innerHTML = transactions.map(tx => `
-    <div class="tx-item">
-      <div>
-        <div class="tx-type">${tx.type}</div>
-        <div class="tx-date">${tx.date}</div>
-      </div>
-      <div class="tx-amount ${tx.isPositive ? 'positive' : 'negative'}">${tx.amount}</div>
-    </div>
-  `).join("");
+
+  const reader = new FileReader();
+  reader.onload = evt => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      const maxDimension = 1200;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height && width > maxDimension) {
+        height = Math.round((height * maxDimension) / width);
+        width = maxDimension;
+      } else if (height > maxDimension) {
+        width = Math.round((width * maxDimension) / height);
+        height = maxDimension;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      state.uploadedImageBase64 = canvas.toDataURL("image/jpeg", 0.82);
+      if (dom.lotPhotoPreview) {
+        dom.lotPhotoPreview.src = state.uploadedImageBase64;
+        dom.lotPhotoPreview.style.display = "block";
+      }
+      showToast("Фото успешно сжато и подготовлено к публикации", "success");
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
-function updateBadges() {
-  const wishBadge = document.getElementById("wishlistBadge");
-  const dealsCount = document.getElementById("dealsCount");
+function setupLotCreation() {
+  if (!dom.createLotForm) return;
 
-  if (wishlist.length > 0) {
-    wishBadge.innerText = wishlist.length;
-    wishBadge.classList.remove("hidden");
-  } else {
-    wishBadge.classList.add("hidden");
-  }
+  dom.createLotForm.addEventListener("submit", e => {
+    e.preventDefault();
 
-  const activeDeals = deals.filter(d => d.status === "active").length;
-  if (activeDeals > 0) {
-    dealsCount.innerText = activeDeals;
-    dealsCount.classList.remove("hidden");
-  } else {
-    dealsCount.classList.add("hidden");
-  }
+    const title = document.getElementById("lotTitleInput").value.trim();
+    const category = document.getElementById("lotCategorySelect").value;
+    const wearTime = document.getElementById("lotWearSelect").value;
+    const scent = document.getElementById("lotScentSelect").value;
+    const price = parseFloat(document.getElementById("lotPriceInput").value);
+    const description = document.getElementById("lotDescInput").value.trim();
+
+    if (!title || isNaN(price) || price <= 0) {
+      showToast("Заполните обязательные поля корректно", "error");
+      return;
+    }
+
+    const newProduct = {
+      id: `lot-${Date.now()}`,
+      title,
+      category,
+      wearTime,
+      scent,
+      price,
+      seller: {
+        name: "You_Seller",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+        rating: 5.0,
+        dealsCount: 1
+      },
+      image: state.uploadedImageBase64 || "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80",
+      description: description || "Описание отсутствует.",
+      createdAt: Date.now(),
+      views: 1
+    };
+
+    state.products.unshift(newProduct);
+    localStorage.setItem("nosheno_products", JSON.stringify(state.products));
+
+    dom.createLotForm.reset();
+    state.uploadedImageBase64 = null;
+    if (dom.lotPhotoPreview) {
+      dom.lotPhotoPreview.src = "";
+      dom.lotPhotoPreview.style.display = "none";
+    }
+
+    closeModal(dom.modalCreateLot);
+    renderCatalog();
+    showToast("Лот успешно опубликован в каталоге", "success");
+  });
 }
 
-function getSelectedCheckboxes(containerId) {
-  const checked = document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`);
-  return Array.from(checked).map(cb => cb.value);
+function getFilteredAndSortedProducts() {
+  return state.products.filter(item => {
+    if (state.filters.wearTime !== "Любой" && item.wearTime !== state.filters.wearTime) {
+      return false;
+    }
+    if (state.filters.categories.length > 0 && !state.filters.categories.includes(item.category)) {
+      return false;
+    }
+    if (state.filters.scents.length > 0 && !state.filters.scents.includes(item.scent)) {
+      return false;
+    }
+    if (state.filters.search) {
+      const q = state.filters.search;
+      const matchTitle = item.title.toLowerCase().includes(q);
+      const matchCat = item.category.toLowerCase().includes(q);
+      const matchSeller = item.seller.name.toLowerCase().includes(q);
+      if (!matchTitle && !matchCat && !matchSeller) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    if (state.filters.sort === "popular") return b.views - a.views;
+    if (state.filters.sort === "new") return b.createdAt - a.createdAt;
+    if (state.filters.sort === "price_asc") return a.price - b.price;
+    if (state.filters.sort === "price_desc") return b.price - a.price;
+    return 0;
+  });
 }
 
 function renderCatalog() {
-  const grid = document.getElementById("catalogGrid");
-  const selectedCats = getSelectedCheckboxes("catCheckList");
-  const selectedScents = getSelectedCheckboxes("scentCheckList");
-  const selectedFeatures = getSelectedCheckboxes("featuresCheckList");
-  const searchQuery = document.getElementById("searchInput").value.toLowerCase().trim();
+  if (!dom.catalogGrid) return;
 
-  let filtered = products.filter(p => {
-    if (selectedWearHour !== "any" && p.wearHours !== selectedWearHour) return false;
-    if (selectedCats.length > 0 && !selectedCats.includes(p.category)) return false;
-    if (selectedScents.length > 0 && !selectedScents.includes("any") && !selectedScents.includes(p.scentKey)) return false;
-    if (selectedFeatures.length > 0) {
-      const hasAnyFeature = selectedFeatures.some(f => p.features && p.features.includes(f));
-      if (!hasAnyFeature) return false;
-    }
-    if (searchQuery && !p.title.toLowerCase().includes(searchQuery)) return false;
-    return true;
-  });
+  const filtered = getFilteredAndSortedProducts();
+  const total = filtered.length;
 
-  if (currentSort === "popular") {
-    filtered.sort((a, b) => (b.popularScore || 0) - (a.popularScore || 0));
-  } else if (currentSort === "new") {
-    filtered.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
-  } else if (currentSort === "price-asc") {
-    filtered.sort((a, b) => a.price - b.price);
-  } else if (currentSort === "price-desc") {
-    filtered.sort((a, b) => b.price - a.price);
+  if (dom.totalFoundLabel) {
+    dom.totalFoundLabel.textContent = `Найдено: ${total} ${declOfNum(total, ["товар", "товара", "товаров"])}`;
   }
 
-  document.getElementById("totalFoundLabel").innerText = `Найдено: ${filtered.length} товаров`;
+  const totalPages = Math.ceil(total / state.itemsPerPage) || 1;
+  if (state.currentPage > totalPages) state.currentPage = totalPages;
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 48px; color: var(--text-secondary);">По выбранным параметрам ничего не найдено</div>`;
+  const startIdx = (state.currentPage - 1) * state.itemsPerPage;
+  const pageItems = filtered.slice(startIdx, startIdx + state.itemsPerPage);
+
+  if (pageItems.length === 0) {
+    dom.catalogGrid.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--text-muted);">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 12px; opacity: 0.5;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <p style="font-size: 16px; font-weight: 500; color: var(--text-secondary);">Товары не найдены</p>
+        <p style="font-size: 13px; margin-top: 4px;">Попробуйте сбросить фильтры или изменить поисковый запрос</p>
+      </div>
+    `;
+    renderPagination(1, 1);
     return;
   }
 
-  grid.innerHTML = filtered.map(p => {
-    const isWished = wishlist.includes(p.id);
+  dom.catalogGrid.innerHTML = pageItems.map(item => {
+    const isWished = state.wishlist.includes(item.id);
     return `
-      <div class="lot-card" data-id="${p.id}">
-        <div class="card-img-wrapper">
-          <img class="card-img" src="${p.img}" alt="${p.title}">
-          <div class="card-badges-row">
-            <span class="card-top-badge">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
-              ${p.wearHours} ч
+      <div class="product-card" data-product-id="${item.id}">
+        <div class="product-card-media">
+          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="product-card-img" loading="lazy">
+          <div class="product-badges-top-left">
+            <span class="badge-wear-time">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              ${escapeHtml(item.wearTime)}
             </span>
-            <span class="card-top-badge">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f9327b" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
+            <span class="badge-age-limit">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               18+
             </span>
           </div>
-          <button class="card-wish-btn ${isWished ? 'active' : ''}" data-wishid="${p.id}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isWished ? '#f9327b' : 'none'}" stroke="currentColor" stroke-width="2">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-            </svg>
+          <button class="btn-wishlist ${isWished ? "active" : ""}" data-wishlist-id="${item.id}" title="В избранное">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
           </button>
         </div>
-        <div class="card-body">
-          <div class="card-title">${p.title}</div>
-          <div class="card-seller-row">
-            <div class="card-seller-left">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-              </svg>
-              <span>${p.seller}</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="#f9327b">
-                <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z"/>
-              </svg>
-            </div>
-            <div class="card-rating-right">
-              <span>☆</span>
-              <span>${p.rating}</span>
+
+        <div class="product-card-content">
+          <div class="product-card-info">
+            <h3 class="product-card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
+            <div class="product-card-seller">
+              <img src="${escapeHtml(item.seller.avatar)}" alt="${escapeHtml(item.seller.name)}" class="seller-avatar">
+              <span class="seller-name">${escapeHtml(item.seller.name)}</span>
+              <svg class="seller-verified-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <div class="seller-rating">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFB800" stroke="#FFB800" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>${item.seller.rating.toFixed(1)}</span>
+              </div>
             </div>
           </div>
-          <div class="card-footer">
-            <div class="card-price">${p.price.toFixed(2)} USDT</div>
-            <button class="btn-add-cart" data-cartid="${p.id}">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-              </svg>
-              В корзину
+
+          <div class="product-card-footer">
+            <span class="product-price">${item.price} USDT</span>
+            <button class="btn-add-to-cart" data-buy-id="${item.id}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+              <span>В корзину</span>
             </button>
           </div>
         </div>
@@ -1636,498 +631,388 @@ function renderCatalog() {
     `;
   }).join("");
 
-  document.querySelectorAll(".card-wish-btn").forEach(btn => {
-    btn.addEventListener("click", (e) => {
+  attachProductCardEvents();
+  renderPagination(state.currentPage, totalPages);
+}
+
+function attachProductCardEvents() {
+  document.querySelectorAll(".btn-wishlist").forEach(btn => {
+    btn.addEventListener("click", e => {
       e.stopPropagation();
-      toggleWishlist(parseInt(btn.dataset.wishid));
+      const id = btn.dataset.wishlistId;
+      toggleWishlist(id, btn);
     });
   });
 
-  document.querySelectorAll(".btn-add-cart").forEach(btn => {
-    btn.addEventListener("click", (e) => {
+  document.querySelectorAll(".btn-add-to-cart").forEach(btn => {
+    btn.addEventListener("click", e => {
       e.stopPropagation();
-      openLotDetails(parseInt(btn.dataset.cartid));
+      const id = btn.dataset.buyId;
+      initiateEscrowBuy(id);
     });
   });
 
-  document.querySelectorAll(".lot-card").forEach(card => {
+  document.querySelectorAll(".product-card").forEach(card => {
     card.addEventListener("click", () => {
-      openLotDetails(parseInt(card.dataset.id));
+      const id = card.dataset.productId;
+      openLotDetailsModal(id);
     });
   });
 }
 
-function toggleWishlist(id) {
-  const index = wishlist.indexOf(id);
-  if (index > -1) {
-    wishlist.splice(index, 1);
-    showToast("Удалено из избранного");
+function toggleWishlist(productId, btnElement) {
+  const index = state.wishlist.indexOf(productId);
+  if (index >= 0) {
+    state.wishlist.splice(index, 1);
+    btnElement.classList.remove("active");
+    showToast("Удалено из избранного", "info");
   } else {
-    wishlist.push(id);
-    showToast("Добавлено в избранное");
+    state.wishlist.push(productId);
+    btnElement.classList.add("active");
+    showToast("Добавлено в избранное", "success");
   }
-  localStorage.setItem("nosheno_wishlist", JSON.stringify(wishlist));
-  updateBadges();
-  renderCatalog();
+  localStorage.setItem("nosheno_wishlist", JSON.stringify(state.wishlist));
 }
 
-function openLotDetails(id) {
-  currentLot = products.find(p => p.id === id);
-  if (!currentLot) return;
+function openLotDetailsModal(productId) {
+  const product = state.products.find(p => p.id === productId);
+  if (!product || !dom.modalLotDetails) return;
 
-  document.getElementById("lotDetailImg").src = currentLot.img;
-  document.getElementById("lotDetailTitle").innerText = currentLot.title;
-  document.getElementById("lotDetailWear").innerText = `${currentLot.wearHours} ч`;
-  document.getElementById("lotDetailFabric").innerText = currentLot.fabric;
-  document.getElementById("lotDetailScent").innerText = currentLot.scent;
+  product.views += 1;
+  const container = document.getElementById("lotDetailsContent");
+  if (!container) return;
 
-  const sellerBox = document.querySelector(".seller-rating-box");
-  if (sellerBox) {
-    sellerBox.innerHTML = `
-      <span>Продавец: <strong>${currentLot.seller}</strong> (${currentLot.rating})</span>
-      <span style="color:var(--accent); font-size:12px; font-weight:700;">Профиль ▶</span>
+  container.innerHTML = `
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+      <div style="border-radius: 12px; overflow: hidden; height: 340px; background: #000;">
+        <img src="${escapeHtml(product.image)}" style="width: 100%; height: 100%; object-fit: cover;">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="badge-wear-time">${escapeHtml(product.wearTime)}</span>
+          <span class="badge-wear-time" style="color: var(--accent);">${escapeHtml(product.category)}</span>
+          <span class="badge-wear-time">Аромат: ${escapeHtml(product.scent)}</span>
+        </div>
+        <h2 style="font-size: 18px; font-weight: 600; color: #fff; line-height: 1.3;">${escapeHtml(product.title)}</h2>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg-card-input); border-radius: 10px; border: 1px solid var(--border-subtle);">
+          <img src="${escapeHtml(product.seller.avatar)}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+          <div>
+            <div style="font-size: 13px; font-weight: 600; color: #fff;">${escapeHtml(product.seller.name)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Сделок: ${product.seller.dealsCount} • Рейтинг: ${product.seller.rating.toFixed(1)}</div>
+          </div>
+        </div>
+        <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; flex: 1;">${escapeHtml(product.description)}</p>
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+          <div style="font-size: 24px; font-weight: 700; color: #fff;">${product.price} USDT</div>
+          <button class="btn-primary" id="btnModalBuyNow" style="height: 42px; padding: 0 24px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            Купить через Escrow
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btnModalBuyNow").addEventListener("click", () => {
+    closeModal(dom.modalLotDetails);
+    initiateEscrowBuy(product.id);
+  });
+
+  openModal(dom.modalLotDetails);
+}
+
+function initiateEscrowBuy(productId) {
+  const product = state.products.find(p => p.id === productId);
+  if (!product) return;
+
+  if (state.balance < product.price) {
+    showToast(`Недостаточно средств (${state.balance.toFixed(2)} USDT). Пополните кошелёк.`, "error");
+    openModal(dom.modalWallet);
+    return;
+  }
+
+  const existingDeal = state.deals.find(d => d.productId === productId && d.status === "Оплачено (Escrow)");
+  if (existingDeal) {
+    showToast("Сделка по этому лоту уже открыта в разделе Escrow", "info");
+    openDealEscrowModal(existingDeal.id);
+    return;
+  }
+
+  state.balance -= product.price;
+  updateBalanceDisplay();
+
+  const newDeal = {
+    id: `deal-${Date.now()}`,
+    productId: product.id,
+    productTitle: product.title,
+    price: product.price,
+    sellerName: product.seller.name,
+    sellerAvatar: product.seller.avatar,
+    status: "Оплачено (Escrow)",
+    createdAt: Date.now(),
+    messages: [
+      {
+        sender: "system",
+        text: `Escrow-смарт-контракт активирован. Сумма ${product.price} USDT заморожена до подтверждения получения покупателем.`,
+        time: formatTime(Date.now())
+      }
+    ]
+  };
+
+  state.deals.unshift(newDeal);
+  localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
+  updateBadgeStates();
+
+  showToast(`Оплачено ${product.price} USDT. Средства заморожены в Escrow`, "success");
+  openDealEscrowModal(newDeal.id);
+}
+
+function openDealEscrowModal(dealId) {
+  const deal = state.deals.find(d => d.id === dealId);
+  if (!deal || !dom.modalEscrowDeal) return;
+
+  state.activeDealId = deal.id;
+  const container = dom.escrowDealContent;
+  if (!container) return;
+
+  const isCompleted = deal.status === "Завершена";
+
+  container.innerHTML = `
+    <div class="deal-steps">
+      <div class="deal-step completed">
+        <div class="deal-step-circle">✓</div>
+        <span class="deal-step-label">Оплата</span>
+      </div>
+      <div class="deal-step ${isCompleted ? "completed" : "active"}">
+        <div class="deal-step-circle">${isCompleted ? "✓" : "2"}</div>
+        <span class="deal-step-label">Escrow</span>
+      </div>
+      <div class="deal-step ${isCompleted ? "completed" : ""}">
+        <div class="deal-step-circle">${isCompleted ? "✓" : "3"}</div>
+        <span class="deal-step-label">Получение</span>
+      </div>
+    </div>
+
+    <div style="background: var(--bg-card-input); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-muted);">Номер сделки:</span>
+        <span style="font-family: monospace; font-size: 12px; color: var(--text-primary);">${deal.id}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-muted);">Товар:</span>
+        <span style="font-size: 13px; font-weight: 600; color: #fff;">${escapeHtml(deal.productTitle)}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-muted);">Продавец:</span>
+        <span style="font-size: 13px; color: var(--accent); font-weight: 500;">${escapeHtml(deal.sellerName)}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-muted);">Депонировано:</span>
+        <span style="font-size: 16px; font-weight: 700; color: var(--status-green);">${deal.price} USDT</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 13px; color: var(--text-muted);">Статус:</span>
+        <span style="font-size: 12px; font-weight: 600; color: ${isCompleted ? "var(--status-green)" : "var(--status-gold)"};">${deal.status}</span>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 12px;">
+      <button class="btn-secondary" id="btnOpenDealChat" style="flex: 1;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Чат по сделке
+      </button>
+      ${!isCompleted ? `
+        <button class="btn-primary" id="btnConfirmReleaseEscrow" style="flex: 1.2;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="20 6 9 17 4 12"/></svg>
+          Подтвердить получение
+        </button>
+      ` : ""}
+    </div>
+  `;
+
+  document.getElementById("btnOpenDealChat").addEventListener("click", () => {
+    closeModal(dom.modalEscrowDeal);
+    openChatModalForDeal(deal.id);
+  });
+
+  const confirmBtn = document.getElementById("btnConfirmReleaseEscrow");
+  if (confirmBtn) {
+    confirmBtn.addEventListener("click", () => {
+      deal.status = "Завершена";
+      deal.messages.push({
+        sender: "system",
+        text: `Покупатель подтвердил получение заказа. Замороженные средства (${deal.price} USDT) переведены на баланс продавца.`,
+        time: formatTime(Date.now())
+      });
+      localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
+      updateBadgeStates();
+      showToast("Сделка успешно закрыта. Средства переведены продавцу!", "success");
+      openDealEscrowModal(deal.id);
+    });
+  }
+
+  openModal(dom.modalEscrowDeal);
+}
+
+function openDealsListModal() {
+  if (state.deals.length === 0) {
+    showToast("У вас пока нет активных или завершённых сделок", "info");
+    return;
+  }
+  openDealEscrowModal(state.deals[0].id);
+}
+
+function setupChatMessaging() {
+  if (!dom.btnSendChatMsg || !dom.chatInput) return;
+
+  dom.btnSendChatMsg.addEventListener("click", () => handleSendMessage());
+  dom.chatInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  });
+
+  dom.chatInput.addEventListener("input", () => {
+    if (dom.dlpWarning) dom.dlpWarning.classList.remove("visible");
+  });
+}
+
+function handleSendMessage() {
+  const text = dom.chatInput.value.trim();
+  if (!text) return;
+
+  if (DLP_REGEX.test(text)) {
+    if (dom.dlpWarning) dom.dlpWarning.classList.add("visible");
+    showToast("Передача прямых контактов запрещена правилами Escrow", "error");
+    return;
+  }
+
+  const deal = state.deals.find(d => d.id === state.activeDealId) || state.deals[0];
+  if (!deal) {
+    showToast("Нет активной сделки для отправки сообщений", "error");
+    return;
+  }
+
+  deal.messages.push({
+    sender: "buyer",
+    text,
+    time: formatTime(Date.now())
+  });
+
+  localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
+  dom.chatInput.value = "";
+  if (dom.dlpWarning) dom.dlpWarning.classList.remove("visible");
+
+  renderChatMessages(deal);
+
+  setTimeout(() => {
+    if (deal.status !== "Завершена") {
+      deal.messages.push({
+        sender: "seller",
+        text: "Спасибо за заказ! Посылка собрана в вакуумную упаковку и передана курьеру. Трек-номер скоро появится.",
+        time: formatTime(Date.now())
+      });
+      localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
+      renderChatMessages(deal);
+    }
+  }, 1200);
+}
+
+function openChatModalDefault() {
+  if (state.deals.length === 0) {
+    showToast("Чат доступен только по активным сделкам", "info");
+    return;
+  }
+  openChatModalForDeal(state.deals[0].id);
+}
+
+function openChatModalForDeal(dealId) {
+  const deal = state.deals.find(d => d.id === dealId);
+  if (!deal || !dom.modalChat) return;
+
+  state.activeDealId = deal.id;
+  renderChatMessages(deal);
+  openModal(dom.modalChat);
+}
+
+function renderChatMessages(deal) {
+  if (!dom.chatMessages) return;
+
+  dom.chatMessages.innerHTML = deal.messages.map(msg => {
+    if (msg.sender === "system") {
+      return `
+        <div class="chat-message system">
+          <span>${escapeHtml(msg.text)}</span>
+        </div>
+      `;
+    }
+    const isOwn = msg.sender === "buyer";
+    return `
+      <div class="chat-message ${isOwn ? "own" : ""}">
+        <div>${escapeHtml(msg.text)}</div>
+        <span class="chat-time">${msg.time}</span>
+      </div>
+    `;
+  }).join("");
+
+  dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+}
+
+function renderPagination(currentPage, totalPages) {
+  if (!dom.paginationGroup) return;
+
+  if (totalPages <= 1) {
+    dom.paginationGroup.innerHTML = `
+      <button class="pagination-btn active">1</button>
+    `;
+    return;
+  }
+
+  let html = "";
+  for (let i = 1; i <= totalPages; i++) {
+    html += `
+      <button class="pagination-btn ${i === currentPage ? "active" : ""}" data-page="${i}">
+        ${i}
+      </button>
     `;
   }
 
-  const ppvImg = document.getElementById("ppvBlurredImg");
-  const ppvLock = document.getElementById("ppvLockOverlay");
-  ppvImg.src = currentLot.ppvImg;
-  ppvImg.classList.remove("unlocked");
-  ppvLock.classList.remove("hidden");
+  dom.paginationGroup.innerHTML = html;
 
-  document.getElementById("shippingAddressInput").value = "";
-  document.getElementById("modalLotDetails").classList.add("active");
-}
-
-function handlePPVUnlock() {
-  if (balance < 5.0) {
-    showToast("Недостаточно средств (требуется 5.00 USDT)");
-    return;
-  }
-  balance -= 5.0;
-  updateBalanceUI();
-  addTransaction("PPV Разблокировка", 5.0, false);
-
-  const ppvImg = document.getElementById("ppvBlurredImg");
-  const ppvLock = document.getElementById("ppvLockOverlay");
-  ppvImg.classList.add("unlocked");
-  ppvLock.classList.add("hidden");
-  showToast("PPV медиа разблокировано (-5.00 USDT)");
-}
-
-function handleEscrowBuy() {
-  if (!currentLot) return;
-  const address = document.getElementById("shippingAddressInput").value.trim();
-  if (!address) {
-    showToast("Укажите постамат или адрес СДЭК!");
-    return;
-  }
-  if (balance < currentLot.price) {
-    showToast(`Недостаточно средств. Цена: ${currentLot.price.toFixed(2)} USDT.`);
-    return;
-  }
-
-  balance -= currentLot.price;
-  updateBalanceUI();
-  addTransaction(`Escrow покупка: ${currentLot.title.slice(0, 16)}...`, currentLot.price, false);
-
-  const newDeal = {
-    id: Date.now(),
-    lotTitle: currentLot.title,
-    seller: currentLot.seller,
-    price: currentLot.price,
-    address: address,
-    status: "active",
-    date: new Date().toLocaleDateString("ru-RU")
-  };
-
-  deals.unshift(newDeal);
-  localStorage.setItem("nosheno_deals", JSON.stringify(deals));
-  updateBadges();
-  document.getElementById("modalLotDetails").classList.remove("active");
-  showToast("Заказ оформлен! Средства депонированы в Escrow.");
-}
-
-function renderEscrowDeals() {
-  const container = document.getElementById("escrowDealsContainer");
-  if (deals.length === 0) {
-    container.innerHTML = `<p style="text-align:center; color: var(--text-muted); padding: 24px;">Активных сделок нет</p>`;
-    return;
-  }
-
-  container.innerHTML = deals.map(d => `
-    <div class="escrow-deal-card">
-      <div class="deal-header">
-        <strong>Сделка #${d.id.toString().slice(-6)}</strong>
-        <span class="deal-status ${d.status}">${d.status === 'active' ? 'В пути' : 'Завершена'}</span>
-      </div>
-      <div style="font-size: 13px;">${d.lotTitle} (${d.price.toFixed(2)} USDT)</div>
-      <div style="font-size: 12px; color: var(--text-secondary);">Пункт выдачи: ${d.address}</div>
-      ${d.status === 'active' ? `<button class="form-submit-btn" style="margin-top:6px;" onclick="confirmDealReceived(${d.id})">Подтвердить получение</button>` : ''}
-    </div>
-  `).join("");
-}
-
-window.confirmDealReceived = function(id) {
-  const deal = deals.find(d => d.id === id);
-  if (!deal) return;
-  deal.status = "completed";
-  localStorage.setItem("nosheno_deals", JSON.stringify(deals));
-  updateBadges();
-  renderEscrowDeals();
-  showToast("Сделка закрыта. 15% комиссия удержана, средства переведены продавцу.");
-};
-
-function compressImage(file, callback) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-      const maxWidth = 800;
-      let width = img.width;
-      let height = img.height;
-
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-      ctx.drawImage(img, 0, 0, width, height);
-      callback(canvas.toDataURL("image/jpeg", 0.7));
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function handleCreateLot() {
-  const title = document.getElementById("newLotTitle").value.trim();
-  const category = document.getElementById("newLotCategory").value;
-  const wearHours = document.getElementById("newLotWearDays").value;
-  const fabric = document.getElementById("newLotFabric").value.trim() || "Шелк";
-  const scent = document.getElementById("newLotScent").value;
-  const price = parseFloat(document.getElementById("newLotPrice").value) || 35.0;
-
-  if (!title) {
-    showToast("Введите название объявления");
-    return;
-  }
-
-  const newLot = {
-    id: Date.now(),
-    title: title,
-    category: category,
-    wearHours: wearHours,
-    fabric: fabric,
-    scent: scent,
-    scentKey: "floral",
-    price: price,
-    seller: "Вы (Продавец)",
-    rating: "5.0 (Новый)",
-    features: [],
-    popularScore: 1,
-    dateAdded: Date.now(),
-    img: uploadedCompressedPhoto || "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=700&q=80",
-    ppvImg: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=700&q=80"
-  };
-
-  products.unshift(newLot);
-  localStorage.setItem("nosheno_products", JSON.stringify(products));
-  renderCatalog();
-  document.getElementById("modalCreateLot").classList.remove("active");
-  showToast("Товар успешно добавлен в каталог!");
-}
-
-function setupWalletModal() {
-  const modal = document.getElementById("modalWallet");
-  const openWallet = () => {
-    modal.classList.add("active");
-    renderTransactions();
-  };
-
-  document.getElementById("balanceBtn").addEventListener("click", openWallet);
-  document.getElementById("btnCloseWallet").addEventListener("click", () => modal.classList.remove("active"));
-
-  document.querySelectorAll(".wallet-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".wallet-tab").forEach(t => t.classList.remove("active"));
-      document.querySelectorAll(".wallet-tab-content").forEach(c => c.classList.remove("active"));
-      tab.classList.add("active");
-      const target = tab.dataset.tab;
-      if (target === "deposit") document.getElementById("tabContentDeposit").classList.add("active");
-      if (target === "withdraw") document.getElementById("tabContentWithdraw").classList.add("active");
-      if (target === "history") document.getElementById("tabContentHistory").classList.add("active");
-    });
-  });
-
-  document.querySelectorAll(".network-btn[data-network]").forEach(btn => {
+  dom.paginationGroup.querySelectorAll(".pagination-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".network-btn[data-network]").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeDepositNetwork = btn.dataset.network;
-      const addrInput = document.getElementById("depositWalletAddress");
-      const label = document.getElementById("depositAddressLabel");
-      const memoBox = document.getElementById("memoBox");
-
-      if (activeDepositNetwork === "TON") {
-        addrInput.value = "EQBl3p5MvI8H-L9oYx8x4R9M9Y5m2T6a7k0w1Z_TON_DEMO";
-        label.innerText = "Адрес кошелька (TON)";
-        memoBox.classList.remove("hidden");
-      } else {
-        addrInput.value = "TYDzmGoA3iAnZ9v4E7m2T6a7k0w1Z_TRC20_DEMO";
-        label.innerText = "Адрес кошелька (TRC-20)";
-        memoBox.classList.add("hidden");
-      }
-    });
-  });
-
-  document.getElementById("btnCopyAddress").addEventListener("click", () => {
-    const addr = document.getElementById("depositWalletAddress").value;
-    navigator.clipboard.writeText(addr);
-    showToast("Адрес кошелька скопирован!");
-  });
-
-  document.getElementById("btnSimulateDeposit").addEventListener("click", () => {
-    balance += 50.0;
-    updateBalanceUI();
-    addTransaction(`Депозит USDT (${activeDepositNetwork})`, 50.0, true);
-    showToast("Блокчейн депозит подтвержден: +50.00 USDT!");
-  });
-
-  document.querySelectorAll(".network-btn[data-wnetwork]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".network-btn[data-wnetwork]").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeWithdrawNetwork = btn.dataset.wnetwork;
-    });
-  });
-
-  const amountInput = document.getElementById("withdrawAmountInput");
-  amountInput.addEventListener("input", () => {
-    const val = parseFloat(amountInput.value) || 0;
-    const fee = val * 0.02;
-    const total = Math.max(0, val - fee);
-    document.getElementById("withdrawFeeVal").innerText = `${fee.toFixed(2)} USDT`;
-    document.getElementById("withdrawTotalVal").innerText = `${total.toFixed(2)} USDT`;
-  });
-
-  document.getElementById("btnSubmitWithdrawal").addEventListener("click", () => {
-    const addr = document.getElementById("withdrawAddressInput").value.trim();
-    const amount = parseFloat(amountInput.value) || 0;
-
-    if (!addr) {
-      showToast("Введите адрес получателя!");
-      return;
-    }
-    if (amount < 10) {
-      showToast("Минимальный вывод — 10 USDT");
-      return;
-    }
-    if (amount > balance) {
-      showToast("Недостаточно средств на балансе!");
-      return;
-    }
-
-    balance -= amount;
-    updateBalanceUI();
-    addTransaction(`Вывод USDT (${activeWithdrawNetwork})`, amount, false);
-    amountInput.value = "";
-    document.getElementById("withdrawAddressInput").value = "";
-    document.getElementById("withdrawFeeVal").innerText = "0.00 USDT";
-    document.getElementById("withdrawTotalVal").innerText = "0.00 USDT";
-    showToast(`Заявка на вывод ${amount.toFixed(2)} USDT создана`);
-  });
-}
-
-function setupChatModal() {
-  const chatModal = document.getElementById("modalChat");
-  const msgDot = document.getElementById("msgNotificationDot");
-
-  document.getElementById("navMessages").addEventListener("click", () => {
-    chatModal.classList.add("active");
-    msgDot.classList.add("hidden");
-  });
-
-  document.getElementById("btnCloseChat").addEventListener("click", () => chatModal.classList.remove("active"));
-
-  const chatInput = document.getElementById("chatInput");
-  const sendBtn = document.getElementById("btnSendChat");
-  const messagesBox = document.getElementById("chatMessages");
-
-  const sendMessage = () => {
-    const text = chatInput.value.trim();
-    if (!text) return;
-
-    if (DLP_REGEX.test(text)) {
-      showToast("Безопасность: Передача контактов строго запрещена!");
-      return;
-    }
-
-    const buyerMsg = document.createElement("div");
-    buyerMsg.className = "chat-bubble buyer";
-    buyerMsg.innerText = text;
-    messagesBox.appendChild(buyerMsg);
-    chatInput.value = "";
-    messagesBox.scrollTop = messagesBox.scrollHeight;
-
-    setTimeout(() => {
-      const sellerMsg = document.createElement("div");
-      sellerMsg.className = "chat-bubble seller";
-      sellerMsg.innerText = "Здравствуйте! Заказ упакован в стерильный вакуум и готов к отправке.";
-      messagesBox.appendChild(sellerMsg);
-      messagesBox.scrollTop = messagesBox.scrollHeight;
-      msgDot.classList.remove("hidden");
-    }, 1200);
-  };
-
-  sendBtn.addEventListener("click", sendMessage);
-  chatInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") sendMessage();
-  });
-}
-
-function setupEventListeners() {
-  document.querySelectorAll(".wear-pill").forEach(pill => {
-    pill.addEventListener("click", () => {
-      document.querySelectorAll(".wear-pill").forEach(p => p.classList.remove("active"));
-      pill.classList.add("active");
-      selectedWearHour = pill.dataset.wear;
+      state.currentPage = parseInt(btn.dataset.page, 10);
       renderCatalog();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
-
-  document.querySelectorAll("#catCheckList input, #scentCheckList input, #featuresCheckList input").forEach(input => {
-    input.addEventListener("change", renderCatalog);
-  });
-
-  document.querySelectorAll(".sort-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".sort-tab").forEach(t => t.classList.remove("active"));
-      tab.classList.add("active");
-      currentSort = tab.dataset.sort;
-      renderCatalog();
-    });
-  });
-
-  const gridBtn = document.getElementById("btnViewGrid");
-  const listBtn = document.getElementById("btnViewList");
-  const catalogGrid = document.getElementById("catalogGrid");
-
-  gridBtn.addEventListener("click", () => {
-    gridBtn.classList.add("active");
-    listBtn.classList.remove("active");
-    currentView = "grid";
-    catalogGrid.className = "catalog-grid view-grid";
-  });
-
-  listBtn.addEventListener("click", () => {
-    listBtn.classList.add("active");
-    gridBtn.classList.remove("active");
-    currentView = "list";
-    catalogGrid.className = "catalog-grid view-list";
-  });
-
-  document.getElementById("btnResetFilters").addEventListener("click", () => {
-    document.querySelectorAll(".wear-pill").forEach(p => p.classList.remove("active"));
-    const defaultPill = document.querySelector(".wear-pill[data-wear='1-3']");
-    if (defaultPill) defaultPill.classList.add("active");
-    selectedWearHour = "1-3";
-
-    document.querySelectorAll("#catCheckList input, #scentCheckList input, #featuresCheckList input").forEach(cb => {
-      cb.checked = false;
-    });
-
-    const defaultCat = document.querySelector("#catCheckList input[value='lingerie']");
-    if (defaultCat) defaultCat.checked = true;
-
-    renderCatalog();
-    showToast("Фильтры сброшены");
-  });
-
-  document.getElementById("searchInput").addEventListener("input", renderCatalog);
-
-  document.getElementById("btnUnlockPPV").addEventListener("click", handlePPVUnlock);
-  document.getElementById("btnBuyEscrow").addEventListener("click", handleEscrowBuy);
-  document.getElementById("btnCloseLotDetails").addEventListener("click", () => {
-    document.getElementById("modalLotDetails").classList.remove("active");
-  });
-
-  const escrowModal = document.getElementById("modalEscrowDeal");
-  document.getElementById("btnDeals").addEventListener("click", () => {
-    renderEscrowDeals();
-    escrowModal.classList.add("active");
-  });
-  document.getElementById("btnCloseEscrowDeal").addEventListener("click", () => escrowModal.classList.remove("active"));
-
-  const createLotModal = document.getElementById("modalCreateLot");
-  document.getElementById("btnOpenCreateLot").addEventListener("click", () => createLotModal.classList.add("active"));
-  document.getElementById("btnCloseCreateLot").addEventListener("click", () => createLotModal.classList.remove("active"));
-  document.getElementById("btnSubmitLot").addEventListener("click", handleCreateLot);
-
-  const dropzone = document.getElementById("dropzonePhoto");
-  const fileInput = document.getElementById("fileInputPhoto");
-  dropzone.addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      compressImage(file, (compressed) => {
-        uploadedCompressedPhoto = compressed;
-        dropzone.innerText = "✓ Фотография подготовлена";
-        dropzone.style.borderColor = "var(--status-success)";
-      });
-    }
-  });
-
-  document.getElementById("navWishlist").addEventListener("click", () => {
-    if (wishlist.length === 0) {
-      showToast("В избранном пока нет товаров");
-      return;
-    }
-    const grid = document.getElementById("catalogGrid");
-    const wishedProducts = products.filter(p => wishlist.includes(p.id));
-    grid.innerHTML = wishedProducts.map(p => `
-      <div class="lot-card" data-id="${p.id}">
-        <div class="card-img-wrapper">
-          <img class="card-img" src="${p.img}" alt="${p.title}">
-        </div>
-        <div class="card-body">
-          <div class="card-title">${p.title}</div>
-          <div class="card-price">${p.price.toFixed(2)} USDT</div>
-        </div>
-      </div>
-    `).join("");
-    document.getElementById("totalFoundLabel").innerText = `Избранное: ${wishedProducts.length} товаров`;
-  });
-
-  document.getElementById("navCatalog").addEventListener("click", () => {
-    renderCatalog();
-  });
-
-  document.getElementById("navProfile").addEventListener("click", () => {
-    showToast("Настройки профиля будут доступны в следующем обновлении");
-  });
-
-  document.getElementById("headerAvatar").addEventListener("click", () => {
-    showToast("Профиль: DarkLace (Верифицированный аккаунт)");
-  });
-
-  document.getElementById("btnPromoMore").addEventListener("click", () => {
-    showToast("Премиум-доступ: 10 USDT/мес (Открытие всех PPV)");
-  });
-
-  setupWalletModal();
-  setupChatModal();
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  updateBalanceUI();
-  updateBadges();
-  renderCatalog();
-  renderTransactions();
-  setupEventListeners();
-});
-```
+function declOfNum(number, titles) {
+  const cases = [2, 0, 1, 1, 1, 2];
+  return titles[
+    number % 100 > 4 && number % 100 < 20
+      ? 2
+      : cases[number % 10 < 5 ? number % 10 : 5]
+  ];
+}
+
+function formatTime(timestamp) {
+  const d = new Date(timestamp);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+document.addEventListener("DOMContentLoaded", initApp);
