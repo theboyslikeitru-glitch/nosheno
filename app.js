@@ -1,8 +1,5 @@
-```javascript
-// ================= ДАННЫЕ СЕРВИСА =================
 let userBalance = 45.00;
 
-// База моделей и их товаров
 const models = {
     "Alina_Sweet": {
         name: "Alina_Sweet",
@@ -73,7 +70,6 @@ const products = [
     }
 ];
 
-// ================= ДВИЖОК КРАСИВЫХ TOAST УВЕДОМЛЕНИЙ =================
 function showToast(title, desc, type = "info") {
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
@@ -99,7 +95,6 @@ function showToast(title, desc, type = "info") {
     }, 3200);
 }
 
-// ================= ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ =================
 function switchTab(tabName) {
     document.querySelectorAll('.tab-view').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
@@ -113,7 +108,6 @@ function switchTab(tabName) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ================= РЕНДЕР КАТАЛОГА =================
 const grid = document.getElementById('productsGrid');
 
 function renderProducts(items) {
@@ -153,7 +147,6 @@ function renderProducts(items) {
     });
 }
 
-// ================= МОДАЛКА: ПРОФИЛЬ МОДЕЛИ =================
 function openSellerProfile(sellerKey) {
     const m = models[sellerKey] || {
         name: sellerKey,
@@ -191,7 +184,6 @@ function openSellerProfile(sellerKey) {
     openModal('profileModal');
 }
 
-// ================= ИНТЕРАКТИВНЫЙ ЧАТ И ИМИТАЦИЯ ОТВЕТА =================
 const dlpPatterns = [
     /(?:\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}/,
     /\b\d{10,11}\b/,
@@ -206,8 +198,6 @@ function sendMessage() {
     if (!text) return;
 
     const chatBox = document.getElementById('chatMessages');
-
-    // Проверка фильтра DLP
     const isViolation = dlpPatterns.some(pattern => pattern.test(text));
 
     if (isViolation) {
@@ -217,13 +207,11 @@ function sendMessage() {
         errorMsg.innerText = "⚠️ Сообщение не доставлено. В целях твоей безопасности обмен контактами (Telegram, номера) запрещен.";
         chatBox.appendChild(errorMsg);
     } else {
-        // Добавляем сообщение пользователя
         const msg = document.createElement('div');
         msg.className = 'msg outgoing';
         msg.innerHTML = `${text} <span class="msg-time">Только что</span>`;
         chatBox.appendChild(msg);
 
-        // Имитируем ответ продавщицы
         simulateSellerReply();
     }
 
@@ -235,13 +223,11 @@ function simulateSellerReply() {
     const indicator = document.getElementById('typingIndicator');
     const chatBox = document.getElementById('chatMessages');
 
-    // Показываем "Алина печатает..."
     setTimeout(() => {
         indicator.style.display = 'flex';
         chatBox.scrollTop = chatBox.scrollHeight;
     }, 600);
 
-    // Через 2 секунды выдаем живой ответ
     setTimeout(() => {
         indicator.style.display = 'none';
         const replies = [
@@ -264,7 +250,6 @@ document.getElementById('chatInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') sendMessage();
 });
 
-// Разблокировка медиа (PPV)
 function unlockMedia() {
     if (userBalance < 3.00) {
         showToast("Ошибка баланса", "Недостаточно USDT для открытия пруфа!", "danger");
@@ -279,7 +264,6 @@ function unlockMedia() {
     showToast("Успешно", "Фото-пруф разблокирован за 3 USDT!", "success");
 }
 
-// ================= ТАЙМЕР ESCROW В РЕАЛЬНОМ ВРЕМЕНИ =================
 let totalSeconds = 48 * 3600 - 1;
 
 function updateTimer() {
@@ -295,7 +279,6 @@ function updateTimer() {
 }
 setInterval(updateTimer, 1000);
 
-// ================= ФИНАНСЫ И МОДАЛКИ =================
 function updateBalanceDisplay() {
     document.getElementById('topWalletBalance').innerText = userBalance.toFixed(2) + ' USDT';
     document.getElementById('modalWalletBalance').innerText = userBalance.toFixed(2) + ' USDT';
@@ -325,7 +308,6 @@ function submitDispute() {
     showToast("Арбитраж открыт", "Таймер заморожен. Модератор подключен к сделке.", "danger");
 }
 
-// Кастомизатор заказа
 function openProductDetails(id) {
     const p = products.find(x => x.id === id);
     const details = document.getElementById('modalProductDetails');
@@ -378,7 +360,6 @@ function createEscrowOrder() {
     showToast("Заказ оформлен", "Деньги заморожены в Escrow. Посылка ожидает отправки.", "success");
 }
 
-// Фильтры категорий
 document.querySelectorAll('.category-chip').forEach(btn => {
     btn.addEventListener('click', (e) => {
         document.querySelectorAll('.category-chip').forEach(b => b.classList.remove('active'));
@@ -388,7 +369,6 @@ document.querySelectorAll('.category-chip').forEach(btn => {
     });
 });
 
-// Поиск
 document.getElementById('searchInput').addEventListener('input', (e) => {
     const val = e.target.value.toLowerCase();
     renderProducts(products.filter(p => 
@@ -402,6 +382,4 @@ function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function openDisputeModal() { openModal('disputeModal'); }
 
-// Запуск
 renderProducts(products);
-```
