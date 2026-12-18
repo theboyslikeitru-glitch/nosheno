@@ -1,29 +1,7 @@
-let userBalance = 45.00;
+```javascript
+let userBalance = parseFloat(localStorage.getItem('nosheno_balance')) || 45.00;
 
-const models = {
-    "Alina_Sweet": {
-        name: "Alina_Sweet",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-        rating: 5.0,
-        orders: 42,
-        reviews: 38,
-        bio: "Студентка, занимаюсь йогой и кроссфитом. Все вещи натурально ношены без стирки. Духи: Tom Ford Lost Cherry 🍒",
-        shoesSize: "37",
-        height: "168 см"
-    },
-    "Kitsune_Feet": {
-        name: "Kitsune_Feet",
-        avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150",
-        rating: 4.9,
-        orders: 19,
-        reviews: 18,
-        bio: "Фаворит среди любителей белых хлопковых носочков. Ношу на пробежки и в зал. Фото/видео пруфы в ЛС.",
-        shoesSize: "36",
-        height: "162 см"
-    }
-};
-
-const products = [
+const defaultProducts = [
     {
         id: 101,
         title: "Кружевные стринги (Бордо)",
@@ -69,6 +47,87 @@ const products = [
         tags: ["Интенсив", "Запах тела"]
     }
 ];
+
+let products = JSON.parse(localStorage.getItem('nosheno_products')) || defaultProducts;
+
+const models = {
+    "Alina_Sweet": {
+        name: "Alina_Sweet",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+        rating: 5.0,
+        orders: 42,
+        reviews: 38,
+        bio: "Студентка, занимаюсь йогой и кроссфитом. Все вещи натурально ношены без стирки. Духи: Tom Ford Lost Cherry 🍒",
+        shoesSize: "37",
+        height: "168 см"
+    },
+    "Kitsune_Feet": {
+        name: "Kitsune_Feet",
+        avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150",
+        rating: 4.9,
+        orders: 19,
+        reviews: 18,
+        bio: "Фаворит среди любителей белых хлопковых носочков. Ношу на пробежки и в зал. Фото/видео пруфы в ЛС.",
+        shoesSize: "36",
+        height: "162 см"
+    }
+};
+
+let uploadedLotImageBase64 = "";
+
+function previewLotImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            uploadedLotImageBase64 = e.target.result;
+            document.getElementById('uploadPlaceholder').style.display = 'none';
+            const img = document.getElementById('imagePreview');
+            img.src = uploadedLotImageBase64;
+            img.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function handleCreateLot(event) {
+    event.preventDefault();
+
+    if (!uploadedLotImageBase64) {
+        showToast("Фото обязательно", "Загрузи фото лота для публикации!", "danger");
+        return;
+    }
+
+    const title = document.getElementById('lotTitle').value;
+    const category = document.getElementById('lotCategory').value;
+    const days = document.getElementById('lotDays').value;
+    const feature = document.getElementById('lotFeature').value;
+    const price = parseFloat(document.getElementById('lotPrice').value);
+
+    const newProduct = {
+        id: Date.now().toString().slice(-4),
+        title: title,
+        seller: "Me_Model",
+        avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100",
+        rating: "5.0 (New)",
+        category: category,
+        price: price,
+        image: uploadedLotImageBase64,
+        tags: [days, feature]
+    };
+
+    products.unshift(newProduct);
+    localStorage.setItem('nosheno_products', JSON.stringify(products));
+
+    renderProducts(products);
+    closeModal('createLotModal');
+    showToast("Лот опубликован", "Товар успешно добавлен в общий каталог!", "success");
+
+    document.getElementById('createLotForm').reset();
+    document.getElementById('uploadPlaceholder').style.display = 'block';
+    document.getElementById('imagePreview').style.display = 'none';
+    uploadedLotImageBase64 = "";
+}
 
 function showToast(title, desc, type = "info") {
     const container = document.getElementById("toastContainer");
@@ -125,7 +184,7 @@ function renderProducts(items) {
                 </div>
                 <div style="font-size: 11px; color: #FFB300;">★ ${p.rating}</div>
             </div>
-            <div class="card-img-wrapper" onclick="openProductDetails(${p.id})">
+            <div class="card-img-wrapper" onclick="openProductDetails('${p.id}')">
                 <img src="${p.image}" class="card-img" alt="${p.title}">
                 <div class="watermark">НОШЕНО ID:${p.id}</div>
             </div>
@@ -140,7 +199,7 @@ function renderProducts(items) {
                         <div class="price-rub">~${rubPrice.toLocaleString()} ₽</div>
                     </div>
                 </div>
-                <button class="btn btn-primary" onclick="openProductDetails(${p.id})">Заказать (Escrow)</button>
+                <button class="btn btn-primary" onclick="openProductDetails('${p.id}')">Заказать (Escrow)</button>
             </div>
         `;
         grid.appendChild(card);
@@ -150,10 +209,10 @@ function renderProducts(items) {
 function openSellerProfile(sellerKey) {
     const m = models[sellerKey] || {
         name: sellerKey,
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100",
-        rating: 5.0, orders: 12, reviews: 10,
-        bio: "Верифицированная модель маркетплейса «НОШЕНО». Быстрая отправка через постаматы.",
-        shoesSize: "37", height: "167 см"
+        avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100",
+        rating: 5.0, orders: 1, reviews: 1,
+        bio: "Новая модель маркетплейса «НОШЕНО». Все вещи натурально ношены по запросу.",
+        shoesSize: "37", height: "168 см"
     };
 
     const modal = document.getElementById('modalProfileContent');
@@ -280,6 +339,7 @@ function updateTimer() {
 setInterval(updateTimer, 1000);
 
 function updateBalanceDisplay() {
+    localStorage.setItem('nosheno_balance', userBalance.toString());
     document.getElementById('topWalletBalance').innerText = userBalance.toFixed(2) + ' USDT';
     document.getElementById('modalWalletBalance').innerText = userBalance.toFixed(2) + ' USDT';
 }
@@ -309,7 +369,7 @@ function submitDispute() {
 }
 
 function openProductDetails(id) {
-    const p = products.find(x => x.id === id);
+    const p = products.find(x => x.id.toString() === id.toString());
     const details = document.getElementById('modalProductDetails');
     details.innerHTML = `
         <h3 style="font-size: 18px; margin-bottom: 6px;">${p.title}</h3>
@@ -382,4 +442,6 @@ function openModal(id) { document.getElementById(id).classList.add('active'); }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 function openDisputeModal() { openModal('disputeModal'); }
 
+updateBalanceDisplay();
 renderProducts(products);
+```
