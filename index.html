@@ -14,17 +14,18 @@
   <header class="app-header">
     <div class="header-container">
       <div class="header-left">
-        <a href="#" class="brand-logo">
+        <a href="#" class="brand-logo" data-nav-section="catalog">
           <svg class="brand-star" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z"/>
           </svg>
           <span>НОШЕНО</span>
         </a>
-        <nav class="nav-links">
-          <a href="#" class="nav-link active">Каталог</a>
-          <a href="#" class="nav-link">Аукционы</a>
-          <a href="#" class="nav-link">Сделки Escrow</a>
-          <a href="#" class="nav-link">Гарантии</a>
+        <nav class="nav-links" id="headerNavLinks">
+          <a href="#" class="nav-link active" data-nav-section="catalog">Каталог</a>
+          <a href="#" class="nav-link" data-nav-section="auctions">Аукционы</a>
+          <a href="#" class="nav-link" data-nav-section="wishlist">Избранное</a>
+          <a href="#" class="nav-link" data-nav-section="deals">Сделки Escrow</a>
+          <a href="#" class="nav-link" data-nav-section="guarantees">Гарантии</a>
         </nav>
       </div>
 
@@ -35,7 +36,7 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input type="text" id="searchInput" class="search-input" placeholder="Поиск по вещам, ароматам и продавцам...">
-          <button id="searchClear" class="search-clear" title="Очистить поиск">
+          <button id="searchClear" class="search-clear" title="Очистить поиск" type="button">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"/>
               <line x1="6" y1="6" x2="18" y2="18"/>
@@ -45,7 +46,7 @@
       </div>
 
       <div class="header-right">
-        <button id="btnCreateLotTop" class="btn-create-lot">
+        <button id="btnCreateLotTop" class="btn-create-lot" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/>
             <line x1="5" y1="12" x2="19" y2="12"/>
@@ -53,7 +54,7 @@
           <span>Продать вещь</span>
         </button>
 
-        <button id="btnCart" class="header-action-btn" title="Корзина">
+        <button id="btnCart" class="header-action-btn" title="Корзина" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="8" cy="21" r="1"/>
             <circle cx="19" cy="21" r="1"/>
@@ -62,14 +63,14 @@
           <span id="cartBadge" class="notif-dot"></span>
         </button>
 
-        <button id="btnDeals" class="header-action-btn" title="Мои сделки">
+        <button id="btnDeals" class="header-action-btn" title="Мои сделки Escrow" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
           <span id="dealsBadge" class="notif-dot"></span>
         </button>
 
-        <button id="btnMessages" class="header-action-btn" title="Сообщения">
+        <button id="btnMessages" class="header-action-btn" title="Сообщения" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
@@ -94,6 +95,9 @@
           <div id="headerAvatarFallback" class="profile-avatar-fallback">
             <span id="headerAvatarLetter">U</span>
           </div>
+          <span id="headerVipCrown" class="vip-avatar-badge" style="display: none;" title="VIP-аккаунт">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          </span>
           <span class="online-status-dot"></span>
         </div>
       </div>
@@ -109,7 +113,7 @@
           </svg>
           <span class="sidebar-title">Фильтры</span>
         </div>
-        <button id="btnResetFilters" class="btn-reset-filters">Сбросить</button>
+        <button id="btnResetFilters" class="btn-reset-filters" type="button">Сбросить</button>
       </div>
 
       <div class="filter-section">
@@ -121,11 +125,11 @@
           Срок ношения
         </span>
         <div id="wearPillsGroup" class="wear-pills">
-          <button class="wear-pill" data-wear="1–3 ч">1–3 ч</button>
-          <button class="wear-pill" data-wear="3–6 ч">3–6 ч</button>
-          <button class="wear-pill" data-wear="6–12 ч">6–12 ч</button>
-          <button class="wear-pill" data-wear="12+ ч">12+ ч</button>
-          <button class="wear-pill active" data-wear="Любой">Любой</button>
+          <button class="wear-pill" data-wear="1–3 ч" type="button">1–3 ч</button>
+          <button class="wear-pill" data-wear="3–6 ч" type="button">3–6 ч</button>
+          <button class="wear-pill" data-wear="6–12 ч" type="button">6–12 ч</button>
+          <button class="wear-pill" data-wear="12+ ч" type="button">12+ ч</button>
+          <button class="wear-pill active" data-wear="Любой" type="button">Любой</button>
         </div>
       </div>
 
@@ -186,6 +190,26 @@
               <span class="checkbox-label-text">Лифы</span>
             </div>
             <span class="checkbox-count-badge">134</span>
+          </label>
+          <label class="custom-checkbox-item">
+            <div class="custom-checkbox-item-left">
+              <input type="checkbox" class="custom-checkbox-input" value="Купальники">
+              <span class="custom-checkbox-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="checkbox-label-text">Купальники</span>
+            </div>
+            <span class="checkbox-count-badge">98</span>
+          </label>
+          <label class="custom-checkbox-item">
+            <div class="custom-checkbox-item-left">
+              <input type="checkbox" class="custom-checkbox-input" value="Аксессуары">
+              <span class="custom-checkbox-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <span class="checkbox-label-text">Аксессуары</span>
+            </div>
+            <span class="checkbox-count-badge">64</span>
           </label>
         </div>
       </div>
@@ -276,61 +300,233 @@
           </svg>
         </div>
         <div class="promo-vip-title">Премиум-доступ</div>
-        <div class="promo-vip-desc">Эксклюзивные лоты топ-моделей, раннее бронирование и скрытый приватный чат.</div>
-        <button class="btn-promo-action">Узнать больше →</button>
+        <div class="promo-vip-desc">Эксклюзивные лоты топ-моделей, 0% комиссии и доступ к закрытым аукционам.</div>
+        <button id="btnOpenVipModal" class="btn-promo-action" type="button">Узнать больше →</button>
       </div>
     </aside>
 
-    <section class="catalog-area">
-      <div class="catalog-toolbar">
-        <button id="btnToggleMobileFilters" class="mobile-filter-trigger">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-          </svg>
-          <span>Фильтры</span>
-        </button>
+    <div class="workspace-content">
 
-        <div id="sortPillsGroup" class="sort-pills-group">
-          <button class="sort-pill active" data-sort="all">Все товары</button>
-          <button class="sort-pill" data-sort="popular">Популярные</button>
-          <button class="sort-pill" data-sort="new">Новые</button>
-          <button class="sort-pill" data-sort="price_asc">Сначала дешёвые</button>
-          <button class="sort-pill" data-sort="price_desc">Сначала дорогие</button>
+      <section id="sectionCatalog" class="page-section active catalog-area">
+        <div class="catalog-toolbar">
+          <button id="btnToggleMobileFilters" class="mobile-filter-trigger" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <span>Фильтры</span>
+          </button>
+
+          <div id="sortPillsGroup" class="sort-pills-group">
+            <button class="sort-pill active" data-sort="all" type="button">Все товары</button>
+            <button class="sort-pill" data-sort="popular" type="button">Популярные</button>
+            <button class="sort-pill" data-sort="new" type="button">Новые</button>
+            <button class="sort-pill" data-sort="price_asc" type="button">Сначала дешёвые</button>
+            <button class="sort-pill" data-sort="price_desc" type="button">Сначала дорогие</button>
+          </div>
+
+          <div class="view-toggle-group">
+            <button id="viewGridBtn" class="view-toggle-btn active" title="Сетка" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"/>
+                <rect x="14" y="3" width="7" height="7"/>
+                <rect x="14" y="14" width="7" height="7"/>
+                <rect x="3" y="14" width="7" height="7"/>
+              </svg>
+            </button>
+            <button id="viewListBtn" class="view-toggle-btn" title="Список" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/>
+                <line x1="8" y1="12" x2="21" y2="12"/>
+                <line x1="8" y1="18" x2="21" y2="18"/>
+                <line x1="3" y1="6" x2="3.01" y2="6"/>
+                <line x1="3" y1="12" x2="3.01" y2="12"/>
+                <line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div class="view-toggle-group">
-          <button id="viewGridBtn" class="view-toggle-btn active" title="Сетка">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="7" height="7"/>
-              <rect x="14" y="3" width="7" height="7"/>
-              <rect x="14" y="14" width="7" height="7"/>
-              <rect x="3" y="14" width="7" height="7"/>
-            </svg>
-          </button>
-          <button id="viewListBtn" class="view-toggle-btn" title="Список">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="8" y1="6" x2="21" y2="6"/>
-              <line x1="8" y1="12" x2="21" y2="12"/>
-              <line x1="8" y1="18" x2="21" y2="18"/>
-              <line x1="3" y1="6" x2="3.01" y2="6"/>
-              <line x1="3" y1="12" x2="3.01" y2="12"/>
-              <line x1="3" y1="18" x2="3.01" y2="18"/>
-            </svg>
-          </button>
+        <div id="catalogGrid" class="catalog-grid"></div>
+
+        <div class="catalog-footer">
+          <span id="totalFoundLabel" class="total-found-label">Загрузка каталога...</span>
+          <div id="paginationGroup" class="pagination-group"></div>
         </div>
-      </div>
+      </section>
 
-      <div id="catalogGrid" class="catalog-grid"></div>
+      <section id="sectionAuctions" class="page-section catalog-area">
+        <div class="section-hero-banner">
+          <div class="section-hero-left">
+            <div class="section-hero-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <span>Торги в реальном времени</span>
+            </div>
+            <h1 class="section-hero-title">Закрытые аукционы моделей</h1>
+            <p class="section-hero-desc">Делай ставки на эксклюзивные вещи, которые выставляются в единственном экземпляре. Побеждает максимальная ставка по таймеру или мгновенный Блиц-выкуп.</p>
+          </div>
+          <div class="section-hero-actions">
+            <button id="btnCreateAuctionLot" class="btn-primary" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Выставить на аукцион
+            </button>
+          </div>
+        </div>
 
-      <div class="catalog-footer">
-        <span id="totalFoundLabel" class="total-found-label">Загрузка каталога...</span>
-        <div id="paginationGroup" class="pagination-group"></div>
-      </div>
-    </section>
+        <div class="catalog-toolbar">
+          <div id="auctionFilterGroup" class="sort-pills-group">
+            <button class="sort-pill active" data-auction-filter="all" type="button">Все лоты</button>
+            <button class="sort-pill" data-auction-filter="ending" type="button">Скоро завершатся</button>
+            <button class="sort-pill" data-auction-filter="my_bids" type="button">Мои ставки</button>
+          </div>
+        </div>
+
+        <div id="auctionsGrid" class="catalog-grid"></div>
+      </section>
+
+      <section id="sectionWishlist" class="page-section catalog-area">
+        <div class="section-hero-banner">
+          <div class="section-hero-left">
+            <h1 class="section-hero-title">Избранные товары</h1>
+            <p class="section-hero-desc">Сохранённые лоты, к которым вы хотите вернуться позже.</p>
+          </div>
+          <button id="btnClearWishlist" class="btn-secondary" type="button">Очистить избранное</button>
+        </div>
+        <div id="wishlistGrid" class="catalog-grid"></div>
+      </section>
+
+      <section id="sectionDeals" class="page-section catalog-area">
+        <div class="section-hero-banner">
+          <div class="section-hero-left">
+            <div class="section-hero-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Защита покупателя и продавца</span>
+            </div>
+            <h1 class="section-hero-title">Мои сделки Escrow</h1>
+            <p class="section-hero-desc">Здесь находятся все ваши заказы. Деньги заморожены в смарт-сейфе Escrow и переходят продавцу только после того, как вы заберёте посылку и подтвердите получение.</p>
+          </div>
+          <div class="deals-summary-pills" id="dealsStatsBar"></div>
+        </div>
+
+        <div class="catalog-toolbar">
+          <div id="dealsFilterGroup" class="sort-pills-group">
+            <button class="sort-pill active" data-deals-filter="all" type="button">Все сделки</button>
+            <button class="sort-pill" data-deals-filter="active" type="button">Активные</button>
+            <button class="sort-pill" data-deals-filter="completed" type="button">Завершённые</button>
+            <button class="sort-pill" data-deals-filter="dispute" type="button">В арбитраже</button>
+          </div>
+        </div>
+
+        <div id="dealsListContainer" class="deals-list-container"></div>
+      </section>
+
+      <section id="sectionGuarantees" class="page-section catalog-area">
+        <div class="section-hero-banner">
+          <div class="section-hero-left">
+            <div class="section-hero-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Безопасность и анонимность 100%</span>
+            </div>
+            <h1 class="section-hero-title">Как работают гарантии и Escrow на НОШЕНО</h1>
+            <p class="section-hero-desc">Никаких переводов на карты незнакомым людям. Платформа выступает независимым гарантом каждой сделки и скрывает личные данные участников.</p>
+          </div>
+        </div>
+
+        <div class="guarantees-steps-grid">
+          <div class="guarantee-step-card">
+            <div class="guarantee-step-num">01</div>
+            <h3 class="guarantee-step-title">Заморозка средств (Escrow)</h3>
+            <p class="guarantee-step-text">Когда вы оплачиваете заказ в USDT, деньги не уходят продавцу напрямую — они блокируются на защищённом счёте платформы до завершения доставки.</p>
+          </div>
+          <div class="guarantee-step-card">
+            <div class="guarantee-step-num">02</div>
+            <h3 class="guarantee-step-title">Вакуум и анонимная отправка</h3>
+            <p class="guarantee-step-text">Продавец герметично запаивает вещь в вакуумный пакет для сохранения аромата и отправляет в непрозрачном пакете через постамат (5Post, Яндекс, СДЭК ID) без указания содержимого.</p>
+          </div>
+          <div class="guarantee-step-card">
+            <div class="guarantee-step-num">03</div>
+            <h3 class="guarantee-step-title">Проверка и подтверждение</h3>
+            <p class="guarantee-step-text">Вы забираете посылку по коду из постамата, проверяете товар и нажимаете «Подтвердить получение». Только после этого продавец получает выплату.</p>
+          </div>
+          <div class="guarantee-step-card">
+            <div class="guarantee-step-num">04</div>
+            <h3 class="guarantee-step-title">Независимый Арбитраж</h3>
+            <p class="guarantee-step-text">Если посылка не отправлена в срок или содержимое не соответствует лоту, вы нажимаете «Открыть спор» — модерация замораживает выплату и возвращает USDT вам.</p>
+          </div>
+        </div>
+
+        <div class="guarantees-features-grid">
+          <div class="guarantee-feature-box">
+            <div class="guarantee-feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div>
+              <h4 class="guarantee-feature-heading">DLP-защита переписки</h4>
+              <p class="guarantee-feature-desc">Система автоматически блокирует отправку номеров телефонов, Telegram и ссылок в чате, чтобы злоумышленники не могли выманить предоплату вне Escrow.</p>
+            </div>
+          </div>
+          <div class="guarantee-feature-box">
+            <div class="guarantee-feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div>
+              <h4 class="guarantee-feature-heading">Верификация моделей</h4>
+              <p class="guarantee-feature-desc">Для получения статуса продавца требуется загрузить контрольное фото с листком бумаги (никнейм + дата), исключая фейки и перекупов.</p>
+            </div>
+          </div>
+          <div class="guarantee-feature-box">
+            <div class="guarantee-feature-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div>
+              <h4 class="guarantee-feature-heading">Крипто-приватность (TON / TRC-20)</h4>
+              <p class="guarantee-feature-desc">Расчёты только в стейблкоине USDT. Никаких записей о покупках в банковских выписках и блокировок карт.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-block">
+          <h2 class="faq-main-title">Частые вопросы (FAQ)</h2>
+          <div id="guaranteesFaq" class="faq-list">
+            <div class="faq-item">
+              <button class="faq-question" type="button">
+                <span>Узнает ли продавец или курьер моё настоящее имя и адрес?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-answer">Нет. Доставка оформляется в постамат (5Post, Яндекс Доставка, СДЭК Постомат) с получением по одноразовому коду. На посылке отсутствует описание товара и личные данные покупателя.</div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" type="button">
+                <span>Как сохраняется запах при пересылке?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-answer">Сразу после снятия продавец помещает вещь в герметичный плотный зип-пакет или запаивает в вакуумный упаковщик, а затем кладёт в непрозрачный курьерский конверт.</div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" type="button">
+                <span>Что делать, если я не хочу ждать завершения аукциона?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-answer">На каждом аукционном лоте есть кнопка «Блиц-выкуп». Нажмите её, чтобы моментально завершить торги и забрать лот по фиксированной максимальной цене через Escrow.</div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-question" type="button">
+                <span>Зачем нужен PPV-контент в карточке товара?</span>
+                <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="faq-answer">Это размытые приватные фото-пруфы ношения (18+). Вы можете снять размытие за небольшую плату в USDT прямо в карточке, чтобы убедиться в подлинности лота и увидеть модель в этой вещи.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
   </main>
 
   <nav class="mobile-bottom-bar">
-    <button id="mobNavCatalog" class="mob-nav-btn active">
+    <button id="mobNavCatalog" class="mob-nav-btn active" data-nav-section="catalog" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7" height="7"/>
         <rect x="14" y="3" width="7" height="7"/>
@@ -339,18 +535,14 @@
       </svg>
       <span>Каталог</span>
     </button>
-    <button id="mobNavCart" class="mob-nav-btn">
-      <div class="mob-nav-icon-wrapper">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="8" cy="21" r="1"/>
-          <circle cx="19" cy="21" r="1"/>
-          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
-        </svg>
-        <span id="mobCartBadge" class="mob-badge"></span>
-      </div>
-      <span>Корзина</span>
+    <button id="mobNavAuctions" class="mob-nav-btn" data-nav-section="auctions" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+      <span>Аукцион</span>
     </button>
-    <button id="mobNavCreate" class="mob-nav-btn mob-nav-btn-highlight">
+    <button id="mobNavCreate" class="mob-nav-btn mob-nav-btn-highlight" type="button">
       <div class="mob-nav-highlight-circle">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"/>
@@ -359,7 +551,7 @@
       </div>
       <span>Продать</span>
     </button>
-    <button id="mobNavDeals" class="mob-nav-btn">
+    <button id="mobNavDeals" class="mob-nav-btn" data-nav-section="deals" type="button">
       <div class="mob-nav-icon-wrapper">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -368,17 +560,18 @@
       </div>
       <span>Сделки</span>
     </button>
-    <button id="mobNavProfile" class="mob-nav-btn">
+    <button id="mobNavGuarantees" class="mob-nav-btn" data-nav-section="guarantees" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-        <circle cx="12" cy="7" r="4"/>
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
       </svg>
-      <span>Профиль</span>
+      <span>Гарантии</span>
     </button>
   </nav>
 
   <div id="modalProfile" class="modal-overlay">
-    <div class="modal-window modal-center-small">
+    <div class="modal-window">
       <div class="modal-header">
         <div class="modal-title">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -387,7 +580,7 @@
           </svg>
           <span>Мой Профиль</span>
         </div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -416,15 +609,21 @@
           <input type="text" id="profileNicknameInput" class="form-input" placeholder="Введите ваш никнейм">
         </div>
 
-        <div class="seller-status-card">
+        <div class="seller-status-card" id="sellerStatusBox">
           <div class="seller-status-left">
-            <div class="seller-status-title">Статус аккаунта: Покупатель</div>
-            <div class="seller-status-desc">Продавайте свои вещи с Escrow-гарантией выплат</div>
+            <div id="sellerStatusTitle" class="seller-status-title">Статус аккаунта: Покупатель</div>
+            <div id="sellerStatusDesc" class="seller-status-desc">Загрузите фото вещи с листком (ник и дата) для верификации продавца</div>
           </div>
-          <button id="btnBecomeSeller" class="btn-primary" style="height: 36px; font-size: 12px; white-space: nowrap;">Стать продавцом</button>
+          <button id="btnBecomeSeller" class="btn-primary" type="button" style="height: 36px; font-size: 12px; white-space: nowrap;">Стать продавцом</button>
+        </div>
+        <input type="file" id="sellerVerifyFileInput" accept="image/*" style="display: none;">
+
+        <div class="form-group">
+          <label class="form-label">Мои опубликованные лоты</label>
+          <div id="myLotsList" class="my-lots-list"></div>
         </div>
 
-        <button id="btnSaveProfile" class="btn-primary" style="width: 100%; margin-top: 8px;">Сохранить изменения</button>
+        <button id="btnSaveProfile" class="btn-primary" type="button" style="width: 100%; margin-top: 4px;">Сохранить изменения</button>
       </div>
     </div>
   </div>
@@ -440,18 +639,27 @@
           </svg>
           <span>Корзина товаров</span>
         </div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body" id="cartModalBody">
         <div id="cartItemsList" class="cart-items-list"></div>
         <div class="cart-summary-box">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label">Способ анонимной доставки</label>
+            <select id="cartDeliverySelect" class="form-select">
+              <option value="5Post Постамат (Пятёрочка)">5Post Постамат (Пятёрочка)</option>
+              <option value="Яндекс Доставка (Постамат)">Яндекс Доставка (Постамат)</option>
+              <option value="СДЭК ID Постомат">СДЭК ID Постомат</option>
+              <option value="Почта России (до востребования)">Почта России (до востребования)</option>
+            </select>
+          </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="color: var(--text-muted); font-size: 13px;">Итого к оплате:</span>
+            <span style="color: var(--text-muted); font-size: 13px;">Итого к оплате (Escrow):</span>
             <span id="cartTotalPriceDisplay" style="font-size: 20px; font-weight: 700; color: #fff;">0 USDT</span>
           </div>
-          <button id="btnCheckoutCart" class="btn-primary" style="width: 100%; height: 42px; margin-top: 10px;">
+          <button id="btnCheckoutCart" class="btn-primary" type="button" style="width: 100%; height: 42px; margin-top: 12px;">
             Оформить через Escrow
           </button>
         </div>
@@ -469,7 +677,7 @@
           </svg>
           <span>Крипто-кошелёк Escrow</span>
         </div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -479,24 +687,54 @@
             <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Доступный баланс</div>
             <div id="walletBalanceDisplay" style="font-size: 22px; font-weight: 700; color: #fff;">0.00 USDT</div>
           </div>
-          <button id="btnDepositTestUsdt" class="btn-primary" style="height: 36px; font-size: 12px;">+100 USDT (Демо)</button>
+          <button id="btnDepositTestUsdt" class="btn-primary" type="button" style="height: 36px; font-size: 12px;">+100 USDT (Демо)</button>
         </div>
 
-        <div class="qr-box">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=EQBl3p5Mvl8H-L9oYX8x4R9M9Y5m2T6a7k0w1Z_TON_DEMO" alt="QR" class="qr-code-img">
-          <div style="font-size: 11px; color: var(--text-muted);">Адрес депозита USDT (TON / TRC-20)</div>
-          <div class="crypto-address-bar">
-            <span class="crypto-address-text">EQBl3p5Mvl8H-L9oYX8x4R9M9Y5m2T6a7k0w1Z_TON</span>
+        <div class="wallet-tabs" id="walletTabs">
+          <button class="wallet-tab active" data-wallet-tab="deposit" type="button">Пополнение</button>
+          <button class="wallet-tab" data-wallet-tab="withdraw" type="button">Вывод</button>
+          <button class="wallet-tab" data-wallet-tab="history" type="button">История</button>
+        </div>
+
+        <div id="walletTabDeposit" class="wallet-tab-pane active">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label class="form-label">Выберите сеть для пополнения USDT</label>
+            <div class="wear-pills" id="depositNetworkGroup">
+              <button class="wear-pill active" data-network="TON" type="button">USDT (TON)</button>
+              <button class="wear-pill" data-network="TRC20" type="button">USDT (TRC-20)</button>
+            </div>
+          </div>
+          <div class="qr-box">
+            <img id="walletQrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=EQBl3p5Mvl8H-L9oYX8x4R9M9Y5m2T6a7k0w1Z_TON_DEMO" alt="QR" class="qr-code-img">
+            <div id="walletNetLabel" style="font-size: 11px; color: var(--text-muted);">Адрес депозита USDT (TON)</div>
+            <div class="crypto-address-bar">
+              <span id="walletDepositAddr" class="crypto-address-text">EQBl3p5Mvl8H-L9oYX8x4R9M9Y5m2T6a7k0w1Z_TON</span>
+              <button id="btnCopyWalletAddr" class="btn-secondary" type="button" style="height: 28px; padding: 0 10px; font-size: 11px;">Копировать</button>
+            </div>
+            <div id="walletMemoBox" style="font-size: 12px; color: var(--accent-soft);">MEMO (обязательно для TON): <strong id="walletMemoCode">NSN-482910</strong></div>
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Запрос на вывод средств</label>
-          <input type="text" id="withdrawAddressInput" class="form-input" placeholder="Ваш адрес USDT (TON или TRC-20)">
-          <div class="form-row" style="margin-top: 8px;">
+        <div id="walletTabWithdraw" class="wallet-tab-pane" style="display: none;">
+          <div class="form-group">
+            <label class="form-label">Сеть вывода</label>
+            <select id="withdrawNetworkSelect" class="form-select">
+              <option value="TON">USDT (TON — комиссия 0.1 USDT)</option>
+              <option value="TRC20">USDT (TRC-20 — комиссия 1.5 USDT)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label class="form-label">Адрес получателя</label>
+            <input type="text" id="withdrawAddressInput" class="form-input" placeholder="Вставьте ваш адрес TON или TRC-20">
+          </div>
+          <div class="form-row" style="margin-top: 12px;">
             <input type="number" id="withdrawAmountInput" class="form-input" placeholder="Сумма USDT">
-            <button id="btnWithdrawSubmit" class="btn-secondary">Вывести средства</button>
+            <button id="btnWithdrawSubmit" class="btn-primary" type="button">Вывести средства</button>
           </div>
+        </div>
+
+        <div id="walletTabHistory" class="wallet-tab-pane" style="display: none;">
+          <div id="walletTxHistory" class="tx-history-list"></div>
         </div>
       </div>
     </div>
@@ -506,7 +744,7 @@
     <div class="modal-window modal-wide">
       <div class="modal-header">
         <div class="modal-title">Карточка лота</div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -514,15 +752,65 @@
     </div>
   </div>
 
+  <div id="modalCustomOrder" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="modal-title">Индивидуальный заказ (Кастом)</div>
+        <button class="modal-close-btn" data-modal-close type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="customOrderForm" class="modal-body">
+        <div style="font-size: 13px; color: var(--text-secondary);">Продавец: <strong id="customOrderSellerName" style="color: var(--accent);"></strong></div>
+        <div class="form-group">
+          <label class="form-label">Какую вещь подготовить?</label>
+          <select id="customOrderItemSelect" class="form-select">
+            <option value="Кружевные трусики">Кружевные трусики</option>
+            <option value="Хлопковые носочки">Хлопковые носочки</option>
+            <option value="Матовые чулки">Матовые чулки</option>
+            <option value="Прозрачное боди">Прозрачное боди</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Время ношения</label>
+            <select id="customOrderWearSelect" class="form-select">
+              <option value="6–12 ч">6–12 ч</option>
+              <option value="24 часа">24 часа</option>
+              <option value="48 часов (Интенсив)">48 часов (Интенсив)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Бюджет (USDT)</label>
+            <input type="number" id="customOrderPriceInput" class="form-input" value="120" min="30" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Особые пожелания (активность, парфюм, фото-пруф)</label>
+          <textarea id="customOrderNoteInput" class="form-textarea" placeholder="Например: ношение на тренировке в зале + видео-подтверждение снятия..." required></textarea>
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%;">Отправить заказ в Escrow</button>
+      </form>
+    </div>
+  </div>
+
   <div id="modalCreateLot" class="modal-overlay">
     <div class="modal-window">
       <div class="modal-header">
         <div class="modal-title">Разместить лот</div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <form id="createLotForm" class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Формат продажи</label>
+          <div class="wear-pills" id="lotFormatSwitch">
+            <button class="wear-pill active" data-lot-format="fixed" type="button">Фиксированная цена</button>
+            <button class="wear-pill" data-lot-format="auction" type="button">Аукцион</button>
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label">Название вещи</label>
           <input type="text" id="lotTitleInput" class="form-input" placeholder="Например: Шёлковые трусики La Perla" required>
@@ -537,6 +825,8 @@
               <option value="Носочки">Носочки</option>
               <option value="Боди">Боди</option>
               <option value="Лифы">Лифы</option>
+              <option value="Купальники">Купальники</option>
+              <option value="Аксессуары">Аксессуары</option>
             </select>
           </div>
           <div class="form-group">
@@ -563,8 +853,23 @@
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Цена (USDT)</label>
+            <label id="lotPriceLabel" class="form-label">Цена (USDT)</label>
             <input type="number" id="lotPriceInput" class="form-input" placeholder="85" min="1" required>
+          </div>
+        </div>
+
+        <div id="auctionExtraFields" class="form-row" style="display: none;">
+          <div class="form-group">
+            <label class="form-label">Блиц-цена (USDT)</label>
+            <input type="number" id="lotBlitzPriceInput" class="form-input" placeholder="180" min="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Длительность</label>
+            <select id="lotAuctionHoursSelect" class="form-select">
+              <option value="6">6 часов</option>
+              <option value="12">12 часов</option>
+              <option value="24" selected>24 часа</option>
+            </select>
           </div>
         </div>
 
@@ -593,11 +898,23 @@
     </div>
   </div>
 
+  <div id="modalAuctionBid" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="modal-title">Ставка на аукцион</div>
+        <button class="modal-close-btn" data-modal-close type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="auctionBidContent"></div>
+    </div>
+  </div>
+
   <div id="modalEscrowDeal" class="modal-overlay">
     <div class="modal-window">
       <div class="modal-header">
         <div class="modal-title">Escrow Сделка</div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -605,11 +922,79 @@
     </div>
   </div>
 
+  <div id="modalDispute" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="modal-title">Открытие спора (Арбитраж)</div>
+        <button class="modal-close-btn" data-modal-close type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="disputeForm" class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Причина обращения</label>
+          <select id="disputeReasonSelect" class="form-select">
+            <option value="Продавец не отправил посылку в срок">Продавец не отправил посылку в срок</option>
+            <option value="Трек-номер не отслеживается">Трек-номер не отслеживается</option>
+            <option value="Нарушена герметичность упаковки">Нарушена герметичность упаковки</option>
+            <option value="Товар не соответствует описанию">Товар не соответствует описанию</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Подробности для модератора</label>
+          <textarea id="disputeDescInput" class="form-textarea" placeholder="Опишите ситуацию. Выплата продавцу будет заморожена на время разбирательства." required></textarea>
+        </div>
+        <button type="submit" class="btn-danger" style="width: 100%;">Заморозить сделку и вызвать арбитра</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalVip" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="1.8"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          <span>Премиум-доступ (VIP Клуб)</span>
+        </div>
+        <button class="modal-close-btn" data-modal-close type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="vip-benefits-list">
+          <div class="vip-benefit-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>0% комиссия покупателя</strong> на все Escrow-сделки и аукционы</span>
+          </div>
+          <div class="vip-benefit-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>Скидка 50%</strong> на разблокировку приватных PPV-отчётов моделей</span>
+          </div>
+          <div class="vip-benefit-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>VIP-корона в профиле</strong> — продавцы отвечают в приоритете</span>
+          </div>
+          <div class="vip-benefit-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF3985" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>Приоритетный арбитраж</strong> за 15 минут при любых спорах</span>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--promo-bg); border: 1px solid var(--promo-border); border-radius: 12px;">
+          <div>
+            <div style="font-size: 12px; color: var(--accent-soft);">Стоимость подписки</div>
+            <div style="font-size: 20px; font-weight: 700; color: #fff;">29.00 USDT / 30 дней</div>
+          </div>
+          <button id="btnActivateVip" class="btn-primary" type="button">Активировать VIP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="modalChat" class="modal-overlay">
     <div class="modal-window">
       <div class="modal-header">
         <div class="modal-title">Защищённый чат Escrow</div>
-        <button class="modal-close-btn" data-modal-close>
+        <button class="modal-close-btn" data-modal-close type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -625,7 +1010,7 @@
         <div id="dlpWarning" class="dlp-warning">Обмен контактами (Telegram, номер телефона, ссылки) заблокирован для безопасности сделки.</div>
         <div class="chat-input-bar">
           <input type="text" id="chatInput" class="chat-input" placeholder="Напишите продавцу...">
-          <button id="btnSendChatMsg" class="btn-primary" style="height: 42px; padding: 0 16px;">
+          <button id="btnSendChatMsg" class="btn-primary" type="button" style="height: 42px; padding: 0 16px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
         </div>
