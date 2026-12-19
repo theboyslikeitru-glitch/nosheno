@@ -17,6 +17,11 @@
         document.documentElement.setAttribute('data-theme', 'light');
         document.documentElement.style.colorScheme = 'light';
       }
+      /* Legacy demo sessions without an auth object are treated as signed in. */
+      var authed = saved && saved.v === 1 ? (saved.auth ? !!saved.auth.authenticated : true) : false;
+      if (!authed) {
+        document.documentElement.setAttribute('data-auth-boot', '');
+      }
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="styles.css">
