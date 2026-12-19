@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'nosheno_market_state_v4';
+  var STORAGE_KEY = 'nosheno_market_state_v5';
   var AVATAR_COLORS = [
     '#FF3985', '#9333EA', '#2563EB', '#059669',
     '#D97706', '#DB2777', '#7C3AED', '#0D9488',
@@ -9,7 +9,7 @@
   ];
 
   var CATEGORY_LABELS = {
-    lingerie: 'Нижнее белье',
+    lingerie: 'Нижнее бельё',
     socks: 'Носки и чулки',
     shoes: 'Обувь и стельки',
     sport: 'Спорт и фитнес',
@@ -47,12 +47,114 @@
   var ICON_PACKAGE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
   var ICON_MSG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
+  function makeLotSvg(category, accent, bg1, bg2, isPpv) {
+    var motif = '';
+    if (isPpv) {
+      motif =
+        '<circle cx="200" cy="135" r="56" fill="' + accent + '" fill-opacity="0.18" stroke="' + accent + '" stroke-width="2.5"/>' +
+        '<path d="M168 152 C175 118, 225 118, 232 152" fill="none" stroke="#F5F3F6" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<circle cx="200" cy="112" r="16" fill="none" stroke="#F5F3F6" stroke-width="2.5"/>' +
+        '<rect x="130" y="205" width="140" height="28" rx="14" fill="' + accent + '" fill-opacity="0.25" stroke="' + accent + '" stroke-width="1.5"/>' +
+        '<line x1="154" y1="219" x2="246" y2="219" stroke="#F5F3F6" stroke-width="2" stroke-linecap="round"/>';
+    } else if (category === 'lingerie') {
+      motif =
+        '<path d="M120 96 C135 128, 172 136, 200 118 C228 136, 265 128, 280 96 L262 84 C244 104, 218 106, 200 94 C182 106, 156 104, 138 84 Z" fill="' + accent + '" fill-opacity="0.24" stroke="' + accent + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M148 88 L148 64 M252 88 L252 64" stroke="#F1A2C0" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M132 162 L268 162 C254 196, 224 222, 200 236 C176 222, 146 196, 132 162 Z" fill="' + accent + '" fill-opacity="0.2" stroke="#F5F3F6" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M156 172 C176 184, 224 184, 244 172" fill="none" stroke="' + accent + '" stroke-width="2" stroke-dasharray="4 4"/>';
+    } else if (category === 'socks') {
+      motif =
+        '<path d="M155 68 L185 68 L185 168 L224 194 C234 202, 232 218, 218 222 L166 206 C158 202, 155 194, 155 184 Z" fill="' + accent + '" fill-opacity="0.24" stroke="' + accent + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<line x1="157" y1="86" x2="183" y2="86" stroke="#F5F3F6" stroke-width="2.4"/>' +
+        '<line x1="157" y1="96" x2="183" y2="96" stroke="' + accent + '" stroke-width="2.4"/>' +
+        '<path d="M210 80 L238 80 L238 164 L268 186 C276 194, 274 208, 262 212 L218 198 C212 194, 210 186, 210 178 Z" fill="#F5F3F6" fill-opacity="0.1" stroke="#F5F3F6" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<line x1="212" y1="98" x2="236" y2="98" stroke="' + accent + '" stroke-width="2.2"/>';
+    } else if (category === 'shoes') {
+      motif =
+        '<path d="M106 192 L134 114 L158 122 C176 158, 206 176, 272 182 C288 184, 294 198, 286 206 L178 206 L154 166 L142 206 L128 206 L134 152 L116 198 Z" fill="' + accent + '" fill-opacity="0.24" stroke="' + accent + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M142 130 C166 164, 204 184, 272 190" fill="none" stroke="#F5F3F6" stroke-width="2" stroke-linecap="round"/>' +
+        '<ellipse cx="200" cy="222" rx="95" ry="10" fill="' + accent + '" fill-opacity="0.18"/>';
+    } else if (category === 'sport') {
+      motif =
+        '<path d="M144 76 L168 76 L178 102 L222 102 L232 76 L256 76 L248 148 L152 148 Z" fill="' + accent + '" fill-opacity="0.25" stroke="' + accent + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<rect x="152" y="134" width="96" height="14" fill="#F5F3F6" fill-opacity="0.18" stroke="#F5F3F6" stroke-width="1.8"/>' +
+        '<path d="M152 162 L248 162 L258 232 L214 232 L200 188 L186 232 L142 232 Z" fill="' + accent + '" fill-opacity="0.16" stroke="#F5F3F6" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else {
+      motif =
+        '<rect x="136" y="106" width="128" height="106" rx="14" fill="' + accent + '" fill-opacity="0.2" stroke="' + accent + '" stroke-width="2.5"/>' +
+        '<path d="M126 106 L274 106 L274 130 L126 130 Z" fill="' + accent + '" fill-opacity="0.34" stroke="#F5F3F6" stroke-width="2"/>' +
+        '<line x1="200" y1="106" x2="200" y2="212" stroke="#F5F3F6" stroke-width="2.2"/>' +
+        '<path d="M200 106 C182 82, 156 84, 166 104 C174 108, 192 108, 200 106 Z" fill="none" stroke="#F5F3F6" stroke-width="2.2"/>' +
+        '<path d="M200 106 C218 82, 244 84, 234 104 C226 108, 208 108, 200 106 Z" fill="none" stroke="#F5F3F6" stroke-width="2.2"/>';
+    }
+
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
+        '<defs>' +
+          '<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="' + bg1 + '"/>' +
+            '<stop offset="100%" stop-color="' + bg2 + '"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="glow" cx="50%" cy="48%" r="52%">' +
+            '<stop offset="0%" stop-color="' + accent + '" stop-opacity="0.36"/>' +
+            '<stop offset="100%" stop-color="' + accent + '" stop-opacity="0"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<rect width="400" height="300" fill="url(#g)"/>' +
+        '<circle cx="200" cy="145" r="135" fill="url(#glow)"/>' +
+        '<g opacity="0.16" stroke="#F5F3F6" stroke-width="1">' +
+          '<line x1="0" y1="60" x2="400" y2="60"/>' +
+          '<line x1="0" y1="120" x2="400" y2="120"/>' +
+          '<line x1="0" y1="180" x2="400" y2="180"/>' +
+          '<line x1="0" y1="240" x2="400" y2="240"/>' +
+          '<line x1="100" y1="0" x2="100" y2="300"/>' +
+          '<line x1="200" y1="0" x2="200" y2="300"/>' +
+          '<line x1="300" y1="0" x2="300" y2="300"/>' +
+        '</g>' +
+        motif +
+      '</svg>';
+
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function makeQrSvg(text) {
+    var seed = 0;
+    for (var i = 0; i < text.length; i++) {
+      seed = (seed * 31 + text.charCodeAt(i)) % 999983;
+    }
+    var size = 21;
+    var rects = '';
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        var inTopLeft = x < 7 && y < 7;
+        var inTopRight = x >= size - 7 && y < 7;
+        var inBottomLeft = x < 7 && y >= size - 7;
+        var draw = false;
+        if (inTopLeft || inTopRight || inBottomLeft) {
+          var lx = inTopRight ? x - (size - 7) : x;
+          var ly = inBottomLeft ? y - (size - 7) : y;
+          if (lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4)) {
+            draw = true;
+          }
+        } else {
+          seed = (seed * 1103515245 + 12345) % 2147483647;
+          draw = (seed % 100) < 48;
+        }
+        if (draw) {
+          rects += '<rect x="' + (x * 6 + 6) + '" y="' + (y * 6 + 6) + '" width="5.5" height="5.5" fill="#0A0A0F"/>';
+        }
+      }
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 138" width="138" height="138"><rect width="138" height="138" fill="#FFFFFF"/>' + rects + '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
   function createDefaultLots() {
     var now = Date.now();
     return [
       {
         id: 'lot-101',
-        title: 'Кружевной комплект черного шелка (3 дня носки)',
+        title: 'Кружевной комплект чёрного шёлка (3 дня носки)',
         category: 'lingerie',
         wear: '3-4',
         scent: 'perfume',
@@ -71,9 +173,9 @@
         ppvUnlocked: false,
         views: 420,
         createdAt: now - 3600000 * 5,
-        image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-        desc: 'Плотный шелк с кружевной отделкой, 3 дня повседневной носки в офисе и вечером. Финальный шлейф парфюма Tom Ford Lost Cherry. Двойной вакуумный пакет сразу после снятия.',
+        image: makeLotSvg('lingerie', '#FF3985', '#1B1122', '#2E1128', false),
+        ppvImage: makeLotSvg('lingerie', '#FF3985', '#2A1024', '#160B18', true),
+        desc: 'Плотный шёлк с кружевной отделкой, 3 дня повседневной носки в офисе и вечером. Финальный шлейф парфюма Tom Ford Lost Cherry. Двойной вакуумный пакет сразу после снятия.',
         isOwner: false
       },
       {
@@ -97,9 +199,9 @@
         ppvUnlocked: false,
         views: 615,
         createdAt: now - 3600000 * 9,
-        image: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
-        desc: 'Интенсивное кардио и силовые в кроссовках на протяжении 4 дней. Четкие следы носки, очень насыщенный спортивный аромат. Отправка в день оплаты.',
+        image: makeLotSvg('sport', '#A855F7', '#141226', '#211538', false),
+        ppvImage: makeLotSvg('sport', '#A855F7', '#23133A', '#130D21', true),
+        desc: 'Интенсивное кардио и силовые в кроссовках на протяжении 4 дней. Чёткие следы носки, очень насыщенный спортивный аромат. Отправка в день оплаты.',
         isOwner: false
       },
       {
@@ -123,8 +225,8 @@
         ppvUnlocked: false,
         views: 280,
         createdAt: now - 3600000 * 14,
-        image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('socks', '#3B82F6', '#0F172A', '#1E1B3A', false),
+        ppvImage: makeLotSvg('socks', '#3B82F6', '#162040', '#0D1124', true),
         desc: 'Тонкие чулки с силиконовой резинкой, носила 2 вечера на свидание и дома. Натуральный аромат без посторонней химии.',
         isOwner: false
       },
@@ -149,8 +251,8 @@
         ppvUnlocked: false,
         views: 740,
         createdAt: now - 3600000 * 20,
-        image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('shoes', '#F43F5E', '#230F1B', '#331222', false),
+        ppvImage: makeLotSvg('shoes', '#F43F5E', '#2B101E', '#170B13', true),
         desc: '37 размер, натуральная кожа внутри. Носила на босую ногу и тонкие колготки весь сезон. Явный отпечаток пальцев на стельке.',
         isOwner: false
       },
@@ -175,9 +277,9 @@
         ppvUnlocked: false,
         views: 890,
         createdAt: now - 3600000 * 2,
-        image: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
-        desc: 'Редкий лот с максимальной интенсивностью. Пять суток носки с легкими пробежками. Герметичная упаковка сразу после торгов.',
+        image: makeLotSvg('lingerie', '#F59E0B', '#231A10', '#2E1E12', false),
+        ppvImage: makeLotSvg('lingerie', '#F59E0B', '#2B1E10', '#18110B', true),
+        desc: 'Редкий лот с максимальной интенсивностью. Пять суток носки с лёгкими пробежками. Герметичная упаковка сразу после торгов.',
         isOwner: false
       },
       {
@@ -201,8 +303,8 @@
         ppvUnlocked: false,
         views: 310,
         createdAt: now - 3600000 * 28,
-        image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('sport', '#10B981', '#0E1F1D', '#122926', false),
+        ppvImage: makeLotSvg('sport', '#10B981', '#102925', '#0B1715', true),
         desc: 'Бесшовный комплект, носила без белья на занятия пилатесом и растяжкой. Запакован в двойной зип-лок.',
         isOwner: false
       },
@@ -227,8 +329,8 @@
         ppvUnlocked: false,
         views: 530,
         createdAt: now - 3600000 * 6,
-        image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1483985988635-53a935e18b9e?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('socks', '#EC4899', '#241122', '#1B1026', false),
+        ppvImage: makeLotSvg('socks', '#EC4899', '#291326', '#160B18', true),
         desc: 'Мягкие гольфы выше колена. Вложу рукописную записку с твоим ником и поцелуем помадой.',
         isOwner: false
       },
@@ -253,7 +355,7 @@
         ppvUnlocked: false,
         views: 260,
         createdAt: now - 3600000 * 34,
-        image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('shoes', '#14B8A6', '#0E1F24', '#132B2E', false),
         ppvImage: '',
         desc: 'Вынуты из любимых кед после недели активных прогулок по городу на босую ногу. Сильный выраженный аромат.',
         isOwner: false
@@ -279,9 +381,9 @@
         ppvUnlocked: false,
         views: 495,
         createdAt: now - 3600000 * 18,
-        image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
-        desc: 'Выбираешь цвет, фасон, количество дней носки и дополнительные активности. Фотоотчет в момент упаковки.',
+        image: makeLotSvg('custom', '#C084FC', '#1E142D', '#2A1638', false),
+        ppvImage: makeLotSvg('custom', '#C084FC', '#261838', '#140D21', true),
+        desc: 'Выбираешь цвет, фасон, количество дней носки и дополнительные активности. Фотоотчёт в момент упаковки.',
         isOwner: false
       },
       {
@@ -305,14 +407,14 @@
         ppvUnlocked: false,
         views: 340,
         createdAt: now - 3600000 * 25,
-        image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('lingerie', '#EF4444', '#261116', '#33121B', false),
+        ppvImage: makeLotSvg('lingerie', '#EF4444', '#2E1319', '#190B0E', true),
         desc: 'Идеальное состояние, 2 дня деликатной носки. Капля нишевого парфюма Baccarat Rouge на бирке.',
         isOwner: false
       },
       {
         id: 'lot-111',
-        title: 'Беговые кроссовки женские 38 размер (убитые после марафона)',
+        title: 'Беговые кроссовки женские 38 размер (после марафона)',
         category: 'shoes',
         wear: '5+',
         scent: 'sport',
@@ -331,14 +433,14 @@
         ppvUnlocked: false,
         views: 670,
         createdAt: now - 3600000 * 4,
-        image: 'https://images.unsplash.com/photo-1560769629-975ec94e6a86?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=800&q=80',
+        image: makeLotSvg('shoes', '#FB923C', '#241710', '#301C12', false),
+        ppvImage: makeLotSvg('shoes', '#FB923C', '#2C1B12', '#170E0A', true),
         desc: 'Более 120 км пробега. В комплекте идут оригинальные носки с финальной тренировки.',
         isOwner: false
       },
       {
         id: 'lot-112',
-        title: 'Шелковая ночная сорочка после 4 ночей сна',
+        title: 'Шёлковая ночная сорочка после 4 ночей сна',
         category: 'lingerie',
         wear: '3-4',
         scent: 'natural',
@@ -357,9 +459,9 @@
         ppvUnlocked: false,
         views: 380,
         createdAt: now - 3600000 * 30,
-        image: 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=800&q=80',
-        ppvImage: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
-        desc: 'Нежный натуральный шелк, впитал тепло и естественный аромат кожи за 4 ночи.',
+        image: makeLotSvg('lingerie', '#8B5CF6', '#19142B', '#241B3E', false),
+        ppvImage: makeLotSvg('lingerie', '#8B5CF6', '#211938', '#120E21', true),
+        desc: 'Нежный натуральный шёлк, впитал тепло и естественный аромат кожи за 4 ночи.',
         isOwner: false
       }
     ];
@@ -374,24 +476,24 @@
         title: 'Хлопковые белые носочки Nike после 4 тренировок',
         seller: 'Kira_Fit',
         amount: 28,
-        delivery: '5Post (Постамат Пятерочка)',
+        delivery: '5Post (Постамат Пятёрочка)',
         tracking: '5P-88412093-RU',
         status: 'shipped',
         createdAt: now - 86400000 * 2,
-        image: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?auto=format&fit=crop&w=400&q=80',
+        image: makeLotSvg('sport', '#A855F7', '#141226', '#211538', false),
         disputeReason: ''
       },
       {
         id: 'ESC-8915',
         lotId: 'lot-101',
-        title: 'Кружевной комплект черного шелка (3 дня носки)',
+        title: 'Кружевной комплект чёрного шёлка (3 дня носки)',
         seller: 'Mila_Velvet',
         amount: 45,
         delivery: 'Яндекс Маркет (ПВЗ аноним)',
         tracking: 'YM-33910421',
         status: 'completed',
         createdAt: now - 86400000 * 7,
-        image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80',
+        image: makeLotSvg('lingerie', '#FF3985', '#1B1122', '#2E1128', false),
         disputeReason: ''
       }
     ];
@@ -456,28 +558,12 @@
     };
   }
 
-  var state = loadState();
-  var ui = {
-    activeSection: 'catalog',
-    searchQuery: '',
-    wearFilter: 'all',
-    catFilters: [],
-    scentFilters: [],
-    sortBy: 'popular',
-    viewMode: 'grid',
-    page: 1,
-    perPage: 12,
-    auctionFilter: 'all',
-    dealFilter: 'all',
-    walletNetwork: 'TON',
-    activeLotId: null,
-    activeAuctionId: null,
-    activeDealId: null,
-    customOrderSeller: '',
-    createLotFormat: 'fixed',
-    createLotPhotoData: '',
-    unreadMessages: 1
-  };
+  function sanitizeImageUrl(url, category, isPpv) {
+    if (!url || url.indexOf('unsplash.com') !== -1) {
+      return makeLotSvg(category || 'lingerie', '#FF3985', '#1B1122', '#2E1128', !!isPpv);
+    }
+    return url;
+  }
 
   function loadState() {
     var fallback = createDefaultState();
@@ -507,6 +593,14 @@
       }
       if (!Array.isArray(parsed.lots) || parsed.lots.length === 0) {
         parsed.lots = fallback.lots;
+      } else {
+        for (var i = 0; i < parsed.lots.length; i++) {
+          var l = parsed.lots[i];
+          l.image = sanitizeImageUrl(l.image, l.category, false);
+          if (l.ppvImage) {
+            l.ppvImage = sanitizeImageUrl(l.ppvImage, l.category, true);
+          }
+        }
       }
       if (!Array.isArray(parsed.wishlist)) {
         parsed.wishlist = [];
@@ -516,6 +610,10 @@
       }
       if (!Array.isArray(parsed.deals)) {
         parsed.deals = fallback.deals;
+      } else {
+        for (var d = 0; d < parsed.deals.length; d++) {
+          parsed.deals[d].image = sanitizeImageUrl(parsed.deals[d].image, 'custom', false);
+        }
       }
       if (!Array.isArray(parsed.transactions)) {
         parsed.transactions = fallback.transactions;
@@ -532,13 +630,36 @@
     }
   }
 
+  var state = loadState();
+  var ui = {
+    activeSection: 'catalog',
+    searchQuery: '',
+    wearFilter: 'all',
+    catFilters: [],
+    scentFilters: [],
+    sortBy: 'popular',
+    viewMode: 'grid',
+    page: 1,
+    perPage: 12,
+    auctionFilter: 'all',
+    dealFilter: 'all',
+    walletNetwork: 'TON',
+    activeLotId: null,
+    activeAuctionId: null,
+    activeDealId: null,
+    customOrderSeller: '',
+    createLotFormat: 'fixed',
+    createLotPhotoData: '',
+    unreadMessages: 1
+  };
+
   function saveState() {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
     } catch (e) {
-      showToast('Память браузера заполнена, часть данных сохранена только на сессию', 'error');
+      showToast('Память браузера заполнена, изменения действуют в текущей сессии', 'error');
     }
   }
 
@@ -564,7 +685,7 @@
   function formatTimeLeft(endsAt) {
     var diff = endsAt - Date.now();
     if (diff <= 0) {
-      return 'Завершен';
+      return 'Завершён';
     }
     var totalSec = Math.floor(diff / 1000);
     var hours = Math.floor(totalSec / 3600);
@@ -900,7 +1021,7 @@
 
     return '<article class="lot-card" data-lot-card="' + lot.id + '">' +
       '<div class="lot-media-wrap" data-action="open-lot" data-lot-id="' + lot.id + '">' +
-        '<img class="lot-img" src="' + escapeHtml(lot.image) + '" alt="' + escapeHtml(lot.title) + '" loading="lazy">' +
+        '<img class="lot-img" src="' + lot.image + '" alt="">' +
         '<div class="lot-badges-top">' + badgesHtml + '</div>' +
         '<button type="button" class="lot-wishlist-btn ' + (isWished ? 'active' : '') + '" data-action="toggle-wish" data-lot-id="' + lot.id + '" title="В избранное">' + ICON_HEART + '</button>' +
         timerBarHtml +
@@ -1053,7 +1174,6 @@
     var frozenSum = 0;
     var activeCnt = 0;
     var completedCnt = 0;
-    var disputeCnt = 0;
 
     for (var i = 0; i < state.deals.length; i++) {
       var d = state.deals[i];
@@ -1064,7 +1184,6 @@
         completedCnt++;
       } else if (d.status === 'dispute') {
         frozenSum += d.amount;
-        disputeCnt++;
       }
     }
 
@@ -1128,7 +1247,7 @@
         '</div>' +
         '<div class="deal-card-body">' +
           '<div class="deal-item-preview">' +
-            '<img class="deal-thumb" src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.title) + '">' +
+            '<img class="deal-thumb" src="' + item.image + '" alt="">' +
             '<div class="deal-meta-col">' +
               '<div class="deal-item-title">' + escapeHtml(item.title) + '</div>' +
               '<div class="deal-sub-info">Продавец: ' + escapeHtml(item.seller) + ' · ' + escapeHtml(item.delivery) + '</div>' +
@@ -1227,7 +1346,7 @@
       if (sDesc) sDesc.textContent = 'Ты можешь публиковать лоты с бейджем Verified и принимать индивидуальные заказы.';
       if (sBtn) sBtn.textContent = 'Обновить фото';
     } else {
-      if (sTitle) sTitle.textContent = 'Статус продавца: Не подтвержден';
+      if (sTitle) sTitle.textContent = 'Статус продавца: Не подтверждён';
       if (sDesc) sDesc.textContent = 'Загрузи фото вещи с листком бумаги (твой ник и дата) для получения бейджа Verified.';
       if (sBtn) sBtn.textContent = 'Стать продавцом';
     }
@@ -1248,7 +1367,7 @@
           var l = myLots[j];
           html += '<div class="my-lot-row">' +
             '<div class="my-lot-info">' +
-              '<img class="my-lot-thumb" src="' + escapeHtml(l.image) + '" alt="">' +
+              '<img class="my-lot-thumb" src="' + l.image + '" alt="">' +
               '<div>' +
                 '<div class="my-lot-name">' + escapeHtml(l.title) + '</div>' +
                 '<div class="my-lot-price">' + formatUsdt(l.isAuction ? l.currentBid : l.price) + (l.isAuction ? ' (Аукцион)' : '') + '</div>' +
@@ -1282,7 +1401,7 @@
       sum += lot.price;
       html += '<div class="cart-item-row">' +
         '<div class="cart-item-left">' +
-          '<img class="cart-item-img" src="' + escapeHtml(lot.image) + '" alt="">' +
+          '<img class="cart-item-img" src="' + lot.image + '" alt="">' +
           '<div>' +
             '<div class="cart-item-title">' + escapeHtml(lot.title) + '</div>' +
             '<div class="cart-item-seller">Продавец: ' + escapeHtml(lot.seller) + '</div>' +
@@ -1319,7 +1438,7 @@
       addrEl.textContent = addr;
     }
     if (qrEl) {
-      qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(addr);
+      qrEl.src = makeQrSvg(addr);
     }
     if (memoBox) {
       if (net === 'TON') {
@@ -1368,12 +1487,12 @@
     if (lot.ppvPrice > 0) {
       if (lot.ppvUnlocked) {
         ppvBlockHtml = '<div class="ppv-locked-box" style="height:auto">' +
-          '<img src="' + escapeHtml(lot.ppvImage || lot.image) + '" style="width:100%;max-height:200px;object-fit:cover;display:block">' +
+          '<img src="' + (lot.ppvImage || lot.image) + '" style="width:100%;max-height:200px;object-fit:cover;display:block">' +
           '<div style="padding:8px 12px;font-size:12px;color:var(--status-green);background:var(--bg-card-input)">PPV фотосет разблокирован</div>' +
           '</div>';
       } else {
         ppvBlockHtml = '<div class="ppv-locked-box">' +
-          '<img class="ppv-blur-img" src="' + escapeHtml(lot.ppvImage || lot.image) + '" alt="">' +
+          '<img class="ppv-blur-img" src="' + (lot.ppvImage || lot.image) + '" alt="">' +
           '<div class="ppv-overlay">' +
             '<div class="ppv-overlay-text">Скрытый фотосет на продавце (' + (state.user.isVip ? 'VIP скидка 50%' : 'PPV контент') + ')</div>' +
             '<button type="button" class="btn-primary" style="height:34px;font-size:12.5px" data-action="unlock-ppv" data-lot-id="' + lot.id + '">Открыть за ' + formatUsdt(ppvCost) + '</button>' +
@@ -1389,7 +1508,7 @@
     container.innerHTML =
       '<div class="lot-details-layout">' +
         '<div class="lot-details-gallery">' +
-          '<img class="lot-details-main-img" src="' + escapeHtml(lot.image) + '" alt="' + escapeHtml(lot.title) + '">' +
+          '<img class="lot-details-main-img" src="' + lot.image + '" alt="">' +
           ppvBlockHtml +
         '</div>' +
         '<div class="lot-details-info">' +
@@ -1429,7 +1548,7 @@
 
     container.innerHTML =
       '<div style="display:flex;gap:12px;align-items:center">' +
-        '<img src="' + escapeHtml(lot.image) + '" style="width:64px;height:64px;border-radius:8px;object-fit:cover">' +
+        '<img src="' + lot.image + '" style="width:64px;height:64px;border-radius:8px;object-fit:cover">' +
         '<div>' +
           '<div style="font-weight:700;font-size:15px">' + escapeHtml(lot.title) + '</div>' +
           '<div style="font-size:12.5px;color:var(--text-muted)">Продавец: ' + escapeHtml(lot.seller) + ' · Осталось: <span data-auction-timer="' + lot.id + '">' + formatTimeLeft(lot.auctionEndsAt) + '</span></div>' +
@@ -1534,7 +1653,7 @@
       showToast('Лот добавлен в избранное', 'info');
     } else {
       state.wishlist.splice(idx, 1);
-      showToast('Лот удален из избранного', 'info');
+      showToast('Лот удалён из избранного', 'info');
     }
     saveState();
     renderHeaderAndUser();
@@ -1574,7 +1693,7 @@
     var total = sum + fee;
 
     if (state.user.balance < total) {
-      showToast('Недостаточно USDT. Пополни кошелек на ' + formatUsdt(total - state.user.balance), 'error');
+      showToast('Недостаточно USDT. Пополни кошелёк на ' + formatUsdt(total - state.user.balance), 'error');
       closeModal('modalCart');
       renderWalletModal();
       openModal('modalWallet');
@@ -1780,7 +1899,7 @@
       renderSidebarFilters();
       renderCatalog();
       renderAuctions();
-      showToast('Твой лот удален', 'info');
+      showToast('Твой лот удалён', 'info');
       return;
     }
 
@@ -1863,7 +1982,7 @@
         title: bLot.title + ' (Блиц-выкуп)',
         seller: bLot.seller,
         amount: bLot.blitzPrice,
-        delivery: '5Post (Постамат Пятерочка)',
+        delivery: '5Post (Постамат Пятёрочка)',
         tracking: 'Ожидается',
         status: 'escrow',
         createdAt: Date.now(),
@@ -1876,7 +1995,7 @@
       saveState();
       renderHeaderAndUser();
       closeModal('modalAuctionBid');
-      showToast('Лот выкуплен по блиц-цене и перенесен в Escrow-сделки', 'success');
+      showToast('Лот выкуплен по блиц-цене и перенесён в Escrow-сделки', 'success');
       switchSection('deals');
       return;
     }
@@ -1906,7 +2025,7 @@
       renderHeaderAndUser();
       closeModal('modalEscrowDeal');
       renderDeals();
-      showToast('Получение подтверждено! Escrow перевел USDT продавцу', 'success');
+      showToast('Получение подтверждено! Escrow перевёл USDT продавцу', 'success');
       return;
     }
 
@@ -2150,7 +2269,7 @@
         saveState();
         renderHeaderAndUser();
         closeModal('modalProfile');
-        showToast('Профиль сохранен', 'success');
+        showToast('Профиль сохранён', 'success');
       });
     }
 
@@ -2273,7 +2392,7 @@
     if (vipActBtn) {
       vipActBtn.addEventListener('click', function () {
         if (state.user.isVip) {
-          showToast('VIP статус уже активен на твоем аккаунте', 'info');
+          showToast('VIP статус уже активен на твоём аккаунте', 'info');
           closeModal('modalVip');
           return;
         }
@@ -2414,7 +2533,7 @@
           ppvUnlocked: false,
           views: 1,
           createdAt: Date.now(),
-          image: ui.createLotPhotoData || 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+          image: ui.createLotPhotoData || makeLotSvg(category, '#FF3985', '#1B1122', '#2E1128', false),
           ppvImage: '',
           desc: desc || 'Лот добавлен напрямую пользователем. Анонимная доставка в двойном вакууме.',
           isOwner: true
@@ -2458,14 +2577,14 @@
         state.deals.unshift({
           id: newDealId,
           lotId: 'custom-' + Date.now(),
-          title: 'Кастом: ' + item + ' (' + wear + ' дн.)' + (note ? ' — ' + note : ''),
+          title: 'Кастом: ' + item + ' (' + wear + ')' + (note ? ' — ' + note : ''),
           seller: ui.customOrderSeller || 'Eva_Dominique',
           amount: price,
-          delivery: '5Post (Постамат Пятерочка)',
+          delivery: '5Post (Постамат Пятёрочка)',
           tracking: 'В работе',
           status: 'escrow',
           createdAt: Date.now(),
-          image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=400&q=80',
+          image: makeLotSvg('custom', '#C084FC', '#1E142D', '#2A1638', false),
           disputeReason: ''
         });
         addTransaction('Кастом-заказ #' + newDealId, -price);
@@ -2473,7 +2592,7 @@
         customForm.reset();
         closeModal('modalCustomOrder');
         renderHeaderAndUser();
-        showToast('Индивидуальный заказ создан и защищен Escrow!', 'success');
+        showToast('Индивидуальный заказ создан и защищён Escrow!', 'success');
         switchSection('deals');
       });
     }
