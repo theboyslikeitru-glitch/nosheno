@@ -92,7 +92,7 @@ img {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(13, 12, 18, 0.92);
+  background: rgba(13, 12, 18, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
@@ -103,9 +103,9 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
   height: 100%;
-  padding: 0 28px;
+  padding: 0 24px;
   max-width: 2560px;
   margin: 0 auto;
 }
@@ -113,7 +113,7 @@ img {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   flex-shrink: 0;
 }
 
@@ -149,16 +149,16 @@ img {
 .header-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--text-secondary);
   transition: var(--transition);
@@ -171,7 +171,6 @@ img {
 }
 
 .nav-link.active {
-  color: var(--text-primary);
   background: rgba(255, 57, 133, 0.14);
   color: var(--accent-soft);
 }
@@ -188,8 +187,8 @@ img {
 
 .header-center {
   flex: 1;
-  max-width: 520px;
-  min-width: 180px;
+  max-width: 460px;
+  min-width: 160px;
 }
 
 .search-box {
@@ -284,6 +283,7 @@ img {
   align-items: center;
   justify-content: center;
   transition: var(--transition);
+  flex-shrink: 0;
 }
 
 .icon-btn:hover {
@@ -324,6 +324,7 @@ img {
   color: var(--text-primary);
   transition: var(--transition);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .balance-pill:hover {
@@ -602,7 +603,7 @@ img {
 .workspace-content {
   flex: 1;
   min-width: 0;
-  padding: 24px 32px 64px;
+  padding: 26px 32px 64px;
 }
 
 .page-section {
@@ -804,6 +805,8 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  font-size: 0;
+  color: transparent;
   transition: transform 0.35s ease;
 }
 
@@ -815,11 +818,12 @@ img {
   position: absolute;
   top: 12px;
   left: 12px;
-  right: 48px;
+  right: 52px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .lot-badge {
@@ -835,20 +839,20 @@ img {
 }
 
 .badge-verified {
-  background: rgba(34, 197, 94, 0.22);
-  border: 1px solid rgba(34, 197, 94, 0.45);
+  background: rgba(16, 40, 26, 0.82);
+  border: 1px solid rgba(34, 197, 94, 0.55);
   color: #86EFAC;
 }
 
 .badge-ppv {
-  background: rgba(255, 57, 133, 0.28);
-  border: 1px solid rgba(255, 57, 133, 0.5);
+  background: rgba(54, 15, 34, 0.84);
+  border: 1px solid rgba(255, 57, 133, 0.55);
   color: #FFD1E3;
 }
 
 .badge-auction {
-  background: rgba(255, 184, 0, 0.25);
-  border: 1px solid rgba(255, 184, 0, 0.5);
+  background: rgba(54, 38, 10, 0.85);
+  border: 1px solid rgba(255, 184, 0, 0.55);
   color: #FDE047;
 }
 
@@ -859,14 +863,15 @@ img {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(10, 10, 15, 0.68);
+  background: rgba(10, 10, 15, 0.72);
   backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: var(--transition);
+  z-index: 2;
 }
 
 .lot-wishlist-btn:hover {
@@ -876,7 +881,7 @@ img {
 
 .lot-wishlist-btn.active {
   color: var(--accent);
-  background: rgba(255, 57, 133, 0.22);
+  background: rgba(255, 57, 133, 0.26);
   border-color: var(--accent);
 }
 
@@ -920,14 +925,6 @@ img {
   align-items: center;
   gap: 8px;
   min-width: 0;
-}
-
-.seller-mini-avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
 }
 
 .seller-mini-fallback {
@@ -1017,7 +1014,7 @@ img {
   justify-content: center;
   gap: 7px;
   height: 38px;
-  padding: 0 15px;
+  padding: 0 14px;
   border-radius: var(--radius-sm);
   background: #FF3985;
   color: #FFFFFF;
@@ -1171,15 +1168,22 @@ img {
   right: 10px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  background: rgba(10, 10, 15, 0.84);
+  background: rgba(10, 10, 15, 0.86);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 184, 0, 0.4);
+  border: 1px solid rgba(255, 184, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
   font-weight: 600;
   color: var(--status-gold);
+  z-index: 2;
+}
+
+.auction-timer-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .auction-bid-info {
@@ -1905,11 +1909,6 @@ img {
   color: var(--text-primary);
 }
 
-.wallet-hero-sub {
-  font-size: 12px;
-  color: var(--accent-soft);
-}
-
 .wallet-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2427,7 +2426,7 @@ img {
   box-shadow: 0 4px 16px rgba(255, 57, 133, 0.45);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1260px) {
   .header-nav {
     display: none;
   }
