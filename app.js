@@ -261,6 +261,8 @@
     truck: '<path d="M14 17V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/><path d="M14 9h4l4 4v3a1 1 0 0 1-1 1h-1"/><circle cx="6.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/><path d="M8.7 17.5H15"/>',
     package: '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
     mapPin: '<path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
+    pin: '<path d="M9 3h6l-1 7 4 4H6l4-4-1-7Z"/><path d="M12 14v7"/>',
+    cat: '<path d="M6 13 4.5 5.5 10 9a11 11 0 0 1 4 0l5.5-3.5L18 13a7 7 0 0 1-12 0Z"/><path d="M9 14h.01M15 14h.01"/><path d="M9 18c2 2.4 4 2.4 6 0"/>',
     expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
     alert: '<path d="M10.3 3.6 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17.2h.01"/>',
@@ -686,7 +688,7 @@
       wishlist: [],
       cart: [],
       orders: [seedOrder()],
-      chats: seedChats(),
+      chats: [],
       transactions: seedTransactions(),
       disputes: [],
       tickets: [],
@@ -703,7 +705,7 @@
         sort: 'all',
         view: 'grid',
         page: 1,
-        filters: { wear: 'all', categories: [], scents: [] },
+        filters: { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' },
         depositNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
@@ -912,6 +914,7 @@
 
   var currentRoute = { name: 'catalog', id: null };
   var galleryState = { lotId: null, index: 0 };
+  var priceFilterTimer = null;
   var lastRouteKey = null;
   var lastAnimTick = -1;
   var sellPhotos = [];
@@ -1018,7 +1021,7 @@
     if (opts.drawer) {
       wrap.innerHTML = innerHtml;
     } else {
-      wrap.innerHTML = '<div class="modal ' + (opts.wide ? 'wide' : '') + ' ' + (opts.narrow ? 'narrow' : '') + '" role="dialog" aria-modal="true">' + innerHtml + '</div>';
+      wrap.innerHTML = '<div class="modal ' + (opts.wide ? 'wide' : '') + ' ' + (opts.narrow ? 'narrow' : '') + (opts.className ? ' ' + opts.className : '') + '" role="dialog" aria-modal="true">' + innerHtml + '</div>';
     }
     root.appendChild(wrap);
     document.body.classList.add('modal-open');
@@ -1095,6 +1098,7 @@
           if (lot) galleryMain.src = lotImages(lot)[0];
         }
       }
+      bindGalleryZoom();
     }
 
     if (route.name === 'messages') {
@@ -1106,6 +1110,10 @@
       }
       var scroller = $('.chat-scroll');
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      if (route.id === 'support') {
+        var supStream = $('#supportChatStream');
+        if (supStream) supStream.scrollTop = supStream.scrollHeight;
+      }
       var chatInput = $('#chatInput');
       if (chatInput && window.innerWidth > 920) {
         setTimeout(function () { try { chatInput.focus({ preventScroll: true }); } catch (e) {} }, 80);
@@ -1235,6 +1243,14 @@
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
+          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, USDT</div>' +
+          '<div class="price-range">' +
+            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-filter-price="min" value="' + esc(filters.priceMin || '') + '"></label>' +
+            '<span class="price-range-sep">—</span>' +
+            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="10 000" data-filter-price="max" value="' + esc(filters.priceMax || '') + '"></label>' +
+          '</div>' +
+        '</div>' +
+        '<div class="filter-group">' +
           '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
           '<div class="check-list">' + catHtml + '</div>' +
         '</div>' +
@@ -1273,7 +1289,7 @@
           '</div>' +
           '<div class="product-seller">' +
             '<img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
-            '<a class="seller-name" href="#/messages" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
+            '<a class="seller-name" href="#/messages" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
             (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
             '<span class="product-rating">' + icon('star', 11) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
@@ -1296,6 +1312,10 @@
       if (f.wear !== 'all' && lot.wear !== f.wear) return false;
       if (f.categories.length && f.categories.indexOf(lot.category) === -1) return false;
       if (f.scents.length && f.scents.indexOf(lot.scent) === -1) return false;
+      var pMin = f.priceMin === '' || f.priceMin == null ? null : Number(f.priceMin);
+      var pMax = f.priceMax === '' || f.priceMax == null ? null : Number(f.priceMax);
+      if (pMin != null && !isNaN(pMin) && lot.price < pMin) return false;
+      if (pMax != null && !isNaN(pMax) && lot.price > pMax) return false;
       if (q) {
         var seller = sellerForLot(lot);
         var haystack = [lot.title, lot.description, lot.subcategory, CATEGORY_LABELS[lot.category], SCENT_LABELS[lot.scent], seller && seller.name, (lot.tags || []).join(' ')].join(' ').toLowerCase();
@@ -1354,7 +1374,7 @@
     var page = state.ui.page;
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     var hasAnyLots = allLots().length > 0;
-    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length;
+    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
 
     var sortItems = [
       { id: 'all', label: 'Все товары', icon: 'grid' },
@@ -1524,7 +1544,7 @@
           '</div>' +
 
           '<div class="product-info">' +
-            '<div class="seller-card" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' +
+            '<div class="seller-card" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' +
               '<img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
               '<div>' +
                 '<div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
@@ -1578,6 +1598,27 @@
           '</div>' +
         '</div>' +
       '</div>';
+  }
+
+  function bindGalleryZoom() {
+    var box = $('.gallery-main');
+    if (!box || box.getAttribute('data-zoom-bound')) return;
+    box.setAttribute('data-zoom-bound', '1');
+    var move = function (ev) {
+      if (ev.pointerType === 'touch') return;
+      var r = box.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var x = Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100));
+      var y = Math.max(0, Math.min(100, ((ev.clientY - r.top) / r.height) * 100));
+      box.style.setProperty('--zoom-x', x + '%');
+      box.style.setProperty('--zoom-y', y + '%');
+      if (!box.classList.contains('is-zooming')) box.classList.add('is-zooming');
+    };
+    box.addEventListener('pointermove', move);
+    box.addEventListener('pointerenter', move);
+    box.addEventListener('pointerleave', function () {
+      box.classList.remove('is-zooming');
+    });
   }
 
   function updateProductTotals() {
@@ -1639,9 +1680,9 @@
     var content = lots.length
       ? '<div class="product-grid">' + lots.map(productCardHtml).join('') + '</div>'
       : '<div class="empty-state">' +
-          '<div class="empty-orbit">' + icon('heart', 30) + '</div>' +
-          '<h2 class="empty-title">В избранном пока пусто</h2>' +
-          '<p class="empty-text">Нажимайте на сердечко у товара, чтобы сохранить его здесь. Избранное хранится на этом устройстве.</p>' +
+          '<div class="empty-cat">' + icon('cat', 54) + '</div>' +
+          '<h2 class="empty-title">Тут пока пусто..</h2>' +
+          '<p class="empty-text">Нажимай на сердечко у товара, чтобы сохранить его здесь.</p>' +
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
 
@@ -1786,7 +1827,7 @@
         '<img src="' + esc(it.image) + '" alt="">' +
         '<div><div class="checkout-item-title">' + esc(it.title) + '</div>' +
         '<div class="checkout-item-sub">' + esc(it.seller.name) + (optionsText(it.options) ? ' · ' + esc(optionsText(it.options)) : '') + ' · ' + it.qty + ' шт.</div></div>' +
-        '<div style="margin-left:auto;color:#eee5f2;font-size:12px;font-weight:600;white-space:nowrap">' + money(it.price * it.qty) + ' USDT</div>' +
+        '<div class="checkout-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
       '</div>';
     }).join('');
 
@@ -1827,7 +1868,7 @@
         '<div style="padding:0 22px 20px;text-align:center"><span class="secure-note">' + icon('shieldCheck', 12) + 'Ваши средства защищены системой Escrow</span></div>' +
       '</form>';
 
-    openModal(html);
+    openModal(html, { className: 'checkout-light' });
   }
 
   function createOrderFromCheckout() {
@@ -2264,9 +2305,33 @@
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
   }
 
+  function supportPreviewText() {
+    var msgs = state.supportChat.messages || [];
+    var last = msgs[msgs.length - 1];
+    if (!last) return 'Поддержка NOSHENO · отвечаем 24/7';
+    return String(last.text || '').replace(/\s+/g, ' ').slice(0, 90);
+  }
+
+  function supportChatListItem(active) {
+    var msgs = state.supportChat.messages || [];
+    var last = msgs[msgs.length - 1];
+    return '<a class="chat-item support-chat-item ' + (active ? 'active' : '') + '" href="#/messages/support">' +
+      '<span class="chat-avatar-wrap"><img class="chat-avatar" src="assets/support-avatar.jpg" alt="Ассистент Аня"><span class="online-dot"></span></span>' +
+      '<div class="chat-item-main">' +
+        '<div class="chat-item-top">' +
+          '<span class="chat-item-name">Ассистент Аня<span class="support-pin" title="Закреплённый чат" aria-label="Закреплённый чат">' + icon('pin', 9, 'support-pin-svg', 1.6) + 'закреплён</span></span>' +
+          '<span class="chat-item-time">' + (last ? formatChatTime(last.ts) : 'сейчас') + '</span>' +
+        '</div>' +
+        '<div class="chat-item-preview">' + icon('headset', 12) + '<span class="txt">' + esc(supportPreviewText()) + '</span></div>' +
+      '</div>' +
+    '</a>';
+  }
+
   function renderMessagesPage(chatId) {
+    var supportActive = chatId === 'support';
     var chats = state.chats.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
-    var activeChat = chatId ? chatById(chatId) : null;
+    var activeChat = supportActive ? null : (chatId ? chatById(chatId) : null);
+    if (supportActive) ensureSupportGreeting();
     if (activeChat && activeChat.unread) { activeChat.unread = 0; saveState(); }
     var q = (state.ui.chatQuery || '').trim().toLowerCase();
 
@@ -2288,21 +2353,39 @@
         '</div>' +
       '</a>';
     }).join('');
+    chatListHtml = supportChatListItem(supportActive) + chatListHtml;
 
-    var listPanel = '<div class="chat-list-panel ' + (activeChat ? 'hide-mobile' : '') + '">' +
+    var listPanel = '<div class="chat-list-panel ' + (supportActive || activeChat ? 'hide-mobile' : '') + '">' +
       '<div class="chat-list-head"><h1>Сообщения</h1><button type="button" class="compose-btn" data-action="new-chat" aria-label="Новое сообщение">' + icon('edit', 21) + '</button></div>' +
       '<div class="chat-search-wrap"><div class="chat-search">' + icon('search', 14) +
         '<input type="text" id="chatSearch" placeholder="Поиск по диалогам..." value="' + esc(state.ui.chatQuery || '') + '" autocomplete="off">' +
       '</div></div>' +
       '<div class="chat-list" id="chatList">' + chatListHtml + '</div>' +
-      '<div class="chat-security">' + icon('shieldCheck', 19, 'shield') +
-        '<div class="chat-security-text">Ваши сообщения защищены<br>системой Escrow</div>' +
-        '<span class="lock-mini">' + icon('lock', 17) + '</span>' +
-      '</div>' +
     '</div>';
 
     var chatPanel = '';
-    if (!activeChat) {
+    if (supportActive) {
+      var supMsgs = state.supportChat.messages || [];
+      var supReply = supportReplyTo ? supMsgs.filter(function (m) { return m.id === supportReplyTo; })[0] : null;
+      chatPanel = '<div class="chat-panel active support-inline">' +
+        '<div class="chat-head support-inline-head">' +
+          '<a class="chat-back icon-btn" href="#/messages" aria-label="К списку чатов">' + icon('chevronLeft', 17) + '</a>' +
+          '<div class="chat-head-person support-head-person">' +
+            '<span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span>' +
+            '<span class="chat-head-text"><span class="chat-head-name">Ассистент Аня</span><span class="chat-head-sub"><span class="status-dot"></span>Поддержка NOSHENO · онлайн</span></span>' +
+          '</div>' +
+          '<div class="chat-head-actions"><span class="badge badge-green">' + icon('clock', 10) + '24/7</span></div>' +
+        '</div>' +
+        '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем круглосуточно. В пиковые часы задержка может достигать нескольких часов.</div>' +
+        '<div class="support-chat-stream" id="supportChatStream">' + supMsgs.map(supportMessageHtml).join('') + '</div>' +
+        '<div class="support-reply-strip ' + (supReply ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (supReply ? 'Ответ на: ' + esc(String(supReply.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
+        '<form class="support-composer" data-form="support-chat">' +
+          '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
+          '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
+        '</form>' +
+        '<div class="support-chat-foot">' + icon('shieldCheck', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
+      '</div>';
+    } else if (!activeChat) {
       chatPanel = '<div class="chat-panel empty">' +
         icon('message', 36) +
         '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
@@ -3806,6 +3889,16 @@
     '</div>';
   }
 
+  var VERIFY_DOCS = [
+    { id: 'passport', label: 'Паспорт РФ', hint: 'Фото главной страницы паспорта', upload: 'Загрузить фото паспорта' },
+    { id: 'foreign', label: 'Загранпаспорт', hint: 'Фото страницы с фотографией', upload: 'Загрузить фото загранпаспорта' },
+    { id: 'military', label: 'Военный билет', hint: 'Фото страницы с фотографией', upload: 'Загрузить фото военного билета' }
+  ];
+
+  function verifyDocById(id) {
+    return VERIFY_DOCS.filter(function (d) { return d.id === id; })[0] || VERIFY_DOCS[0];
+  }
+
   function renderVerificationPage() {
     var st = verificationStatus();
     if (st === 'approved') return renderSellPage();
@@ -3823,38 +3916,49 @@
       '</div>';
     }
 
-    var preview = verificationPhoto
-      ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта">'
-      : '<span class="passport-icon">' + icon('idCard', 30) + '</span><span class="passport-title">Загрузить фото паспорта</span><span class="passport-hint">JPG или PNG · до 10 МБ</span>';
+    var savedPhoto = verificationPhoto || state.verification.photo || '';
+    var hasPhoto = !!savedPhoto;
+    var docId = state.verification.documentType || 'passport';
+    var doc = verifyDocById(docId);
+    var preview = hasPhoto
+      ? '<img src="' + esc(savedPhoto) + '" alt="Фото документа"><span class="passport-replace">Заменить фото</span>'
+      : '<span class="passport-icon">' + icon('idCard', 30) + '</span><span class="passport-title" id="passportTitle">' + esc(doc.upload) + '</span><span class="passport-hint">JPG или PNG · до 10 МБ</span>';
+    var docButtons = VERIFY_DOCS.map(function (d) {
+      return '<button type="button" class="verify-doc-pill ' + (d.id === docId ? 'active' : '') + '" data-action="verify-doc-type" data-doc="' + d.id + '">' + esc(d.label) + '</button>';
+    }).join('');
+
     return '<div class="full-layout verify-page">' +
-      '<a class="back-link" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
+      '<a class="back-link verify-back" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
       '<div class="verify-layout">' +
         '<div class="verify-intro">' +
-          '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
-          '<h1>Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
-          '<p>Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
+          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
+          '<h1 class="verify-seq" style="--i:1">Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
+          '<p class="verify-seq" style="--i:2">Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
           '<div class="verify-benefits">' +
-            '<div class="verify-benefit">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото паспорта видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
-            '<div class="verify-benefit">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
-            '<div class="verify-benefit">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:3">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото документа видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:4">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:5">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
           '</div>' +
-          '<div class="verify-legal">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
+          '<div class="verify-legal verify-seq" style="--i:6">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
         '</div>' +
-        '<form class="verify-card panel" data-form="seller-verification">' +
-          '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span>Фото главной страницы паспорта</span></div></div>' +
-          '<label class="passport-upload ' + (verificationPhoto ? 'has-image' : '') + '" id="passportUpload">' +
+        '<form class="verify-card panel ' + (hasPhoto ? 'doc-ready' : '') + '" data-form="seller-verification">' +
+          '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span id="verifyDocHint">' + esc(doc.hint) + '</span></div></div>' +
+          '<div class="verify-doc-select"><span class="verify-doc-label">Что отправляем на проверку?</span><div class="verify-doc-options" role="group" aria-label="Тип документа">' + docButtons + '</div></div>' +
+          '<label class="passport-upload ' + (hasPhoto ? 'has-image' : '') + '" id="passportUpload">' +
             '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp">' +
-            (verificationPhoto ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>' : preview) +
+            preview +
           '</label>' +
           '<div class="passport-note">' + icon('lock', 11) + 'Фото передаётся по защищённому каналу и хранится 6 месяцев.</div>' +
-          '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в паспорте</span></div></div>' +
-          '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
-          '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
-            '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
-          '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
-          '<div class="modal-error" id="verifyError"></div>' +
-          '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
-          '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
+          '<div class="verify-extra" id="verifyExtra">' +
+            '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в документе</span></div></div>' +
+            '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
+            '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
+              '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
+            '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
+            '<div class="modal-error" id="verifyError"></div>' +
+            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
+            '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
+          '</div>' +
         '</form>' +
       '</div>' +
     '</div>';
@@ -3882,7 +3986,7 @@
   function submitSellerVerification(form) {
     var err = $('#verifyError');
     function fail(msg) { if (err) { err.textContent = msg; err.classList.add('show'); } toast(msg, 'error'); }
-    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото паспорта');
+    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото документа');
     var address = String(form.address.value || '').trim();
     var birthDate = String(form.birthDate.value || '');
     var age = ageFromDate(birthDate);
@@ -4038,24 +4142,15 @@
   function openSupportChat() {
     ensureSupportGreeting();
     supportReplyTo = null;
-    openModal(supportChatHtml(), { drawer: true });
-    document.body.classList.add('support-chat-open');
-    setTimeout(function () {
-      var box = $('#supportChatStream');
-      if (box) box.scrollTop = box.scrollHeight;
-      var input = $('#supportInput');
-      if (input && window.innerWidth > 820) { try { input.focus({ preventScroll: true }); } catch (e) {} }
-    }, 80);
+    closeModal();
+    navigateTo('#/messages/support');
   }
 
   function refreshSupportChat() {
-    var panel = $('.support-chat-panel');
-    if (!panel) return;
     var stream = $('#supportChatStream');
-    if (stream) {
-      stream.innerHTML = (state.supportChat.messages || []).map(supportMessageHtml).join('');
-      stream.scrollTop = stream.scrollHeight;
-    }
+    if (!stream) return;
+    stream.innerHTML = (state.supportChat.messages || []).map(supportMessageHtml).join('');
+    stream.scrollTop = stream.scrollHeight;
     var replyMsg = supportReplyTo ? (state.supportChat.messages || []).filter(function (m) { return m.id === supportReplyTo; })[0] : null;
     var strip = $('#supportReplyStrip');
     if (strip) {
@@ -4063,6 +4158,8 @@
       var t = strip.querySelector('.support-reply-text');
       if (t && replyMsg) t.textContent = 'Ответ на: ' + String(replyMsg.text).slice(0, 70);
     }
+    var preview = document.querySelector('.support-chat-item .chat-item-preview .txt');
+    if (preview) preview.textContent = supportPreviewText();
   }
 
   function setSupportReply(msgId) {
@@ -4094,7 +4191,7 @@
         ts: Date.now()
       });
       saveState();
-      if ($('.support-chat-panel')) refreshSupportChat();
+      if ($('#supportChatStream')) refreshSupportChat();
       else toast('Поддержка ответила в чате', 'info');
     }, 1600);
   }
@@ -4103,7 +4200,9 @@
     var msg = (state.supportChat.messages || []).filter(function (m) { return m.id === msgId; })[0];
     if (!msg || !emoji) return;
     if (!msg.reactions) msg.reactions = {};
-    msg.reactions[emoji] = msg.reactions[emoji] ? 0 : 1;
+    var wasActive = !!msg.reactions[emoji];
+    msg.reactions = {};
+    if (!wasActive) msg.reactions[emoji] = 1;
     saveState();
     refreshSupportChat();
   }
@@ -4133,30 +4232,78 @@
       : DEMO_LOTS.filter(function (l) { return l.sellerId === sellerId; });
     var reviews = sellerReviewsFor(seller);
     var deals = Number(seller.reviews || 0) + 14;
-    var lotsHtml = lots.length ? '<div class="seller-lot-grid">' + lots.slice(0, 6).map(function (lot) {
-      return '<button type="button" class="seller-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
-        '<span class="seller-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="seller-lot-price">' + money(lot.price) + ' USDT</span></span>' +
-        '<span class="seller-lot-title">' + esc(lot.title) + '</span>' +
+    var isSelf = sellerId === 'me';
+
+    var lotsHtml = lots.length ? '<div class="sp-lot-grid">' + lots.slice(0, 6).map(function (lot) {
+      return '<button type="button" class="sp-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
+        '<span class="sp-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="sp-lot-price">' + money(lot.price) + ' USDT</span><span class="sp-lot-heart">' + icon('heart', 15) + '</span></span>' +
+        '<span class="sp-lot-body"><span class="sp-lot-title">' + esc(lot.title) + '</span><span class="sp-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || 'Каталог') + ' · ' + (lot.createdAt ? formatDateShort(lot.createdAt) : 'недавно') + '</span></span>' +
+        '<span class="sp-lot-arrow">' + icon('arrowRight', 15) + '</span>' +
       '</button>';
     }).join('') + '</div>' : '<div class="empty-state compact" style="min-height:130px;padding:16px"><div class="empty-text" style="margin:0">У продавца пока нет активных объявлений.</div></div>';
 
-    var reviewsHtml = reviews.map(function (r) {
-      return '<div class="review-row"><div class="review-top"><span class="review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><strong>' + esc(r.author) + '</strong><span class="review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 10); }).join('') + '</span><span class="review-date">' + formatDateShort(r.ts) + '</span></div><p>' + esc(r.text) + '</p></div>';
+    var reviewRows = reviews.map(function (r) {
+      return '<div class="sp-review"><span class="sp-review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><div class="sp-review-main"><div class="sp-review-top"><strong>' + esc(r.author) + '</strong><span class="sp-review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 11); }).join('') + '</span><span class="sp-review-date">' + formatDateShort(r.ts) + '</span></div><p>' + esc(r.text) + '</p></div></div>';
     }).join('');
 
-    var html = '<div class="seller-profile-modal">' +
-      '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
-      '<div class="seller-cover"><span class="seller-cover-glow"></span></div>' +
-      '<div class="seller-profile-main">' +
-        '<div class="seller-profile-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
-        '<div class="seller-profile-info"><h2>' + esc(seller.name) + '</h2><div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 10) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div><div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + deals + ' сделок</span><span class="badge badge-muted">~ 12 мин ответ</span></div></div>' +
-      '</div>' +
-      '<div class="seller-stats"><div><strong>' + lots.length + '</strong><span>объявлений</span></div><div><strong>' + deals + '</strong><span>сделок Escrow</span></div><div><strong>' + money(seller.rating) + '</strong><span>рейтинг</span></div></div>' +
-      '<div class="seller-section"><div class="section-title-row"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
-      '<div class="seller-section"><div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(seller.rating) + '</span></div>' + reviewsHtml + '</div>' +
-      '<div class="seller-profile-foot"><button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button><button type="button" class="btn btn-primary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать сообщение</button></div>' +
+    var tabs = [
+      { id: 'listings', label: 'Объявления' },
+      { id: 'reviews', label: 'Отзывы', count: seller.reviews },
+      { id: 'info', label: 'Информация' },
+      { id: 'stats', label: 'Статистика' }
+    ].map(function (t, i) {
+      return '<button type="button" class="sp-tab ' + (i === 0 ? 'active' : '') + '" data-action="seller-tab" data-tab="' + t.id + '">' + t.label + (t.count ? '<span class="sp-tab-count">' + t.count + '</span>' : '') + '</button>';
+    }).join('');
+
+    var listingsPanel = '<div class="sp-panel active" data-panel="listings">' +
+      '<div class="sp-section"><div class="sp-section-head"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
+      '<div class="sp-section"><div class="sp-section-head"><h2>Отзывы</h2><span class="sp-rating-chip">' + icon('star', 11) + money(seller.rating) + '</span><button type="button" class="link-arrow" data-action="seller-tab" data-tab="reviews">Все отзывы ' + icon('arrowRight', 12) + '</button></div>' + reviewRows + '</div>' +
     '</div>';
-    openModal(html, { wide: true });
+
+    var reviewsPanel = '<div class="sp-panel" data-panel="reviews"><div class="sp-section"><div class="sp-section-head"><h2>Отзывы покупателей</h2><span class="sp-rating-chip">' + icon('star', 11) + money(seller.rating) + ' · ' + seller.reviews + '</span></div>' + reviewRows + '</div></div>';
+
+    var infoPanel = '<div class="sp-panel" data-panel="info"><div class="sp-section"><div class="sp-section-head"><h2>О продавце</h2></div>' +
+      '<div class="sp-info-grid">' +
+        '<div class="sp-info-row">' + icon('user', 15) + '<span>Продавец</span><strong>' + esc(seller.name) + '</strong></div>' +
+        '<div class="sp-info-row">' + icon('package', 15) + '<span>Специализация</span><strong>Женское бельё и аксессуары</strong></div>' +
+        '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · анонимно</strong></div>' +
+        '<div class="sp-info-row">' + icon('clock', 15) + '<span>Ответ</span><strong>~ 12 минут</strong></div>' +
+        '<div class="sp-info-row">' + icon('calendar', 15) + '<span>На платформе</span><strong>с 2024 года</strong></div>' +
+        '<div class="sp-info-row">' + icon('shieldCheck', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
+      '</div></div></div>';
+
+    var statsPanel = '<div class="sp-panel" data-panel="stats"><div class="sp-section"><div class="sp-section-head"><h2>Статистика</h2></div>' +
+      '<div class="sp-stat-grid">' +
+        '<div class="sp-stat-big"><span>Сделок Escrow</span><strong>' + deals + '</strong><small>успешно завершено</small></div>' +
+        '<div class="sp-stat-big"><span>Средний рейтинг</span><strong>' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
+        '<div class="sp-stat-big"><span>Отзывов</span><strong>' + seller.reviews + '</strong><small>за всё время</small></div>' +
+        '<div class="sp-stat-big"><span>Средний ответ</span><strong>~12 мин</strong><small>в рабочее время</small></div>' +
+      '</div></div></div>';
+
+    var html = '<div class="seller-profile-modal sp-profile">' +
+      '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '<div class="sp-cover"><span class="sp-cover-glow one"></span><span class="sp-cover-glow two"></span><button type="button" class="sp-more" data-action="seller-menu" data-seller="' + esc(sellerId) + '" aria-label="Ещё">' + icon('more', 18) + '</button></div>' +
+      '<div class="sp-head">' +
+        '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
+          '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
+          '<div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sp-stats">' +
+        '<div><span class="sp-stat-icon">' + icon('message', 18) + '</span><strong>' + lots.length + '</strong><span>Объявлений</span></div>' +
+        '<div><span class="sp-stat-icon">' + icon('package', 18) + '</span><strong>' + deals + '</strong><span>Сделок Escrow</span></div>' +
+        '<div><span class="sp-stat-icon">' + icon('star', 18) + '</span><strong>' + money(seller.rating) + '</strong><span>Рейтинг</span></div>' +
+      '</div>' +
+      '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
+      listingsPanel + reviewsPanel + infoPanel + statsPanel +
+      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Надёжный продавец с высоким рейтингом</small></span><span>' + icon('bolt', 16) + '<strong>Escrow</strong><small>Безопасная сделка</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
+      '<div class="sp-foot">' +
+        (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
+        (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
+      '</div>' +
+    '</div>';
+    openModal(html, { wide: true, className: 'seller-modal-wide' });
   }
 
   function openSellerLot(lotId) {
@@ -4211,7 +4358,7 @@
         document.body.classList.toggle('filters-open');
         break;
       case 'reset-filters':
-        state.ui.filters = { wear: 'all', categories: [], scents: [] };
+        state.ui.filters = { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' };
         bumpAnim();
         state.ui.query = '';
         state.ui.page = 1;
@@ -4533,10 +4680,33 @@
         openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
         break;
       case 'seller-profile':
+        if (el.tagName === 'A') e.preventDefault();
         openSellerProfile(el.getAttribute('data-seller') || id);
         break;
+      case 'seller-tab': {
+        var tab = el.getAttribute('data-tab');
+        var modal = el.closest('.seller-profile-modal');
+        if (modal) {
+          $$('.sp-tab', modal).forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+          $$('.sp-panel', modal).forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === tab); });
+          var body = modal.parentElement;
+          if (body) body.scrollTop = 0;
+        }
+        break;
+      }
       case 'seller-open-lot':
         openSellerLot(id);
+        break;
+      case 'seller-buy': {
+        var buyLot = getLotById(id);
+        if (buyLot) {
+          closeModal();
+          openCheckoutForLot(buyLot.id);
+        }
+        break;
+      }
+      case 'seller-menu':
+        toast('Профиль продавца проверен модератором NOSHENO', 'info');
         break;
       case 'seller-all-lots':
         showSellerLots(el.getAttribute('data-seller'));
@@ -4547,6 +4717,18 @@
       case 'open-support-chat':
         openSupportChat();
         break;
+      case 'verify-doc-type': {
+        var docId = el.getAttribute('data-doc');
+        state.verification.documentType = docId;
+        saveState();
+        $$('.verify-doc-pill').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-doc') === docId); });
+        var def = verifyDocById(docId);
+        var hint = $('#verifyDocHint');
+        if (hint) hint.textContent = def.hint;
+        var title = $('#passportTitle');
+        if (title) title.textContent = def.upload;
+        break;
+      }
       case 'support-reply':
         setSupportReply(id);
         break;
@@ -4706,6 +4888,25 @@
 
     if (t.id === 'searchClear') return;
 
+    if (t.matches && t.matches('[data-filter-price]')) {
+      var which = t.getAttribute('data-filter-price');
+      state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = t.value;
+      state.ui.page = 1;
+      bumpAnim();
+      saveState();
+      if (priceFilterTimer) clearTimeout(priceFilterTimer);
+      priceFilterTimer = setTimeout(function () {
+        rerenderKeepingFilters();
+        var again = document.querySelector('[data-filter-price="' + which + '"]');
+        if (again) {
+          again.focus({ preventScroll: true });
+          try { again.setSelectionRange(again.value.length, again.value.length); } catch (err) {}
+        }
+        priceFilterTimer = null;
+      }, 380);
+      return;
+    }
+
     if (t.matches && (t.matches('[data-preview-title]') || t.matches('[data-preview-price]') || t.matches('select[name="category"]'))) {
       updateSellPreview();
       return;
@@ -4828,11 +5029,18 @@
         var label = $('#passportUpload');
         if (label) {
           label.classList.add('has-image');
-          label.innerHTML = '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp"><img src="' + esc(data) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>';
+          label.innerHTML = '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp"><img src="' + esc(data) + '" alt="Фото документа"><span class="passport-replace">Заменить фото</span>';
+          var form = label.closest('form');
+          if (form) form.classList.add('doc-ready');
+          var extra = $('#verifyExtra');
+          if (extra) {
+            extra.classList.add('is-open');
+            setTimeout(function () { try { extra.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (err) {} }, 120);
+          }
         }
         var verr = $('#verifyError');
         if (verr) verr.classList.remove('show');
-        toast('Фото паспорта загружено', 'success');
+        toast('Фото документа загружено', 'success');
       });
       return;
     }
@@ -4846,6 +5054,12 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && document.activeElement && document.activeElement.id === 'supportInput') {
+      e.preventDefault();
+      var supForm = document.activeElement.closest('form');
+      if (supForm && supForm.requestSubmit) supForm.requestSubmit();
+      return;
+    }
     if (e.key === 'Escape') {
       closeModal();
       document.body.classList.remove('filters-open');
@@ -4865,8 +5079,6 @@
     if (avatarBtn) avatarBtn.addEventListener('click', function () { navigateTo('#/profile'); });
     var cartBtn = $('#cartButton');
     if (cartBtn) cartBtn.addEventListener('click', openCartDrawer);
-    var supportFab = $('#supportFab');
-    if (supportFab) supportFab.addEventListener('click', openSupportChat);
 
     var clear = $('#searchClear');
     if (clear) {
