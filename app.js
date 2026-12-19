@@ -11,7 +11,9 @@
   var EXTRA_PRICES = { perfume: 5, video: 3, vacuum: 2 };
 
   var CATEGORIES = [
-    { id: 'lingerie', label: 'Нижнее бельё', subs: ['Комплекты', 'Бюстгальтеры', 'Трусики', 'Боди'] },
+    { id: 'lingerie', label: 'Нижнее бельё', subs: ['Комплекты', 'Трусики', 'Боди'] },
+    { id: 'bras', label: 'Бюстгальтеры', subs: ['Кружевные', 'Балконет', 'Бралетт'] },
+    { id: 'tops', label: 'Топы', subs: ['Кроп-топы', 'Бюстье', 'Майки'] },
     { id: 'stockings', label: 'Чулки и колготки', subs: ['Чулки', 'Колготки', 'Носки'] },
     { id: 'swim', label: 'Купальники', subs: ['Раздельные', 'Слитные'] },
     { id: 'erotic', label: 'Эротическое бельё', subs: ['Боди', 'Костюмы', 'Комплекты'] },
@@ -149,6 +151,42 @@
       createdAt: Date.now() - 1000 * 60 * 60 * 10
     },
     {
+      id: 'demo-7',
+      demo: true,
+      title: 'Кружевной бюстгальтер Aurora',
+      category: 'bras',
+      subcategory: 'Кружевные',
+      scent: 'floral',
+      wear: '1-3',
+      price: 48,
+      sellerId: 'luna',
+      rating: 4.9,
+      reviews: 64,
+      images: ['assets/products/white1.jpg', 'assets/products/white1-zoom.jpg', 'assets/products/white2.jpg'],
+      tags: ['Кружево', 'Цветочный аромат', 'Размер 75B'],
+      description: 'Кружевной бюстгальтер Aurora в нежном белом цвете. Носился 1–3 часа, лёгкий цветочный аромат. Размер 75B, регулируемые бретели.\nСостояние идеальное, без затяжек. Отправка в анонимной упаковке.',
+      options: { perfume: true, video: true, vacuum: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 8
+    },
+    {
+      id: 'demo-8',
+      demo: true,
+      title: 'Атласный топ с кружевом',
+      category: 'tops',
+      subcategory: 'Кроп-топы',
+      scent: 'vanilla',
+      wear: '3-6',
+      price: 52,
+      sellerId: 'kitty',
+      rating: 4.8,
+      reviews: 47,
+      images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink2.jpg'],
+      tags: ['Атлас', 'Кроп-топ', 'Ванильный аромат'],
+      description: 'Атласный кроп-топ с кружевной отделкой по краю. Носился 3–6 часов, мягкий ванильный аромат. Размер S/M, тянется.\nОтлично сочетается с комплектом из каталога. Отправлю в день оплаты.',
+      options: { perfume: true, video: false, vacuum: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 6
+    },
+    {
       id: 'demo-6',
       demo: true,
       title: 'Нежный лавандовый комплект',
@@ -259,7 +297,12 @@
     receipt: '<path d="M5 3v18l3-2 4 2 4-2 3 2V3l-3 2-4-2-4 2-3-2Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     box: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 11h18"/>',
     filter: '<path d="M4 5h16l-6.5 7.5V19l-3 1.5v-8L4 5Z"/>',
-    refreshCw: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>'
+    refreshCw: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
+    gavel: '<path d="m14.5 12.5-8 8a2.1 2.1 0 0 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
+    idCard: '<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5 16c.8-1.7 2-2.5 3.5-2.5S11.2 14.3 12 16M14.5 9h4M14.5 12h4M14.5 15h2.5"/>',
+    reply: '<path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>'
   };
 
   function icon(name, size, cls, strokeWidth) {
@@ -629,6 +672,17 @@
       balance: 45,
       showDemo: false,
       lots: [],
+      auctions: seedAuctions(),
+      verification: {
+        status: 'none',
+        photo: null,
+        address: '',
+        birthDate: '',
+        submittedAt: null,
+        decidedAt: null,
+        reapplyAt: null
+      },
+      supportChat: { messages: [], greeted: false },
       wishlist: [],
       cart: [],
       orders: [seedOrder()],
@@ -644,6 +698,7 @@
         twoFactor: false
       },
       ui: {
+        animTick: 0,
         query: '',
         sort: 'all',
         view: 'grid',
@@ -666,8 +721,14 @@
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
-    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'transactions', 'disputes', 'tickets'].forEach(function (k) {
+    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
+    });
+    s.verification = Object.assign({}, base.verification, s.verification || {});
+    s.supportChat = Object.assign({}, base.supportChat, s.supportChat || {});
+    if (!Array.isArray(s.supportChat.messages)) s.supportChat.messages = [];
+    s.auctions.forEach(function (a) {
+      if (!Array.isArray(a.bids)) a.bids = [];
     });
     if (typeof s.balance !== 'number' || isNaN(s.balance)) s.balance = 45;
     if (typeof s.showDemo !== 'boolean') s.showDemo = false;
@@ -851,6 +912,8 @@
 
   var currentRoute = { name: 'catalog', id: null };
   var galleryState = { lotId: null, index: 0 };
+  var lastRouteKey = null;
+  var lastAnimTick = -1;
   var sellPhotos = [];
   var sellInitialized = false;
   var replyTimers = {};
@@ -860,9 +923,11 @@
     var parts = hash.split('/').filter(Boolean);
     var name = parts[0] || 'catalog';
     var id = parts[1] || null;
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'support', 'sell', 'escrow'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
+    if (name === 'auctions' && id) name = 'auction';
+    if (name === 'auction' && !id) name = 'auctions';
     if (known.indexOf(name) === -1) { name = 'catalog'; id = null; }
     return { name: name, id: id };
   }
@@ -876,7 +941,8 @@
   }
 
   function navGroupFor(name) {
-    if (name === 'catalog' || name === 'product' || name === 'sell') return 'catalog';
+    if (name === 'catalog' || name === 'product' || name === 'sell' || name === 'verify') return 'catalog';
+    if (name === 'auctions' || name === 'auction') return 'auctions';
     if (name === 'favorites') return 'favorites';
     if (name === 'messages') return 'messages';
     return 'profile';
@@ -911,6 +977,11 @@
       cartBadge.classList.toggle('hidden', cartCount() === 0);
     }
 
+    var blocked = verificationStatus() === 'blocked';
+    var sellBtn = $('#headerSellButton');
+    if (sellBtn) sellBtn.classList.toggle('hidden', blocked);
+    document.body.classList.toggle('sell-blocked', blocked);
+
     var media = $('#headerAvatarMedia');
     if (media) {
       if (state.user.avatar) {
@@ -933,6 +1004,8 @@
     if (root) root.innerHTML = '';
     document.body.classList.remove('modal-open');
     document.body.classList.remove('cart-drawer-open');
+    document.body.classList.remove('support-chat-open');
+    supportReplyTo = null;
   }
 
   function openModal(innerHtml, opts) {
@@ -969,6 +1042,13 @@
     currentRoute = route;
     setPage(route.name);
 
+    var routeKey = route.name + '/' + (route.id || '');
+    var routeChanged = routeKey !== lastRouteKey;
+    var animTick = Number(state.ui.animTick) || 0;
+    var tickChanged = animTick !== lastAnimTick;
+    lastRouteKey = routeKey;
+    lastAnimTick = animTick;
+
     var root = $('#viewRoot');
     var html = '';
 
@@ -985,12 +1065,22 @@
       case 'profile': html = renderProfilePage(); break;
       case 'settings': html = renderSettingsPage(); break;
       case 'support': html = renderSupportPage(); break;
-      case 'sell': html = renderSellPage(); break;
+      case 'sell': html = renderSellGate(); break;
+      case 'verify': html = renderVerificationPage(); break;
+      case 'auctions': html = renderAuctionsPage(); break;
+      case 'auction': html = renderAuctionPage(route.id); break;
       case 'escrow': html = renderEscrowPage(); break;
       default: html = renderCatalogPage();
     }
 
     root.innerHTML = html;
+    root.classList.remove('route-enter', 'anim-cards');
+    root.setAttribute('data-route', route.name);
+    if (routeChanged) root.classList.add('route-enter');
+    if (routeChanged || tickChanged) {
+      void root.offsetWidth;
+      root.classList.add('anim-cards');
+    }
     updateHeader();
     afterRender(route);
   }
@@ -1040,22 +1130,35 @@
   }
 
   function updateCountdowns() {
-    var el = $('[data-countdown]');
-    if (!el) return;
-    var deadline = Number(el.getAttribute('data-countdown'));
-    var diff = Math.max(0, deadline - Date.now());
-    var totalSeconds = Math.floor(diff / 1000);
-    var hours = Math.floor(totalSeconds / 3600);
-    var minutes = Math.floor((totalSeconds % 3600) / 60);
-    var seconds = totalSeconds % 60;
-    var h = $('[data-cd="h"]', el);
-    var m = $('[data-cd="m"]', el);
-    var s = $('[data-cd="s"]', el);
-    if (h) h.textContent = pad(hours);
-    if (m) m.textContent = pad(minutes);
-    if (s) s.textContent = pad(seconds);
-    var expired = el.querySelector('[data-cd-expired]');
-    if (expired) expired.classList.toggle('hidden', diff > 0);
+    var nodes = $$('[data-countdown]');
+    if (!nodes.length) return;
+    var justEnded = null;
+    nodes.forEach(function (el) {
+      var deadline = Number(el.getAttribute('data-countdown'));
+      var diff = Math.max(0, deadline - Date.now());
+      var totalSeconds = Math.floor(diff / 1000);
+      var hours = Math.floor(totalSeconds / 3600);
+      var minutes = Math.floor((totalSeconds % 3600) / 60);
+      var seconds = totalSeconds % 60;
+      var h = $('[data-cd="h"]', el);
+      var m = $('[data-cd="m"]', el);
+      var sec = $('[data-cd="s"]', el);
+      if (h) h.textContent = pad(hours);
+      if (m) m.textContent = pad(minutes);
+      if (sec) sec.textContent = pad(seconds);
+      var expired = el.querySelector('[data-cd-expired]');
+      if (expired) expired.classList.toggle('hidden', diff > 0);
+      if (diff <= 0 && !el.getAttribute('data-ended')) {
+        el.setAttribute('data-ended', '1');
+        el.classList.add('is-ended');
+        if (el.hasAttribute('data-auction-timer') && !justEnded) justEnded = el;
+      }
+    });
+    if (justEnded) {
+      setTimeout(function () {
+        if (currentRoute.name === 'auctions' || currentRoute.name === 'auction') render();
+      }, 700);
+    }
   }
 
   /* ============================================================
@@ -1303,6 +1406,7 @@
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar() +
         '<section class="catalog-main">' +
+          '<div class="catalog-topline">' + marketSwitchHtml('catalog') + '<span class="catalog-live-note"><span class="live-dot"></span>' + state.auctions.filter(function (a) { return auctionStatus(a) === 'live'; }).length + ' лота на аукционах</span></div>' +
           demoBanner +
           '<div class="catalog-toolbar">' +
             '<div class="toolbar-left">' +
@@ -1761,6 +1865,15 @@
     if (pendingCheckout.source === 'cart') {
       state.cart = [];
     }
+    if (pendingCheckout.source === 'auction' && pendingCheckout.auctionId) {
+      var auc = auctionById(pendingCheckout.auctionId);
+      if (auc) {
+        auc.status = 'paid';
+        auc.orderId = order.id;
+        auc.winner = 'Вы';
+        auc.paidAt = now;
+      }
+    }
     saveState();
     pendingCheckout = null;
     closeModal();
@@ -2210,11 +2323,13 @@
       chatPanel = '<div class="chat-panel active">' +
         '<div class="chat-head">' +
           '<a class="chat-back icon-btn" href="#/messages" aria-label="К списку чатов">' + icon('chevronLeft', 17) + '</a>' +
-          '<img class="chat-head-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
-          '<div>' +
-            '<div class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
-            '<div class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</div>' +
-          '</div>' +
+          '<button type="button" class="chat-head-person" data-action="seller-profile" data-seller="' + esc(activeChat.sellerId) + '" title="Открыть профиль продавца">' +
+            '<img class="chat-head-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
+            '<span class="chat-head-text">' +
+              '<span class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</span>' +
+              '<span class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + ' · профиль</span>' +
+            '</span>' +
+          '</button>' +
           '<div class="chat-head-actions">' +
             '<button type="button" data-action="chat-search" data-id="' + esc(activeChat.id) + '" aria-label="Поиск">' + icon('search', 19) + '</button>' +
             '<button type="button" data-action="chat-info" data-id="' + esc(activeChat.id) + '" aria-label="Информация о продавце">' + icon('info', 19) + '</button>' +
@@ -2809,8 +2924,10 @@
       '</div>';
     }).join('') : '<div class="empty-state compact" style="border:0;background:transparent;min-height:170px;padding:14px">' +
       '<div class="empty-orbit" style="width:46px;height:46px">' + icon('package', 20) + '</div>' +
-      '<div class="empty-text" style="margin-bottom:12px">У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.</div>' +
-      '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>' +
+      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.') + '</div>' +
+      (isSellBlocked()
+        ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 14) + 'Размещение недоступно</button>'
+        : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>') +
     '</div>';
 
     return '<div class="full-layout" style="padding-top:28px">' +
@@ -2821,13 +2938,17 @@
             (user.verified ? '<span class="verified-mark" style="width:19px;height:19px">' + icon('check', 11, '', 3) + '</span>' : '') +
             (user.premium ? '<span class="badge badge-gold">' + icon('crown', 11) + 'Premium</span>' : '') +
           '</div>' +
-          '<div class="profile-sub"><span class="status-dot dim"></span><span>На платформе с ' + formatDateShort(user.joinedAt) + ' · Покупатель и продавец</span></div>' +
+          '<div class="profile-sub"><span class="status-dot dim"></span><span>На платформе с ' + formatDateShort(user.joinedAt) + ' · ' + (isSellBlocked() ? 'Покупатель' : 'Покупатель и продавец') + '</span></div>' +
         '</div>' +
         '<div class="profile-actions">' +
           '<a class="btn btn-secondary" href="#/settings">' + icon('settings', 15) + 'Настройки</a>' +
-          '<a class="btn btn-primary" href="#/sell">' + icon('plus', 15) + 'Разместить объявление</a>' +
+          (isSellBlocked()
+            ? '<button type="button" class="btn btn-disabled" disabled title="Размещение объявлений недоступно">' + icon('lock', 14) + 'Разместить объявление</button>'
+            : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 15) + 'Разместить объявление</a>') +
         '</div>' +
       '</div>' +
+
+      profileVerificationBlock() +
 
       '<div class="profile-stats">' +
         '<div class="profile-stat"><strong>' + state.orders.length + '</strong><span>' + plural(state.orders.length, ['заказ', 'заказа', 'заказов']) + '</span></div>' +
@@ -2839,7 +2960,7 @@
       '<div class="profile-grid">' +
         '<div>' +
           '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span><a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a></div>' +
+            '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span>' + (isSellBlocked() ? '<span class="right-action link-arrow is-disabled" style="font-size:11px">' + icon('lock', 12) + 'Недоступно</span>' : '<a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a>') + '</div>' +
             lotsHtml +
           '</div>' +
           '<div class="section-panel panel">' +
@@ -2853,9 +2974,11 @@
         '<div>' +
           '<div class="section-panel panel">' +
             '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
-            (user.verified
-              ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
-              : '<div class="verify-box"><span class="verify-icon">' + icon('shield', 19) + '</span><div><div class="verify-title">Получите бейдж Verified</div><div class="verify-text">Загрузите фото вещи с листком, на котором написаны ваш ник и дата.</div></div><button type="button" class="btn btn-primary" data-action="verify-seller">Пройти</button></div>') +
+            (isSellBlocked()
+              ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
+              : (user.verified
+                ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
+                : '<div class="verify-box"><span class="verify-icon">' + icon('shield', 19) + '</span><div><div class="verify-title">Получите бейдж Verified</div><div class="verify-text">Подтвердите возраст и адрес прописки, чтобы публиковать лоты.</div></div><button type="button" class="btn btn-primary" data-action="verify-seller">Пройти</button></div>')) +
           '</div>' +
           '<div class="section-panel panel">' +
             '<div class="section-title-row"><h2>Приватность</h2></div>' +
@@ -2907,7 +3030,15 @@
             '<div class="settings-group-title">' + icon('lock', 16) + 'Приватность и безопасность</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Скрывать онлайн-статус</div><div class="setting-row-sub">Продавцы и покупатели не увидят, когда вы в сети</div></div><label class="switch"><input type="checkbox" name="hideOnline" ' + (s.hideOnline ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Двухфакторная защита</div><div class="setting-row-sub">Подтверждение вывода средств по коду</div></div><label class="switch"><input type="checkbox" name="twoFactor" ' + (s.twoFactor ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
-            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Мне исполнилось 18 лет</div><div class="setting-row-sub">Доступ к adult-контенту платформы</div></div><label class="switch"><input type="checkbox" name="ageConfirmed" ' + (s.ageConfirmed ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
+          '</div>' +
+          '<div class="settings-group">' +
+            '<div class="settings-group-title">' + icon('gavel', 16) + 'Размещение объявлений</div>' +
+            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Публикация лотов' + (isSellBlocked() ? ' недоступна' : '') + '</div><div class="setting-row-sub">' + (isSellBlocked() ? 'После проверки документов размещение недоступно. Повторная заявка — через 6 месяцев.' : (verificationStatus() === 'approved' ? 'Верификация пройдена. Вы можете публиковать неограниченное количество лотов.' : 'Для публикации лотов нужно подтвердить возраст и адрес прописки.')) + '</div></div>' +
+              (isSellBlocked()
+                ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 13) + 'Недоступно</button>'
+                : '<a class="btn btn-secondary" href="#/sell">' + (verificationStatus() === 'approved' ? icon('plus', 13) + 'Разместить' : icon('shieldCheck', 13) + 'Пройти проверку') + '</a>') +
+            '</div>' +
+            (isSellBlocked() ? '<div class="settings-lock-note">' + icon('info', 13) + '<span>Ограничение действует 6 месяцев с момента предыдущей заявки. Если вы считаете решение ошибочным, напишите в поддержку.</span></div>' : '') +
           '</div>' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('alert', 16) + 'Данные и безопасность</div>' +
@@ -2949,9 +3080,15 @@
             '<div class="section-title-row"><h2>Частые вопросы</h2></div>' + faq +
           '</div>' +
           '<div>' +
-            '<div class="support-card panel">' +
-              '<h2>Написать в поддержку</h2>' +
-              '<p>Отвечаем в течение 24 часов. Для вопросов по заказу укажите его номер.</p>' +
+            '<div class="support-card panel support-chat-promo">' +
+              '<div class="support-promo-person"><span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span><div><strong>Аня · поддержка NOSHENO</strong><span>Онлайн · отвечаем круглосуточно</span></div></div>' +
+              '<p>Задайте вопрос в чате — поможем с заказом, оплатой, верификацией или спором. В пиковые часы ответ может занять несколько часов.</p>' +
+              '<button type="button" class="btn btn-primary btn-block" data-action="open-support-chat">' + icon('message', 14) + 'Открыть чат поддержки</button>' +
+              '<div class="support-promo-note">' + icon('clock', 11) + 'Среднее время ответа ~ 12 минут</div>' +
+            '</div>' +
+            '<div class="support-card panel" style="margin-top:14px">' +
+              '<h2>Оставить обращение</h2>' +
+              '<p>Для сложных случаев — тикет с историей. Отвечаем в течение 24 часов.</p>' +
               '<form data-form="support">' +
                 '<div class="field"><label>Тема</label><select class="select" name="subject"><option>Вопрос по заказу</option><option>Проблема с оплатой</option><option>Безопасность и споры</option><option>Другое</option></select></div>' +
                 '<div class="field" style="margin-top:10px"><label>Сообщение</label><textarea class="textarea" name="message" placeholder="Опишите ситуацию..." required minlength="10" style="min-height:110px"></textarea></div>' +
@@ -3300,6 +3437,10 @@
     state = defaultState();
     saveState();
     sellPhotos = [];
+    verificationPhoto = null;
+    supportReplyTo = null;
+    if (verificationPendingTimer) { clearTimeout(verificationPendingTimer); verificationPendingTimer = null; }
+    if (supportReplyTimer) { clearTimeout(supportReplyTimer); supportReplyTimer = null; }
     galleryState = { lotId: null, index: 0 };
     closeAllModals();
     location.hash = '#/catalog';
@@ -3318,8 +3459,733 @@
   }
 
   /* ============================================================
+     Auctions
+     ============================================================ */
+
+  function seedAuctions() {
+    var now = Date.now();
+    return [
+      {
+        id: 'auc-1',
+        title: 'Кружевной комплект «Midnight»',
+        category: 'lingerie',
+        subcategory: 'Комплекты',
+        sellerId: 'dark',
+        images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
+        description: 'Чёрный комплект из плотного кружева, носился 3–6 часов. Ванильный аромат, идеальное состояние. В комплекте бюстгальтер и трусики, размер S/M. Отправка в анонимной вакуумной упаковке.',
+        startPrice: 30,
+        currentBid: 38,
+        minStep: 2,
+        buyout: 86,
+        endsAt: now + 1000 * 60 * 60 * 2 + 1000 * 60 * 40,
+        status: 'live',
+        bids: [
+          { bidder: 'n***7', amount: 38, ts: now - 1000 * 60 * 12 },
+          { bidder: 'k***2', amount: 36, ts: now - 1000 * 60 * 48 },
+          { bidder: 'a***9', amount: 32, ts: now - 1000 * 60 * 61 }
+        ]
+      },
+      {
+        id: 'auc-2',
+        title: 'Лавандовый комплект Limited',
+        category: 'lingerie',
+        subcategory: 'Комплекты',
+        sellerId: 'sweet',
+        images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink1.jpg'],
+        description: 'Лимитированная лавандовая модель из цветочного кружева. Носилась 3–6 часов, нежный цветочный аромат. Размер 75B/S. Все бирки сохранены, отправка СДЭК или Ozon.',
+        startPrice: 24,
+        currentBid: 31,
+        minStep: 1,
+        buyout: 79,
+        endsAt: now + 1000 * 60 * 60 * 26 + 1000 * 60 * 15,
+        status: 'live',
+        bids: [
+          { bidder: 'm***4', amount: 31, ts: now - 1000 * 60 * 7 },
+          { bidder: 's***8', amount: 28, ts: now - 1000 * 60 * 95 }
+        ]
+      },
+      {
+        id: 'auc-3',
+        title: 'Красный комплект «Heart»',
+        category: 'erotic',
+        subcategory: 'Комплекты',
+        sellerId: 'roses',
+        images: ['assets/products/red1.jpg', 'assets/products/red1-zoom.jpg', 'assets/products/black1.jpg'],
+        description: 'Эксклюзивный красный комплект «Heart» с акцентными вырезами. Носился более 12 часов, без парфюма. Для коллекционеров и ценителей деталей. Двойная вакуумная упаковка.',
+        startPrice: 35,
+        currentBid: 42,
+        minStep: 3,
+        buyout: 110,
+        endsAt: now + 1000 * 60 * 60 * 6 + 1000 * 60 * 5,
+        status: 'live',
+        bids: [
+          { bidder: 'v***1', amount: 42, ts: now - 1000 * 60 * 22 },
+          { bidder: 'n***7', amount: 39, ts: now - 1000 * 60 * 130 },
+          { bidder: 'd***3', amount: 36, ts: now - 1000 * 60 * 190 }
+        ]
+      }
+    ];
+  }
+
+  function auctionById(id) {
+    return state.auctions.filter(function (a) { return String(a.id) === String(id); })[0] || null;
+  }
+
+  function auctionStatus(a) {
+    if (!a) return 'ended';
+    if (a.status === 'paid') return 'paid';
+    if (a.status === 'ended' || Date.now() >= Number(a.endsAt || 0)) return 'ended';
+    return 'live';
+  }
+
+  function auctionTopBid(a) {
+    if (!a || !a.bids || !a.bids.length) return null;
+    return a.bids.slice().sort(function (x, y) { return Number(y.amount) - Number(x.amount); })[0];
+  }
+
+  function auctionNextBid(a) {
+    var top = auctionTopBid(a);
+    return round2((top ? Number(top.amount) : Number(a.startPrice)) + Number(a.minStep || 1));
+  }
+
+  function auctionIsWinner(a) {
+    var top = auctionTopBid(a);
+    return !!(top && top.me && auctionStatus(a) === 'ended');
+  }
+
+  function auctionStatusPill(a) {
+    var st = auctionStatus(a);
+    if (st === 'live') return '<span class="auction-pill live"><span class="live-dot"></span>LIVE</span>';
+    if (st === 'paid') return '<span class="auction-pill paid">' + icon('checkCircle', 11) + 'Оплачен</span>';
+    if (auctionIsWinner(a)) return '<span class="auction-pill won">' + icon('crown', 11) + 'Ваша победа</span>';
+    return '<span class="auction-pill ended">Завершён</span>';
+  }
+
+  function countdownHtml(deadline, withLabel) {
+    return '<div class="auction-timer" data-countdown="' + Number(deadline) + '" data-auction-timer="">' +
+      (withLabel === false ? '' : '<span class="timer-label">До конца</span>') +
+      '<div class="timer-digits"><span data-cd="h">00</span><i>:</i><span data-cd="m">00</span><i>:</i><span data-cd="s">00</span></div>' +
+    '</div>';
+  }
+
+  function marketSwitchHtml(active) {
+    return '<div class="market-switch" role="tablist" aria-label="Разделы маркетплейса">' +
+      '<a class="market-tab ' + (active === 'catalog' ? 'active' : '') + '" href="#/catalog">' + icon('grid', 14) + 'Витрина</a>' +
+      '<a class="market-tab ' + (active === 'auctions' ? 'active' : '') + '" href="#/auctions">' + icon('gavel', 14) + 'Аукционы<span class="live-dot"></span></a>' +
+    '</div>';
+  }
+
+  function auctionCardHtml(a) {
+    var st = auctionStatus(a);
+    var top = auctionTopBid(a);
+    var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
+    var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
+    var isMine = !!(top && top.me);
+    return '<article class="auction-card ' + (st === 'ended' ? 'is-ended' : '') + '">' +
+      '<a class="auction-media" href="#/auction/' + encodeURIComponent(a.id) + '">' +
+        '<img src="' + esc(safeImage((a.images || [])[0])) + '" alt="' + esc(a.title) + '" loading="lazy" decoding="async">' +
+        '<span class="auction-media-top">' + auctionStatusPill(a) + '<span class="auction-bids-badge">' + icon('users', 11) + a.bids.length + '</span></span>' +
+        '<span class="auction-media-gradient"></span>' +
+        '<span class="auction-media-timer">' + (st === 'live' ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">Торги завершены</span>') + '</span>' +
+      '</a>' +
+      '<div class="auction-body">' +
+        '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
+        '<a class="auction-title" href="#/auction/' + encodeURIComponent(a.id) + '">' + esc(a.title) + '</a>' +
+        '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong></div><div class="auction-step">шаг ' + money(a.minStep) + '</div></div>' +
+        '<div class="auction-card-foot">' +
+          '<span class="auction-buyout">Выкуп ' + money(a.buyout) + ' USDT</span>' +
+          (st === 'live'
+            ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 13) + 'Ставка</button>'
+            : (auctionIsWinner(a) ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">Оплатить</button>' : '<a class="btn btn-secondary auction-bid-btn" href="#/auction/' + encodeURIComponent(a.id) + '">Итоги</a>')) +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderAuctionsPage() {
+    var live = state.auctions.filter(function (a) { return auctionStatus(a) === 'live'; });
+    var ended = state.auctions.filter(function (a) { return auctionStatus(a) !== 'live'; });
+    var totalBids = state.auctions.reduce(function (sum, a) { return sum + (a.bids || []).length; }, 0);
+    var cardsLive = live.map(auctionCardHtml).join('');
+    var cardsEnded = ended.map(auctionCardHtml).join('');
+    var body = '<div class="auctions-hero">' +
+      '<div class="auctions-hero-glow"></div>' +
+      '<div class="auctions-hero-main">' +
+        '<span class="badge badge-pink">' + icon('gavel', 12) + 'Живые торги</span>' +
+        '<h1>Аукционы NOSHENO</h1>' +
+        '<p>Редкие лоты, прозрачные ставки и Escrow-защита. Побеждает лучшая ставка — оплата только после подтверждения получения.</p>' +
+        '<div class="market-switch" role="tablist" aria-label="Разделы маркетплейса"><a class="market-tab" href="#/catalog">' + icon('grid', 14) + 'Витрина</a><a class="market-tab active" href="#/auctions">' + icon('gavel', 14) + 'Аукционы<span class="live-dot"></span></a></div>' +
+      '</div>' +
+      '<div class="auctions-stats">' +
+        '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
+        '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
+        '<div><strong>0%</strong><span>комиссия Escrow</span></div>' +
+      '</div>' +
+    '</div>' +
+    (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Загляните позже — продавцы выставляют новые лоты каждую неделю.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
+    (ended.length ? '<div class="auctions-section-head ended"><h2>Завершённые торги</h2></div><div class="auction-grid">' + cardsEnded + '</div>' : '') +
+    '<div class="auction-rules">' +
+      '<div class="auction-rule">' + icon('shieldCheck', 17) + '<div><strong>Оплата через Escrow</strong><span>Средства замораживаются и уходят продавцу только после подтверждения получения.</span></div></div>' +
+      '<div class="auction-rule">' + icon('clock', 17) + '<div><strong>Ставка — обязательство</strong><span>Победитель оплачивает лот в течение 24 часов после окончания торгов.</span></div></div>' +
+      '<div class="auction-rule">' + icon('lock', 17) + '<div><strong>Анонимность</strong><span>Имена участников скрыты, доставка идёт в анонимный постамат.</span></div></div>' +
+    '</div>';
+    return '<div class="full-layout auctions-page">' + body + '</div>';
+  }
+
+  function renderAuctionPage(id) {
+    var a = auctionById(id);
+    if (!a) {
+      return '<div class="full-layout"><div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Аукцион не найден</h2><div class="empty-actions"><a class="btn btn-primary" href="#/auctions">К аукционам</a></div></div></div>';
+    }
+    var st = auctionStatus(a);
+    var top = auctionTopBid(a);
+    var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
+    var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
+    var isWinner = auctionIsWinner(a);
+    var bidsHtml = (a.bids || []).slice().sort(function (x, y) { return Number(y.amount) - Number(x.amount); }).map(function (b, i) {
+      return '<div class="bid-row ' + (b.me ? 'mine' : '') + '">' +
+        '<span class="bid-place">' + (i === 0 ? icon('crown', 13) : '#' + (i + 1)) + '</span>' +
+        '<span class="bid-person"><span class="bid-avatar">' + esc(String(b.bidder || '?').charAt(0).toUpperCase()) + '</span>' + (b.me ? 'Вы' : esc(b.bidder)) + '</span>' +
+        '<span class="bid-time">' + formatTimeHM(b.ts) + '</span>' +
+        '<strong>' + money(b.amount) + ' USDT</strong>' +
+      '</div>';
+    }).join('') || '<div class="empty-state compact" style="min-height:120px;padding:18px"><div class="empty-text" style="margin:0">Ставок пока нет — станьте первым.</div></div>';
+
+    var actionHtml = '';
+    if (st === 'live') {
+      actionHtml = '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 16) + 'Сделать ставку</button>' +
+        '<button type="button" class="btn btn-secondary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="buyout">Выкупить за ' + money(a.buyout) + ' USDT</button></div>';
+    } else if (isWinner) {
+      actionHtml = '<div class="auction-winner-note">' + icon('crown', 18) + '<div><strong>Вы победили!</strong><span>Оплатите лот в течение 24 часов, чтобы оформить анонимную доставку.</span></div></div>' +
+        '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('shieldCheck', 16) + 'Оплатить ' + money(price) + ' USDT через Escrow</button></div>';
+    } else if (st === 'paid') {
+      actionHtml = '<div class="auction-winner-note paid">' + icon('checkCircle', 18) + '<div><strong>Лот оплачен</strong><span>Заказ создан. Следите за статусом в разделе «Мои заказы».</span></div></div>' + (a.orderId ? '<a class="btn btn-secondary btn-block" href="#/order/' + esc(a.orderId) + '">Открыть заказ #' + esc(a.orderId) + '</a>' : '');
+    } else {
+      actionHtml = '<div class="auction-winner-note">' + icon('clock', 18) + '<div><strong>Торги завершены</strong><span>Победитель определён. Если лот не будет оплачен, он вернётся на торги.</span></div></div>';
+    }
+
+    return '<div class="full-layout auction-page">' +
+      '<a class="back-link" href="#/auctions">' + icon('arrowLeft', 14) + 'Все аукционы</a>' +
+      '<div class="auction-detail">' +
+        '<div class="auction-gallery panel">' +
+          '<div class="auction-gallery-main"><img src="' + esc(safeImage((a.images || [])[0])) + '" alt="' + esc(a.title) + '"><span class="auction-gallery-pill">' + auctionStatusPill(a) + '</span></div>' +
+          '<div class="auction-gallery-thumbs">' + (a.images || []).map(function (img, i) { return '<div class="auction-thumb ' + (i === 0 ? 'active' : '') + '"><img src="' + esc(safeImage(img)) + '" alt=""></div>'; }).join('') + '</div>' +
+        '</div>' +
+        '<div class="auction-side">' +
+          '<div class="auction-side-panel panel">' +
+            '<div class="auction-meta-row">' + auctionStatusPill(a) + '<span class="auction-cat">' + esc(CATEGORY_LABELS[a.category] || 'Аукцион') + '</span></div>' +
+            '<h1>' + esc(a.title) + '</h1>' +
+            '<button type="button" class="auction-seller-card" data-action="seller-profile" data-seller="' + esc(a.sellerId) + '"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><strong>' + esc(seller.name) + '</strong><span>' + money(seller.rating) + ' ' + icon('star', 10) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' + icon('chevronRight', 15) + '</button>' +
+            (st === 'live' ? countdownHtml(a.endsAt) : '<div class="auction-ended-timer">' + icon('clock', 14) + 'Торги завершены ' + formatDate(a.endsAt) + '</div>') +
+            '<div class="auction-bid-box">' +
+              '<div class="auction-bid-main"><span>' + (top && top.me ? 'Ваша лучшая ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong><em>≈ ' + rub(price) + '</em></div>' +
+              '<div class="auction-bid-sub"><span>' + (a.bids || []).length + ' ' + plural((a.bids || []).length, ['ставка', 'ставки', 'ставок']) + '</span><span>мин. шаг ' + money(a.minStep) + ' USDT</span></div>' +
+            '</div>' +
+            actionHtml +
+            '<div class="auction-trust">' + icon('shieldCheck', 14) + 'Сделка защищена Escrow · анонимная доставка</div>' +
+          '</div>' +
+          '<div class="auction-side-panel panel">' +
+            '<div class="section-title-row"><h2>История ставок</h2><span class="badge badge-muted">' + (a.bids || []).length + '</span></div>' +
+            '<div class="bid-list">' + bidsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="auction-info-grid">' +
+        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Вакуумная упаковка</span><span>Escrow</span></div></div>' +
+        '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
+          '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + money(a.minStep) + ' USDT. Ставка ниже шага не принимается.</span></div></div>' +
+          '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
+          '<div class="auction-rule">' + icon('shieldCheck', 16) + '<div><strong>Оплата</strong><span>Победитель оплачивает лот через Escrow в течение 24 часов.</span></div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openAuctionBidModal(id) {
+    var a = auctionById(id);
+    if (!a) return;
+    if (auctionStatus(a) !== 'live') { toast('Аукцион уже завершён', 'info'); render(); return; }
+    var top = auctionTopBid(a);
+    var next = auctionNextBid(a);
+    var canPay = state.balance >= next;
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Сделать ставку</div><div class="modal-sub">' + esc(a.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="auction-bid" data-id="' + esc(a.id) + '">' +
+        '<div class="modal-body">' +
+          '<div class="auction-bid-summary"><div><span>Текущая ставка</span><strong>' + money(a.currentBid || (top ? top.amount : a.startPrice)) + ' USDT</strong></div><div><span>Минимальная ставка</span><strong class="pink">' + money(next) + ' USDT</strong></div></div>' +
+          '<div class="field"><label>Ваша ставка, USDT</label><input class="input" type="number" name="amount" min="' + next + '" step="0.01" value="' + next + '" required><div class="hint">Шаг аукциона — ' + money(a.minStep) + ' USDT. Ставка фиксируется в истории.</div></div>' +
+          '<div class="auction-quick-bids">' +
+            [next, round2(next + a.minStep), round2(next + a.minStep * 2)].map(function (v) { return '<button type="button" data-action="auction-quick" data-amount="' + v + '">' + money(v) + '</button>'; }).join('') +
+          '</div>' +
+          '<div class="balance-line" style="margin-top:12px"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
+          '<div class="auction-bid-note">' + icon('shield', 12) + 'Оплата не списывается сейчас. Победитель оплачивает лот через Escrow после окончания торгов.</div>' +
+          '<div class="modal-error" id="auctionBidError"></div>' +
+        '</div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('gavel', 14) + 'Подтвердить ставку</button></div>' +
+      '</form>';
+    openModal(html);
+  }
+
+  function placeAuctionBid(id, form) {
+    var a = auctionById(id);
+    if (!a) return;
+    var err = $('#auctionBidError');
+    function fail(msg) { if (err) { err.textContent = msg; err.classList.add('show'); } toast(msg, 'error'); }
+    if (auctionStatus(a) !== 'live') return fail('Аукцион уже завершён');
+    var amount = round2(Number(form.amount.value));
+    var next = auctionNextBid(a);
+    if (!amount || amount < next) return fail('Ставка должна быть не ниже ' + money(next) + ' USDT');
+    if (amount > Number(a.buyout)) return fail('Ставка выше выкупной цены. Используйте «Выкупить сейчас»');
+    if (state.balance < amount) return fail('Недостаточно средств: пополните баланс до ' + money(amount) + ' USDT');
+    a.currentBid = amount;
+    a.bids.unshift({ bidder: 'Вы', me: true, amount: amount, ts: Date.now() });
+    saveState();
+    closeModal();
+    updateHeader();
+    render();
+    toast('Ставка ' + money(amount) + ' USDT принята', 'success');
+  }
+
+  function openAuctionCheckout(id, mode) {
+    var a = auctionById(id);
+    if (!a) return;
+    var st = auctionStatus(a);
+    if (mode === 'buyout' && st !== 'live') { toast('Выкуп недоступен: торги завершены', 'info'); return; }
+    if (mode !== 'buyout' && !auctionIsWinner(a)) { toast('Оплата доступна только победителю аукциона', 'info'); return; }
+    var price = mode === 'buyout' ? round2(a.buyout) : round2(a.currentBid);
+    var seller = sellerById(a.sellerId) || { id: a.sellerId, name: 'NOSHENO', avatar: null };
+    var item = {
+      lotId: 'auction-' + a.id,
+      title: a.title,
+      image: (a.images || [])[0],
+      basePrice: price,
+      price: price,
+      qty: 1,
+      options: {},
+      seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+    };
+    openCheckout({ source: 'auction', auctionId: a.id, auctionMode: mode, items: [item], total: price });
+  }
+
+  /* ============================================================
+     Seller verification
+     ============================================================ */
+
+  var verificationPhoto = null;
+  var verificationPendingTimer = null;
+
+  function verificationStatus() {
+    return (state.verification && state.verification.status) || 'none';
+  }
+
+  function isSellBlocked() { return verificationStatus() === 'blocked'; }
+
+  function renderSellGate() {
+    if (verificationStatus() === 'approved') return renderSellPage();
+    return renderVerificationPage();
+  }
+
+  function renderSellBlockedPage() {
+    var reapply = state.verification.reapplyAt ? formatDateShort(state.verification.reapplyAt) : '';
+    return '<div class="full-layout verify-page">' +
+      '<div class="blocked-hero panel">' +
+        '<div class="blocked-icon">' + icon('shield', 30) + '</div>' +
+        '<span class="badge badge-red">' + icon('lock', 11) + 'Размещение ограничено</span>' +
+        '<h1>Размещение объявлений недоступно</h1>' +
+        '<p>Проверка документов показала, что на момент подачи заявки вам не исполнилось 18 лет. По правилам NOSHENO публиковать лоты могут только совершеннолетние пользователи. Покупки, заказы и чаты остаются полностью доступны.</p>' +
+        '<div class="blocked-meta"><span>' + icon('calendar', 13) + 'Повторная заявка: ' + (reapply ? 'после ' + reapply : 'через 6 месяцев') + '</span><span>' + icon('shieldCheck', 13) + 'Покупки не ограничены</span></div>' +
+        '<div class="blocked-actions">' +
+          '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('headset', 15) + 'Написать в поддержку</button>' +
+          '<button type="button" class="btn btn-secondary" data-action="retry-verification">' + icon('refresh', 15) + 'Подать заново</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="blocked-help panel"><div class="section-title-row"><h2>Что можно делать сейчас</h2></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('cart', 16) + '</span><div class="receipt-text">Покупать лоты<span>Оплата через Escrow и анонимная доставка</span></div><a class="link-arrow" href="#/catalog">В каталог ' + icon('arrowRight', 12) + '</a></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('gavel', 16) + '</span><div class="receipt-text">Участвовать в аукционах<span>Ставки доступны всем пользователям</span></div><a class="link-arrow" href="#/auctions">К аукционам ' + icon('arrowRight', 12) + '</a></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Общаться с продавцами<span>Anti-Leak Protection включён</span></div><a class="link-arrow" href="#/messages">Открыть чаты ' + icon('arrowRight', 12) + '</a></div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderVerificationPage() {
+    var st = verificationStatus();
+    if (st === 'approved') return renderSellPage();
+    if (st === 'blocked') return renderSellBlockedPage();
+    if (st === 'pending') {
+      return '<div class="full-layout verify-page">' +
+        '<div class="verify-pending panel">' +
+          '<div class="verify-pending-ring"><span class="verify-spinner"></span>' + icon('idCard', 26) + '</div>' +
+          '<span class="badge badge-gold">' + icon('clock', 11) + 'На рассмотрении</span>' +
+          '<h1>Заявка на проверке</h1>' +
+          '<p>Мы проверяем документы и адрес прописки. Обычно это занимает несколько минут, в пиковые часы — до 15 минут. Результат появится в этом разделе и в профиле.</p>' +
+          '<div class="verify-timeline"><div class="verify-step done">' + icon('check', 11) + '<span>Документы загружены</span></div><div class="verify-step active"><span class="verify-spinner small"></span><span>Проверка модератором</span></div><div class="verify-step"><span>Доступ к публикации</span></div></div>' +
+          '<div class="blocked-actions"><a class="btn btn-secondary" href="#/catalog">В каталог</a><button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('headset', 15) + 'Поддержка</button></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var preview = verificationPhoto
+      ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта">'
+      : '<span class="passport-icon">' + icon('idCard', 30) + '</span><span class="passport-title">Загрузить фото паспорта</span><span class="passport-hint">JPG или PNG · до 10 МБ</span>';
+    return '<div class="full-layout verify-page">' +
+      '<a class="back-link" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
+      '<div class="verify-layout">' +
+        '<div class="verify-intro">' +
+          '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
+          '<h1>Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
+          '<p>Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
+          '<div class="verify-benefits">' +
+            '<div class="verify-benefit">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото паспорта видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
+            '<div class="verify-benefit">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
+            '<div class="verify-benefit">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
+          '</div>' +
+          '<div class="verify-legal">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
+        '</div>' +
+        '<form class="verify-card panel" data-form="seller-verification">' +
+          '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span>Фото главной страницы паспорта</span></div></div>' +
+          '<label class="passport-upload ' + (verificationPhoto ? 'has-image' : '') + '" id="passportUpload">' +
+            '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp">' +
+            (verificationPhoto ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>' : preview) +
+          '</label>' +
+          '<div class="passport-note">' + icon('lock', 11) + 'Фото передаётся по защищённому каналу и хранится 6 месяцев.</div>' +
+          '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в паспорте</span></div></div>' +
+          '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
+          '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
+            '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
+          '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
+          '<div class="modal-error" id="verifyError"></div>' +
+          '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
+          '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function ageFromDate(value) {
+    if (!value) return null;
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return null;
+    var now = new Date();
+    var age = now.getFullYear() - d.getFullYear();
+    var m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+    return age;
+  }
+
+  function addMonths(ts, months) {
+    var d = new Date(ts);
+    var day = d.getDate();
+    d.setMonth(d.getMonth() + months);
+    if (d.getDate() < day) d.setDate(0);
+    return d.getTime();
+  }
+
+  function submitSellerVerification(form) {
+    var err = $('#verifyError');
+    function fail(msg) { if (err) { err.textContent = msg; err.classList.add('show'); } toast(msg, 'error'); }
+    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото паспорта');
+    var address = String(form.address.value || '').trim();
+    var birthDate = String(form.birthDate.value || '');
+    var age = ageFromDate(birthDate);
+    if (address.length < 6) return fail('Укажите полный адрес регистрации');
+    if (age === null) return fail('Укажите дату рождения');
+    if (!form.adultConfirm.checked) return fail('Подтвердите, что вам исполнилось 18 лет');
+
+    state.verification.photo = verificationPhoto || state.verification.photo;
+    state.verification.address = address;
+    state.verification.birthDate = birthDate;
+    state.verification.submittedAt = Date.now();
+
+    if (age < 18) {
+      state.verification.status = 'blocked';
+      state.verification.decidedAt = Date.now();
+      state.verification.reapplyAt = addMonths(Date.now(), 6);
+      state.user.verified = false;
+      saveState();
+      updateHeader();
+      render();
+      verificationSuccessModal('blocked');
+      toast('Заявка отправлена на рассмотрение', 'success');
+      return;
+    }
+
+    state.verification.status = 'pending';
+    state.verification.reapplyAt = null;
+    saveState();
+    updateHeader();
+    render();
+    verificationSuccessModal('pending');
+    toast('Заявка отправлена на рассмотрение', 'success');
+    if (verificationPendingTimer) clearTimeout(verificationPendingTimer);
+    verificationPendingTimer = setTimeout(function () {
+      if (verificationStatus() !== 'pending') return;
+      state.verification.status = 'approved';
+      state.verification.decidedAt = Date.now();
+      state.user.verified = true;
+      saveState();
+      updateHeader();
+      if (currentRoute.name === 'verify' || currentRoute.name === 'sell') render();
+      toast('Проверка завершена: размещение объявлений доступно', 'success');
+    }, 3200);
+  }
+
+  function verificationSuccessModal(kind) {
+    var blocked = kind === 'blocked';
+    var html = '<div class="verify-success-modal">' +
+      '<div class="success-burst"><span></span><span></span><span></span></div>' +
+      '<div class="verify-success-icon">' + icon('check', 30, '', 2.6) + '</div>' +
+      '<h2>Заявка отправлена на рассмотрение</h2>' +
+      '<p>Спасибо! Документы приняты и переданы модератору на рассмотрение. ' + (blocked ? 'Результат появится в вашем профиле в течение нескольких минут.' : 'Обычно модерация занимает несколько минут — результат появится в этом разделе и в профиле.') + '</p>' +
+      '<div class="verify-success-meta"><span>' + icon('shieldCheck', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка 24/7</span></div>' +
+      '<div class="verify-success-actions"><button type="button" class="btn btn-primary btn-block" data-action="close-modal">Понятно</button></div>' +
+    '</div>';
+    openModal(html, { narrow: true, noFocus: true });
+  }
+
+  function retryVerificationModal() {
+    var until = state.verification.reapplyAt;
+    var dateLabel = until ? formatDateShort(until) : '';
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Повторная заявка</div><div class="modal-sub">Ограничение по возрасту</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="warning-box" style="margin:0 0 12px">' + icon('clock', 15) + 'Повторное рассмотрение станет доступно' + (dateLabel ? ' после ' + dateLabel : ' через 6 месяцев') + '.</div>' +
+        '<p style="color:#a99db3;font-size:12px;line-height:1.65">Согласно правилам платформы, после отказа по возрастному ограничению повторная заявка принимается не ранее чем через 6 месяцев с момента предыдущего решения. Это обеспечивает прозрачность проверки и защищает несовершеннолетних пользователей. Если вы считаете, что решение было ошибочным, обратитесь в поддержку — мы рассмотрим обращение в индивидуальном порядке.</p>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-support-chat">' + icon('headset', 14) + 'Написать в поддержку</button></div>';
+    openModal(html);
+  }
+
+  function profileVerificationBlock() {
+    var st = verificationStatus();
+    if (st === 'blocked') {
+      var reapply = state.verification.reapplyAt ? formatDateShort(state.verification.reapplyAt) : '';
+      return '<div class="profile-lock-card">' +
+        '<span class="profile-lock-icon">' + icon('lock', 19) + '</span>' +
+        '<div class="profile-lock-text"><strong>Публикация объявлений ограничена</strong><span>По правилам платформы размещать лоты могут только совершеннолетние пользователи. Покупки и чаты остаются доступны. Повторная заявка' + (reapply ? ' — после ' + reapply : ' — через 6 месяцев') + '.</span></div>' +
+        '<div class="profile-lock-actions">' +
+          '<button type="button" class="icon-circle" data-action="open-support-chat" title="Чат с поддержкой" aria-label="Чат с поддержкой">' + icon('headset', 17) + '</button>' +
+          '<button type="button" class="icon-circle" data-action="retry-verification" title="Подать заявку заново" aria-label="Подать заявку заново">' + icon('refresh', 17) + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+    if (st === 'pending') {
+      return '<div class="profile-lock-card pending">' +
+        '<span class="profile-lock-icon">' + icon('clock', 19) + '</span>' +
+        '<div class="profile-lock-text"><strong>Заявка на проверке</strong><span>Документы проверяет модератор. Обычно это занимает несколько минут — результат появится здесь автоматически.</span></div>' +
+        '<span class="verify-spinner small"></span>' +
+      '</div>';
+    }
+    return '';
+  }
+
+  /* ============================================================
+     Support chat
+     ============================================================ */
+
+  var SUPPORT_EMOJIS = ['❤️', '👍', '🔥', '😮', '🙏'];
+  var supportReplyTo = null;
+  var supportReplyTimer = null;
+
+  function ensureSupportGreeting() {
+    if (state.supportChat.greeted && state.supportChat.messages.length) return;
+    state.supportChat.messages.push({
+      id: uid('sup'),
+      from: 'agent',
+      text: 'Здравствуйте! Меня зовут Аня, я на связи 24/7. В NOSHENO мы одинаково ценим покупателей и продавцов и готовы помочь с любым вопросом — от Escrow и доставки до верификации и споров. Опишите ситуацию, и я подключу нужного специалиста. В пиковые часы ответ может занять несколько часов — спасибо за понимание ♡',
+      ts: Date.now()
+    });
+    state.supportChat.greeted = true;
+    saveState();
+  }
+
+  function supportMessageHtml(m) {
+    var mine = m.from === 'me';
+    var reply = null;
+    if (m.replyTo) reply = state.supportChat.messages.filter(function (x) { return x.id === m.replyTo; })[0];
+    var reactions = m.reactions || {};
+    var reactionKeys = Object.keys(reactions).filter(function (k) { return reactions[k]; });
+    return '<div class="support-msg ' + (mine ? 'mine' : '') + '" data-msg-id="' + esc(m.id) + '">' +
+      (!mine ? '<img class="support-msg-avatar" src="assets/support-avatar.jpg" alt="">' : '') +
+      '<div class="support-msg-main">' +
+        (reply ? '<div class="support-quote">' + icon('reply', 10) + '<span>' + (reply.from === 'me' ? 'Вы' : 'Аня') + ': ' + esc(String(reply.text).slice(0, 80)) + '</span></div>' : '') +
+        '<div class="support-bubble">' + esc(m.text) + '<span class="support-time">' + formatTimeHM(m.ts) + (mine ? ' ' + icon('check', 9) : '') + '</span></div>' +
+        (reactionKeys.length ? '<div class="support-reactions">' + reactionKeys.map(function (em) { return '<span class="support-reaction-pill">' + em + ' ' + (reactions[em] > 1 ? reactions[em] : '') + '</span>'; }).join('') + '</div>' : '') +
+        '<div class="support-msg-tools">' +
+          '<div class="support-emojis">' + SUPPORT_EMOJIS.map(function (em) { return '<button type="button" data-action="support-react" data-id="' + esc(m.id) + '" data-emoji="' + em + '">' + em + '</button>'; }).join('') + '</div>' +
+          '<button type="button" class="support-tool" data-action="support-reply" data-id="' + esc(m.id) + '">' + icon('reply', 13) + '</button>' +
+          '<button type="button" class="support-tool" data-action="support-copy" data-id="' + esc(m.id) + '">' + icon('copy', 13) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function supportChatHtml() {
+    var msgs = state.supportChat.messages || [];
+    var replyMsg = supportReplyTo ? msgs.filter(function (m) { return m.id === supportReplyTo; })[0] : null;
+    return '<div class="drawer-panel support-chat-panel">' +
+      '<div class="support-chat-head">' +
+        '<div class="support-chat-person"><span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span><div><strong>Аня</strong><span>Поддержка NOSHENO · онлайн</span></div></div>' +
+        '<div class="support-head-meta"><span class="badge badge-green">' + icon('clock', 10) + '24/7</span><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '</div>' +
+      '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем круглосуточно. В пиковые часы задержка может достигать нескольких часов.' + '</div>' +
+      '<div class="support-chat-stream" id="supportChatStream">' + msgs.map(supportMessageHtml).join('') + '</div>' +
+      '<div class="support-reply-strip ' + (replyMsg ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (replyMsg ? 'Ответ на: ' + esc(String(replyMsg.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
+      '<form class="support-composer" data-form="support-chat">' +
+        '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
+        '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
+      '</form>' +
+      '<div class="support-chat-foot">' + icon('shieldCheck', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
+    '</div>';
+  }
+
+  function openSupportChat() {
+    ensureSupportGreeting();
+    supportReplyTo = null;
+    openModal(supportChatHtml(), { drawer: true });
+    document.body.classList.add('support-chat-open');
+    setTimeout(function () {
+      var box = $('#supportChatStream');
+      if (box) box.scrollTop = box.scrollHeight;
+      var input = $('#supportInput');
+      if (input && window.innerWidth > 820) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+    }, 80);
+  }
+
+  function refreshSupportChat() {
+    var panel = $('.support-chat-panel');
+    if (!panel) return;
+    var stream = $('#supportChatStream');
+    if (stream) {
+      stream.innerHTML = (state.supportChat.messages || []).map(supportMessageHtml).join('');
+      stream.scrollTop = stream.scrollHeight;
+    }
+    var replyMsg = supportReplyTo ? (state.supportChat.messages || []).filter(function (m) { return m.id === supportReplyTo; })[0] : null;
+    var strip = $('#supportReplyStrip');
+    if (strip) {
+      strip.classList.toggle('hidden', !replyMsg);
+      var t = strip.querySelector('.support-reply-text');
+      if (t && replyMsg) t.textContent = 'Ответ на: ' + String(replyMsg.text).slice(0, 70);
+    }
+  }
+
+  function setSupportReply(msgId) {
+    supportReplyTo = msgId;
+    refreshSupportChat();
+    var input = $('#supportInput');
+    if (input && window.innerWidth > 820) input.focus();
+  }
+
+  function sendSupportMessage(text) {
+    text = String(text || '').trim();
+    if (!text) return;
+    state.supportChat.messages.push({
+      id: uid('sup'),
+      from: 'me',
+      text: text,
+      ts: Date.now(),
+      replyTo: supportReplyTo || null
+    });
+    supportReplyTo = null;
+    saveState();
+    refreshSupportChat();
+    if (supportReplyTimer) clearTimeout(supportReplyTimer);
+    supportReplyTimer = setTimeout(function () {
+      state.supportChat.messages.push({
+        id: uid('sup'),
+        from: 'agent',
+        text: 'Спасибо, что написали! Я передала обращение специалисту и уже уточняю детали. Обычно отвечаем в течение нескольких минут, в пиковые часы — до нескольких часов. Пожалуйста, оставайтесь в этом чате: ответ придёт сюда, и мы обязательно поможем ♡',
+        ts: Date.now()
+      });
+      saveState();
+      if ($('.support-chat-panel')) refreshSupportChat();
+      else toast('Поддержка ответила в чате', 'info');
+    }, 1600);
+  }
+
+  function toggleSupportReaction(msgId, emoji) {
+    var msg = (state.supportChat.messages || []).filter(function (m) { return m.id === msgId; })[0];
+    if (!msg || !emoji) return;
+    if (!msg.reactions) msg.reactions = {};
+    msg.reactions[emoji] = msg.reactions[emoji] ? 0 : 1;
+    saveState();
+    refreshSupportChat();
+  }
+
+  /* ============================================================
+     Seller profile
+     ============================================================ */
+
+  function sellerReviewsFor(seller) {
+    var base = [
+      { author: 'n***7', rating: 5, text: 'Лот пришёл точно как на фото, упаковка полностью анонимная. Продавец на связи, отправка в день оплаты.', days: 2 },
+      { author: 'm***4', rating: 5, text: 'Очень аккуратно всё сложено, аромат сохранился. Escrow сработал без задержек, рекомендую.', days: 9 },
+      { author: 'k***2', rating: 4, text: 'Всё хорошо, доставка заняла на день дольше. Продавец предупредил заранее и держал в курсе.', days: 21 }
+    ];
+    return base.map(function (r) {
+      return Object.assign({}, r, { seller: seller.name, ts: Date.now() - r.days * 86400000 });
+    });
+  }
+
+  function openSellerProfile(sellerId) {
+    var seller = sellerId === 'me'
+      ? { id: 'me', name: state.user.nickname, avatar: state.user.avatar, verified: state.user.verified, rating: state.user.rating, reviews: state.user.reviews, online: true }
+      : (SELLERS[sellerId] || sellerById(sellerId));
+    if (!seller) return;
+    var lots = sellerId === 'me'
+      ? state.lots
+      : DEMO_LOTS.filter(function (l) { return l.sellerId === sellerId; });
+    var reviews = sellerReviewsFor(seller);
+    var deals = Number(seller.reviews || 0) + 14;
+    var lotsHtml = lots.length ? '<div class="seller-lot-grid">' + lots.slice(0, 6).map(function (lot) {
+      return '<button type="button" class="seller-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
+        '<span class="seller-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="seller-lot-price">' + money(lot.price) + ' USDT</span></span>' +
+        '<span class="seller-lot-title">' + esc(lot.title) + '</span>' +
+      '</button>';
+    }).join('') + '</div>' : '<div class="empty-state compact" style="min-height:130px;padding:16px"><div class="empty-text" style="margin:0">У продавца пока нет активных объявлений.</div></div>';
+
+    var reviewsHtml = reviews.map(function (r) {
+      return '<div class="review-row"><div class="review-top"><span class="review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><strong>' + esc(r.author) + '</strong><span class="review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 10); }).join('') + '</span><span class="review-date">' + formatDateShort(r.ts) + '</span></div><p>' + esc(r.text) + '</p></div>';
+    }).join('');
+
+    var html = '<div class="seller-profile-modal">' +
+      '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '<div class="seller-cover"><span class="seller-cover-glow"></span></div>' +
+      '<div class="seller-profile-main">' +
+        '<div class="seller-profile-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="seller-profile-info"><h2>' + esc(seller.name) + '</h2><div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 10) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div><div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + deals + ' сделок</span><span class="badge badge-muted">~ 12 мин ответ</span></div></div>' +
+      '</div>' +
+      '<div class="seller-stats"><div><strong>' + lots.length + '</strong><span>объявлений</span></div><div><strong>' + deals + '</strong><span>сделок Escrow</span></div><div><strong>' + money(seller.rating) + '</strong><span>рейтинг</span></div></div>' +
+      '<div class="seller-section"><div class="section-title-row"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
+      '<div class="seller-section"><div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(seller.rating) + '</span></div>' + reviewsHtml + '</div>' +
+      '<div class="seller-profile-foot"><button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button><button type="button" class="btn btn-primary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать сообщение</button></div>' +
+    '</div>';
+    openModal(html, { wide: true });
+  }
+
+  function openSellerLot(lotId) {
+    var demo = DEMO_LOTS.filter(function (l) { return l.id === lotId; })[0];
+    if (demo) state.showDemo = true;
+    saveState();
+    closeModal();
+    navigateTo('#/product/' + encodeURIComponent(lotId));
+  }
+
+  function showSellerLots(sellerId) {
+    var seller = SELLERS[sellerId] || sellerById(sellerId);
+    if (!seller) return;
+    state.showDemo = true;
+    state.ui.query = seller.name;
+    state.ui.page = 1;
+    saveState();
+    closeModal();
+    navigateTo('#/catalog');
+    render();
+  }
+
+  /* ============================================================
      Events
      ============================================================ */
+
+  function bumpAnim() {
+    state.ui.animTick = (Number(state.ui.animTick) || 0) + 1;
+  }
 
   function rerenderKeepingFilters() {
     var open = document.body.classList.contains('filters-open');
@@ -3346,6 +4212,7 @@
         break;
       case 'reset-filters':
         state.ui.filters = { wear: 'all', categories: [], scents: [] };
+        bumpAnim();
         state.ui.query = '';
         state.ui.page = 1;
         saveState();
@@ -3355,18 +4222,21 @@
         break;
       case 'filter-wear':
         state.ui.filters.wear = el.getAttribute('data-wear');
+        bumpAnim();
         state.ui.page = 1;
         saveState();
         rerenderKeepingFilters();
         break;
       case 'sort':
         state.ui.sort = el.getAttribute('data-sort');
+        bumpAnim();
         state.ui.page = 1;
         saveState();
         render();
         break;
       case 'view-mode':
         state.ui.view = el.getAttribute('data-view');
+        bumpAnim();
         saveState();
         render();
         break;
@@ -3378,6 +4248,7 @@
         break;
       case 'load-demo':
         state.showDemo = true;
+        bumpAnim();
         saveState();
         render();
         toast('Демо-витрина загружена. Её можно скрыть в любой момент', 'info');
@@ -3585,7 +4456,8 @@
         activatePremium();
         break;
       case 'verify-seller':
-        verificationModal();
+        if (isSellBlocked()) retryVerificationModal();
+        else navigateTo('#/sell');
         break;
       case 'choose-avatar': {
         var avInput = $('#settingsAvatarFile');
@@ -3649,6 +4521,47 @@
       case 'open-cart':
         openCartDrawer();
         break;
+      case 'auction-bid':
+        openAuctionBidModal(id);
+        break;
+      case 'auction-quick': {
+        var bidInput = document.querySelector('form[data-form="auction-bid"] input[name="amount"]');
+        if (bidInput) { bidInput.value = el.getAttribute('data-amount'); bidInput.focus(); }
+        break;
+      }
+      case 'auction-checkout':
+        openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
+        break;
+      case 'seller-profile':
+        openSellerProfile(el.getAttribute('data-seller') || id);
+        break;
+      case 'seller-open-lot':
+        openSellerLot(id);
+        break;
+      case 'seller-all-lots':
+        showSellerLots(el.getAttribute('data-seller'));
+        break;
+      case 'retry-verification':
+        retryVerificationModal();
+        break;
+      case 'open-support-chat':
+        openSupportChat();
+        break;
+      case 'support-reply':
+        setSupportReply(id);
+        break;
+      case 'support-cancel-reply':
+        supportReplyTo = null;
+        refreshSupportChat();
+        break;
+      case 'support-react':
+        toggleSupportReaction(id, el.getAttribute('data-emoji'));
+        break;
+      case 'support-copy': {
+        var supMsg = (state.supportChat.messages || []).filter(function (m) { return m.id === id; })[0];
+        if (supMsg) copyText(supMsg.text, 'Сообщение скопировано');
+        break;
+      }
       default:
         handled = false;
     }
@@ -3744,7 +4657,7 @@
       state.settings.notifyOrders = form.notifyOrders.checked;
       state.settings.hideOnline = form.hideOnline.checked;
       state.settings.twoFactor = form.twoFactor.checked;
-      state.settings.ageConfirmed = form.ageConfirmed.checked;
+      state.settings.ageConfirmed = true;
       saveState();
       updateHeader();
       render();
@@ -3753,6 +4666,17 @@
       publishLot(form);
     } else if (type === 'verification') {
       submitVerification(form);
+    } else if (type === 'seller-verification') {
+      submitSellerVerification(form);
+    } else if (type === 'auction-bid') {
+      placeAuctionBid(id, form);
+    } else if (type === 'support-chat') {
+      var supportInput = form.querySelector('textarea[name="message"]');
+      if (supportInput && supportInput.value.trim()) {
+        sendSupportMessage(supportInput.value);
+        supportInput.value = '';
+        supportInput.style.height = '';
+      }
     }
   });
 
@@ -3787,6 +4711,12 @@
       return;
     }
 
+    if (t.id === 'supportInput') {
+      t.style.height = 'auto';
+      t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+      return;
+    }
+
     if (t.id === 'chatSearch') {
       state.ui.chatQuery = t.value;
       var q = t.value.trim().toLowerCase();
@@ -3813,6 +4743,7 @@
       var idx = cats.indexOf(cat);
       if (t.checked && idx === -1) cats.push(cat);
       if (!t.checked && idx !== -1) cats.splice(idx, 1);
+      bumpAnim();
       state.ui.page = 1;
       saveState();
       rerenderKeepingFilters();
@@ -3825,6 +4756,7 @@
       var si = scents.indexOf(scent);
       if (t.checked && si === -1) scents.push(scent);
       if (!t.checked && si !== -1) scents.splice(si, 1);
+      bumpAnim();
       state.ui.page = 1;
       saveState();
       rerenderKeepingFilters();
@@ -3889,6 +4821,22 @@
       return;
     }
 
+    if (t.id === 'passportFile' && t.files && t.files[0]) {
+      compressImage(t.files[0], 900, 900, 0.82, function (data) {
+        if (!data) { toast('Не удалось загрузить фото', 'error'); return; }
+        verificationPhoto = data;
+        var label = $('#passportUpload');
+        if (label) {
+          label.classList.add('has-image');
+          label.innerHTML = '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp"><img src="' + esc(data) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>';
+        }
+        var verr = $('#verifyError');
+        if (verr) verr.classList.remove('show');
+        toast('Фото паспорта загружено', 'success');
+      });
+      return;
+    }
+
     if (t.id === 'verifyFile' && t.files && t.files[0]) {
       verifyFileSelected = true;
       var nameEl = $('#verifyFileName');
@@ -3917,6 +4865,8 @@
     if (avatarBtn) avatarBtn.addEventListener('click', function () { navigateTo('#/profile'); });
     var cartBtn = $('#cartButton');
     if (cartBtn) cartBtn.addEventListener('click', openCartDrawer);
+    var supportFab = $('#supportFab');
+    if (supportFab) supportFab.addEventListener('click', openSupportChat);
 
     var clear = $('#searchClear');
     if (clear) {
