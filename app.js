@@ -263,6 +263,8 @@
     mapPin: '<path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
     pin: '<path d="M9 3h6l-1 7 4 4H6l4-4-1-7Z"/><path d="M12 14v7"/>',
     cat: '<path d="M6 13 4.5 5.5 10 9a11 11 0 0 1 4 0l5.5-3.5L18 13a7 7 0 0 1-12 0Z"/><path d="M9 14h.01M15 14h.01"/><path d="M9 18c2 2.4 4 2.4 6 0"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
     expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
     alert: '<path d="M10.3 3.6 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17.2h.01"/>',
@@ -693,6 +695,7 @@
       disputes: [],
       tickets: [],
       settings: {
+        theme: 'dark',
         notifyMessages: true,
         notifyOrders: true,
         ageConfirmed: true,
@@ -761,6 +764,45 @@
   }
 
   var state = loadState();
+
+  var themeTimer = null;
+  function applyTheme(theme, animate) {
+    var next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.style.colorScheme = next === 'light' ? 'light' : 'dark';
+    document.body.setAttribute('data-theme', next);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'light' ? '#f6f4f8' : '#08060a');
+    var sun = $('#themeIconSun');
+    var moon = $('#themeIconMoon');
+    if (sun && moon) {
+      sun.style.display = next === 'light' ? 'none' : '';
+      moon.style.display = next === 'light' ? '' : 'none';
+    }
+    $$('.theme-toggle').forEach(function (btn) {
+      btn.classList.toggle('is-light', next === 'light');
+      btn.setAttribute('aria-checked', next === 'light' ? 'true' : 'false');
+      var lbl = btn.querySelector('.theme-toggle-label');
+      if (lbl) lbl.textContent = next === 'light' ? 'Светлая' : 'Тёмная';
+    });
+    if (animate) {
+      document.documentElement.classList.add('theme-anim');
+      if (themeTimer) clearTimeout(themeTimer);
+      themeTimer = setTimeout(function () {
+        document.documentElement.classList.remove('theme-anim');
+        themeTimer = null;
+      }, 680);
+    }
+  }
+
+  function setTheme(theme) {
+    state.settings.theme = theme === 'light' ? 'light' : 'dark';
+    saveState();
+    applyTheme(state.settings.theme, true);
+    updateHeader();
+  }
+
+  applyTheme(state.settings.theme || 'dark');
 
   /* ============================================================
      Data helpers
@@ -915,6 +957,8 @@
   var currentRoute = { name: 'catalog', id: null };
   var galleryState = { lotId: null, index: 0 };
   var priceFilterTimer = null;
+  var productTotalsAnim = { lotId: null, total: null, extras: null };
+  var lightboxState = { lotId: null, index: 0 };
   var lastRouteKey = null;
   var lastAnimTick = -1;
   var sellPhotos = [];
@@ -1092,6 +1136,7 @@
     if (route.name === 'product') {
       if (galleryState.lotId !== route.id) {
         galleryState = { lotId: route.id, index: 0 };
+        productTotalsAnim = { lotId: route.id, total: null, extras: null };
         var galleryMain = $('#galleryMainImg');
         if (galleryMain) {
           var lot = getLotById(route.id);
@@ -1099,9 +1144,14 @@
         }
       }
       bindGalleryZoom();
+      requestAnimationFrame(syncGalleryDots);
+      /* Seed the counter with the price already rendered on the page so the
+         very first paid-option toggle rolls the numbers instead of snapping. */
+      updateProductTotals(false);
     }
 
     if (route.name === 'messages') {
+      if (chatReplyTo && (!route.id || chatReplyTo.chatId !== route.id)) chatReplyTo = null;
       var chat = route.id ? chatById(route.id) : null;
       if (chat && chat.unread) {
         chat.unread = 0;
@@ -1402,10 +1452,9 @@
         '</div>';
     } else if (!visible.length) {
       content = '' +
-        '<div class="empty-state compact">' +
-          '<div class="empty-orbit">' + icon('search', 24) + '</div>' +
-          '<h2 class="empty-title">Ничего не найдено</h2>' +
-          '<p class="empty-text">Попробуйте изменить фильтры или поисковый запрос.</p>' +
+        '<div class="search-empty" role="status">' +
+          '<div class="search-empty-write"><h2 class="search-empty-title">Ничего не найдено</h2></div>' +
+          '<p class="search-empty-text">Попробуйте изменить фильтры или поисковый запрос.</p>' +
           '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="reset-filters">Сбросить фильтры</button></div>' +
         '</div>';
     } else {
@@ -1533,12 +1582,18 @@
 
         '<div class="product-layout">' +
           '<div class="gallery">' +
-            '<div class="gallery-main">' +
-              '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
-              '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
-              '<span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span>' +
-              '<button type="button" class="gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
-              '<button type="button" class="gallery-nav next" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
+            '<div class="gallery-stage">' +
+              '<button type="button" class="gallery-nav prev outside" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
+              '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть фото на весь экран">' +
+                '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
+                '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
+                '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
+              '</div>' +
+              '<button type="button" class="gallery-nav next outside" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
+            '</div>' +
+            '<div class="gallery-dots" id="galleryDots" role="tablist" aria-label="Фотографии">' +
+              '<span class="gallery-dot-indicator" id="galleryDotIndicator"></span>' +
+              images.map(function (_, i) { return '<button type="button" class="gallery-dot ' + (i === index ? 'active' : '') + '" data-action="gallery-dot" data-index="' + i + '" role="tab" aria-label="Фото ' + (i + 1) + '" aria-selected="' + (i === index ? 'true' : 'false') + '"></button>'; }).join('') +
             '</div>' +
             '<div class="gallery-thumbs" style="grid-template-columns:repeat(' + (images.length + 1) + ',minmax(0,1fr))">' + thumbs + '</div>' +
           '</div>' +
@@ -1557,7 +1612,6 @@
             '</div>' +
 
             '<h1 class="product-h1"><span>' + esc(lot.title) + '</span>' +
-              '<button type="button" class="' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 20) + '</button>' +
             '</h1>' +
 
             (tags.length ? '<div class="tag-list">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
@@ -1621,7 +1675,32 @@
     });
   }
 
-  function updateProductTotals() {
+  function animateNumber(el, from, to, render, duration) {
+    if (!el) return;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || from == null || Math.abs(to - from) < 0.005) {
+      el.textContent = render(to);
+      return;
+    }
+    if (el._moneyRaf) cancelAnimationFrame(el._moneyRaf);
+    var start = performance.now();
+    el.classList.add('is-counting');
+    function frame(now) {
+      var p = Math.min(1, (now - start) / (duration || 480));
+      var eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      el.textContent = render(from + (to - from) * eased);
+      if (p < 1) {
+        el._moneyRaf = requestAnimationFrame(frame);
+      } else {
+        el._moneyRaf = null;
+        el.textContent = render(to);
+        el.classList.remove('is-counting');
+      }
+    }
+    el._moneyRaf = requestAnimationFrame(frame);
+  }
+
+  function updateProductTotals(animate) {
     var lotId = galleryState.lotId;
     var lot = getLotById(lotId);
     if (!lot) return;
@@ -1634,9 +1713,22 @@
     var base = round2(lot.price);
     var sumOptions = $('#sumOptions');
     var total = $('#sumTotal');
+    var prev = productTotalsAnim.lotId === lotId ? productTotalsAnim : null;
     baseEl.textContent = money(base) + ' USDT';
-    sumOptions.textContent = (extras > 0 ? '+ ' : '') + money(extras) + ' USDT';
-    total.textContent = money(base + extras);
+    if (animate && prev) {
+      animateNumber(sumOptions, prev.extras, extras, function (v) {
+        return (v > 0.004 ? '+ ' : '') + money(v) + ' USDT';
+      }, 430);
+      animateNumber(total, prev.total, base + extras, function (v) { return money(v); }, 520);
+      total.classList.remove('burst');
+      void total.offsetWidth;
+      total.classList.add('burst');
+      setTimeout(function () { total.classList.remove('burst'); }, 620);
+    } else {
+      sumOptions.textContent = (extras > 0 ? '+ ' : '') + money(extras) + ' USDT';
+      total.textContent = money(base + extras);
+    }
+    productTotalsAnim = { lotId: lotId, total: base + extras, extras: extras };
   }
 
   function readProductOptions() {
@@ -1669,19 +1761,111 @@
       var idx = thumb.getAttribute('data-index');
       if (idx !== null) thumb.classList.toggle('active', Number(idx) === index);
     });
+    $$('.gallery-dot').forEach(function (dot) {
+      var d = Number(dot.getAttribute('data-index'));
+      dot.classList.toggle('active', d === index);
+      dot.setAttribute('aria-selected', d === index ? 'true' : 'false');
+    });
+    syncGalleryDots();
+    if (lightboxState.lotId === lot.id && $('#lightboxImg')) {
+      lightboxState.index = index;
+      updateLightbox();
+    }
+  }
+
+  function syncGalleryDots() {
+    var wrap = $('#galleryDots');
+    var indicator = $('#galleryDotIndicator');
+    if (!wrap || !indicator) return;
+    var active = wrap.querySelector('.gallery-dot.active');
+    if (!active) return;
+    var target = active.offsetLeft + active.offsetWidth / 2 - 9;
+    indicator.style.transform = 'translateX(' + Math.max(0, target) + 'px)';
+  }
+
+  function galleryLightboxHtml() {
+    var lot = getLotById(lightboxState.lotId);
+    if (!lot) return '';
+    var images = lotImages(lot);
+    var index = clamp(lightboxState.index, 0, images.length - 1);
+    return '<div class="lightbox-ui">' +
+      '<button type="button" class="lightbox-close" data-action="lightbox-close" aria-label="Закрыть">' + icon('x', 22) + '</button>' +
+      '<div class="lightbox-stage">' +
+        '<button type="button" class="lightbox-nav prev" data-action="lightbox-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 24) + '</button>' +
+        '<figure class="lightbox-figure"><img id="lightboxImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '"><figcaption><span>' + esc(lot.title) + '</span><strong id="lightboxCounter">' + (index + 1) + ' / ' + images.length + '</strong></figcaption></figure>' +
+        '<button type="button" class="lightbox-nav next" data-action="lightbox-next" aria-label="Следующее фото">' + icon('chevronRight', 24) + '</button>' +
+      '</div>' +
+      '<div class="lightbox-dots" id="lightboxDots">' + images.map(function (src, i) {
+        return '<button type="button" class="lightbox-dot ' + (i === index ? 'active' : '') + '" data-action="lightbox-dot" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
+      }).join('') + '</div>' +
+    '</div>';
+  }
+
+  function openGalleryLightbox(index) {
+    var lot = getLotById(galleryState.lotId);
+    if (!lot) return;
+    var images = lotImages(lot);
+    lightboxState = { lotId: lot.id, index: clamp(index == null ? galleryState.index : index, 0, images.length - 1) };
+    openModal(galleryLightboxHtml(), { className: 'gallery-lightbox-modal' });
+  }
+
+  function updateLightbox() {
+    var lot = getLotById(lightboxState.lotId);
+    if (!lot) return;
+    var images = lotImages(lot);
+    var index = (lightboxState.index + images.length) % images.length;
+    lightboxState.index = index;
+    var img = $('#lightboxImg');
+    if (img) {
+      img.classList.add('switching');
+      setTimeout(function () {
+        img.src = images[index];
+        img.classList.remove('switching');
+      }, 110);
+    }
+    var counter = $('#lightboxCounter');
+    if (counter) counter.textContent = (index + 1) + ' / ' + images.length;
+    $$('.lightbox-dot').forEach(function (dot) {
+      dot.classList.toggle('active', Number(dot.getAttribute('data-index')) === index);
+    });
   }
 
   /* ============================================================
      Favorites & cart
      ============================================================ */
 
+  function sadCatIllustration() {
+    return '<svg class="sad-cat-illustration" viewBox="0 0 180 172" fill="none" aria-hidden="true">' +
+      '<defs><linearGradient id="sadCatFur" x1="90" y1="30" x2="90" y2="154" gradientUnits="userSpaceOnUse"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".055"/></linearGradient></defs>' +
+      '<ellipse cx="90" cy="157" rx="55" ry="9" fill="currentColor" opacity=".09"/>' +
+      '<path d="M126 147c21 1 31-11 29-27-2-13-12-19-20-12-8 6-3 17 6 16 6-1 9 8 3 12-5 4-12 4-18 2" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" opacity=".68"/>' +
+      '<path d="M53 44 46 14l28 18M127 44l7-30-28 18" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/>' +
+      '<path d="M54 36 50 22l14 10M126 36l4-14-14 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".48"/>' +
+      '<path d="M62 148c-13-3-21-17-19-34 2-18 17-27 47-27s45 9 47 27c2 17-6 31-19 34-14 4-42 4-56 0Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3"/>' +
+      '<path d="M76 115c-7 12 0 27 14 33 14-6 21-21 14-33-6-9-22-9-28 0Z" fill="currentColor" opacity=".055"/>' +
+      '<path d="M65 115c-4 4-5 10-3 15M115 115c4 4 5 10 3 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>' +
+      '<path d="M90 28c-25 0-41 16-41 40 0 23 16 38 41 38s41-15 41-38c0-24-16-40-41-40Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.4"/>' +
+      '<path d="M90 32v10M82 34l-3 9M98 34l3 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/>' +
+      '<path d="M66 70c5 4 11 4 16 0M98 70c5 4 11 4 16 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M64 61c4-4 9-5 14-2M116 61c-4-4-9-5-14-2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".6"/>' +
+      '<path d="M87 83h6l-3 4-3-4Z" fill="currentColor" opacity=".72"/>' +
+      '<path d="M90 87v4M83 96c2-3 5-3 7 0 2-3 5-3 7 0" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<path d="M116 77c3 5 4 8 2 11-2 3-6 2-6-1 0-2 2-5 4-10Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width="1.2"/>' +
+      '<path d="M118 91c0 4-1 7-3 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".36"/>' +
+      '<path d="M58 82c7 1 12 4 16 8M58 91c7 0 12 2 16 5M122 82c-7 1-12 4-16 8M122 91c-7 0-12 2-16 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".4"/>' +
+      '<path d="M64 142c-7 1-11 6-9 10 2 4 8 4 13 1M116 142c7 1 11 6 9 10-2 4-8 4-13 1" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>' +
+      '<path d="M63 149v3M74 149v3M106 149v3M117 149v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>' +
+      '<path d="M84 127c4 2 8 2 12 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".28"/>' +
+    '</svg>';
+  }
+
   function renderFavoritesPage() {
     var lots = state.wishlist.map(getLotById).filter(Boolean);
     var content = lots.length
       ? '<div class="product-grid">' + lots.map(productCardHtml).join('') + '</div>'
       : '<div class="empty-state">' +
-          '<div class="empty-cat">' + icon('cat', 54) + '</div>' +
-          '<h2 class="empty-title">Тут пока пусто..</h2>' +
+          '<div class="empty-cat">' + sadCatIllustration() + '</div>' +
+          '<h2 class="empty-title">Тут пока пусто…</h2>' +
           '<p class="empty-text">Нажимай на сердечко у товара, чтобы сохранить его здесь.</p>' +
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
@@ -1868,7 +2052,7 @@
         '<div style="padding:0 22px 20px;text-align:center"><span class="secure-note">' + icon('shieldCheck', 12) + 'Ваши средства защищены системой Escrow</span></div>' +
       '</form>';
 
-    openModal(html, { className: 'checkout-light' });
+    openModal(html);
   }
 
   function createOrderFromCheckout() {
@@ -2425,6 +2609,7 @@
           messagesHtml +
         '</div>' +
         '<form class="composer" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
+          '<div class="chat-reply-strip hidden" id="chatReplyStrip"><span class="chat-reply-icon">' + icon('reply', 12) + '</span><span class="chat-reply-text"></span><button type="button" data-action="chat-cancel-reply" aria-label="Отменить ответ">' + icon('x', 13) + '</button></div>' +
           '<div class="composer-inner">' +
             '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото">' + icon('paperclip', 18) + '</button>' +
             '<input type="text" id="chatInput" name="message" placeholder="Написать сообщение..." autocomplete="off" maxlength="800">' +
@@ -2440,6 +2625,12 @@
     }
 
     return '<div class="messages-layout">' + listPanel + chatPanel + '</div>';
+  }
+
+  function chatReplyPreview(msg) {
+    if (!msg) return '';
+    if (msg.type === 'image' || msg.type === 'ppv') return 'Фото';
+    return String(msg.text || '').slice(0, 90);
   }
 
   function messageHtml(msg, seller, chat) {
@@ -2462,21 +2653,88 @@
         '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
       '</div></div>';
     }
+
+    var mine = msg.from === 'me';
+    var reply = msg.replyTo ? chat.messages.filter(function (m) { return m.id === msg.replyTo; })[0] : null;
+    var reactions = msg.reactions || {};
+    var reactionKeys = Object.keys(reactions).filter(function (k) { return reactions[k]; });
+    var actions = '<div class="msg-actions">' +
+      '<div class="msg-emojis">' + CHAT_REACTIONS.map(function (em) {
+        return '<button type="button" class="reaction-btn" data-action="chat-react" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" data-emoji="' + em + '" aria-label="Реакция ' + em + '">' + em + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="msg-action" data-action="chat-reply" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Ответить">' + icon('reply', 12) + '</button>' +
+      '<button type="button" class="msg-action" data-action="chat-copy" data-id="' + esc(msg.id) + '" aria-label="Скопировать">' + icon('copy', 12) + '</button>' +
+    '</div>';
+    var reactionsHtml = reactionKeys.length ? '<div class="bubble-reactions">' + reactionKeys.map(function (em) {
+      return '<span class="chat-reaction-pill">' + em + '</span>';
+    }).join('') + '</div>' : '';
+    var quote = reply ? '<div class="bubble-quote"><span>' + (reply.from === 'me' ? 'Вы' : esc(seller.name)) + '</span><p>' + esc(chatReplyPreview(reply)) + '</p></div>' : '';
+
+    var bubble = '';
     if (msg.type === 'image') {
-      return '<div class="message-row ' + (msg.from === 'me' ? 'out' : '') + '">' +
-        (msg.from !== 'me' ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
-        '<div class="bubble bubble-image ' + (msg.from === 'me' ? 'out' : 'in') + '">' +
-          '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото">' +
-          '<span class="bubble-time">' + formatTimeHM(msg.ts) + (msg.from === 'me' ? ' ' + icon('check', 9) : '') + '</span>' +
-        '</div>' +
+      bubble = '<div class="bubble bubble-image ' + (mine ? 'out' : 'in') + '">' +
+        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото">' +
+        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) : '') + '</span>' +
+      '</div>';
+    } else {
+      bubble = '<div class="bubble ' + (mine ? 'out' : 'in') + '">' + esc(msg.text || '') +
+        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) + icon('check', 9) : '') + '</span>' +
       '</div>';
     }
-    return '<div class="message-row ' + (msg.from === 'me' ? 'out' : '') + '">' +
-      (msg.from !== 'me' ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
-      '<div class="bubble ' + (msg.from === 'me' ? 'out' : 'in') + '">' + esc(msg.text) +
-        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (msg.from === 'me' ? ' ' + icon('check', 9) + icon('check', 9) : '') + '</span>' +
-      '</div>' +
+
+    return '<div class="message-row ' + (mine ? 'out' : '') + '" data-msg-id="' + esc(msg.id) + '">' +
+      (!mine ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
+      '<div class="message-stack">' + quote + bubble + reactionsHtml + actions + '</div>' +
     '</div>';
+  }
+
+  function toggleChatReaction(chatId, msgId, emoji) {
+    var chat = chatById(chatId);
+    if (!chat || !emoji) return;
+    var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
+    if (!msg) return;
+    if (!msg.reactions) msg.reactions = {};
+    var active = !!msg.reactions[emoji];
+    msg.reactions = {};
+    if (!active) msg.reactions[emoji] = 1;
+    saveState();
+    var seller = sellerById(chat.sellerId);
+    var row = document.querySelector('.message-row[data-msg-id="' + msgId + '"]');
+    if (row && seller) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = messageHtml(msg, seller, chat);
+      var fresh = wrap.firstChild;
+      row.parentNode.replaceChild(fresh, row);
+      if (!active) {
+        var burst = document.createElement('span');
+        burst.className = 'reaction-burst';
+        burst.textContent = emoji;
+        fresh.querySelector('.message-stack').appendChild(burst);
+        setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 900);
+      }
+    }
+  }
+
+  function setChatReply(chatId, msgId) {
+    var chat = chatById(chatId);
+    if (!chat) return;
+    var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
+    if (!msg) return;
+    chatReplyTo = { chatId: chatId, msgId: msgId };
+    var strip = $('#chatReplyStrip');
+    if (strip) {
+      strip.classList.remove('hidden');
+      var txt = strip.querySelector('.chat-reply-text');
+      if (txt) txt.textContent = 'Ответ на: ' + chatReplyPreview(msg);
+    }
+    var input = $('#chatInput');
+    if (input && window.innerWidth > 820) input.focus();
+  }
+
+  function clearChatReply() {
+    chatReplyTo = null;
+    var strip = $('#chatReplyStrip');
+    if (strip) strip.classList.add('hidden');
   }
 
   function ensureChat(sellerId) {
@@ -2517,7 +2775,7 @@
     render();
   }
 
-  function sendChatMessage(chatId, text) {
+  function sendChatMessage(chatId, text, replyTo) {
     var chat = chatById(chatId);
     if (!chat) return { ok: false };
     text = String(text || '').trim();
@@ -2544,9 +2802,10 @@
     }
 
     var msgTs = nextChatTs(chat);
-    chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false });
+    chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false, replyTo: replyTo || null });
     chat.updatedAt = msgTs;
     saveState();
+    clearChatReply();
     render();
     scheduleSellerReply(chatId, text);
     return { ok: true };
@@ -2850,21 +3109,36 @@
 
   function withdrawModal() {
     var html = '' +
-      '<div class="modal-head">' +
-        '<div class="modal-head-text"><div class="modal-title">Вывод USDT</div><div class="modal-sub">Доступно: ' + money(state.balance) + ' USDT · без комиссии</div></div>' +
-        '<button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button>' +
+      '<div class="withdraw-head">' +
+        '<span class="withdraw-head-icon">' + icon('upload', 20) + '</span>' +
+        '<div class="modal-head-text"><div class="modal-title">Вывод средств</div><div class="modal-sub">USDT на внешний кошелёк</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
-      '<form data-form="withdraw">' +
-        '<div class="modal-body">' +
-          '<div class="field"><label>Сеть вывода</label><select class="select" name="network"><option value="TRC20">TRC-20 (Tron)</option><option value="TON">TON</option></select></div>' +
-          '<div class="field" style="margin-top:12px"><label>Адрес кошелька</label><input class="input" name="address" placeholder="Вставьте адрес USDT-кошелька" required></div>' +
-          '<div class="field" style="margin-top:12px"><label>Сумма</label><div style="display:flex;gap:8px"><input class="input" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required><button type="button" class="btn btn-secondary" data-action="withdraw-max" style="flex-shrink:0;height:41px">Макс.</button></div></div>' +
+      '<form data-form="withdraw" class="withdraw-form">' +
+        '<div class="modal-body withdraw-body">' +
+          '<div class="withdraw-balance"><div><span>Доступный баланс</span><strong>' + money(state.balance) + ' <small>USDT</small></strong></div><div class="withdraw-balance-rub">≈ ' + rub(state.balance) + '</div></div>' +
+          '<div class="withdraw-label">Сеть вывода</div>' +
+          '<div class="withdraw-networks">' +
+            '<label class="net-choice"><input type="radio" name="network" value="TRC20" checked><span class="net-choice-body"><span class="net-choice-icon">' + icon('globe', 16) + '</span><span class="net-choice-text"><strong>TRC-20</strong><small>Tron · 1–5 минут</small></span><span class="net-choice-radio"></span></span></label>' +
+            '<label class="net-choice"><input type="radio" name="network" value="TON"><span class="net-choice-body"><span class="net-choice-icon">' + icon('diamond', 16) + '</span><span class="net-choice-text"><strong>TON</strong><small>Telegram Wallet · 1–5 минут</small></span><span class="net-choice-radio"></span></span></label>' +
+          '</div>' +
+          '<div class="field withdraw-field"><label>Адрес кошелька</label><div class="withdraw-input-wrap"><input class="input" name="address" placeholder="Вставьте адрес USDT-кошелька" required autocomplete="off"><button type="button" class="withdraw-paste" data-action="withdraw-paste">' + icon('copy', 11) + 'Вставить</button></div><div class="hint">Проверьте сеть: перевод в другой сети не восстановить.</div></div>' +
+          '<div class="field withdraw-field"><label>Сумма вывода</label><div class="withdraw-amount-wrap"><input class="input" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required><span class="withdraw-unit">USDT</span><button type="button" class="withdraw-max" data-action="withdraw-max">Макс.</button></div>' +
+            '<div class="withdraw-quick">' + [25, 50, 75, 100].map(function (pct) {
+              return '<button type="button" data-action="withdraw-percent" data-pct="' + pct + '">' + pct + '%</button>';
+            }).join('') + '</div>' +
+          '</div>' +
+          '<div class="withdraw-summary">' +
+            '<div><span>Комиссия сети</span><strong>0.00 USDT</strong></div>' +
+            '<div><span>Обработка</span><strong>~ 15 минут</strong></div>' +
+            '<div class="total"><span>К получению</span><strong id="withdrawTotal">0.00 USDT</strong></div>' +
+          '</div>' +
           '<div class="modal-error" id="withdrawError"></div>' +
-          '<div class="deposit-note" style="margin-top:12px">' + icon('info', 12) + 'Вывод обрабатывается в течение 15 минут. Проверьте адрес и сеть.</div>' +
+          '<div class="withdraw-note">' + icon('shieldCheck', 12) + 'Средства защищены. Вывод доступен только на ваш внешний кошелёк.</div>' +
         '</div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('upload', 14) + 'Вывести</button></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('upload', 14) + 'Вывести средства</button></div>' +
       '</form>';
-    openModal(html);
+    openModal(html, { className: 'withdraw-modal' });
   }
 
   function submitWithdraw(form) {
@@ -3055,19 +3329,16 @@
           '</div>' +
         '</div>' +
         '<div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
-            (isSellBlocked()
-              ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
-              : (user.verified
-                ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
-                : '<div class="verify-box"><span class="verify-icon">' + icon('shield', 19) + '</span><div><div class="verify-title">Получите бейдж Verified</div><div class="verify-text">Подтвердите возраст и адрес прописки, чтобы публиковать лоты.</div></div><button type="button" class="btn btn-primary" data-action="verify-seller">Пройти</button></div>')) +
-          '</div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Приватность</h2></div>' +
-            '<div class="info-callout">' + icon('lock', 16) + '<span>Мы не запрашиваем паспортные данные. Покупки, чаты и доставка защищены системой Escrow и Anti-Leak фильтром.</span></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('settings', 16) + '</span><div class="receipt-text">Настройки приватности<span>Скрыть онлайн-статус, уведомления</span></div><a class="link-arrow" href="#/settings" style="font-size:11px">Изменить</a></div>' +
-          '</div>' +
+          ((isSellBlocked() || user.verified || verificationStatus() === 'pending')
+            ? '<div class="section-panel panel">' +
+                '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
+                (isSellBlocked()
+                  ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
+                  : (user.verified
+                    ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
+                    : '<div class="verify-box pending"><span class="verify-icon">' + icon('clock', 19) + '</span><div><div class="verify-title">Заявка на проверке</div><div class="verify-text">Документы проверяет модератор. Результат появится в профиле.</div></div></div>')) +
+              '</div>'
+            : '') +
           '<div class="section-panel panel">' +
             '<div class="section-title-row"><h2>Premium</h2></div>' +
             (user.premium
@@ -3085,10 +3356,12 @@
 
   function renderSettingsPage() {
     var s = state.settings;
-    return '<div class="account-layout">' +
+    var isLight = (s.theme || 'dark') === 'light';
+    return '<div class="settings-page">' +
+      '<div class="settings-page-head"><h1>Настройки</h1><p class="page-subtitle">Профиль, приватность и уведомления</p></div>' +
+      '<div class="account-layout settings-account-layout">' +
       accountSidebar('settings') +
       '<div class="account-main">' +
-        '<div class="account-head"><div><h1>Настройки</h1><p class="page-subtitle">Профиль, приватность и уведомления.</p></div></div>' +
         '<form data-form="settings" class="settings-panel panel">' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('user', 16) + 'Профиль</div>' +
@@ -3102,6 +3375,15 @@
             '</div>' +
             '<div class="form-grid">' +
               '<div class="field full"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(state.user.nickname) + '" placeholder="Ваш никнейм"><div class="hint">Отображается в каталоге и чатах. Не используйте настоящие имя и фамилию.</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="settings-group theme-settings-group">' +
+            '<div class="theme-setting-row">' +
+              '<div class="theme-setting-text"><div class="settings-group-title">' + icon('sun', 16) + 'Тема интерфейса</div><div class="setting-row-sub">Светлая тема для дневного времени. Переключение без перезагрузки.</div></div>' +
+              '<button type="button" class="theme-toggle ' + (isLight ? 'is-light' : '') + '" data-action="theme-toggle" role="switch" aria-checked="' + (isLight ? 'true' : 'false') + '" aria-label="Переключить тему">' +
+                '<span class="theme-toggle-track"><span class="theme-toggle-thumb"><span class="theme-icon-sun" id="themeIconSun">' + icon('sun', 13) + '</span><span class="theme-icon-moon" id="themeIconMoon">' + icon('moon', 13) + '</span></span></span>' +
+                '<span class="theme-toggle-label">' + (isLight ? 'Светлая' : 'Тёмная') + '</span>' +
+              '</button>' +
             '</div>' +
           '</div>' +
           '<div class="settings-group">' +
@@ -3129,6 +3411,7 @@
           '</div>' +
           '<div style="display:flex;justify-content:flex-end;margin-top:18px"><button type="submit" class="btn btn-primary">' + icon('check', 15) + 'Сохранить изменения</button></div>' +
         '</form>' +
+      '</div>' +
       '</div>' +
     '</div>';
   }
@@ -4085,6 +4368,8 @@
 
   var SUPPORT_EMOJIS = ['❤️', '👍', '🔥', '😮', '🙏'];
   var supportReplyTo = null;
+  var chatReplyTo = null;
+  var CHAT_REACTIONS = ['❤️', '🔥', '😍', '👍'];
   var supportReplyTimer = null;
 
   function ensureSupportGreeting() {
@@ -4444,6 +4729,27 @@
       case 'gallery-thumb':
         setGalleryIndex(Number(el.getAttribute('data-index')));
         break;
+      case 'gallery-dot':
+        setGalleryIndex(Number(el.getAttribute('data-index')));
+        break;
+      case 'gallery-open':
+        openGalleryLightbox(galleryState.index);
+        break;
+      case 'lightbox-close':
+        closeModal();
+        break;
+      case 'lightbox-prev':
+        lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length;
+        updateLightbox();
+        break;
+      case 'lightbox-next':
+        lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length;
+        updateLightbox();
+        break;
+      case 'lightbox-dot':
+        lightboxState.index = Number(el.getAttribute('data-index'));
+        updateLightbox();
+        break;
       case 'wear-option':
         $$('#wearOptions .wear-option').forEach(function (b) { b.classList.remove('active'); });
         el.classList.add('active');
@@ -4571,7 +4877,31 @@
         break;
       case 'withdraw-max': {
         var amountInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
-        if (amountInput) amountInput.value = money(state.balance);
+        if (amountInput) {
+          amountInput.value = money(state.balance);
+          amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        break;
+      }
+      case 'withdraw-percent': {
+        var pctInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
+        if (pctInput) {
+          pctInput.value = money(round2(state.balance * Number(el.getAttribute('data-pct') || 0) / 100));
+          pctInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        break;
+      }
+      case 'withdraw-paste': {
+        var addrInput = document.querySelector('form[data-form="withdraw"] input[name="address"]');
+        if (!addrInput) break;
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (txt) {
+            if (txt) { addrInput.value = txt.trim(); addrInput.dispatchEvent(new Event('input', { bubbles: true })); toast('Адрес вставлен', 'success'); }
+          }).catch(function () { addrInput.focus(); toast('Вставьте адрес вручную', 'info'); });
+        } else {
+          addrInput.focus();
+          toast('Вставьте адрес вручную', 'info');
+        }
         break;
       }
       case 'tx-detail':
@@ -4714,6 +5044,9 @@
       case 'retry-verification':
         retryVerificationModal();
         break;
+      case 'theme-toggle':
+        setTheme((state.settings.theme || 'dark') === 'light' ? 'dark' : 'light');
+        break;
       case 'open-support-chat':
         openSupportChat();
         break;
@@ -4736,12 +5069,38 @@
         supportReplyTo = null;
         refreshSupportChat();
         break;
+      case 'chat-react':
+        toggleChatReaction(el.getAttribute('data-chat'), el.getAttribute('data-msg'), el.getAttribute('data-emoji'));
+        break;
+      case 'chat-reply':
+        setChatReply(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'chat-cancel-reply':
+        clearChatReply();
+        break;
+      case 'chat-copy': {
+        var copyMsg = null;
+        state.chats.some(function (c) {
+          copyMsg = c.messages.filter(function (m) { return m.id === id; })[0];
+          return !!copyMsg;
+        });
+        if (copyMsg) {
+          copyText(copyMsg.text || 'Фото', 'Сообщение скопировано');
+          el.classList.add('copied');
+          setTimeout(function () { el.classList.remove('copied'); }, 1600);
+        }
+        break;
+      }
       case 'support-react':
         toggleSupportReaction(id, el.getAttribute('data-emoji'));
         break;
       case 'support-copy': {
         var supMsg = (state.supportChat.messages || []).filter(function (m) { return m.id === id; })[0];
-        if (supMsg) copyText(supMsg.text, 'Сообщение скопировано');
+        if (supMsg) {
+          copyText(supMsg.text, 'Сообщение скопировано');
+          el.classList.add('copied');
+          setTimeout(function () { el.classList.remove('copied'); }, 1600);
+        }
         break;
       }
       default:
@@ -4807,7 +5166,7 @@
     } else if (type === 'chat') {
       var input = form.querySelector('input[name="message"]');
       if (input && input.value.trim()) {
-        sendChatMessage(id, input.value);
+        sendChatMessage(id, input.value, chatReplyTo && chatReplyTo.chatId === id ? chatReplyTo.msgId : null);
       }
     } else if (type === 'arbitration') {
       var dispute = disputeById(id);
@@ -4912,6 +5271,15 @@
       return;
     }
 
+    if (t.matches && t.matches('form[data-form="withdraw"] input[name="amount"]')) {
+      var wt = $('#withdrawTotal');
+      if (wt) {
+        var wv = Number(t.value);
+        wt.textContent = (isFinite(wv) && wv > 0 ? money(wv) : '0.00') + ' USDT';
+      }
+      return;
+    }
+
     if (t.id === 'supportInput') {
       t.style.height = 'auto';
       t.style.height = Math.min(t.scrollHeight, 120) + 'px';
@@ -4965,7 +5333,7 @@
     }
 
     if (t.matches('[data-option]')) {
-      updateProductTotals();
+      updateProductTotals(true);
       return;
     }
 
@@ -5054,6 +5422,10 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if ($('.gallery-lightbox-modal')) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
+    }
     if (e.key === 'Enter' && !e.shiftKey && document.activeElement && document.activeElement.id === 'supportInput') {
       e.preventDefault();
       var supForm = document.activeElement.closest('form');
@@ -5101,8 +5473,19 @@
 
     window.addEventListener('hashchange', function () {
       closeAllModals();
-      render();
-      window.scrollTo(0, 0);
+      var rootEl = $('#viewRoot');
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!rootEl || reduced || !rootEl.innerHTML) {
+        render();
+        window.scrollTo(0, 0);
+        return;
+      }
+      rootEl.classList.add('route-leave');
+      setTimeout(function () {
+        rootEl.classList.remove('route-leave');
+        render();
+        window.scrollTo(0, 0);
+      }, 155);
     });
   }
 
