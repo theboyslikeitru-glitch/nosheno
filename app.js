@@ -1,5 +1,11 @@
 const DLP_REGEX = /(?:\+7|8)[\s\-]?\(?[0-9]{3}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}|@[\w\d_]{4,}|(?:t\.me|telegram|телеграм|телега|тг|whatsapp|ватсап|vk\.com|инста)|https?:\/\/[^\s]+/i;
 
+const AVATAR_COLORS = [
+  "#FF3985", "#9333EA", "#2563EB", "#059669", 
+  "#D97706", "#DB2777", "#7C3AED", "#0D9488", 
+  "#EA580C", "#E11D48", "#4F46E5", "#0284C7"
+];
+
 const DEFAULT_PRODUCTS = [
   {
     id: "lot-101",
@@ -111,11 +117,22 @@ const DEFAULT_PRODUCTS = [
   }
 ];
 
+function getRandomColor() {
+  return AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+}
+
 const state = {
   balance: parseFloat(localStorage.getItem("nosheno_balance")) || 320.0,
   products: JSON.parse(localStorage.getItem("nosheno_products")) || DEFAULT_PRODUCTS,
   wishlist: JSON.parse(localStorage.getItem("nosheno_wishlist")) || [],
   deals: JSON.parse(localStorage.getItem("nosheno_deals")) || [],
+  cart: JSON.parse(localStorage.getItem("nosheno_cart")) || [],
+  user: {
+    nickname: localStorage.getItem("nosheno_user_nickname") || "NoshenoUser",
+    avatar: localStorage.getItem("nosheno_user_avatar") || "",
+    avatarColor: localStorage.getItem("nosheno_user_avatar_color") || getRandomColor(),
+    isSeller: localStorage.getItem("nosheno_user_is_seller") === "true"
+  },
   filters: {
     wearTime: "Любой",
     categories: [],
@@ -125,9 +142,10 @@ const state = {
   },
   viewMode: "grid",
   currentPage: 1,
-  itemsPerPage: 6,
+  itemsPerPage: 12,
   activeDealId: null,
-  uploadedImageBase64: null
+  uploadedLotImageBase64: null,
+  tempProfileAvatarBase64: null
 };
 
 const dom = {
@@ -137,10 +155,18 @@ const dom = {
   dealsBadge: document.getElementById("dealsBadge"),
   btnMessages: document.getElementById("btnMessages"),
   messagesBadge: document.getElementById("messagesBadge"),
+  btnCart: document.getElementById("btnCart"),
+  cartBadge: document.getElementById("cartBadge"),
   btnCreateLotTop: document.getElementById("btnCreateLotTop"),
+  headerAvatarBtn: document.getElementById("headerAvatarBtn"),
+  headerAvatarImg: document.getElementById("headerAvatarImg"),
+  headerAvatarFallback: document.getElementById("headerAvatarFallback"),
+  headerAvatarLetter: document.getElementById("headerAvatarLetter"),
   searchInput: document.getElementById("searchInput"),
   searchClear: document.getElementById("searchClear"),
+  appSidebar: document.getElementById("appSidebar"),
   btnResetFilters: document.getElementById("btnResetFilters"),
+  btnToggleMobileFilters: document.getElementById("btnToggleMobileFilters"),
   wearPillsGroup: document.getElementById("wearPillsGroup"),
   catCheckList: document.getElementById("catCheckList"),
   scentCheckList: document.getElementById("scentCheckList"),
@@ -151,6 +177,27 @@ const dom = {
   totalFoundLabel: document.getElementById("totalFoundLabel"),
   paginationGroup: document.getElementById("paginationGroup"),
   toastContainer: document.getElementById("toastContainer"),
+  mobNavCatalog: document.getElementById("mobNavCatalog"),
+  mobNavCart: document.getElementById("mobNavCart"),
+  mobCartBadge: document.getElementById("mobCartBadge"),
+  mobNavCreate: document.getElementById("mobNavCreate"),
+  mobNavDeals: document.getElementById("mobNavDeals"),
+  mobDealsBadge: document.getElementById("mobDealsBadge"),
+  mobNavProfile: document.getElementById("mobNavProfile"),
+  modalProfile: document.getElementById("modalProfile"),
+  profileModalAvatarImg: document.getElementById("profileModalAvatarImg"),
+  profileModalAvatarFallback: document.getElementById("profileModalAvatarFallback"),
+  profileModalAvatarLetter: document.getElementById("profileModalAvatarLetter"),
+  btnChooseAvatarFile: document.getElementById("btnChooseAvatarFile"),
+  btnResetAvatarToLetter: document.getElementById("btnResetAvatarToLetter"),
+  avatarFileInput: document.getElementById("avatarFileInput"),
+  profileNicknameInput: document.getElementById("profileNicknameInput"),
+  btnBecomeSeller: document.getElementById("btnBecomeSeller"),
+  btnSaveProfile: document.getElementById("btnSaveProfile"),
+  modalCart: document.getElementById("modalCart"),
+  cartItemsList: document.getElementById("cartItemsList"),
+  cartTotalPriceDisplay: document.getElementById("cartTotalPriceDisplay"),
+  btnCheckoutCart: document.getElementById("btnCheckoutCart"),
   modalWallet: document.getElementById("modalWallet"),
   modalLotDetails: document.getElementById("modalLotDetails"),
   modalCreateLot: document.getElementById("modalCreateLot"),
@@ -171,8 +218,13 @@ const dom = {
 };
 
 function initApp() {
+  if (!localStorage.getItem("nosheno_user_avatar_color")) {
+    localStorage.setItem("nosheno_user_avatar_color", state.user.avatarColor);
+  }
   updateBalanceDisplay();
-  updateBadgeStates();
+  updateUserAvatarUI();
+  updateCartBadges();
+  updateDealsBadges();
   setupEventListeners();
   renderCatalog();
 }
@@ -184,10 +236,73 @@ function updateBalanceDisplay() {
   localStorage.setItem("nosheno_balance", state.balance.toString());
 }
 
-function updateBadgeStates() {
+function updateUserAvatarUI() {
+  const letter = state.user.nickname.trim().charAt(0).toUpperCase() || "U";
+
+  if (state.user.avatar) {
+    if (dom.headerAvatarImg) {
+      dom.headerAvatarImg.src = state.user.avatar;
+      dom.headerAvatarImg.style.display = "block";
+    }
+    if (dom.headerAvatarFallback) {
+      dom.headerAvatarFallback.style.display = "none";
+    }
+    if (dom.profileModalAvatarImg) {
+      dom.profileModalAvatarImg.src = state.user.avatar;
+      dom.profileModalAvatarImg.style.display = "block";
+    }
+    if (dom.profileModalAvatarFallback) {
+      dom.profileModalAvatarFallback.style.display = "none";
+    }
+  } else {
+    if (dom.headerAvatarImg) dom.headerAvatarImg.style.display = "none";
+    if (dom.headerAvatarFallback) {
+      dom.headerAvatarFallback.style.display = "flex";
+      dom.headerAvatarFallback.style.backgroundColor = state.user.avatarColor;
+      if (dom.headerAvatarLetter) dom.headerAvatarLetter.textContent = letter;
+    }
+    if (dom.profileModalAvatarImg) dom.profileModalAvatarImg.style.display = "none";
+    if (dom.profileModalAvatarFallback) {
+      dom.profileModalAvatarFallback.style.display = "flex";
+      dom.profileModalAvatarFallback.style.backgroundColor = state.user.avatarColor;
+      if (dom.profileModalAvatarLetter) dom.profileModalAvatarLetter.textContent = letter;
+    }
+  }
+
+  if (dom.profileNicknameInput) {
+    dom.profileNicknameInput.value = state.user.nickname;
+  }
+
+  if (dom.btnBecomeSeller) {
+    if (state.user.isSeller) {
+      dom.btnBecomeSeller.textContent = "Продавец активен";
+      dom.btnBecomeSeller.disabled = true;
+      dom.btnBecomeSeller.style.opacity = "0.6";
+    } else {
+      dom.btnBecomeSeller.textContent = "Стать продавцом";
+      dom.btnBecomeSeller.disabled = false;
+      dom.btnBecomeSeller.style.opacity = "1";
+    }
+  }
+}
+
+function updateCartBadges() {
+  const count = state.cart.length;
+  if (dom.cartBadge) {
+    dom.cartBadge.classList.toggle("visible", count > 0);
+  }
+  if (dom.mobCartBadge) {
+    dom.mobCartBadge.classList.toggle("visible", count > 0);
+  }
+}
+
+function updateDealsBadges() {
   const activeDeals = state.deals.filter(d => d.status !== "Завершена" && d.status !== "Отменена");
   if (dom.dealsBadge) {
     dom.dealsBadge.classList.toggle("visible", activeDeals.length > 0);
+  }
+  if (dom.mobDealsBadge) {
+    dom.mobDealsBadge.classList.toggle("visible", activeDeals.length > 0);
   }
 }
 
@@ -232,11 +347,89 @@ function closeAllModals() {
   document.querySelectorAll(".modal-overlay.active").forEach(m => closeModal(m));
 }
 
+function compressImageFile(file, maxDimension, callback) {
+  if (!file.type.startsWith("image/")) {
+    showToast("Поддерживаются только изображения", "error");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = evt => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height && width > maxDimension) {
+        height = Math.round((height * maxDimension) / width);
+        width = maxDimension;
+      } else if (height > maxDimension) {
+        width = Math.round((width * maxDimension) / height);
+        height = maxDimension;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const base64 = canvas.toDataURL("image/jpeg", 0.82);
+      callback(base64);
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 function setupEventListeners() {
   if (dom.balanceBtn) dom.balanceBtn.addEventListener("click", () => openModal(dom.modalWallet));
   if (dom.btnCreateLotTop) dom.btnCreateLotTop.addEventListener("click", () => openModal(dom.modalCreateLot));
   if (dom.btnDeals) dom.btnDeals.addEventListener("click", () => openDealsListModal());
   if (dom.btnMessages) dom.btnMessages.addEventListener("click", () => openChatModalDefault());
+  if (dom.btnCart) dom.btnCart.addEventListener("click", () => openCartModal());
+  if (dom.headerAvatarBtn) dom.headerAvatarBtn.addEventListener("click", () => openProfileModal());
+
+  if (dom.btnToggleMobileFilters && dom.appSidebar) {
+    dom.btnToggleMobileFilters.addEventListener("click", () => {
+      dom.appSidebar.classList.toggle("mobile-open");
+    });
+  }
+
+  if (dom.mobNavCatalog) {
+    dom.mobNavCatalog.addEventListener("click", () => {
+      closeAllModals();
+      setMobileNavActive(dom.mobNavCatalog);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (dom.mobNavCart) {
+    dom.mobNavCart.addEventListener("click", () => {
+      setMobileNavActive(dom.mobNavCart);
+      openCartModal();
+    });
+  }
+
+  if (dom.mobNavCreate) {
+    dom.mobNavCreate.addEventListener("click", () => {
+      openModal(dom.modalCreateLot);
+    });
+  }
+
+  if (dom.mobNavDeals) {
+    dom.mobNavDeals.addEventListener("click", () => {
+      setMobileNavActive(dom.mobNavDeals);
+      openDealsListModal();
+    });
+  }
+
+  if (dom.mobNavProfile) {
+    dom.mobNavProfile.addEventListener("click", () => {
+      setMobileNavActive(dom.mobNavProfile);
+      openProfileModal();
+    });
+  }
 
   document.querySelectorAll("[data-modal-close]").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -332,6 +525,8 @@ function setupEventListeners() {
         });
       }
 
+      if (dom.appSidebar) dom.appSidebar.classList.remove("mobile-open");
+
       renderCatalog();
       showToast("Фильтры сброшены", "info");
     });
@@ -400,9 +595,219 @@ function setupEventListeners() {
     });
   }
 
+  setupProfileModalEvents();
+  setupCartEvents();
   setupPhotoUpload();
   setupLotCreation();
   setupChatMessaging();
+}
+
+function setMobileNavActive(activeBtn) {
+  document.querySelectorAll(".mob-nav-btn").forEach(b => b.classList.remove("active"));
+  if (activeBtn) activeBtn.classList.add("active");
+}
+
+function openProfileModal() {
+  updateUserAvatarUI();
+  state.tempProfileAvatarBase64 = state.user.avatar;
+  openModal(dom.modalProfile);
+}
+
+function setupProfileModalEvents() {
+  if (dom.btnChooseAvatarFile && dom.avatarFileInput) {
+    dom.btnChooseAvatarFile.addEventListener("click", () => dom.avatarFileInput.click());
+
+    dom.avatarFileInput.addEventListener("change", e => {
+      if (e.target.files && e.target.files[0]) {
+        compressImageFile(e.target.files[0], 400, base64 => {
+          state.tempProfileAvatarBase64 = base64;
+          if (dom.profileModalAvatarImg) {
+            dom.profileModalAvatarImg.src = base64;
+            dom.profileModalAvatarImg.style.display = "block";
+          }
+          if (dom.profileModalAvatarFallback) {
+            dom.profileModalAvatarFallback.style.display = "none";
+          }
+          showToast("Аватар загружен и оптимизирован", "success");
+        });
+      }
+    });
+  }
+
+  if (dom.btnResetAvatarToLetter) {
+    dom.btnResetAvatarToLetter.addEventListener("click", () => {
+      state.tempProfileAvatarBase64 = "";
+      state.user.avatarColor = getRandomColor();
+      localStorage.setItem("nosheno_user_avatar_color", state.user.avatarColor);
+
+      if (dom.profileModalAvatarImg) dom.profileModalAvatarImg.style.display = "none";
+      if (dom.profileModalAvatarFallback) {
+        dom.profileModalAvatarFallback.style.display = "flex";
+        dom.profileModalAvatarFallback.style.backgroundColor = state.user.avatarColor;
+        const letter = (dom.profileNicknameInput ? dom.profileNicknameInput.value : state.user.nickname).trim().charAt(0).toUpperCase() || "U";
+        if (dom.profileModalAvatarLetter) dom.profileModalAvatarLetter.textContent = letter;
+      }
+      showToast("Аватар сброшен к цветной букве", "info");
+    });
+  }
+
+  if (dom.btnBecomeSeller) {
+    dom.btnBecomeSeller.addEventListener("click", () => {
+      state.user.isSeller = true;
+      localStorage.setItem("nosheno_user_is_seller", "true");
+      updateUserAvatarUI();
+      showToast("Поздравляем! Ваш аккаунт верифицирован как Продавец", "success");
+    });
+  }
+
+  if (dom.btnSaveProfile) {
+    dom.btnSaveProfile.addEventListener("click", () => {
+      const newNick = dom.profileNicknameInput ? dom.profileNicknameInput.value.trim() : "";
+      if (!newNick) {
+        showToast("Никнейм не может быть пустым", "error");
+        return;
+      }
+
+      state.user.nickname = newNick;
+      state.user.avatar = state.tempProfileAvatarBase64 || "";
+
+      localStorage.setItem("nosheno_user_nickname", state.user.nickname);
+      localStorage.setItem("nosheno_user_avatar", state.user.avatar);
+
+      updateUserAvatarUI();
+      closeModal(dom.modalProfile);
+      showToast("Профиль успешно обновлён", "success");
+    });
+  }
+}
+
+function openCartModal() {
+  renderCartModalItems();
+  openModal(dom.modalCart);
+}
+
+function setupCartEvents() {
+  if (dom.btnCheckoutCart) {
+    dom.btnCheckoutCart.addEventListener("click", () => {
+      if (state.cart.length === 0) {
+        showToast("Корзина пуста", "info");
+        return;
+      }
+
+      const totalSum = state.cart.reduce((sum, item) => sum + item.price, 0);
+
+      if (state.balance < totalSum) {
+        showToast(`Недостаточно средств (${state.balance.toFixed(2)} USDT). Сумма заказа: ${totalSum} USDT`, "error");
+        closeModal(dom.modalCart);
+        openModal(dom.modalWallet);
+        return;
+      }
+
+      state.balance -= totalSum;
+      updateBalanceDisplay();
+
+      state.cart.forEach(item => {
+        const newDeal = {
+          id: `deal-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          productId: item.id,
+          productTitle: item.title,
+          price: item.price,
+          sellerName: item.seller.name,
+          sellerAvatar: item.seller.avatar,
+          status: "Оплачено (Escrow)",
+          createdAt: Date.now(),
+          messages: [
+            {
+              sender: "system",
+              text: `Escrow-смарт-контракт активирован. Сумма ${item.price} USDT заморожена до подтверждения получения.`,
+              time: formatTime(Date.now())
+            }
+          ]
+        };
+        state.deals.unshift(newDeal);
+      });
+
+      state.cart = [];
+      localStorage.setItem("nosheno_cart", JSON.stringify(state.cart));
+      localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
+
+      updateCartBadges();
+      updateDealsBadges();
+      closeModal(dom.modalCart);
+
+      showToast(`Заказ на сумму ${totalSum} USDT оформлен! Сделки переданы в Escrow.`, "success");
+      if (state.deals.length > 0) {
+        openDealEscrowModal(state.deals[0].id);
+      }
+    });
+  }
+}
+
+function addToCart(productId) {
+  const product = state.products.find(p => p.id === productId);
+  if (!product) return;
+
+  const exists = state.cart.some(item => item.id === productId);
+  if (exists) {
+    showToast("Этот товар уже находится в вашей корзине", "info");
+    openCartModal();
+    return;
+  }
+
+  state.cart.push(product);
+  localStorage.setItem("nosheno_cart", JSON.stringify(state.cart));
+  updateCartBadges();
+  showToast(`«${product.title}» добавлен в корзину`, "success");
+}
+
+function removeFromCart(productId) {
+  state.cart = state.cart.filter(item => item.id !== productId);
+  localStorage.setItem("nosheno_cart", JSON.stringify(state.cart));
+  updateCartBadges();
+  renderCartModalItems();
+  showToast("Товар удалён из корзины", "info");
+}
+
+function renderCartModalItems() {
+  if (!dom.cartItemsList || !dom.cartTotalPriceDisplay) return;
+
+  if (state.cart.length === 0) {
+    dom.cartItemsList.innerHTML = `
+      <div style="text-align: center; padding: 30px 10px; color: var(--text-muted);">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin: 0 auto 8px; opacity: 0.5;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        <div style="font-size: 14px; color: var(--text-secondary); font-weight: 500;">Ваша корзина пуста</div>
+        <div style="font-size: 12px; margin-top: 4px;">Выберите вещи в каталоге и нажмите «В корзину»</div>
+      </div>
+    `;
+    dom.cartTotalPriceDisplay.textContent = "0 USDT";
+    return;
+  }
+
+  let total = 0;
+  dom.cartItemsList.innerHTML = state.cart.map(item => {
+    total += item.price;
+    return `
+      <div class="cart-item">
+        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" class="cart-item-img">
+        <div class="cart-item-info">
+          <div class="cart-item-title">${escapeHtml(item.title)}</div>
+          <div class="cart-item-price">${item.price} USDT</div>
+        </div>
+        <button class="cart-item-remove" data-cart-remove-id="${item.id}" title="Удалить">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  dom.cartTotalPriceDisplay.textContent = `${total} USDT`;
+
+  dom.cartItemsList.querySelectorAll("[data-cart-remove-id]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.cartRemoveId;
+      removeFromCart(id);
+    });
+  });
 }
 
 function setupPhotoUpload() {
@@ -423,56 +828,26 @@ function setupPhotoUpload() {
     e.preventDefault();
     dom.lotPhotoDropzone.style.borderColor = "";
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handlePhotoCompression(e.dataTransfer.files[0]);
+      handleLotPhotoCompression(e.dataTransfer.files[0]);
     }
   });
 
   dom.lotPhotoInput.addEventListener("change", e => {
     if (e.target.files && e.target.files[0]) {
-      handlePhotoCompression(e.target.files[0]);
+      handleLotPhotoCompression(e.target.files[0]);
     }
   });
 }
 
-function handlePhotoCompression(file) {
-  if (!file.type.startsWith("image/")) {
-    showToast("Поддерживаются только изображения (JPEG, PNG, WEBP)", "error");
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = evt => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-
-      const maxDimension = 1200;
-      let width = img.width;
-      let height = img.height;
-
-      if (width > height && width > maxDimension) {
-        height = Math.round((height * maxDimension) / width);
-        width = maxDimension;
-      } else if (height > maxDimension) {
-        width = Math.round((width * maxDimension) / height);
-        height = maxDimension;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-      ctx.drawImage(img, 0, 0, width, height);
-
-      state.uploadedImageBase64 = canvas.toDataURL("image/jpeg", 0.82);
-      if (dom.lotPhotoPreview) {
-        dom.lotPhotoPreview.src = state.uploadedImageBase64;
-        dom.lotPhotoPreview.style.display = "block";
-      }
-      showToast("Фото успешно сжато и подготовлено к публикации", "success");
-    };
-    img.src = evt.target.result;
-  };
-  reader.readAsDataURL(file);
+function handleLotPhotoCompression(file) {
+  compressImageFile(file, 1200, base64 => {
+    state.uploadedLotImageBase64 = base64;
+    if (dom.lotPhotoPreview) {
+      dom.lotPhotoPreview.src = base64;
+      dom.lotPhotoPreview.style.display = "block";
+    }
+    showToast("Фото лота оптимизировано через Canvas", "success");
+  });
 }
 
 function setupLotCreation() {
@@ -501,12 +876,12 @@ function setupLotCreation() {
       scent,
       price,
       seller: {
-        name: "You_Seller",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+        name: state.user.nickname,
+        avatar: state.user.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
         rating: 5.0,
         dealsCount: 1
       },
-      image: state.uploadedImageBase64 || "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80",
+      image: state.uploadedLotImageBase64 || "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80",
       description: description || "Описание отсутствует.",
       createdAt: Date.now(),
       views: 1
@@ -516,7 +891,7 @@ function setupLotCreation() {
     localStorage.setItem("nosheno_products", JSON.stringify(state.products));
 
     dom.createLotForm.reset();
-    state.uploadedImageBase64 = null;
+    state.uploadedLotImageBase64 = null;
     if (dom.lotPhotoPreview) {
       dom.lotPhotoPreview.src = "";
       dom.lotPhotoPreview.style.display = "none";
@@ -648,7 +1023,7 @@ function attachProductCardEvents() {
     btn.addEventListener("click", e => {
       e.stopPropagation();
       const id = btn.dataset.buyId;
-      initiateEscrowBuy(id);
+      addToCart(id);
     });
   });
 
@@ -683,12 +1058,12 @@ function openLotDetailsModal(productId) {
   if (!container) return;
 
   container.innerHTML = `
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
       <div style="border-radius: 12px; overflow: hidden; height: 340px; background: #000;">
         <img src="${escapeHtml(product.image)}" style="width: 100%; height: 100%; object-fit: cover;">
       </div>
       <div style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <span class="badge-wear-time">${escapeHtml(product.wearTime)}</span>
           <span class="badge-wear-time" style="color: var(--accent);">${escapeHtml(product.category)}</span>
           <span class="badge-wear-time">Аромат: ${escapeHtml(product.scent)}</span>
@@ -706,7 +1081,7 @@ function openLotDetailsModal(productId) {
           <div style="font-size: 24px; font-weight: 700; color: #fff;">${product.price} USDT</div>
           <button class="btn-primary" id="btnModalBuyNow" style="height: 42px; padding: 0 24px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-            Купить через Escrow
+            В корзину
           </button>
         </div>
       </div>
@@ -715,56 +1090,10 @@ function openLotDetailsModal(productId) {
 
   document.getElementById("btnModalBuyNow").addEventListener("click", () => {
     closeModal(dom.modalLotDetails);
-    initiateEscrowBuy(product.id);
+    addToCart(product.id);
   });
 
   openModal(dom.modalLotDetails);
-}
-
-function initiateEscrowBuy(productId) {
-  const product = state.products.find(p => p.id === productId);
-  if (!product) return;
-
-  if (state.balance < product.price) {
-    showToast(`Недостаточно средств (${state.balance.toFixed(2)} USDT). Пополните кошелёк.`, "error");
-    openModal(dom.modalWallet);
-    return;
-  }
-
-  const existingDeal = state.deals.find(d => d.productId === productId && d.status === "Оплачено (Escrow)");
-  if (existingDeal) {
-    showToast("Сделка по этому лоту уже открыта в разделе Escrow", "info");
-    openDealEscrowModal(existingDeal.id);
-    return;
-  }
-
-  state.balance -= product.price;
-  updateBalanceDisplay();
-
-  const newDeal = {
-    id: `deal-${Date.now()}`,
-    productId: product.id,
-    productTitle: product.title,
-    price: product.price,
-    sellerName: product.seller.name,
-    sellerAvatar: product.seller.avatar,
-    status: "Оплачено (Escrow)",
-    createdAt: Date.now(),
-    messages: [
-      {
-        sender: "system",
-        text: `Escrow-смарт-контракт активирован. Сумма ${product.price} USDT заморожена до подтверждения получения покупателем.`,
-        time: formatTime(Date.now())
-      }
-    ]
-  };
-
-  state.deals.unshift(newDeal);
-  localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
-  updateBadgeStates();
-
-  showToast(`Оплачено ${product.price} USDT. Средства заморожены в Escrow`, "success");
-  openDealEscrowModal(newDeal.id);
 }
 
 function openDealEscrowModal(dealId) {
@@ -816,7 +1145,7 @@ function openDealEscrowModal(dealId) {
       </div>
     </div>
 
-    <div style="display: flex; gap: 12px;">
+    <div style="display: flex; gap: 12px; margin-top: 8px;">
       <button class="btn-secondary" id="btnOpenDealChat" style="flex: 1;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         Чат по сделке
@@ -845,7 +1174,7 @@ function openDealEscrowModal(dealId) {
         time: formatTime(Date.now())
       });
       localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
-      updateBadgeStates();
+      updateDealsBadges();
       showToast("Сделка успешно закрыта. Средства переведены продавцу!", "success");
       openDealEscrowModal(deal.id);
     });
@@ -856,7 +1185,7 @@ function openDealEscrowModal(dealId) {
 
 function openDealsListModal() {
   if (state.deals.length === 0) {
-    showToast("У вас пока нет активных или завершённых сделок", "info");
+    showToast("У вас пока нет активных сделок Escrow", "info");
     return;
   }
   openDealEscrowModal(state.deals[0].id);
@@ -884,7 +1213,7 @@ function handleSendMessage() {
 
   if (DLP_REGEX.test(text)) {
     if (dom.dlpWarning) dom.dlpWarning.classList.add("visible");
-    showToast("Передача прямых контактов запрещена правилами Escrow", "error");
+    showToast("Передача прямых контактов заблокирована для защиты Escrow", "error");
     return;
   }
 
@@ -910,7 +1239,7 @@ function handleSendMessage() {
     if (deal.status !== "Завершена") {
       deal.messages.push({
         sender: "seller",
-        text: "Спасибо за заказ! Посылка собрана в вакуумную упаковку и передана курьеру. Трек-номер скоро появится.",
+        text: "Спасибо за заказ! Посылка герметично упакована и готова к отправке.",
         time: formatTime(Date.now())
       });
       localStorage.setItem("nosheno_deals", JSON.stringify(state.deals));
