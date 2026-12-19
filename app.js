@@ -677,7 +677,7 @@
         reviews: 7
       },
       balance: 45,
-      showDemo: false,
+      showDemo: true,
       lots: [],
       auctions: seedAuctions(),
       verification: {
@@ -709,6 +709,8 @@
         pendingKey: false,
         attempts: 0,
         lockUntil: 0,
+        ephemeral: false,
+        ephemeralExpired: false,
         createdAt: null,
         migrated: false
       },
@@ -728,6 +730,7 @@
         page: 1,
         filters: { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' },
         depositNetwork: 'TRC20',
+        withdrawNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
         chatQuery: ''
@@ -752,6 +755,12 @@
       s.auth.migrated = true;
     }
     if (s.auth.hasAccount && !s.auth.nickname) s.auth.nickname = s.user.nickname || '';
+    if (s.auth.ephemeral && s.auth.authenticated) {
+      /* "Чужой компьютер": a reload always ends the session and asks for login again. */
+      s.auth.authenticated = false;
+      s.auth.pendingKey = false;
+      s.auth.ephemeralExpired = true;
+    }
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
@@ -793,6 +802,7 @@
   }
 
   var state = loadState();
+  if (state.auth && state.auth.ephemeralExpired) saveState();
 
   var themeTimer = null;
   function applyTheme(theme, animate) {
@@ -995,6 +1005,11 @@
   var authUi = {
     mode: 'signup',
     step: 'form',
+    signupStep: 'choose',
+    open: false,
+    gateText: '',
+    forceLogin: false,
+    returnHash: '',
     openEmail: false,
     error: '',
     loading: false,
@@ -1004,8 +1019,12 @@
     ageOk: false,
     fieldErrors: {},
     showPassword: false,
-    lockUntil: 0
+    lockUntil: 0,
+    values: {}
   };
+  var pendingAuthAction = null;
+  var authResizeTimer = null;
+  var authCopyTimer = null;
   var sellPhotos = [];
   var sellInitialized = false;
   var replyTimers = {};
@@ -1049,10 +1068,18 @@
       a.classList.toggle('active', a.getAttribute('data-nav') === group || (group === 'catalog' && a.getAttribute('data-nav') === 'catalog'));
     });
 
+    var authed = isAuthenticated();
+    var loginBtn = $('#headerLoginButton');
+    if (loginBtn) loginBtn.classList.toggle('hidden', authed);
+    var balanceBtn = $('#balanceButton');
+    if (balanceBtn) balanceBtn.classList.toggle('hidden', !authed);
+    var avatarBtn = $('#avatarButton');
+    if (avatarBtn) avatarBtn.classList.toggle('hidden', !authed);
+
     var bal = $('#headerBalance');
     if (bal) bal.textContent = usdt(state.balance);
 
-    var unread = totalUnread();
+    var unread = authed ? totalUnread() : 0;
     var navBadge = $('#navMessagesBadge');
     if (navBadge) {
       navBadge.textContent = unread;
@@ -1152,6 +1179,101 @@
     return !!(state.auth && state.auth.authenticated);
   }
 
+  var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
+  var AUTH_GATE_COPY = {
+    checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ через Escrow.',
+    bid: 'Войдите, чтобы сделать ставку на аукционе.',
+    sell: 'Войдите, чтобы разместить объявление.',
+    chat: 'Войдите, чтобы открыть чат с продавцом.',
+    ppv: 'Войдите, чтобы открыть платный контент.',
+    account: 'Войдите, чтобы открыть этот раздел.',
+    complaint: 'Войдите, чтобы отправить жалобу.',
+    premium: 'Войдите, чтобы подключить Premium.',
+    support: 'Войдите, чтобы написать в поддержку.',
+    general: 'Войдите в аккаунт или создайте новый — это займёт минуту.'
+  };
+
+  function routeRequiresAuth(route) {
+    return AUTH_ROUTE_GUARDS.indexOf(route && route.name) !== -1;
+  }
+
+  function primeAuthGate(pending, text) {
+    closeAllModals();
+    pendingAuthAction = pending || null;
+    authUi.open = true;
+    authUi.started = true;
+    authUi.mode = state.auth.hasAccount ? 'login' : 'signup';
+    authUi.step = 'form';
+    authUi.signupStep = 'choose';
+    authUi.error = '';
+    authUi.loading = false;
+    authUi.fieldErrors = {};
+    authUi.ageOk = false;
+    authUi.openEmail = false;
+    authUi.values = {};
+    authUi.gateText = text || AUTH_GATE_COPY.general;
+    authUi.forceLogin = !!(pending && pending.forceLogin);
+    authUi.returnHash = (location.hash || '#/catalog');
+  }
+
+  function openAuthGate(pending, text) {
+    if (isAuthenticated()) return false;
+    primeAuthGate(pending, text);
+    render();
+    return true;
+  }
+
+  function guardAuth(pending, text) {
+    if (isAuthenticated()) return false;
+    openAuthGate(pending || { href: location.hash || '#/catalog' }, text || AUTH_GATE_COPY.general);
+    return true;
+  }
+
+  function closeAuthGate() {
+    if (authUi.forceLogin || (state.auth.pendingKey && state.auth.recoveryKey)) return;
+    authUi.open = false;
+    authUi.gateText = '';
+    authUi.forceLogin = false;
+    pendingAuthAction = null;
+    if (routeRequiresAuth(parseRoute())) {
+      navigateTo('#/catalog');
+    } else {
+      render();
+    }
+  }
+
+  function runPendingAuthAction(pending) {
+    if (!pending) return;
+    if (pending.href && location.hash !== pending.href) {
+      try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
+    }
+    if (pending.type === 'checkout-lot' && pending.lotId) {
+      openCheckoutForLot(pending.lotId);
+    } else if (pending.type === 'checkout-cart') {
+      openCheckoutForCart();
+    } else if (pending.type === 'bid' && pending.id) {
+      var route = parseRoute();
+      if (route.name !== 'auction' || route.id !== pending.id) {
+        navigateTo('#/auction/' + encodeURIComponent(pending.id));
+        setTimeout(function () { openAuctionBidModal(pending.id); }, 180);
+      } else {
+        openAuctionBidModal(pending.id);
+      }
+    } else if (pending.type === 'auction-checkout' && pending.id) {
+      openAuctionCheckout(pending.id, pending.mode || 'win');
+    } else if (pending.type === 'chat' && pending.sellerId) {
+      openChatWithSeller(pending.sellerId);
+    } else if (pending.type === 'ppv' && pending.chatId) {
+      buyPpvModal(pending.chatId, pending.msgId);
+    } else if (pending.type === 'complaint') {
+      openComplaintModal(pending.sellerId, pending.chatId);
+    } else if (pending.type === 'premium') {
+      openPremiumModal();
+    } else if (pending.type === 'support') {
+      openSupportChat();
+    }
+  }
+
   function stopAuthSlider() {
     if (authSlideTimer) {
       clearInterval(authSlideTimer);
@@ -1197,6 +1319,11 @@
     authUi = {
       mode: 'signup',
       step: 'form',
+      signupStep: 'choose',
+      open: false,
+      gateText: '',
+      forceLogin: false,
+      returnHash: '',
       openEmail: false,
       error: '',
       loading: false,
@@ -1310,7 +1437,7 @@
         '<div class="auth-benefits">' +
           '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
-          '<div class="auth-benefit">' + icon('vacuum', 17) + '<span>Вакуум<br><b>и постоматы</b></span></div>' +
+          '<div class="auth-benefit">' + icon('truck', 17) + '<span>Доставка<br><b>по всей России</b></span></div>' +
         '</div>' +
         '<div class="auth-slide-bars">' + bars + '</div>' +
       '</div>' +
@@ -1337,50 +1464,60 @@
         '<span class="auth-quick-copy"><b>' + (reg ? 'Подключить TON-кошелёк' : 'Войти через TON-кошелёк') + '</b><small>Tonkeeper · Telegram Wallet · QR</small></span>' +
         '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
       '</button>' +
-    '</div>' +
-    '<div class="auth-divider"><span>' + (reg ? 'или анонимно по никнейму' : 'или по логину') + '</span></div>';
+    '</div>';
+  }
+
+  function authGateMarkup() {
+    if (!authUi.gateText) return '';
+    return '<div class="auth-gate-note">' + icon('lock', 14) + '<span>' + esc(authUi.gateText) + '</span></div>';
   }
 
   function renderAuthSignupForm() {
     var v = authUi.values || {};
     var nick = v.signupNickname || '';
+    if (authUi.signupStep === 'password') {
+      return '<form class="auth-form auth-step-form" data-form="auth-signup" data-step="password" novalidate>' +
+        '<div class="auth-chosen-user"><span>Ваш никнейм</span><b>' + esc(nick) + '</b><button type="button" data-action="auth-signup-back">Изменить</button></div>' +
+        '<div class="' + authFieldClass('password') + '">' +
+          '<label class="auth-label" for="authPassword">Пароль</label>' +
+          '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
+            '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов" data-auth-autofocus>' +
+            '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
+          '</div>' +
+          (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
+          authStrengthMarkup('') +
+        '</div>' +
+        authAgeMarkup('authAge', authUi.ageOk, false) +
+        authErrorMarkup() +
+        '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
+          (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Создать аккаунт') +
+        '</button>' +
+        authLegalNoteMarkup() +
+      '</form>';
+    }
     var nicStatus = authNicknameStatus(nick);
-    return '<form class="auth-form" data-form="auth-signup" novalidate>' +
+    return '<form class="auth-form auth-step-form" data-form="auth-signup" data-step="nickname" novalidate>' +
       '<div class="' + authFieldClass('nickname') + '">' +
         '<label class="auth-label" for="authNickname">Никнейм</label>' +
         '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
           '<input class="auth-input" id="authNickname" name="nickname" maxlength="20" autocomplete="username" spellcheck="false" placeholder="например, night_flower" value="' + esc(nick) + '" data-auth-autofocus>' +
           '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
         '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">3–20 символов. Без настоящих имени и фамилии.</div>') +
+        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">Не используйте настоящее имя и фамилию. 3–20 символов.</div>') +
       '</div>' +
-      '<div class="' + authFieldClass('password') + '">' +
-        '<label class="auth-label" for="authPassword">Пароль</label>' +
-        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов" value="">' +
-          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
-        authStrengthMarkup('') +
-      '</div>' +
-      '<div class="auth-email-toggle-row">' +
-        '<button type="button" class="auth-email-toggle' + (authUi.openEmail ? ' is-open' : '') + '" data-action="auth-toggle-email" aria-expanded="' + (authUi.openEmail ? 'true' : 'false') + '">' + icon(authUi.openEmail ? 'minus' : 'plus', 13) + 'Указать резервный Email <span>(необязательно)</span></button>' +
-      '</div>' +
-      '<div class="auth-email-field auth-field' + (authUi.openEmail || v.signupEmail ? ' is-open' : '') + (authUi.fieldErrors && authUi.fieldErrors.email ? ' is-error' : '') + '">' +
-        '<label class="auth-label" for="authEmail">Резервный Email</label>' +
-        '<div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" value="' + esc(v.signupEmail || '') + '">' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.email ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.email) + '</div>' : '<div class="auth-hint">Только для восстановления доступа. Не показывается другим пользователям.</div>') +
-      '</div>' +
-      '<div class="auth-verify-box"><span class="auth-verify-icon">' + icon('shieldCheck', 17) + '</span><div><b>Анонимная регистрация</b><small>Телефон и документы не нужны. Возраст подтверждается галочкой ниже.</small></div><span class="auth-verify-check">' + icon('checkCircle', 17) + '</span></div>' +
-      authAgeMarkup('authAge', authUi.ageOk, false) +
       authErrorMarkup() +
-      '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
-        (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Создать аккаунт') +
-      '</button>' +
-      authLegalNoteMarkup() +
+      '<button type="submit" class="auth-submit">Продолжить ' + icon('arrowRight', 15) + '</button>' +
+      '<p class="auth-step-note">Пароль придумаем на следующем шаге.</p>' +
     '</form>';
+  }
+
+  function renderAuthAnonChoice() {
+    return '<button type="button" class="auth-method-card" data-action="auth-signup-anon">' +
+      '<span class="auth-method-icon">' + icon('user', 19) + '</span>' +
+      '<span class="auth-method-copy"><b>Анонимная регистрация</b><small>Только никнейм и пароль. Без Email, телефона и паспорта.</small></span>' +
+      '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
+    '</button>' +
+    '<p class="auth-method-note">' + icon('shieldCheck', 12) + 'Резервный ключ выдадим после создания аккаунта.</p>';
   }
 
   function renderAuthLoginForm() {
@@ -1388,9 +1525,9 @@
     return '<form class="auth-form" data-form="auth-login" novalidate>' +
       (state.auth.hasAccount && !state.auth.passwordHash ? '<div class="auth-demo-account">' + icon('info', 13) + '<span>В этом аккаунте нет пароля. Войдите через Telegram или TON либо создайте новый аккаунт.</span></div>' : '') +
       '<div class="' + authFieldClass('login') + '">' +
-        '<label class="auth-label" for="authLoginId">Никнейм или резервный Email</label>' +
+        '<label class="auth-label" for="authLoginId">Никнейм</label>' +
         '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authLoginId" name="login" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм или email" value="' + esc(v.loginId || '') + '" data-auth-autofocus>' +
+          '<input class="auth-input" id="authLoginId" name="login" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм" value="' + esc(v.loginId || '') + '" data-auth-autofocus>' +
         '</div>' +
         (authUi.fieldErrors && authUi.fieldErrors.login ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.login) + '</div>' : '') +
       '</div>' +
@@ -1403,7 +1540,7 @@
         (authUi.fieldErrors && authUi.fieldErrors.loginPassword ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.loginPassword) + '</div>' : '') +
       '</div>' +
       '<div class="auth-login-row">' +
-        '<label class="auth-remember"><input type="checkbox" name="session30" checked><span class="auth-check-box">' + icon('check', 11, '', 2.4) + '</span><span>Запомнить сессию на 30 дней</span></label>' +
+        '<label class="auth-remember" title="Потребуется войти снова после перезагрузки"><input type="checkbox" name="ephemeral" ' + ((authUi.values && typeof authUi.values.ephemeral === 'boolean') ? (authUi.values.ephemeral ? 'checked' : '') : (state.auth.ephemeral ? 'checked' : '')) + '><span class="auth-check-box">' + icon('check', 11, '', 2.4) + '</span><span>Чужой компьютер</span></label>' +
         '<button type="button" class="auth-forgot-link" data-action="auth-forgot">Забыли пароль?</button>' +
       '</div>' +
       authErrorMarkup() +
@@ -1426,7 +1563,7 @@
         '<button type="button" class="auth-key-btn" data-action="auth-copy-key">' + icon('copy', 15) + 'Копировать код</button>' +
         '<button type="button" class="auth-key-btn" data-action="auth-download-key">' + icon('download', 15) + 'Скачать .txt</button>' +
       '</div>' +
-      '<div class="auth-key-warning">' + icon('alert', 15) + '<span>Никому не передавайте ключ. ' + (state.auth.email ? 'Восстановить доступ можно будет также по резервному Email.' : 'При потере ключа и пароля доступ восстановить нельзя.') + '</span></div>' +
+      '<div class="auth-key-warning">' + icon('alert', 15) + '<span>Никому не передавайте ключ. При потере ключа и пароля доступ восстановить нельзя.</span></div>' +
       '<div class="auth-key-confirm">' +
         '<label class="auth-check" aria-label="Я сохранил ключ">' +
           '<input type="checkbox" id="authKeySaved" data-key-saved aria-label="Я сохранил(а) ключ в надёжном месте">' +
@@ -1439,54 +1576,15 @@
     '</div>';
   }
 
-  function maskEmail(email) {
-    var e = String(email || '');
-    var at = e.indexOf('@');
-    if (at < 1) return e;
-    var name = e.slice(0, at);
-    var domain = e.slice(at);
-    return name.slice(0, 2) + '***' + domain;
-  }
-
   function renderAuthForgot() {
-    var keyTab = authUi.forgotTab !== 'email';
-    var tabs = '<div class="auth-mini-tabs" role="tablist">' +
-      '<button type="button" role="tab" aria-selected="' + (keyTab ? 'true' : 'false') + '" class="auth-mini-tab' + (keyTab ? ' is-active' : '') + '" data-action="auth-forgot-tab" data-tab="key">По секретному ключу</button>' +
-      '<button type="button" role="tab" aria-selected="' + (!keyTab ? 'true' : 'false') + '" class="auth-mini-tab' + (!keyTab ? ' is-active' : '') + '" data-action="auth-forgot-tab" data-tab="email">По резервному Email</button>' +
-    '</div>';
-    var body = '';
-    if (keyTab) {
-      body = '<form class="auth-form" data-form="auth-forgot-key" novalidate>' +
+    return '<div class="auth-forgot-head"><button type="button" class="auth-back-link" data-action="auth-back">' + icon('arrowLeft', 15) + 'Назад</button><div class="auth-kicker">Восстановление доступа</div><h2>Вернитесь в аккаунт</h2><p>Без звонков и писем. Только секретный ключ, который выдали при регистрации.</p></div>' +
+      '<form class="auth-form" data-form="auth-forgot-key" novalidate>' +
         '<div class="auth-field"><label class="auth-label" for="authForgotNick">Никнейм</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNick" name="nickname" autocomplete="username" placeholder="Ваш никнейм" data-auth-autofocus></div></div>' +
         '<div class="auth-field"><label class="auth-label" for="authForgotKey">Секретный ключ</label><div class="auth-input-wrap">' + icon('key', 16, 'auth-input-icon') + '<input class="auth-input auth-mono" id="authForgotKey" name="key" placeholder="NSN-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div class="auth-hint">Формат: NSN-8K4M-9P2V-7Q1X</div></div>' +
-        '<div class="auth-field"><label class="auth-label" for="authForgotNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов">' + '</div>' + authStrengthMarkup('') + '</div>' +
+        '<div class="auth-field"><label class="auth-label" for="authForgotNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов"></div>' + authStrengthMarkup('') + '</div>' +
         authErrorMarkup() +
         '<button type="submit" class="auth-submit">Сбросить пароль</button>' +
       '</form>';
-    } else if (!state.auth.hasAccount) {
-      body = '<div class="auth-empty-note">' + icon('info', 18) + '<span>Аккаунт ещё не создан. Зарегистрируйтесь, чтобы получить резервный Email.</span></div><button type="button" class="auth-submit" data-action="auth-back">К регистрации</button>';
-    } else if (!state.auth.email) {
-      body = '<div class="auth-empty-note">' + icon('info', 18) + '<span>Резервный Email не привязан к аккаунту. Восстановите доступ по секретному ключу.</span></div><button type="button" class="auth-submit" data-action="auth-forgot-tab" data-tab="key">Восстановить по ключу</button>';
-    } else if (!authUi.emailSent) {
-      body = '<form class="auth-form" data-form="auth-send-code" novalidate>' +
-        '<div class="auth-field"><label class="auth-label" for="authEmailLookup">Никнейм или Email</label><div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') + '<input class="auth-input" id="authEmailLookup" name="identifier" autocomplete="username" placeholder="' + esc(state.auth.nickname) + '" data-auth-autofocus></div></div>' +
-        '<div class="auth-recovery-target">' + icon('mail', 14) + '<span>Код придёт на ' + esc(maskEmail(state.auth.email)) + '</span></div>' +
-        authErrorMarkup() +
-        '<button type="submit" class="auth-submit">Отправить код</button>' +
-        '<p class="auth-legal-note">Если резервный Email недоступен, используйте секретный ключ.</p>' +
-      '</form>';
-    } else {
-      body = '<form class="auth-form" data-form="auth-forgot-email" novalidate>' +
-        '<div class="auth-code-callout">' + icon('mail', 16) + '<div><b>Код отправлен</b><small>Демо-режим: код <strong>' + authUi.demoCode + '</strong></small></div></div>' +
-        '<div class="auth-field"><label class="auth-label" for="authEmailCode">6-значный код</label><div class="auth-input-wrap">' + icon('shieldCheck', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authEmailCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" data-auth-autofocus></div></div>' +
-        '<div class="auth-field"><label class="auth-label" for="authEmailNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authEmailNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов"></div>' + authStrengthMarkup('') + '</div>' +
-        authErrorMarkup() +
-        '<button type="submit" class="auth-submit">Сбросить пароль</button>' +
-        '<button type="button" class="auth-text-btn" data-action="auth-send-again">Отправить код повторно</button>' +
-      '</form>';
-    }
-    return '<div class="auth-forgot-head"><button type="button" class="auth-back-link" data-action="auth-back">' + icon('arrowLeft', 15) + 'Назад</button><div class="auth-kicker">Восстановление доступа</div><h2>Вернитесь в аккаунт</h2><p>Никаких звонков и писем с настоящим именем. Только ключ или резервный Email.</p></div>' +
-      tabs + body;
   }
 
   function renderAuthPage() {
@@ -1497,25 +1595,44 @@
     var isRecovery = !!(state.auth.pendingKey && state.auth.recoveryKey);
     if (isRecovery) authUi.step = 'recovery';
     if (authUi.step === 'recovery' && !isRecovery) authUi.step = 'form';
-    var card;
+    var card = '';
+    var canClose = authUi.open && !authUi.forceLogin && !isRecovery;
     if (authUi.step === 'recovery') {
       card = '<div class="auth-card auth-card-key">' + renderAuthRecoveryScreen() + '</div>';
     } else if (authUi.step === 'forgot') {
-      card = '<div class="auth-card auth-card-forgot">' +
-        renderAuthForgot() +
-      '</div>';
-    } else {
-      var signup = authUi.mode === 'signup';
+      card = '<div class="auth-card auth-card-forgot">' + renderAuthForgot() + '</div>';
+    } else if (authUi.mode === 'login') {
       card = '<div class="auth-card">' +
         renderAuthTabs() +
-        '<div class="auth-heading"><h2>' + (signup ? 'Создать анонимный аккаунт' : 'С возвращением') + '</h2><p>' + (signup ? 'Без телефона, паспорта и лишних вопросов.' : 'Войдите по никнейму или резервному Email.') + '</p></div>' +
+        authGateMarkup() +
+        '<div class="auth-heading"><h2>С возвращением</h2><p>Войдите по никнейму и паролю.</p></div>' +
         renderAuthQuickButtons() +
-        (signup ? renderAuthSignupForm() : renderAuthLoginForm()) +
-        '<div class="auth-switch">' + (signup ? 'Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button>' : 'Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button>') + '</div>' +
-        (signup ? '<div class="auth-seller-hint">' + icon('info', 13) + '<span>Хочешь продавать? Верификация продавца откроется сразу после входа в разделе «Профиль».</span></div>' : '') +
+        '<div class="auth-divider"><span>или по логину</span></div>' +
+        renderAuthLoginForm() +
+        '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button></div>' +
+      '</div>';
+    } else if (authUi.signupStep === 'nickname' || authUi.signupStep === 'password') {
+      var isPasswordStep = authUi.signupStep === 'password';
+      card = '<div class="auth-card auth-card-step">' +
+        renderAuthTabs() +
+        authGateMarkup() +
+        '<div class="auth-step-top"><button type="button" class="auth-back-link" data-action="auth-signup-back">' + icon('arrowLeft', 14) + (isPasswordStep ? 'Назад к никнейму' : 'Способы регистрации') + '</button><span class="auth-step-count">Шаг ' + (isPasswordStep ? '2' : '1') + ' из 2</span></div>' +
+        '<div class="auth-heading"><h2>' + (isPasswordStep ? 'Придумайте пароль' : 'Придумайте никнейм') + '</h2><p>' + (isPasswordStep ? 'Минимум 8 символов, буквы и цифры.' : 'Под этим именем вас увидят покупатели.') + '</p></div>' +
+        renderAuthSignupForm() +
+      '</div>';
+    } else {
+      card = '<div class="auth-card auth-card-choose">' +
+        renderAuthTabs() +
+        authGateMarkup() +
+        '<div class="auth-heading"><h2>Создать анонимный аккаунт</h2><p>Выберите способ — без паспорта и лишних вопросов.</p></div>' +
+        renderAuthQuickButtons() +
+        '<div class="auth-divider"><span>или анонимно</span></div>' +
+        renderAuthAnonChoice() +
+        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
       '</div>';
     }
     return '<main class="auth-screen">' +
+      (canClose ? '<button type="button" class="auth-close" data-action="auth-close" aria-label="Закрыть и вернуться на сайт">' + icon('x', 18) + '</button>' : '') +
       renderAuthVisual() +
       '<section class="auth-panel">' +
         card +
@@ -1545,10 +1662,36 @@
   function renderAuthNow() {
     var root = $('#viewRoot');
     if (!root || isAuthenticated()) return;
+    var oldCard = root.querySelector('.auth-card');
+    var oldHeight = oldCard ? oldCard.getBoundingClientRect().height : 0;
     document.body.classList.remove('auth-input-focus');
+    document.body.classList.add('auth-mode');
+    document.documentElement.setAttribute('data-auth-boot', '');
+    document.title = 'Вход и регистрация — NOSHENO';
+    currentRoute = { name: 'auth', id: null };
+    setPage('auth');
     root.innerHTML = renderAuthPage();
     root.classList.remove('route-enter', 'anim-cards');
     root.setAttribute('data-route', 'auth');
+    var newCard = root.querySelector('.auth-card');
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (oldHeight && newCard && !reduceMotion) {
+      var newHeight = newCard.getBoundingClientRect().height;
+      if (Math.abs(newHeight - oldHeight) > 2) {
+        newCard.style.height = oldHeight + 'px';
+        newCard.style.overflow = 'hidden';
+        newCard.style.transition = 'none';
+        void newCard.offsetHeight;
+        newCard.style.transition = 'height .34s cubic-bezier(.22, .9, .3, 1)';
+        newCard.style.height = newHeight + 'px';
+        if (authResizeTimer) clearTimeout(authResizeTimer);
+        authResizeTimer = setTimeout(function () {
+          newCard.style.height = '';
+          newCard.style.overflow = '';
+          newCard.style.transition = '';
+        }, 380);
+      }
+    }
     startAuthSlider();
     lockAuthWhileLoading(root);
     var focusEl = root.querySelector('[data-auth-autofocus]');
@@ -1609,11 +1752,15 @@
   }
 
   function completeAuthEntry(message) {
+    var pending = pendingAuthAction;
+    pendingAuthAction = null;
     state.auth.authenticated = true;
     state.auth.hasAccount = true;
     state.auth.method = state.auth.method || 'nickname';
     state.auth.pendingKey = false;
     state.auth.attempts = 0;
+    state.auth.lockUntil = 0;
+    state.auth.ephemeralExpired = false;
     if (!state.auth.nickname) state.auth.nickname = state.user.nickname || generatedAnonNickname();
     state.user.nickname = state.auth.nickname;
     if (state.settings) state.settings.ageConfirmed = true;
@@ -1622,11 +1769,14 @@
     document.body.classList.remove('auth-mode');
     document.body.classList.remove('auth-input-focus');
     stopAuthSlider();
-    if (!location.hash || location.hash.indexOf('#/auth') === 0) {
+    if (pending && pending.href) {
+      try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
+    } else if (!location.hash || location.hash.indexOf('#/auth') === 0) {
       try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
     }
     render();
     if (message) toast(message, 'success');
+    if (pending) setTimeout(function () { runPendingAuthAction(pending); }, 160);
   }
 
   function authError(message) {
@@ -1668,26 +1818,36 @@
   }
 
   function handleAuthSignup(form) {
-    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || '').trim();
+    var step = form.getAttribute('data-step') || 'nickname';
+    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || (authUi.values && authUi.values.signupNickname) || '').trim();
     var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    var email = String((form.querySelector('[name="email"]') || {}).value || '').trim();
-    authUi.values = { signupNickname: nickname, signupEmail: email };
-    authUi.fieldErrors = {};
     authUi.error = '';
-    if (!authNicknameValid(nickname)) {
-      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–20 символов, буквы, цифры и подчёркивание. Без пробелов и спецсимволов.');
+    authUi.fieldErrors = {};
+
+    if (step === 'nickname') {
+      if (!authNicknameValid(nickname)) {
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–20 символов, буквы, цифры и подчёркивание. Без пробелов и спецсимволов.');
+        return;
+      }
+      if (authNicknameTaken(nickname)) {
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
+        return;
+      }
+      authUi.values = Object.assign({}, authUi.values, { signupNickname: nickname });
+      authUi.signupStep = 'password';
+      authUi.ageOk = false;
+      renderAuthNow();
       return;
     }
-    if (authNicknameTaken(nickname)) {
-      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
+
+    if (!authNicknameValid(nickname)) {
+      authUi.signupStep = 'nickname';
+      authUi.fieldErrors = { nickname: 'Вернитесь к первому шагу и проверьте никнейм.' };
+      renderAuthNow();
       return;
     }
     if (!authPasswordValid(password)) {
       authInlineError(form, form.querySelector('[name="password"]'), 'Слишком простой пароль. Нужно минимум 8 символов, буква и цифра.');
-      return;
-    }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      authInlineError(form, form.querySelector('[name="email"]'), 'Похоже, в адресе ошибка. Проверьте Email или оставьте поле пустым.');
       return;
     }
     if (!authUi.ageOk) {
@@ -1707,7 +1867,7 @@
         authenticated: false,
         hasAccount: true,
         nickname: nickname,
-        email: email,
+        email: '',
         passwordHash: hashAuthPassword(password, salt),
         salt: salt,
         recoveryKey: generateRecoveryKey(),
@@ -1715,6 +1875,8 @@
         pendingKey: true,
         attempts: 0,
         lockUntil: 0,
+        ephemeral: false,
+        ephemeralExpired: false,
         createdAt: Date.now(),
         migrated: false,
         session30: true
@@ -1722,23 +1884,24 @@
       state.user.nickname = nickname;
       state.showDemo = true;
       authUi.loading = false;
+      authUi.signupStep = 'choose';
       document.body.classList.remove('auth-input-focus');
       authUi.ageOk = false;
       authUi.values = {};
       saveState();
       render();
-    }, 1000);
+    }, 900);
   }
 
   function handleAuthLogin(form) {
     var login = String((form.querySelector('[name="login"]') || {}).value || '').trim();
     var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    var remember = !!(form.querySelector('[name="session30"]') || {}).checked;
-    authUi.values = { loginId: login };
+    var ephemeral = !!(form.querySelector('[name="ephemeral"]') || {}).checked;
+    authUi.values = { loginId: login, ephemeral: ephemeral };
     authUi.fieldErrors = {};
     authUi.error = '';
     if (!login) {
-      authUi.fieldErrors.login = 'Введите никнейм или резервный Email.';
+      authUi.fieldErrors.login = 'Введите никнейм.';
       authError('Заполните поле входа.');
       return;
     }
@@ -1792,7 +1955,9 @@
       state.auth.lockUntil = 0;
       authUi.lockUntil = 0;
       state.auth.method = 'nickname';
-      state.auth.session30 = remember;
+      state.auth.ephemeral = ephemeral;
+      state.auth.ephemeralExpired = false;
+      state.auth.session30 = !ephemeral;
       completeAuthEntry('С возвращением, ' + state.auth.nickname);
     }, 950);
   }
@@ -1830,45 +1995,9 @@
     state.auth.salt = salt;
     state.auth.passwordHash = hashAuthPassword(password, salt);
     state.auth.attempts = 0;
-    authUi.step = 'form';
-    completeAuthEntry('Пароль изменён. Вы вошли в аккаунт');
-  }
-
-  function handleAuthSendCode(form) {
-    var identifier = String((form.querySelector('[name="identifier"]') || {}).value || '').trim();
-    authUi.error = '';
-    if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден.');
-      return;
-    }
-    var byNickname = String(state.auth.nickname || '').toLowerCase() === identifier.toLowerCase();
-    var byEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === identifier.toLowerCase());
-    if (!byNickname && !byEmail) {
-      authInlineError(form, form.querySelector('[name="identifier"]'), 'Никнейм или Email не совпадают с аккаунтом.');
-      return;
-    }
-    authUi.emailSent = true;
-    authUi.emailTarget = identifier;
-    renderAuthNow();
-    toast('Код отправлен на ' + maskEmail(state.auth.email), 'info');
-  }
-
-  function handleAuthForgotEmail(form) {
-    var code = String((form.querySelector('[name="code"]') || {}).value || '').replace(/\s/g, '');
-    var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    authUi.error = '';
-    if (code !== authUi.demoCode) {
-      authInlineError(form, form.querySelector('[name="code"]'), 'Неверный код. В демо-версии используйте ' + authUi.demoCode + '.');
-      return;
-    }
-    if (!authPasswordValid(password)) {
-      authInlineError(form, form.querySelector('[name="password"]'), 'Новый пароль: минимум 8 символов, буквы и цифры.');
-      return;
-    }
-    var salt = makeAuthSalt();
-    state.auth.salt = salt;
-    state.auth.passwordHash = hashAuthPassword(password, salt);
-    state.auth.attempts = 0;
+    state.auth.ephemeral = false;
+    state.auth.ephemeralExpired = false;
+    state.auth.session30 = true;
     authUi.step = 'form';
     completeAuthEntry('Пароль изменён. Вы вошли в аккаунт');
   }
@@ -1887,7 +2016,7 @@
         'Аккаунт можно удалить в любой момент в настройках. Удаление необратимо: профиль, переписка и платёжные данные стираются.'
       ],
       privacy: [
-        'Мы собираем минимум данных: никнейм, пароль в виде хеша, необязательный резервный Email и историю сделок.',
+        'Мы собираем минимум данных: никнейм, пароль в виде хеша, секретный ключ восстановления и историю сделок.',
         'Телефон, настоящее имя и адрес не запрашиваются. Для доставки используются обезличенный получатель и постамат.',
         'Данные верификации продавца хранятся отдельно, в зашифрованном виде, и доступны только модерации. Их можно удалить.',
         'Платёжные адреса и суммы видны только вам и участникам конкретной сделки. Мы не продаём данные третьим лицам.',
@@ -1905,7 +2034,7 @@
         'Доставка идёт в постамат. Получатель в накладной — обезличенный код, без вашего телефона и адреса.',
         'Фотографии товара публикуются без EXIF-данных и геолокации. Мы удаляем метаданные автоматически.',
         'Верификация продавца нужна для доступа к продажам, но документы не показываются покупателям и удаляются по запросу.',
-        'Резервный Email виден только вам. Он используется исключительно для восстановления доступа.'
+        'Секретный ключ восстановления виден только вам и не отображается в профиле.'
       ]
     }[doc];
     var bullets = content.map(function (t) { return '<li>' + icon('check', 13) + '<span>' + t + '</span></li>'; }).join('');
@@ -1985,6 +2114,8 @@
         pendingKey: false,
         attempts: 0,
         lockUntil: 0,
+        ephemeral: false,
+        ephemeralExpired: false,
         createdAt: Date.now(),
         migrated: false,
         session30: true
@@ -1994,6 +2125,9 @@
     }
     state.auth.method = method;
     state.auth.pendingKey = false;
+    state.auth.ephemeral = false;
+    state.auth.ephemeralExpired = false;
+    state.auth.session30 = true;
     closeModal();
     completeAuthEntry((isSignup ? 'Аккаунт создан. Добро пожаловать' : 'С возвращением') + ', ' + state.auth.nickname);
   }
@@ -2021,7 +2155,7 @@
 
   function openLogoutModal() {
     var returnNote = state.auth.passwordHash
-      ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ или резервный Email.'
+      ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ.'
       : 'В этом аккаунте нет пароля. Вернуться можно через Telegram или TON.';
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Выйти из аккаунта?</div><div class="modal-sub">Корзина и сохранённые лоты останутся на этом устройстве</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div>' +
@@ -2031,19 +2165,27 @@
   function authLogout() {
     state.auth.authenticated = false;
     state.auth.pendingKey = false;
+    state.auth.ephemeralExpired = false;
+    state.auth.ephemeral = false;
     saveState();
     resetAuthUi();
+    pendingAuthAction = null;
     closeAllModals();
-    authUi.mode = 'login';
-    document.body.classList.add('auth-mode');
-    render();
+    document.body.classList.remove('auth-mode');
+    document.body.classList.remove('auth-input-focus');
+    document.documentElement.removeAttribute('data-auth-boot');
+    if (routeRequiresAuth(parseRoute())) {
+      navigateTo('#/catalog');
+    } else {
+      render();
+    }
     toast('Вы вышли из аккаунта', 'info');
   }
 
   function openDeleteAccountModal() {
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Удалить аккаунт?</div><div class="modal-sub">Профиль, чаты и платёжные данные будут стёрты</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="delete-account"><div class="modal-body">' +
-        '<div class="auth-empty-note is-danger">' + icon('alert', 20) + '<span>Это необратимо. Профиль, чаты, корзина и платёжные данные будут стёрты. Секретный ключ и резервный Email перестанут работать.</span></div>' +
+        '<div class="auth-empty-note is-danger">' + icon('alert', 20) + '<span>Это необратимо. Профиль, чаты, корзина и платёжные данные будут стёрты. Секретный ключ перестанет работать.</span></div>' +
         '<div class="auth-field"><label class="auth-label" for="deleteAccountConfirm">Введите <b>' + esc(state.user.nickname) + '</b>, чтобы подтвердить</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="deleteAccountConfirm" name="confirm" autocomplete="off" placeholder="' + esc(state.user.nickname) + '"></div></div>' +
         '<div class="auth-quick-error" id="deleteAccountError" role="alert"></div>' +
         '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">' + icon('trash', 14) + 'Удалить аккаунт</button></div>' +
@@ -2071,13 +2213,16 @@
     closeAllModals();
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = cleanAccountState();
+    state.showDemo = true;
     saveState();
     applyTheme(state.settings.theme || 'dark');
     resetAuthUi();
-    authUi.mode = 'signup';
+    pendingAuthAction = null;
     stopAuthSlider();
-    document.body.classList.add('auth-mode');
-    lastRouteKey = 'auth/';
+    document.body.classList.remove('auth-mode');
+    document.body.classList.remove('auth-input-focus');
+    document.documentElement.removeAttribute('data-auth-boot');
+    lastRouteKey = null;
     if (location.hash && location.hash !== '#/catalog') {
       try { history.replaceState(null, '', '#/catalog'); } catch (e) {}
     }
@@ -2091,10 +2236,30 @@
     setPage(route.name);
 
     var root = $('#viewRoot');
-    if (!isAuthenticated()) {
+    var forceKey = !!(state.auth.pendingKey && state.auth.recoveryKey && !isAuthenticated());
+    var ephemeralEnded = !!(state.auth.ephemeralExpired && state.auth.hasAccount && !isAuthenticated());
+
+    if (ephemeralEnded && !authUi.open && !forceKey) {
+      primeAuthGate({ type: 'route', href: location.hash || '#/catalog', forceLogin: true }, 'Режим «Чужой компьютер»: после перезагрузки нужно войти снова.');
+      authUi.mode = 'login';
+      authUi.forceLogin = true;
+    }
+
+    if (forceKey) {
+      authUi.open = true;
+      authUi.step = 'recovery';
+      authUi.forceLogin = true;
+      authUi.gateText = '';
+    }
+
+    if (!isAuthenticated() && !authUi.open && routeRequiresAuth(route)) {
+      primeAuthGate({ type: 'route', href: location.hash || '#/catalog' }, route.name === 'sell' ? AUTH_GATE_COPY.sell : AUTH_GATE_COPY.account);
+    }
+
+    if (!isAuthenticated() && (authUi.open || forceKey)) {
       currentRoute = { name: 'auth', id: null };
       setPage('auth');
-      lastRouteKey = 'auth/' + (state.auth.pendingKey ? 'key' : '');
+      lastRouteKey = 'auth/' + (state.auth.pendingKey ? 'key' : authUi.mode + '/' + authUi.signupStep);
       lastAnimTick = Number(state.ui.animTick) || 0;
       document.body.classList.add('auth-mode');
       document.documentElement.setAttribute('data-auth-boot', '');
@@ -2113,6 +2278,7 @@
       return;
     }
 
+    authUi.open = false;
     document.body.classList.remove('auth-mode');
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
@@ -3145,7 +3311,7 @@
     switch (status) {
       case 'escrow': return { label: 'Деньги в Escrow', cls: 'badge-violet' };
       case 'shipped': return { label: 'В пути', cls: 'badge-pink' };
-      case 'pickup': return { label: 'В постамате', cls: 'badge-gold' };
+      case 'pickup': return { label: 'Можно забирать', cls: 'badge-green' };
       case 'completed': return { label: 'Завершён', cls: 'badge-green' };
       case 'dispute': return { label: 'Спор', cls: 'badge-red' };
       default: return { label: 'В обработке', cls: 'badge-muted' };
@@ -3455,9 +3621,9 @@
       order.status = 'pickup';
       order.timeline.pickupAt = Date.now();
       order.deadline = Date.now() + 48 * 3600 * 1000;
-      toast('Демо: товар прибыл в постамат. Таймер подтверждения запущен', 'info');
+      toast('Демо: заказ можно забирать. Таймер подтверждения запущен', 'info');
     } else if (order.status === 'pickup') {
-      toast('Заказ уже в постамате — подтвердите получение', 'info');
+      toast('Заказ уже можно забирать — подтвердите получение', 'info');
       return;
     } else {
       return;
@@ -3627,7 +3793,6 @@
             '</span>' +
           '</button>' +
           '<div class="chat-head-actions">' +
-            '<button type="button" data-action="chat-search" data-id="' + esc(activeChat.id) + '" aria-label="Поиск">' + icon('search', 19) + '</button>' +
             '<button type="button" data-action="chat-info" data-id="' + esc(activeChat.id) + '" aria-label="Информация о продавце">' + icon('info', 19) + '</button>' +
             '<button type="button" data-action="chat-menu" data-id="' + esc(activeChat.id) + '" aria-label="Ещё">' + icon('more', 19) + '</button>' +
           '</div>' +
@@ -3962,35 +4127,137 @@
   function chatMenuModal(chatId) {
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Действия с чатом</div><div class="modal-sub">Управление диалогом и безопасностью</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="settings-group" style="margin:0">' +
-        '<button type="button" class="account-link" style="width:100%" data-action="chat-search" data-id="' + esc(chatId) + '">' + icon('search', 17) + '<span>Поиск по сообщениям</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="clear-chat" data-id="' + esc(chatId) + '">' + icon('trash', 17) + '<span>Очистить переписку</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="report-user" data-id="' + esc(chatId) + '">' + icon('alert', 17) + '<span>Пожаловаться на продавца</span></button>' +
       '</div></div>';
     openModal(html);
   }
 
-  function chatSearchModal(chatId) {
-    var chat = chatById(chatId);
-    if (!chat) return;
-    chatSearchChatId = chatId;
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Поиск в диалоге</div><div class="modal-sub">Все текстовые сообщения</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="header-search" style="width:100%;margin:0 0 12px"><span class="search-icon">' + icon('search', 15) + '</span><input type="text" id="inChatSearch" placeholder="Введите слово..." autocomplete="off"></div>' +
-      '<div id="inChatResults">' + chatSearchResultsHtml(chat, '') + '</div></div>';
-    openModal(html);
-    setTimeout(function () { var el = $('#inChatSearch'); if (el) el.focus(); }, 80);
+  var complaintPhotos = [];
+  var complaintSellerId = null;
+
+  function complaintSellerInfo(sellerId) {
+    var seller = SELLERS[sellerId] || sellerById(sellerId);
+    if (seller) return seller;
+    return { id: sellerId || 'seller', name: 'Продавец', avatar: null, rating: 0, reviews: 0, verified: false, online: false };
   }
 
-  var chatSearchChatId = null;
-
-  function chatSearchResultsHtml(chat, query) {
-    var q = String(query || '').toLowerCase();
-    var list = chat.messages.filter(function (m) {
-      return (m.type === 'text' || m.type === 'image') && (!q || String(m.text || '').toLowerCase().indexOf(q) !== -1);
-    });
-    if (!list.length) return '<div class="empty-state compact" style="min-height:150px;padding:20px"><div class="empty-text" style="margin:0">Ничего не найдено</div></div>';
-    return list.map(function (m) {
-      return '<div class="system-card" style="max-width:none;margin-bottom:6px"><span class="system-icon" style="border-color:#3b3046;color:#a99db3">' + icon(m.from === 'me' ? 'user' : 'message', 11) + '</span><div>' + esc(m.type === 'image' ? '[Фото]' : m.text) + '<span class="system-time">' + formatTimeHM(m.ts) + '</span></div></div>';
+  function renderComplaintPhotoGrid() {
+    var grid = $('#complaintPhotoGrid');
+    var count = $('#complaintPhotoCount');
+    var addBtn = $('[data-action="complaint-add-photo"]');
+    if (count) count.textContent = complaintPhotos.length + ' / 10';
+    if (addBtn) {
+      addBtn.disabled = complaintPhotos.length >= 10;
+      addBtn.classList.toggle('is-full', complaintPhotos.length >= 10);
+    }
+    if (!grid) return;
+    grid.innerHTML = complaintPhotos.map(function (src, index) {
+      return '<div class="complaint-photo"><img src="' + src + '" alt="Фото ' + (index + 1) + '"><button type="button" data-action="complaint-remove-photo" data-index="' + index + '" aria-label="Удалить фото">' + icon('x', 12) + '</button></div>';
     }).join('');
+  }
+
+  function readComplaintPhotos(files) {
+    var list = Array.prototype.slice.call(files || []).filter(function (f) {
+      return f && /^image\//.test(f.type || '');
+    }).slice(0, Math.max(0, 10 - complaintPhotos.length));
+    if (!list.length) return;
+    list.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var max = 1000;
+            var scale = Math.min(1, max / Math.max(img.width, img.height));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            complaintPhotos.push(canvas.toDataURL('image/jpeg', .72));
+          } catch (err) {
+            complaintPhotos.push(String(reader.result));
+          }
+          renderComplaintPhotoGrid();
+        };
+        img.onerror = function () {
+          complaintPhotos.push(String(reader.result));
+          renderComplaintPhotoGrid();
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+    setTimeout(renderComplaintPhotoGrid, 80);
+  }
+
+  function openComplaintModal(sellerId, chatId) {
+    var seller = complaintSellerInfo(sellerId);
+    complaintPhotos = [];
+    complaintSellerId = sellerId || null;
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Безопасность площадки</div><div class="modal-title">Жалоба на продавца</div><div class="modal-sub">Опишите ситуацию — модератор проверит в течение 24 часов</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body complaint-body">' +
+        '<div class="complaint-target">' +
+          '<span class="complaint-target-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : esc(String(seller.name).charAt(0).toUpperCase())) + '</span>' +
+          '<span class="complaint-target-copy"><b>' + esc(seller.name) + '</b><small>Продавец · ' + money(seller.rating) + ' ' + icon('star', 11) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</small></span>' +
+          (seller.verified ? '<span class="complaint-target-verified">' + icon('shieldCheck', 12) + 'Verified</span>' : '') +
+        '</div>' +
+        '<label class="complaint-label" for="complaintReason">Причина жалобы</label>' +
+        '<textarea class="complaint-textarea" id="complaintReason" name="reason" maxlength="2000" rows="5" placeholder="Что случилось? Опишите нарушение, приложите детали заказа или переписки."></textarea>' +
+        '<div class="complaint-hint">Минимум 10 символов. Не указывайте настоящие имена, адреса и контакты.</div>' +
+        '<div class="complaint-drop-head"><span>Фото или скриншоты <em>до 10</em></span><span id="complaintPhotoCount">0 / 10</span></div>' +
+        '<div class="complaint-photo-grid" id="complaintPhotoGrid"></div>' +
+        '<button type="button" class="complaint-add-photo" data-action="complaint-add-photo">' + icon('plus', 14) + 'Добавить фото</button>' +
+        '<input type="file" id="complaintPhotoInput" accept="image/*" multiple class="complaint-file-input">' +
+        '<div class="complaint-warning">' + icon('alert', 14) + '<span>Ложная жалоба может ограничить доступ к площадке. Все материалы проверяются вручную.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="complaint-submit">Отправить жалобу</button></div>';
+    openModal(html, { className: 'complaint-modal' });
+    renderComplaintPhotoGrid();
+    var input = $('#complaintPhotoInput');
+    if (input) input.value = '';
+    setTimeout(function () { var ta = $('#complaintReason'); if (ta) ta.focus(); }, 80);
+  }
+
+  function submitComplaint() {
+    var ta = $('#complaintReason');
+    var reason = ta ? String(ta.value || '').trim() : '';
+    if (reason.length < 10) {
+      if (ta) {
+        ta.classList.add('is-error');
+        try { ta.focus(); } catch (e) {}
+      }
+      var hint = $('.complaint-hint');
+      if (hint) { hint.classList.add('is-error'); hint.textContent = 'Опишите причину подробнее — минимум 10 символов.'; }
+      return;
+    }
+    var seller = complaintSellerInfo(complaintSellerId);
+    var ticket = {
+      id: uid('ticket'),
+      subject: 'Жалоба на продавца ' + seller.name,
+      message: reason,
+      photos: complaintPhotos.length,
+      sellerId: complaintSellerId,
+      createdAt: Date.now(),
+      status: 'open'
+    };
+    state.tickets.unshift(ticket);
+    saveState();
+    complaintPhotos = [];
+    complaintSellerId = null;
+    closeModal();
+    render();
+    toast('Жалоба №' + ticket.id.slice(-5).toUpperCase() + ' отправлена. Модератор ответит в течение 24 часов', 'success');
+  }
+
+  function sellerMenuModal(sellerId) {
+    var seller = complaintSellerInfo(sellerId);
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Действия с профилем</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="settings-group" style="margin:0">' +
+        '<button type="button" class="account-link" style="width:100%" data-action="seller-complaint" data-seller="' + esc(sellerId) + '">' + icon('alert', 17) + '<span>Пожаловаться на продавца</span></button>' +
+      '</div></div>';
+    openModal(html);
   }
 
   /* ============================================================
@@ -4137,37 +4404,52 @@
   }
 
   function withdrawModal() {
-    var html = '' +
-      '<div class="withdraw-head">' +
-        '<span class="withdraw-head-icon">' + icon('upload', 20) + '</span>' +
-        '<div class="modal-head-text"><div class="modal-title">Вывод средств</div><div class="modal-sub">USDT на внешний кошелёк</div></div>' +
-        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+    var net = state.ui.withdrawNetwork === 'TON' ? 'TON' : 'TRC20';
+    var isTon = net === 'TON';
+    var addr = isTon ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
+    var html = '<div class="withdraw-sheet">' +
+      '<div class="withdraw-sheet-grab"><span></span></div>' +
+      '<div class="withdraw-sheet-head">' +
+        '<div class="withdraw-sheet-title">Вывод USDT <span class="withdraw-usdt-coin">₮</span></div>' +
+        '<button type="button" class="withdraw-sheet-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
-      '<form data-form="withdraw" class="withdraw-form">' +
-        '<div class="modal-body withdraw-body">' +
-          '<div class="withdraw-balance"><div><span>Доступный баланс</span><strong>' + money(state.balance) + ' <small>USDT</small></strong></div><div class="withdraw-balance-rub">≈ ' + rub(state.balance) + '</div></div>' +
-          '<div class="withdraw-label">Сеть вывода</div>' +
-          '<div class="withdraw-networks">' +
-            '<label class="net-choice"><input type="radio" name="network" value="TRC20" checked><span class="net-choice-body"><span class="net-choice-icon">' + icon('globe', 16) + '</span><span class="net-choice-text"><strong>TRC-20</strong><small>Tron · 1–5 минут</small></span><span class="net-choice-radio"></span></span></label>' +
-            '<label class="net-choice"><input type="radio" name="network" value="TON"><span class="net-choice-body"><span class="net-choice-icon">' + icon('diamond', 16) + '</span><span class="net-choice-text"><strong>TON</strong><small>Telegram Wallet · 1–5 минут</small></span><span class="net-choice-radio"></span></span></label>' +
+      '<div class="withdraw-available-pill">Доступно: <b>' + money(state.balance) + ' USDT</b> · без комиссии</div>' +
+      '<form data-form="withdraw" class="withdraw-sheet-form">' +
+        '<div class="withdraw-sheet-body">' +
+          '<div class="withdraw-sheet-label">Сеть вывода</div>' +
+          '<div class="withdraw-network-wrap">' +
+            '<button type="button" class="withdraw-network-row" data-action="withdraw-network-toggle" aria-expanded="false">' +
+              '<span class="withdraw-network-icon" id="withdrawNetworkIcon">' + icon(isTon ? 'ton' : 'globe', 18) + '</span>' +
+              '<span class="withdraw-network-copy"><b id="withdrawNetworkLabel">' + (isTon ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)') + '</b><small id="withdrawNetworkSub">' + (isTon ? '1–5 минут' : '1–5 минут · TRC-20') + '</small></span>' +
+              '<span class="withdraw-network-chevron">' + icon('chevronRight', 17) + '</span>' +
+            '</button>' +
+            '<div class="withdraw-network-options" id="withdrawNetworkOptions">' +
+              '<button type="button" class="withdraw-network-option' + (!isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TRC20"><span class="withdraw-network-icon">' + icon('globe', 16) + '</span><span><b>TRC-20 (Tron)</b><small>USDT в сети Tron</small></span>' + icon('check', 14) + '</button>' +
+              '<button type="button" class="withdraw-network-option' + (isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TON"><span class="withdraw-network-icon is-ton">' + icon('ton', 16) + '</span><span><b>TON (Telegram Wallet)</b><small>USDT в сети TON</small></span>' + icon('check', 14) + '</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="field withdraw-field"><label>Адрес кошелька</label><div class="withdraw-input-wrap"><input class="input" name="address" placeholder="Вставьте адрес USDT-кошелька" required autocomplete="off"><button type="button" class="withdraw-paste" data-action="withdraw-paste">' + icon('copy', 11) + 'Вставить</button></div><div class="hint">Проверьте сеть: перевод в другой сети не восстановить.</div></div>' +
-          '<div class="field withdraw-field"><label>Сумма вывода</label><div class="withdraw-amount-wrap"><input class="input" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required><span class="withdraw-unit">USDT</span><button type="button" class="withdraw-max" data-action="withdraw-max">Макс.</button></div>' +
-            '<div class="withdraw-quick">' + [25, 50, 75, 100].map(function (pct) {
-              return '<button type="button" data-action="withdraw-percent" data-pct="' + pct + '">' + pct + '%</button>';
-            }).join('') + '</div>' +
+          '<input type="hidden" name="network" value="' + net + '">' +
+          '<label class="withdraw-sheet-label" for="withdrawAddress">Адрес кошелька</label>' +
+          '<div class="withdraw-sheet-input">' +
+            '<input id="withdrawAddress" name="address" placeholder="' + addr + '" required autocomplete="off" spellcheck="false">' +
+            '<button type="button" class="withdraw-sheet-paste" data-action="withdraw-paste" aria-label="Вставить из буфера">' + icon('copy', 15) + '</button>' +
           '</div>' +
-          '<div class="withdraw-summary">' +
-            '<div><span>Комиссия сети</span><strong>0.00 USDT</strong></div>' +
-            '<div><span>Обработка</span><strong>~ 15 минут</strong></div>' +
-            '<div class="total"><span>К получению</span><strong id="withdrawTotal">0.00 USDT</strong></div>' +
+          '<label class="withdraw-sheet-label" for="withdrawAmount">Сумма</label>' +
+          '<div class="withdraw-sheet-amount">' +
+            '<input id="withdrawAmount" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required>' +
+            '<span class="withdraw-sheet-unit">USDT</span>' +
+            '<button type="button" class="withdraw-sheet-max" data-action="withdraw-max">Макс</button>' +
           '</div>' +
+          '<div class="withdraw-sheet-note">' + icon('clock', 14) + 'Вывод обрабатывается в течение 15 минут. Проверьте адрес и сеть.</div>' +
           '<div class="modal-error" id="withdrawError"></div>' +
-          '<div class="withdraw-note">' + icon('shieldCheck', 12) + 'Средства защищены. Вывод доступен только на ваш внешний кошелёк.</div>' +
         '</div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('upload', 14) + 'Вывести средства</button></div>' +
-      '</form>';
-    openModal(html, { className: 'withdraw-modal' });
+        '<div class="withdraw-sheet-foot">' +
+          '<button type="button" class="withdraw-sheet-cancel" data-action="close-modal">Отмена</button>' +
+          '<button type="submit" class="withdraw-sheet-submit">' + icon('upload', 15) + 'Вывести</button>' +
+        '</div>' +
+      '</form>' +
+    '</div>';
+    openModal(html, { className: 'withdraw-modal', noFocus: true });
   }
 
   function submitWithdraw(form) {
@@ -5679,13 +5961,34 @@
       case 'auth-mode':
         authUi.mode = el.getAttribute('data-mode') === 'login' ? 'login' : 'signup';
         authUi.step = 'form';
+        authUi.signupStep = 'choose';
         authUi.error = '';
         authUi.loading = false;
         authUi.fieldErrors = {};
         authUi.ageOk = false;
         authUi.emailSent = false;
+        authUi.openEmail = false;
         authUi.values = {};
         renderAuthNow();
+        break;
+      case 'auth-close':
+        closeAuthGate();
+        break;
+      case 'auth-signup-anon':
+        authUi.signupStep = 'nickname';
+        authUi.error = '';
+        authUi.fieldErrors = {};
+        renderAuthNow();
+        break;
+      case 'auth-signup-back':
+        authUi.signupStep = authUi.signupStep === 'password' ? 'nickname' : 'choose';
+        authUi.error = '';
+        authUi.fieldErrors = {};
+        authUi.ageOk = false;
+        renderAuthNow();
+        break;
+      case 'open-auth':
+        openAuthGate(null, AUTH_GATE_COPY.general);
         break;
       case 'auth-slide':
         restartAuthSliderFrom(Number(el.getAttribute('data-index')) || 0);
@@ -5701,19 +6004,6 @@
         }
         break;
       }
-      case 'auth-toggle-email': {
-        authUi.openEmail = !authUi.openEmail;
-        var emailField = $('.auth-email-field');
-        if (emailField) emailField.classList.toggle('is-open', authUi.openEmail);
-        el.classList.toggle('is-open', authUi.openEmail);
-        el.setAttribute('aria-expanded', authUi.openEmail ? 'true' : 'false');
-        el.innerHTML = icon(authUi.openEmail ? 'minus' : 'plus', 13) + 'Указать резервный Email <span>(необязательно)</span>';
-        if (authUi.openEmail) {
-          var em = $('#authEmail');
-          if (em) setTimeout(function () { try { em.focus({ preventScroll: true }); } catch (err) {} }, 80);
-        }
-        break;
-      }
       case 'auth-forgot':
         authUi.step = 'forgot';
         authUi.forgotTab = 'key';
@@ -5721,14 +6011,6 @@
         authUi.loading = false;
         authUi.fieldErrors = {};
         authUi.emailSent = false;
-        renderAuthNow();
-        break;
-      case 'auth-forgot-tab':
-        authUi.step = 'forgot';
-        authUi.forgotTab = el.getAttribute('data-tab') === 'email' ? 'email' : 'key';
-        authUi.error = '';
-        authUi.fieldErrors = {};
-        if (authUi.forgotTab === 'key') authUi.emailSent = false;
         renderAuthNow();
         break;
       case 'auth-back':
@@ -5739,20 +6021,24 @@
         authUi.emailSent = false;
         renderAuthNow();
         break;
-      case 'auth-send-again':
-        authUi.emailSent = false;
-        authUi.error = '';
-        renderAuthNow();
-        break;
       case 'auth-legal':
         openLegalSheet(el.getAttribute('data-doc'));
         break;
       case 'auth-quick':
         openQuickAuth(el.getAttribute('data-method') === 'ton' ? 'ton' : 'telegram');
         break;
-      case 'auth-copy-key':
+      case 'auth-copy-key': {
         copyText(state.auth.recoveryKey || '', 'Секретный ключ скопирован');
+        el.classList.add('is-copied');
+        el.innerHTML = icon('check', 15) + 'Скопировано';
+        if (authCopyTimer) clearTimeout(authCopyTimer);
+        authCopyTimer = setTimeout(function () {
+          if (!el || !el.isConnected) return;
+          el.classList.remove('is-copied');
+          el.innerHTML = icon('copy', 15) + 'Копировать код';
+        }, 2200);
         break;
+      }
       case 'auth-download-key':
         downloadRecoveryKeyFile();
         break;
@@ -5853,9 +6139,11 @@
         removeCartItem(id);
         break;
       case 'checkout-cart':
+        if (guardAuth({ type: 'checkout-cart', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openCheckoutForCart();
         break;
       case 'order-lot':
+        if (guardAuth({ type: 'checkout-lot', lotId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openCheckoutForLot(id);
         break;
       case 'gallery-prev':
@@ -5907,25 +6195,27 @@
         break;
       case 'chat-seller':
         if (el.tagName === 'A') e.preventDefault();
+        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
         openChatWithSeller(el.getAttribute('data-seller'));
         break;
       case 'start-chat':
+        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
         openChatWithSeller(el.getAttribute('data-seller'));
         break;
       case 'new-chat':
+        if (guardAuth({ href: '#/messages' }, AUTH_GATE_COPY.chat)) break;
         newChatModal();
         break;
       case 'dismiss-anti-leak':
         dismissAntiLeak(id);
         break;
       case 'buy-ppv':
+        if (guardAuth({ type: 'ppv', chatId: el.getAttribute('data-chat'), msgId: el.getAttribute('data-msg'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.ppv)) break;
         buyPpvModal(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
         break;
       case 'confirm-ppv':
+        if (guardAuth({ href: location.hash || '#/catalog' }, AUTH_GATE_COPY.ppv)) break;
         unlockPpv(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
-        break;
-      case 'chat-search':
-        chatSearchModal(id);
         break;
       case 'chat-info':
         sellerInfoModal(id);
@@ -5949,10 +6239,14 @@
         toast('Переписка очищена', 'info');
         break;
       }
-      case 'report-user':
+      case 'report-user': {
+        var reportChat = chatById(id);
+        var reportSellerId = reportChat ? reportChat.sellerId : null;
+        if (guardAuth({ type: 'complaint', sellerId: reportSellerId, chatId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.complaint)) break;
         closeModal();
-        toast('Жалоба на продавца отправлена в поддержку', 'success');
+        openComplaintModal(reportSellerId, id);
         break;
+      }
       case 'attach-chat': {
         var chatFileInput = $('#chatFile');
         if (chatFileInput) chatFileInput.click();
@@ -6011,8 +6305,45 @@
         break;
       }
       case 'open-withdraw':
+        if (guardAuth({ href: '#/wallet' }, AUTH_GATE_COPY.account)) break;
         withdrawModal();
         break;
+      case 'withdraw-network-toggle': {
+        var netWrap = el.closest('.withdraw-network-wrap');
+        var netOpts = $('#withdrawNetworkOptions');
+        var openNet = netWrap ? netWrap.classList.toggle('is-open') : false;
+        if (netOpts) netOpts.classList.toggle('is-open', openNet);
+        el.setAttribute('aria-expanded', openNet ? 'true' : 'false');
+        break;
+      }
+      case 'withdraw-set-network': {
+        var chosenNet = el.getAttribute('data-net') === 'TON' ? 'TON' : 'TRC20';
+        state.ui.withdrawNetwork = chosenNet;
+        saveState();
+        var hiddenNet = document.querySelector('form[data-form="withdraw"] input[name="network"]');
+        if (hiddenNet) hiddenNet.value = chosenNet;
+        var netLabel = $('#withdrawNetworkLabel');
+        var netSub = $('#withdrawNetworkSub');
+        var netIcon = $('#withdrawNetworkIcon');
+        if (netLabel) netLabel.textContent = chosenNet === 'TON' ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)';
+        if (netSub) netSub.textContent = chosenNet === 'TON' ? '1–5 минут' : '1–5 минут · TRC-20';
+        if (netIcon) { netIcon.innerHTML = icon(chosenNet === 'TON' ? 'ton' : 'globe', 18); netIcon.classList.toggle('is-ton', chosenNet === 'TON'); }
+        var addrField = $('#withdrawAddress');
+        if (addrField) {
+          addrField.value = '';
+          addrField.placeholder = chosenNet === 'TON' ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
+        }
+        $$('.withdraw-network-option').forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-net') === chosenNet);
+        });
+        var netWrap2 = el.closest('.withdraw-network-wrap');
+        if (netWrap2) netWrap2.classList.remove('is-open');
+        var opts = $('#withdrawNetworkOptions');
+        if (opts) opts.classList.remove('is-open');
+        var toggle = $('[data-action="withdraw-network-toggle"]');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        break;
+      }
       case 'withdraw-max': {
         var amountInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
         if (amountInput) {
@@ -6065,6 +6396,7 @@
         break;
       }
       case 'open-premium':
+        if (guardAuth({ type: 'premium', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.premium)) break;
         openPremiumModal();
         break;
       case 'confirm-premium':
@@ -6137,6 +6469,7 @@
         openCartDrawer();
         break;
       case 'auction-bid':
+        if (guardAuth({ type: 'bid', id: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.bid)) break;
         openAuctionBidModal(id);
         break;
       case 'auction-quick': {
@@ -6145,6 +6478,7 @@
         break;
       }
       case 'auction-checkout':
+        if (guardAuth({ type: 'auction-checkout', id: id, mode: el.getAttribute('data-mode') || 'win', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
         break;
       case 'seller-profile':
@@ -6168,13 +6502,33 @@
       case 'seller-buy': {
         var buyLot = getLotById(id);
         if (buyLot) {
+          if (guardAuth({ type: 'checkout-lot', lotId: buyLot.id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
           closeModal();
           openCheckoutForLot(buyLot.id);
         }
         break;
       }
       case 'seller-menu':
-        toast('Профиль продавца проверен модератором NOSHENO', 'info');
+        sellerMenuModal(el.getAttribute('data-seller'));
+        break;
+      case 'seller-complaint':
+        if (guardAuth({ type: 'complaint', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.complaint)) break;
+        closeModal();
+        openComplaintModal(el.getAttribute('data-seller'));
+        break;
+      case 'complaint-add-photo': {
+        var photoInput = $('#complaintPhotoInput');
+        if (photoInput) photoInput.click();
+        break;
+      }
+      case 'complaint-remove-photo': {
+        var photoIndex = Number(el.getAttribute('data-index'));
+        if (!isNaN(photoIndex)) complaintPhotos.splice(photoIndex, 1);
+        renderComplaintPhotoGrid();
+        break;
+      }
+      case 'complaint-submit':
+        submitComplaint();
         break;
       case 'seller-all-lots':
         showSellerLots(el.getAttribute('data-seller'));
@@ -6186,6 +6540,7 @@
         setTheme((state.settings.theme || 'dark') === 'light' ? 'dark' : 'light');
         break;
       case 'open-support-chat':
+        if (guardAuth({ type: 'support', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.support)) break;
         openSupportChat();
         break;
       case 'verify-doc-type': {
@@ -6270,10 +6625,6 @@
       handleAuthLogin(form);
     } else if (type === 'auth-forgot-key') {
       handleAuthForgotKey(form);
-    } else if (type === 'auth-forgot-email') {
-      handleAuthForgotEmail(form);
-    } else if (type === 'auth-send-code') {
-      handleAuthSendCode(form);
     } else if (type === 'auth-quick') {
       handleQuickAuth(form);
     } else if (type === 'delete-account') {
@@ -6527,16 +6878,16 @@
       return;
     }
 
-    if (t.id === 'inChatSearch' && chatSearchChatId) {
-      var chat = chatById(chatSearchChatId);
-      var results = $('#inChatResults');
-      if (chat && results) results.innerHTML = chatSearchResultsHtml(chat, t.value);
-      return;
-    }
   });
 
   document.addEventListener('change', function (e) {
     var t = e.target;
+
+    if (t.id === 'complaintPhotoInput') {
+      readComplaintPhotos(t.files);
+      t.value = '';
+      return;
+    }
 
     if (t.matches('[data-auth-age]')) {
       if (t.id === 'authAge') authUi.ageOk = !!t.checked;
