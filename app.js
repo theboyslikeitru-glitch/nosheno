@@ -306,7 +306,10 @@
     idCard: '<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5 16c.8-1.7 2-2.5 3.5-2.5S11.2 14.3 12 16M14.5 9h4M14.5 12h4M14.5 15h2.5"/>',
     reply: '<path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>',
-    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>'
+    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>',
+    ton: '<path d="M12 2.6 21 6.7 12 21.4 3 6.7 12 2.6Z"/><path d="M3 6.7h18M7.2 6.7 12 14.8l4.8-8.1"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 18v3"/>',
+    logout: '<path d="M9 4H5a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 5 20h4"/><path d="M15 8l4 4-4 4M19 12H9"/>'
   };
 
   function icon(name, size, cls, strokeWidth) {
@@ -694,6 +697,21 @@
       transactions: seedTransactions(),
       disputes: [],
       tickets: [],
+      auth: {
+        authenticated: false,
+        hasAccount: false,
+        nickname: '',
+        email: '',
+        passwordHash: '',
+        salt: '',
+        recoveryKey: '',
+        method: null,
+        pendingKey: false,
+        attempts: 0,
+        lockUntil: 0,
+        createdAt: null,
+        migrated: false
+      },
       settings: {
         theme: 'dark',
         notifyMessages: true,
@@ -723,6 +741,17 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
+    var hadAuth = !!(s.auth && typeof s.auth === 'object');
+    s.auth = Object.assign({}, base.auth, s.auth || {});
+    if (!hadAuth && s.user && s.user.nickname) {
+      /* Existing demo accounts created before the auth screen existed stay signed in. */
+      s.auth.authenticated = true;
+      s.auth.hasAccount = true;
+      s.auth.nickname = s.user.nickname;
+      s.auth.method = 'demo';
+      s.auth.migrated = true;
+    }
+    if (s.auth.hasAccount && !s.auth.nickname) s.auth.nickname = s.user.nickname || '';
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
@@ -961,6 +990,22 @@
   var lightboxState = { lotId: null, index: 0 };
   var lastRouteKey = null;
   var lastAnimTick = -1;
+  var authSlideTimer = null;
+  var authSlideIndex = 0;
+  var authUi = {
+    mode: 'signup',
+    step: 'form',
+    openEmail: false,
+    error: '',
+    loading: false,
+    emailSent: false,
+    emailTarget: '',
+    demoCode: '482731',
+    ageOk: false,
+    fieldErrors: {},
+    showPassword: false,
+    lockUntil: 0
+  };
   var sellPhotos = [];
   var sellInitialized = false;
   var replyTimers = {};
@@ -1077,6 +1122,7 @@
 
   function closeModal() {
     closeAllModals();
+    document.body.classList.remove('auth-input-focus');
   }
 
   function setPage(viewName) {
@@ -1084,10 +1130,994 @@
     document.body.classList.remove('filters-open');
   }
 
+  /* ============================================================
+     Authentication & onboarding
+     ============================================================ */
+
+  var AUTH_SHOTS = [
+    { src: 'assets/products/black2.jpg', pos: 'center 42%' },
+    { src: 'assets/products/black1.jpg', pos: 'center 48%' },
+    { src: 'assets/products/lilac1.jpg', pos: 'center 42%' },
+    { src: 'assets/products/red1.jpg', pos: 'center 45%' }
+  ];
+  var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon_48273', 'admin', 'nosheno', 'moderator'];
+  var AUTH_DOC_TITLES = {
+    terms: 'Условия использования',
+    privacy: 'Политика конфиденциальности',
+    rules: 'Правила площадки',
+    anonymity: 'Политика анонимности'
+  };
+
+  function isAuthenticated() {
+    return !!(state.auth && state.auth.authenticated);
+  }
+
+  function stopAuthSlider() {
+    if (authSlideTimer) {
+      clearInterval(authSlideTimer);
+      authSlideTimer = null;
+    }
+  }
+
+  function setAuthSlide(index) {
+    var slides = document.querySelectorAll('.auth-slide');
+    var bars = document.querySelectorAll('.auth-slide-bar');
+    if (!slides.length) return;
+    var next = ((index % slides.length) + slides.length) % slides.length;
+    authSlideIndex = next;
+    for (var i = 0; i < slides.length; i++) {
+      slides[i].classList.toggle('is-active', i === next);
+      if (i === next) { void slides[i].offsetWidth; }
+    }
+    for (var b = 0; b < bars.length; b++) {
+      bars[b].classList.toggle('is-active', b === next);
+      bars[b].setAttribute('aria-current', b === next ? 'true' : 'false');
+    }
+  }
+
+  function startAuthSlider() {
+    stopAuthSlider();
+    if (!document.querySelector('.auth-slide')) return;
+    authSlideIndex = 0;
+    setAuthSlide(0);
+    authSlideTimer = setInterval(function () {
+      setAuthSlide(authSlideIndex + 1);
+    }, 6500);
+  }
+
+  function restartAuthSliderFrom(index) {
+    setAuthSlide(index);
+    stopAuthSlider();
+    authSlideTimer = setInterval(function () {
+      setAuthSlide(authSlideIndex + 1);
+    }, 6500);
+  }
+
+  function resetAuthUi() {
+    authUi = {
+      mode: 'signup',
+      step: 'form',
+      openEmail: false,
+      error: '',
+      loading: false,
+      emailSent: false,
+      emailTarget: '',
+      demoCode: '482731',
+      ageOk: false,
+      fieldErrors: {},
+      showPassword: false,
+      lockUntil: 0,
+      values: {}
+    };
+  }
+
+  function authNicknameStatus(value) {
+    var nick = String(value || '').trim().toLowerCase();
+    if (nick.length < 3) return null;
+    return AUTH_TAKEN.indexOf(nick) >= 0 ? 'taken' : 'free';
+  }
+
+  function authNicknameValid(value) {
+    return /^[a-zA-Zа-яА-Я0-9_]{3,20}$/.test(String(value || '').trim());
+  }
+
+  function authPasswordScore(value) {
+    var pw = String(value || '');
+    var score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw)) score++;
+    if (pw.length >= 10) score++;
+    if (/[^A-Za-zА-Яа-я0-9]/.test(pw) || (/[A-Z]/.test(pw) && /[a-z]/.test(pw))) score++;
+    return Math.min(4, score);
+  }
+
+  function authPasswordValid(value) {
+    var pw = String(value || '');
+    return pw.length >= 8 && /[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw);
+  }
+
+  function authStrengthMarkup(value) {
+    var score = authPasswordScore(value);
+    var labels = ['Минимум 8 символов, буквы и цифры', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'];
+    var cls = score ? ' score-' + score : '';
+    return '<div class="auth-strength' + cls + '" id="authStrength">' +
+      '<div class="auth-strength-bars">' +
+        [0, 1, 2, 3].map(function (i) { return '<span class="' + (i < score ? 'is-on' : '') + '"></span>'; }).join('') +
+      '</div>' +
+      '<div class="auth-strength-label" id="authStrengthLabel">' + labels[score] + '</div>' +
+    '</div>';
+  }
+
+  function authFieldClass(name) {
+    return 'auth-field' + ((authUi.fieldErrors && authUi.fieldErrors[name]) ? ' is-error' : '');
+  }
+
+  function clearAuthFieldError(field) {
+    if (!field) return;
+    field.classList.remove('is-error');
+    var msg = field.querySelector('.auth-field-error');
+    if (msg) msg.remove();
+  }
+
+  function authErrorMarkup() {
+    var msg = authUi.error || '';
+    return '<div class="auth-error' + (msg ? ' is-show' : '') + '" role="alert">' + (msg ? icon('alert', 15) + '<span>' + esc(msg) + '</span>' : '') + '</div>';
+  }
+
+  function authAgeMarkup(id, checked, compact) {
+    return '<div class="auth-agree-row' + (compact ? ' is-compact' : '') + '">' +
+      '<label class="auth-check" aria-label="Мне исполнилось 18 лет">' +
+        '<input type="checkbox" id="' + id + '" data-auth-age="' + id + '" aria-label="Мне исполнилось 18 лет" ' + (checked ? 'checked' : '') + '>' +
+        '<span class="auth-check-box">' + icon('check', 12, '', 2.4) + '</span>' +
+      '</label>' +
+      '<div class="auth-agree-text"><label class="auth-age-label" for="' + id + '">Мне исполнилось 18 лет, и я принимаю</label> ' +
+        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="rules">Правила площадки</button> и ' +
+        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="anonymity">Политику анонимности</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function authLegalNoteMarkup() {
+    return '<p class="auth-legal-note">Продолжая, вы подтверждаете, что вам есть 18 лет, и принимаете ' +
+      '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="terms">Условия использования</button> и ' +
+      '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="privacy">Политику конфиденциальности</button>.</p>';
+  }
+
+  function authLogoMarkup(modifier) {
+    return '<div class="auth-logo ' + (modifier || '') + '">' +
+      '<span class="auth-logo-mark">N</span>' +
+      '<span class="auth-logo-text">NOSHENO</span>' +
+    '</div>';
+  }
+
+  function renderAuthVisual() {
+    var slides = AUTH_SHOTS.map(function (shot, i) {
+      return '<div class="auth-slide' + (i === 0 ? ' is-active' : '') + '" style="background-image:url(\'' + shot.src + '\');background-position:' + shot.pos + '"></div>';
+    }).join('');
+    var bars = AUTH_SHOTS.map(function (_, i) {
+      return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
+    }).join('');
+    return '<section class="auth-visual" aria-label="О площадке">' +
+      '<div class="auth-slides">' + slides + '</div>' +
+      '<div class="auth-visual-shade"></div>' +
+      '<div class="auth-brand">' + authLogoMarkup() +
+        '<span class="auth-brand-tag">P2P • ESCROW • 18+</span>' +
+      '</div>' +
+      '<div class="auth-mobile-slogan">Анонимный P2P-маркетплейс • Escrow • 18+</div>' +
+      '<div class="auth-promo">' +
+        '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
+        '<h1>Приватный маркетплейс<br>под защитой <em>Escrow</em></h1>' +
+        '<div class="auth-benefits">' +
+          '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
+          '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
+          '<div class="auth-benefit">' + icon('vacuum', 17) + '<span>Вакуум<br><b>и постоматы</b></span></div>' +
+        '</div>' +
+        '<div class="auth-slide-bars">' + bars + '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function renderAuthTabs() {
+    return '<div class="auth-tabs" role="tablist" aria-label="Регистрация или вход">' +
+      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'signup' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'signup' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="signup">Регистрация</button>' +
+      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'login' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'login' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="login">Вход</button>' +
+    '</div>';
+  }
+
+  function renderAuthQuickButtons() {
+    var reg = authUi.mode === 'signup';
+    return '<div class="auth-quick">' +
+      '<button type="button" class="auth-quick-btn" data-action="auth-quick" data-method="telegram">' +
+        '<span class="auth-quick-icon is-telegram">' + icon('telegram', 17) + '</span>' +
+        '<span class="auth-quick-copy"><b>' + (reg ? 'Продолжить через Telegram' : 'Войти через Telegram') + '</b><small>Бот пришлёт код подтверждения</small></span>' +
+        '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
+      '</button>' +
+      '<button type="button" class="auth-quick-btn" data-action="auth-quick" data-method="ton">' +
+        '<span class="auth-quick-icon is-ton">' + icon('ton', 17) + '</span>' +
+        '<span class="auth-quick-copy"><b>' + (reg ? 'Подключить TON-кошелёк' : 'Войти через TON-кошелёк') + '</b><small>Tonkeeper · Telegram Wallet · QR</small></span>' +
+        '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
+      '</button>' +
+    '</div>' +
+    '<div class="auth-divider"><span>' + (reg ? 'или анонимно по никнейму' : 'или по логину') + '</span></div>';
+  }
+
+  function renderAuthSignupForm() {
+    var v = authUi.values || {};
+    var nick = v.signupNickname || '';
+    var nicStatus = authNicknameStatus(nick);
+    return '<form class="auth-form" data-form="auth-signup" novalidate>' +
+      '<div class="' + authFieldClass('nickname') + '">' +
+        '<label class="auth-label" for="authNickname">Никнейм</label>' +
+        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authNickname" name="nickname" maxlength="20" autocomplete="username" spellcheck="false" placeholder="например, night_flower" value="' + esc(nick) + '" data-auth-autofocus>' +
+          '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">3–20 символов. Без настоящих имени и фамилии.</div>') +
+      '</div>' +
+      '<div class="' + authFieldClass('password') + '">' +
+        '<label class="auth-label" for="authPassword">Пароль</label>' +
+        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов" value="">' +
+          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
+        authStrengthMarkup('') +
+      '</div>' +
+      '<div class="auth-email-toggle-row">' +
+        '<button type="button" class="auth-email-toggle' + (authUi.openEmail ? ' is-open' : '') + '" data-action="auth-toggle-email" aria-expanded="' + (authUi.openEmail ? 'true' : 'false') + '">' + icon(authUi.openEmail ? 'minus' : 'plus', 13) + 'Указать резервный Email <span>(необязательно)</span></button>' +
+      '</div>' +
+      '<div class="auth-email-field auth-field' + (authUi.openEmail || v.signupEmail ? ' is-open' : '') + (authUi.fieldErrors && authUi.fieldErrors.email ? ' is-error' : '') + '">' +
+        '<label class="auth-label" for="authEmail">Резервный Email</label>' +
+        '<div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" value="' + esc(v.signupEmail || '') + '">' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.email ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.email) + '</div>' : '<div class="auth-hint">Только для восстановления доступа. Не показывается другим пользователям.</div>') +
+      '</div>' +
+      '<div class="auth-verify-box"><span class="auth-verify-icon">' + icon('shieldCheck', 17) + '</span><div><b>Анонимная регистрация</b><small>Телефон и документы не нужны. Возраст подтверждается галочкой ниже.</small></div><span class="auth-verify-check">' + icon('checkCircle', 17) + '</span></div>' +
+      authAgeMarkup('authAge', authUi.ageOk, false) +
+      authErrorMarkup() +
+      '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
+        (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Создать аккаунт') +
+      '</button>' +
+      authLegalNoteMarkup() +
+    '</form>';
+  }
+
+  function renderAuthLoginForm() {
+    var v = authUi.values || {};
+    return '<form class="auth-form" data-form="auth-login" novalidate>' +
+      (state.auth.hasAccount && !state.auth.passwordHash ? '<div class="auth-demo-account">' + icon('info', 13) + '<span>В этом аккаунте нет пароля. Войдите через Telegram или TON либо создайте новый аккаунт.</span></div>' : '') +
+      '<div class="' + authFieldClass('login') + '">' +
+        '<label class="auth-label" for="authLoginId">Никнейм или резервный Email</label>' +
+        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authLoginId" name="login" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм или email" value="' + esc(v.loginId || '') + '" data-auth-autofocus>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.login ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.login) + '</div>' : '') +
+      '</div>' +
+      '<div class="' + authFieldClass('loginPassword') + '">' +
+        '<label class="auth-label" for="authLoginPassword">Пароль</label>' +
+        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Ваш пароль">' +
+          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authLoginPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.loginPassword ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.loginPassword) + '</div>' : '') +
+      '</div>' +
+      '<div class="auth-login-row">' +
+        '<label class="auth-remember"><input type="checkbox" name="session30" checked><span class="auth-check-box">' + icon('check', 11, '', 2.4) + '</span><span>Запомнить сессию на 30 дней</span></label>' +
+        '<button type="button" class="auth-forgot-link" data-action="auth-forgot">Забыли пароль?</button>' +
+      '</div>' +
+      authErrorMarkup() +
+      '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
+        (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти') +
+      '</button>' +
+      authLegalNoteMarkup() +
+    '</form>';
+  }
+
+  function renderAuthRecoveryScreen() {
+    var key = state.auth.recoveryKey || 'NSN-XXXX-XXXX-XXXX';
+    return '<div class="auth-key-screen">' +
+      '<div class="auth-key-badge">' + icon('key', 25) + '</div>' +
+      '<div class="auth-kicker">Аккаунт создан</div>' +
+      '<h2>Сохраните секретный ключ</h2>' +
+      '<p class="auth-key-lead">Резервный способ восстановить доступ, если вы забудете пароль. Ключ не показывается в профиле.</p>' +
+      '<div class="auth-key-box"><span id="authRecoveryKey">' + esc(key) + '</span><span class="auth-key-shine"></span></div>' +
+      '<div class="auth-key-actions">' +
+        '<button type="button" class="auth-key-btn" data-action="auth-copy-key">' + icon('copy', 15) + 'Копировать код</button>' +
+        '<button type="button" class="auth-key-btn" data-action="auth-download-key">' + icon('download', 15) + 'Скачать .txt</button>' +
+      '</div>' +
+      '<div class="auth-key-warning">' + icon('alert', 15) + '<span>Никому не передавайте ключ. ' + (state.auth.email ? 'Восстановить доступ можно будет также по резервному Email.' : 'При потере ключа и пароля доступ восстановить нельзя.') + '</span></div>' +
+      '<div class="auth-key-confirm">' +
+        '<label class="auth-check" aria-label="Я сохранил ключ">' +
+          '<input type="checkbox" id="authKeySaved" data-key-saved aria-label="Я сохранил(а) ключ в надёжном месте">' +
+          '<span class="auth-check-box">' + icon('check', 12, '', 2.4) + '</span>' +
+        '</label>' +
+        '<label class="auth-key-saved-text" for="authKeySaved">Я сохранил(а) ключ в надёжном месте</label>' +
+      '</div>' +
+      '<button type="button" class="auth-submit" id="authKeyEnter" data-action="auth-enter" disabled>Войти на маркетплейс</button>' +
+      '<p class="auth-legal-note">Ключ понадобится для входа на новом устройстве и смены пароля.</p>' +
+    '</div>';
+  }
+
+  function maskEmail(email) {
+    var e = String(email || '');
+    var at = e.indexOf('@');
+    if (at < 1) return e;
+    var name = e.slice(0, at);
+    var domain = e.slice(at);
+    return name.slice(0, 2) + '***' + domain;
+  }
+
+  function renderAuthForgot() {
+    var keyTab = authUi.forgotTab !== 'email';
+    var tabs = '<div class="auth-mini-tabs" role="tablist">' +
+      '<button type="button" role="tab" aria-selected="' + (keyTab ? 'true' : 'false') + '" class="auth-mini-tab' + (keyTab ? ' is-active' : '') + '" data-action="auth-forgot-tab" data-tab="key">По секретному ключу</button>' +
+      '<button type="button" role="tab" aria-selected="' + (!keyTab ? 'true' : 'false') + '" class="auth-mini-tab' + (!keyTab ? ' is-active' : '') + '" data-action="auth-forgot-tab" data-tab="email">По резервному Email</button>' +
+    '</div>';
+    var body = '';
+    if (keyTab) {
+      body = '<form class="auth-form" data-form="auth-forgot-key" novalidate>' +
+        '<div class="auth-field"><label class="auth-label" for="authForgotNick">Никнейм</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNick" name="nickname" autocomplete="username" placeholder="Ваш никнейм" data-auth-autofocus></div></div>' +
+        '<div class="auth-field"><label class="auth-label" for="authForgotKey">Секретный ключ</label><div class="auth-input-wrap">' + icon('key', 16, 'auth-input-icon') + '<input class="auth-input auth-mono" id="authForgotKey" name="key" placeholder="NSN-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div class="auth-hint">Формат: NSN-8K4M-9P2V-7Q1X</div></div>' +
+        '<div class="auth-field"><label class="auth-label" for="authForgotNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов">' + '</div>' + authStrengthMarkup('') + '</div>' +
+        authErrorMarkup() +
+        '<button type="submit" class="auth-submit">Сбросить пароль</button>' +
+      '</form>';
+    } else if (!state.auth.hasAccount) {
+      body = '<div class="auth-empty-note">' + icon('info', 18) + '<span>Аккаунт ещё не создан. Зарегистрируйтесь, чтобы получить резервный Email.</span></div><button type="button" class="auth-submit" data-action="auth-back">К регистрации</button>';
+    } else if (!state.auth.email) {
+      body = '<div class="auth-empty-note">' + icon('info', 18) + '<span>Резервный Email не привязан к аккаунту. Восстановите доступ по секретному ключу.</span></div><button type="button" class="auth-submit" data-action="auth-forgot-tab" data-tab="key">Восстановить по ключу</button>';
+    } else if (!authUi.emailSent) {
+      body = '<form class="auth-form" data-form="auth-send-code" novalidate>' +
+        '<div class="auth-field"><label class="auth-label" for="authEmailLookup">Никнейм или Email</label><div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') + '<input class="auth-input" id="authEmailLookup" name="identifier" autocomplete="username" placeholder="' + esc(state.auth.nickname) + '" data-auth-autofocus></div></div>' +
+        '<div class="auth-recovery-target">' + icon('mail', 14) + '<span>Код придёт на ' + esc(maskEmail(state.auth.email)) + '</span></div>' +
+        authErrorMarkup() +
+        '<button type="submit" class="auth-submit">Отправить код</button>' +
+        '<p class="auth-legal-note">Если резервный Email недоступен, используйте секретный ключ.</p>' +
+      '</form>';
+    } else {
+      body = '<form class="auth-form" data-form="auth-forgot-email" novalidate>' +
+        '<div class="auth-code-callout">' + icon('mail', 16) + '<div><b>Код отправлен</b><small>Демо-режим: код <strong>' + authUi.demoCode + '</strong></small></div></div>' +
+        '<div class="auth-field"><label class="auth-label" for="authEmailCode">6-значный код</label><div class="auth-input-wrap">' + icon('shieldCheck', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authEmailCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" data-auth-autofocus></div></div>' +
+        '<div class="auth-field"><label class="auth-label" for="authEmailNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authEmailNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов"></div>' + authStrengthMarkup('') + '</div>' +
+        authErrorMarkup() +
+        '<button type="submit" class="auth-submit">Сбросить пароль</button>' +
+        '<button type="button" class="auth-text-btn" data-action="auth-send-again">Отправить код повторно</button>' +
+      '</form>';
+    }
+    return '<div class="auth-forgot-head"><button type="button" class="auth-back-link" data-action="auth-back">' + icon('arrowLeft', 15) + 'Назад</button><div class="auth-kicker">Восстановление доступа</div><h2>Вернитесь в аккаунт</h2><p>Никаких звонков и писем с настоящим именем. Только ключ или резервный Email.</p></div>' +
+      tabs + body;
+  }
+
+  function renderAuthPage() {
+    if (!authUi.started) {
+      authUi.started = true;
+      if (state.auth.hasAccount && !state.auth.authenticated && !state.auth.pendingKey) authUi.mode = 'login';
+    }
+    var isRecovery = !!(state.auth.pendingKey && state.auth.recoveryKey);
+    if (isRecovery) authUi.step = 'recovery';
+    if (authUi.step === 'recovery' && !isRecovery) authUi.step = 'form';
+    var card;
+    if (authUi.step === 'recovery') {
+      card = '<div class="auth-card auth-card-key">' + renderAuthRecoveryScreen() + '</div>';
+    } else if (authUi.step === 'forgot') {
+      card = '<div class="auth-card auth-card-forgot">' +
+        renderAuthForgot() +
+      '</div>';
+    } else {
+      var signup = authUi.mode === 'signup';
+      card = '<div class="auth-card">' +
+        renderAuthTabs() +
+        '<div class="auth-heading"><h2>' + (signup ? 'Создать анонимный аккаунт' : 'С возвращением') + '</h2><p>' + (signup ? 'Без телефона, паспорта и лишних вопросов.' : 'Войдите по никнейму или резервному Email.') + '</p></div>' +
+        renderAuthQuickButtons() +
+        (signup ? renderAuthSignupForm() : renderAuthLoginForm()) +
+        '<div class="auth-switch">' + (signup ? 'Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button>' : 'Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button>') + '</div>' +
+        (signup ? '<div class="auth-seller-hint">' + icon('info', 13) + '<span>Хочешь продавать? Верификация продавца откроется сразу после входа в разделе «Профиль».</span></div>' : '') +
+      '</div>';
+    }
+    return '<main class="auth-screen">' +
+      renderAuthVisual() +
+      '<section class="auth-panel">' +
+        card +
+        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Escrow · USDT · 18+</span></div>' +
+      '</section>' +
+    '</main>';
+  }
+
+  function updateAuthStrengthDom(value, scope) {
+    var wrap = (scope || document).querySelector('#authStrength');
+    if (!wrap) return;
+    var score = authPasswordScore(value);
+    var labels = ['Минимум 8 символов, буквы и цифры', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'];
+    wrap.className = 'auth-strength' + (score ? ' score-' + score : '');
+    var bars = wrap.querySelectorAll('.auth-strength-bars span');
+    for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('is-on', i < score);
+    var label = wrap.querySelector('#authStrengthLabel');
+    if (label) label.textContent = labels[score];
+  }
+
+  function lockAuthWhileLoading(root) {
+    if (!authUi.loading || !root) return;
+    var controls = root.querySelectorAll('.auth-card button, .auth-card input');
+    for (var i = 0; i < controls.length; i++) controls[i].disabled = true;
+  }
+
+  function renderAuthNow() {
+    var root = $('#viewRoot');
+    if (!root || isAuthenticated()) return;
+    document.body.classList.remove('auth-input-focus');
+    root.innerHTML = renderAuthPage();
+    root.classList.remove('route-enter', 'anim-cards');
+    root.setAttribute('data-route', 'auth');
+    startAuthSlider();
+    lockAuthWhileLoading(root);
+    var focusEl = root.querySelector('[data-auth-autofocus]');
+    if (focusEl && window.innerWidth > 900 && !authUi.loading) {
+      setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }, 80);
+    }
+  }
+
+  function generateRecoveryKey() {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var parts = [];
+    for (var p = 0; p < 3; p++) {
+      var chunk = '';
+      for (var i = 0; i < 4; i++) {
+        var n;
+        if (window.crypto && window.crypto.getRandomValues) {
+          n = window.crypto.getRandomValues(new Uint8Array(1))[0] % alphabet.length;
+        } else {
+          n = Math.floor(Math.random() * alphabet.length);
+        }
+        chunk += alphabet.charAt(n);
+      }
+      parts.push(chunk);
+    }
+    return 'NSN-' + parts.join('-');
+  }
+
+  function makeAuthSalt() {
+    return String(Date.now().toString(36)) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function hashAuthPassword(password, salt) {
+    var str = String(salt) + '|' + String(password) + '|nosheno-auth-v1';
+    var h1 = 2166136261;
+    var h2 = 5381;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = (Math.imul(h2, 33) + c) >>> 0;
+    }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  }
+
+  function normalizeAuthKey(value) {
+    return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function authNicknameTaken(nickname) {
+    var n = String(nickname || '').toLowerCase();
+    if (AUTH_TAKEN.indexOf(n) >= 0) return true;
+    if (state.auth.hasAccount && String(state.auth.nickname).toLowerCase() === n) return true;
+    return false;
+  }
+
+  function generatedAnonNickname() {
+    var n = 'anon_' + String(Math.floor(10000 + Math.random() * 89999));
+    return authNicknameTaken(n) ? 'anon_' + String(Date.now()).slice(-5) : n;
+  }
+
+  function completeAuthEntry(message) {
+    state.auth.authenticated = true;
+    state.auth.hasAccount = true;
+    state.auth.method = state.auth.method || 'nickname';
+    state.auth.pendingKey = false;
+    state.auth.attempts = 0;
+    if (!state.auth.nickname) state.auth.nickname = state.user.nickname || generatedAnonNickname();
+    state.user.nickname = state.auth.nickname;
+    if (state.settings) state.settings.ageConfirmed = true;
+    saveState();
+    resetAuthUi();
+    document.body.classList.remove('auth-mode');
+    document.body.classList.remove('auth-input-focus');
+    stopAuthSlider();
+    if (!location.hash || location.hash.indexOf('#/auth') === 0) {
+      try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
+    }
+    render();
+    if (message) toast(message, 'success');
+  }
+
+  function authError(message) {
+    authUi.error = message;
+    authUi.loading = false;
+    renderAuthNow();
+  }
+
+  function authInlineError(form, field, message) {
+    if (field) {
+      field.classList.add('is-error');
+      var fieldWrap = field.closest('.auth-field') || field.closest('.auth-email-field');
+      if (fieldWrap) fieldWrap.classList.add('is-error');
+      try {
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (e) {}
+    }
+    var box = form.querySelector('.auth-error');
+    if (box) {
+      box.innerHTML = icon('alert', 15) + '<span>' + esc(message) + '</span>';
+      box.classList.add('is-show');
+    }
+  }
+
+  function setAuthFormLoading(form) {
+    authUi.loading = true;
+    authUi.error = '';
+    var card = form.closest('.auth-card') || form;
+    var controls = card.querySelectorAll('button, input');
+    for (var i = 0; i < controls.length; i++) controls[i].disabled = true;
+    var btn = form.querySelector('.auth-submit');
+    if (btn) {
+      var isLogin = form.getAttribute('data-form') === 'auth-login';
+      btn.classList.add('is-loading');
+      btn.innerHTML = '<span class="auth-spinner"></span>' + (isLogin ? 'Проверяем…' : 'Создаём аккаунт…');
+    }
+    form.setAttribute('aria-busy', 'true');
+  }
+
+  function handleAuthSignup(form) {
+    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || '').trim();
+    var password = String((form.querySelector('[name="password"]') || {}).value || '');
+    var email = String((form.querySelector('[name="email"]') || {}).value || '').trim();
+    authUi.values = { signupNickname: nickname, signupEmail: email };
+    authUi.fieldErrors = {};
+    authUi.error = '';
+    if (!authNicknameValid(nickname)) {
+      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–20 символов, буквы, цифры и подчёркивание. Без пробелов и спецсимволов.');
+      return;
+    }
+    if (authNicknameTaken(nickname)) {
+      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
+      return;
+    }
+    if (!authPasswordValid(password)) {
+      authInlineError(form, form.querySelector('[name="password"]'), 'Слишком простой пароль. Нужно минимум 8 символов, буква и цифра.');
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      authInlineError(form, form.querySelector('[name="email"]'), 'Похоже, в адресе ошибка. Проверьте Email или оставьте поле пустым.');
+      return;
+    }
+    if (!authUi.ageOk) {
+      var ageRow = form.querySelector('.auth-agree-row');
+      var ageError = form.querySelector('.auth-error');
+      if (ageRow) ageRow.classList.add('is-error');
+      if (ageError) {
+        ageError.innerHTML = icon('alert', 15) + '<span>Подтвердите, что вам исполнилось 18 лет, и примите правила площадки.</span>';
+        ageError.classList.add('is-show');
+      }
+      return;
+    }
+    setAuthFormLoading(form);
+    setTimeout(function () {
+      var salt = makeAuthSalt();
+      state.auth = {
+        authenticated: false,
+        hasAccount: true,
+        nickname: nickname,
+        email: email,
+        passwordHash: hashAuthPassword(password, salt),
+        salt: salt,
+        recoveryKey: generateRecoveryKey(),
+        method: 'nickname',
+        pendingKey: true,
+        attempts: 0,
+        lockUntil: 0,
+        createdAt: Date.now(),
+        migrated: false,
+        session30: true
+      };
+      state.user.nickname = nickname;
+      state.showDemo = true;
+      authUi.loading = false;
+      document.body.classList.remove('auth-input-focus');
+      authUi.ageOk = false;
+      authUi.values = {};
+      saveState();
+      render();
+    }, 1000);
+  }
+
+  function handleAuthLogin(form) {
+    var login = String((form.querySelector('[name="login"]') || {}).value || '').trim();
+    var password = String((form.querySelector('[name="password"]') || {}).value || '');
+    var remember = !!(form.querySelector('[name="session30"]') || {}).checked;
+    authUi.values = { loginId: login };
+    authUi.fieldErrors = {};
+    authUi.error = '';
+    if (!login) {
+      authUi.fieldErrors.login = 'Введите никнейм или резервный Email.';
+      authError('Заполните поле входа.');
+      return;
+    }
+    if (state.auth.lockUntil && Date.now() >= Number(state.auth.lockUntil)) {
+      state.auth.attempts = 0;
+      state.auth.lockUntil = 0;
+    }
+    if (authUi.lockUntil && Date.now() >= Number(authUi.lockUntil)) authUi.lockUntil = 0;
+    var loginLockUntil = Math.max(Number(state.auth.lockUntil) || 0, Number(authUi.lockUntil) || 0);
+    if (loginLockUntil && Date.now() < loginLockUntil) {
+      authError('Слишком много попыток. Подождите 30 секунд и попробуйте снова.');
+      return;
+    }
+    if (!state.auth.hasAccount) {
+      authError('Аккаунт не найден. Создайте анонимный аккаунт — это займёт минуту.');
+      return;
+    }
+    var byNickname = String(state.auth.nickname || '').toLowerCase() === login.toLowerCase();
+    var byEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === login.toLowerCase());
+    if (!byNickname && !byEmail) {
+      authError('Неверный никнейм или пароль. Проверьте раскладку и попробуйте ещё раз.');
+      return;
+    }
+    if (!state.auth.passwordHash) {
+      authInlineError(form, form.querySelector('[name="password"]'), 'В этом аккаунте нет пароля. Войдите через Telegram или TON.');
+      return;
+    }
+    if (!password) {
+      authUi.fieldErrors.loginPassword = 'Введите пароль.';
+      authError('Введите пароль от аккаунта.');
+      return;
+    }
+    setAuthFormLoading(form);
+    setTimeout(function () {
+      if (hashAuthPassword(password, state.auth.salt) !== state.auth.passwordHash) {
+        state.auth.attempts = (Number(state.auth.attempts) || 0) + 1;
+        if (state.auth.attempts >= 5) {
+          state.auth.lockUntil = Date.now() + 30000;
+          authUi.lockUntil = state.auth.lockUntil;
+        }
+        authUi.loading = false;
+        authUi.error = state.auth.attempts >= 5
+          ? 'Слишком много попыток. Вход заблокирован на 30 секунд.'
+          : 'Неверный пароль. Осталось попыток: ' + (5 - state.auth.attempts) + '.';
+        authUi.fieldErrors = { loginPassword: 'Неверный пароль.' };
+        saveState();
+        renderAuthNow();
+        return;
+      }
+      state.auth.attempts = 0;
+      state.auth.lockUntil = 0;
+      authUi.lockUntil = 0;
+      state.auth.method = 'nickname';
+      state.auth.session30 = remember;
+      completeAuthEntry('С возвращением, ' + state.auth.nickname);
+    }, 950);
+  }
+
+  function handleAuthForgotKey(form) {
+    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || '').trim();
+    var key = normalizeAuthKey((form.querySelector('[name="key"]') || {}).value || '');
+    var password = String((form.querySelector('[name="password"]') || {}).value || '');
+    authUi.error = '';
+    if (!state.auth.hasAccount) {
+      authError('Аккаунт не найден. Сначала зарегистрируйтесь.');
+      return;
+    }
+    if (!state.auth.recoveryKey) {
+      authError('У этого аккаунта нет секретного ключа. Войдите через Telegram или TON.');
+      return;
+    }
+    if (!key) {
+      authInlineError(form, form.querySelector('[name="key"]'), 'Введите секретный ключ NSN-… из сохранённого файла.');
+      return;
+    }
+    if (nickname.toLowerCase() !== String(state.auth.nickname || '').toLowerCase()) {
+      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм не совпадает с аккаунтом. Проверьте написание.');
+      return;
+    }
+    if (key !== normalizeAuthKey(state.auth.recoveryKey)) {
+      authInlineError(form, form.querySelector('[name="key"]'), 'Ключ не подошёл. Проверьте секретный ключ NSN-…');
+      return;
+    }
+    if (!authPasswordValid(password)) {
+      authInlineError(form, form.querySelector('[name="password"]'), 'Новый пароль: минимум 8 символов, буквы и цифры.');
+      return;
+    }
+    var salt = makeAuthSalt();
+    state.auth.salt = salt;
+    state.auth.passwordHash = hashAuthPassword(password, salt);
+    state.auth.attempts = 0;
+    authUi.step = 'form';
+    completeAuthEntry('Пароль изменён. Вы вошли в аккаунт');
+  }
+
+  function handleAuthSendCode(form) {
+    var identifier = String((form.querySelector('[name="identifier"]') || {}).value || '').trim();
+    authUi.error = '';
+    if (!state.auth.hasAccount) {
+      authError('Аккаунт не найден.');
+      return;
+    }
+    var byNickname = String(state.auth.nickname || '').toLowerCase() === identifier.toLowerCase();
+    var byEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === identifier.toLowerCase());
+    if (!byNickname && !byEmail) {
+      authInlineError(form, form.querySelector('[name="identifier"]'), 'Никнейм или Email не совпадают с аккаунтом.');
+      return;
+    }
+    authUi.emailSent = true;
+    authUi.emailTarget = identifier;
+    renderAuthNow();
+    toast('Код отправлен на ' + maskEmail(state.auth.email), 'info');
+  }
+
+  function handleAuthForgotEmail(form) {
+    var code = String((form.querySelector('[name="code"]') || {}).value || '').replace(/\s/g, '');
+    var password = String((form.querySelector('[name="password"]') || {}).value || '');
+    authUi.error = '';
+    if (code !== authUi.demoCode) {
+      authInlineError(form, form.querySelector('[name="code"]'), 'Неверный код. В демо-версии используйте ' + authUi.demoCode + '.');
+      return;
+    }
+    if (!authPasswordValid(password)) {
+      authInlineError(form, form.querySelector('[name="password"]'), 'Новый пароль: минимум 8 символов, буквы и цифры.');
+      return;
+    }
+    var salt = makeAuthSalt();
+    state.auth.salt = salt;
+    state.auth.passwordHash = hashAuthPassword(password, salt);
+    state.auth.attempts = 0;
+    authUi.step = 'form';
+    completeAuthEntry('Пароль изменён. Вы вошли в аккаунт');
+  }
+
+  function openLegalSheet(doc) {
+    doc = AUTH_DOC_TITLES[doc] ? doc : 'rules';
+    var tabs = ['terms', 'privacy', 'rules', 'anonymity'].map(function (id) {
+      return '<button type="button" class="auth-legal-tab' + (id === doc ? ' is-active' : '') + '" data-action="auth-legal" data-doc="' + id + '">' + AUTH_DOC_TITLES[id] + '</button>';
+    }).join('');
+    var content = {
+      terms: [
+        'Сервис доступен только пользователям 18 лет и старше. Регистрируясь, вы подтверждаете свой возраст.',
+        'NOSHENO — площадка объявлений. Сделку заключают пользователи, а Escrow удерживает оплату до подтверждения получения.',
+        'Запрещены товары и услуги, ограниченные законом, а также любые действия, раскрывающие личность участников без их согласия.',
+        'Спор рассматривается по видео вскрытия посылки и переписке в чате площадки. Решение арбитра обязательно для сторон.',
+        'Аккаунт можно удалить в любой момент в настройках. Удаление необратимо: профиль, переписка и платёжные данные стираются.'
+      ],
+      privacy: [
+        'Мы собираем минимум данных: никнейм, пароль в виде хеша, необязательный резервный Email и историю сделок.',
+        'Телефон, настоящее имя и адрес не запрашиваются. Для доставки используются обезличенный получатель и постамат.',
+        'Данные верификации продавца хранятся отдельно, в зашифрованном виде, и доступны только модерации. Их можно удалить.',
+        'Платёжные адреса и суммы видны только вам и участникам конкретной сделки. Мы не продаём данные третьим лицам.',
+        'Удаление аккаунта стирает профиль, переписку и платёжные идентификаторы. Обезличенная статистика может сохраняться.'
+      ],
+      rules: [
+        'Не публикуйте настоящие имя, телефон, адрес, ссылки на мессенджеры и социальные сети. Для связи используйте чат NOSHENO.',
+        'Один человек — один аккаунт. Передача аккаунта и обход блокировок запрещены.',
+        'Оплата проходит только через Escrow. Не переводите деньги напрямую — такие сделки не защищены.',
+        'Продавец обязан отправить товар в вакуумной непрозрачной упаковке и передать трек-номер в течение 72 часов.',
+        'За попытку вывести сделку за пределы площадки чат блокируется, а повторное нарушение ведёт к блокировке аккаунта.'
+      ],
+      anonymity: [
+        'В профиле нет настоящих имени и фамилии. Отображается только никнейм и статистика сделок.',
+        'Доставка идёт в постамат. Получатель в накладной — обезличенный код, без вашего телефона и адреса.',
+        'Фотографии товара публикуются без EXIF-данных и геолокации. Мы удаляем метаданные автоматически.',
+        'Верификация продавца нужна для доступа к продажам, но документы не показываются покупателям и удаляются по запросу.',
+        'Резервный Email виден только вам. Он используется исключительно для восстановления доступа.'
+      ]
+    }[doc];
+    var bullets = content.map(function (t) { return '<li>' + icon('check', 13) + '<span>' + t + '</span></li>'; }).join('');
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + AUTH_DOC_TITLES[doc] + '</div><div class="modal-sub">Коротко и по делу · полная редакция появится позже</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body auth-legal-sheet"><div class="auth-legal-tabs">' + tabs + '</div>' +
+      '<ul class="auth-legal-list">' + bullets + '</ul>' +
+      '<p class="auth-legal-foot">Это сокращённая демонстрационная версия документа. Она не заменяет полные Условия, Политику конфиденциальности и Правила площадки.</p></div>', { narrow: true, className: 'auth-legal-modal' });
+  }
+
+  function openQuickAuth(method) {
+    var isSignup = authUi.mode === 'signup';
+    var title = isSignup
+      ? (method === 'ton' ? 'Регистрация через TON' : 'Регистрация через Telegram')
+      : (method === 'ton' ? 'Вход через TON' : 'Вход через Telegram');
+    var sub = method === 'ton' ? 'Tonkeeper, Telegram Wallet или QR-код' : 'Код из официального бота NOSHENO';
+    var visual = method === 'ton'
+      ? '<div class="auth-ton-visual"><img src="assets/qr-ton.svg" alt="QR для подключения TON-кошелька" width="156" height="156"><div class="auth-ton-copy"><span class="auth-quick-icon is-ton">' + icon('ton', 18) + '</span><b>Подключите кошелёк</b><small>Отсканируйте QR в Tonkeeper или нажмите кнопку ниже. Подпись не требует перевода средств.</small></div></div>'
+      : '<div class="auth-telegram-visual"><span class="auth-quick-icon is-telegram">' + icon('telegram', 24) + '</span><div><b>Откройте @nosheno_bot</b><small>Отправьте команду /login, введите код из ответа бота и вернитесь на сайт.</small></div></div>';
+    var codeField = method === 'telegram'
+      ? '<div class="auth-field"><label class="auth-label" for="authQuickCode">Код из Telegram</label><div class="auth-input-wrap">' + icon('shieldCheck', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authQuickCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></div><div class="auth-hint">Демо-режим: подойдёт любой 6-значный код.</div></div>'
+      : '';
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + title + '</div><div class="modal-sub">' + sub + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="auth-quick" data-method="' + method + '" novalidate><div class="modal-body auth-quick-modal-body">' +
+        visual + codeField +
+        (isSignup ? authAgeMarkup('quickAge', false, true) : '') +
+        '<div class="auth-quick-error" id="quickAuthError" role="alert"></div>' +
+        '<button type="submit" class="auth-submit">' + (method === 'ton' ? 'Подключить кошелёк' : 'Подтвердить код') + '</button>' +
+        '<div class="auth-demo-note">' + icon('info', 12) + 'Демо-режим: подключение имитируется, реальные средства не списываются.</div>' +
+        (isSignup ? authLegalNoteMarkup() : '') +
+      '</div></form>', { narrow: true, className: 'auth-quick-modal' });
+  }
+
+  function showQuickAuthError(message, field) {
+    var el = $('#quickAuthError');
+    if (el) {
+      el.textContent = message;
+      el.classList.add('is-show');
+    }
+    if (field) {
+      field.classList.add('is-error');
+      try { field.focus(); } catch (e) {}
+    }
+  }
+
+  function handleQuickAuth(form) {
+    var method = form.getAttribute('data-method') || 'telegram';
+    var isSignup = authUi.mode === 'signup';
+    if (isSignup) {
+      var age = form.querySelector('[data-auth-age]');
+      if (!age || !age.checked) {
+        showQuickAuthError('Подтвердите, что вам исполнилось 18 лет.');
+        return;
+      }
+    }
+    if (method === 'telegram') {
+      var codeInput = form.querySelector('[name="code"]');
+      var code = String((codeInput || {}).value || '').replace(/\s/g, '');
+      if (!/^\d{6}$/.test(code)) {
+        showQuickAuthError('Введите 6-значный код из бота.', codeInput);
+        return;
+      }
+    }
+    if (!state.auth.hasAccount) {
+      if (!isSignup) {
+        showQuickAuthError('Аккаунт не найден. Сначала зарегистрируйтесь.');
+        return;
+      }
+      state.auth = {
+        authenticated: false,
+        hasAccount: true,
+        nickname: generatedAnonNickname(),
+        email: '',
+        passwordHash: '',
+        salt: '',
+        recoveryKey: '',
+        method: method,
+        pendingKey: false,
+        attempts: 0,
+        lockUntil: 0,
+        createdAt: Date.now(),
+        migrated: false,
+        session30: true
+      };
+      state.user.nickname = state.auth.nickname;
+      state.showDemo = true;
+    }
+    state.auth.method = method;
+    state.auth.pendingKey = false;
+    closeModal();
+    completeAuthEntry((isSignup ? 'Аккаунт создан. Добро пожаловать' : 'С возвращением') + ', ' + state.auth.nickname);
+  }
+
+  function downloadRecoveryKeyFile() {
+    var key = state.auth.recoveryKey || '';
+    if (!key) return;
+    var text = 'NOSHENO — секретный ключ восстановления\n\n' +
+      key + '\n\nНикому не передавайте этот ключ.\nОн понадобится для входа на новом устройстве и смены пароля.\n';
+    try {
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'nosheno-recovery-key.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast('Файл с ключом скачан', 'success');
+    } catch (e) {
+      copyText(key, 'Ключ скопирован');
+    }
+  }
+
+  function openLogoutModal() {
+    var returnNote = state.auth.passwordHash
+      ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ или резервный Email.'
+      : 'В этом аккаунте нет пароля. Вернуться можно через Telegram или TON.';
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Выйти из аккаунта?</div><div class="modal-sub">Корзина и сохранённые лоты останутся на этом устройстве</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div>' +
+      '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Остаться</button><button type="button" class="btn btn-primary" data-action="confirm-logout">' + icon('logout', 14) + 'Выйти</button></div></div>', { narrow: true });
+  }
+
+  function authLogout() {
+    state.auth.authenticated = false;
+    state.auth.pendingKey = false;
+    saveState();
+    resetAuthUi();
+    closeAllModals();
+    authUi.mode = 'login';
+    document.body.classList.add('auth-mode');
+    render();
+    toast('Вы вышли из аккаунта', 'info');
+  }
+
+  function openDeleteAccountModal() {
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Удалить аккаунт?</div><div class="modal-sub">Профиль, чаты и платёжные данные будут стёрты</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="delete-account"><div class="modal-body">' +
+        '<div class="auth-empty-note is-danger">' + icon('alert', 20) + '<span>Это необратимо. Профиль, чаты, корзина и платёжные данные будут стёрты. Секретный ключ и резервный Email перестанут работать.</span></div>' +
+        '<div class="auth-field"><label class="auth-label" for="deleteAccountConfirm">Введите <b>' + esc(state.user.nickname) + '</b>, чтобы подтвердить</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="deleteAccountConfirm" name="confirm" autocomplete="off" placeholder="' + esc(state.user.nickname) + '"></div></div>' +
+        '<div class="auth-quick-error" id="deleteAccountError" role="alert"></div>' +
+        '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">' + icon('trash', 14) + 'Удалить аккаунт</button></div>' +
+      '</div></form>', { narrow: true, className: 'auth-delete-modal' });
+  }
+
+  function cleanAccountState() {
+    var clean = defaultState();
+    clean.orders = [];
+    clean.chats = [];
+    clean.transactions = [];
+    clean.disputes = [];
+    clean.tickets = [];
+    clean.wishlist = [];
+    clean.done = [];
+    clean.cart = [];
+    clean.lots = [];
+    clean.balance = 0;
+    clean.showDemo = false;
+    clean.supportChat = { messages: [], greeted: false };
+    return normalizeState(clean);
+  }
+
+  function deleteAccount() {
+    closeAllModals();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    state = cleanAccountState();
+    saveState();
+    applyTheme(state.settings.theme || 'dark');
+    resetAuthUi();
+    authUi.mode = 'signup';
+    stopAuthSlider();
+    document.body.classList.add('auth-mode');
+    lastRouteKey = 'auth/';
+    if (location.hash && location.hash !== '#/catalog') {
+      try { history.replaceState(null, '', '#/catalog'); } catch (e) {}
+    }
+    render();
+    toast('Аккаунт удалён. Данные стёрты с этого устройства', 'info');
+  }
+
   function render() {
     var route = parseRoute();
     currentRoute = route;
     setPage(route.name);
+
+    var root = $('#viewRoot');
+    if (!isAuthenticated()) {
+      currentRoute = { name: 'auth', id: null };
+      setPage('auth');
+      lastRouteKey = 'auth/' + (state.auth.pendingKey ? 'key' : '');
+      lastAnimTick = Number(state.ui.animTick) || 0;
+      document.body.classList.add('auth-mode');
+      document.documentElement.setAttribute('data-auth-boot', '');
+      document.title = 'Вход и регистрация — NOSHENO';
+      if (root) {
+        root.innerHTML = renderAuthPage();
+        root.classList.remove('route-enter', 'anim-cards');
+        root.setAttribute('data-route', 'auth');
+        startAuthSlider();
+        lockAuthWhileLoading(root);
+        var authFocus = root.querySelector('[data-auth-autofocus]');
+        if (authFocus && window.innerWidth > 900 && !authUi.loading) {
+          setTimeout(function () { try { authFocus.focus({ preventScroll: true }); } catch (e) {} }, 90);
+        }
+      }
+      return;
+    }
+
+    document.body.classList.remove('auth-mode');
+    document.body.classList.remove('auth-input-focus');
+    document.documentElement.removeAttribute('data-auth-boot');
+    stopAuthSlider();
+    document.title = 'NOSHENO — анонимный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -1096,7 +2126,6 @@
     lastRouteKey = routeKey;
     lastAnimTick = animTick;
 
-    var root = $('#viewRoot');
     var html = '';
 
     switch (route.name) {
@@ -3406,6 +4435,14 @@
             (isSellBlocked() ? '<div class="settings-lock-note">' + icon('info', 13) + '<span>Ограничение действует 6 месяцев с момента предыдущей заявки. Если вы считаете решение ошибочным, напишите в поддержку.</span></div>' : '') +
           '</div>' +
           '<div class="settings-group">' +
+            '<div class="settings-group-title">' + icon('user', 16) + 'Аккаунт и сессия</div>' +
+            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Вы вошли как <b>' + esc(state.user.nickname) + '</b></div><div class="setting-row-sub">' + (state.auth.method === 'ton' ? 'Вход через TON-кошелёк' : state.auth.method === 'telegram' ? 'Вход через Telegram' : state.auth.method === 'demo' ? 'Демо-сессия без пароля' : 'Вход по никнейму и паролю') + ' · сессия на этом устройстве</div></div><button type="button" class="btn btn-secondary" data-action="logout">' + icon('logout', 14) + 'Выйти</button></div>' +
+            '<div class="settings-danger-block">' +
+              '<div class="settings-danger-head">' + icon('alert', 16) + '<div><b>Удаление аккаунта</b><small>Профиль, чаты, корзина и платёжные данные будут стёрты без возможности восстановления. Это действие нельзя отменить.</small></div></div>' +
+              '<button type="button" class="btn btn-danger-outline" data-action="delete-account">' + icon('trash', 14) + 'Удалить аккаунт</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('alert', 16) + 'Данные и безопасность</div>' +
             '<div class="danger-zone"><div class="danger-zone-text">Сбросить демо-данные: заказы, чаты, кошелёк и объявления. Действие необратимо.</div><button type="button" class="btn btn-danger-outline" data-action="reset-data">Сбросить</button></div>' +
           '</div>' +
@@ -4639,6 +5676,107 @@
       case 'close-filters':
         document.body.classList.remove('filters-open');
         break;
+      case 'auth-mode':
+        authUi.mode = el.getAttribute('data-mode') === 'login' ? 'login' : 'signup';
+        authUi.step = 'form';
+        authUi.error = '';
+        authUi.loading = false;
+        authUi.fieldErrors = {};
+        authUi.ageOk = false;
+        authUi.emailSent = false;
+        authUi.values = {};
+        renderAuthNow();
+        break;
+      case 'auth-slide':
+        restartAuthSliderFrom(Number(el.getAttribute('data-index')) || 0);
+        break;
+      case 'auth-toggle-password': {
+        var pwTarget = $('#' + el.getAttribute('data-target'));
+        if (pwTarget) {
+          var showPw = pwTarget.type === 'password';
+          pwTarget.type = showPw ? 'text' : 'password';
+          el.innerHTML = icon(showPw ? 'eyeOff' : 'eye', 16);
+          el.setAttribute('aria-label', showPw ? 'Скрыть пароль' : 'Показать пароль');
+          try { pwTarget.focus({ preventScroll: true }); } catch (err) {}
+        }
+        break;
+      }
+      case 'auth-toggle-email': {
+        authUi.openEmail = !authUi.openEmail;
+        var emailField = $('.auth-email-field');
+        if (emailField) emailField.classList.toggle('is-open', authUi.openEmail);
+        el.classList.toggle('is-open', authUi.openEmail);
+        el.setAttribute('aria-expanded', authUi.openEmail ? 'true' : 'false');
+        el.innerHTML = icon(authUi.openEmail ? 'minus' : 'plus', 13) + 'Указать резервный Email <span>(необязательно)</span>';
+        if (authUi.openEmail) {
+          var em = $('#authEmail');
+          if (em) setTimeout(function () { try { em.focus({ preventScroll: true }); } catch (err) {} }, 80);
+        }
+        break;
+      }
+      case 'auth-forgot':
+        authUi.step = 'forgot';
+        authUi.forgotTab = 'key';
+        authUi.error = '';
+        authUi.loading = false;
+        authUi.fieldErrors = {};
+        authUi.emailSent = false;
+        renderAuthNow();
+        break;
+      case 'auth-forgot-tab':
+        authUi.step = 'forgot';
+        authUi.forgotTab = el.getAttribute('data-tab') === 'email' ? 'email' : 'key';
+        authUi.error = '';
+        authUi.fieldErrors = {};
+        if (authUi.forgotTab === 'key') authUi.emailSent = false;
+        renderAuthNow();
+        break;
+      case 'auth-back':
+        authUi.step = 'form';
+        authUi.error = '';
+        authUi.loading = false;
+        authUi.fieldErrors = {};
+        authUi.emailSent = false;
+        renderAuthNow();
+        break;
+      case 'auth-send-again':
+        authUi.emailSent = false;
+        authUi.error = '';
+        renderAuthNow();
+        break;
+      case 'auth-legal':
+        openLegalSheet(el.getAttribute('data-doc'));
+        break;
+      case 'auth-quick':
+        openQuickAuth(el.getAttribute('data-method') === 'ton' ? 'ton' : 'telegram');
+        break;
+      case 'auth-copy-key':
+        copyText(state.auth.recoveryKey || '', 'Секретный ключ скопирован');
+        break;
+      case 'auth-download-key':
+        downloadRecoveryKeyFile();
+        break;
+      case 'auth-enter': {
+        var savedBox = $('#authKeySaved');
+        if (!savedBox || !savedBox.checked) {
+          toast('Сначала подтвердите, что сохранили ключ', 'error');
+          break;
+        }
+        state.auth.authenticated = true;
+        state.auth.pendingKey = false;
+        saveState();
+        completeAuthEntry('Добро пожаловать на NOSHENO');
+        break;
+      }
+      case 'logout':
+        openLogoutModal();
+        break;
+      case 'confirm-logout':
+        authLogout();
+        break;
+      case 'delete-account':
+        openDeleteAccountModal();
+        break;
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
         break;
@@ -5126,7 +6264,29 @@
     var type = form.getAttribute('data-form');
     var id = form.getAttribute('data-id');
 
-    if (type === 'checkout') {
+    if (type === 'auth-signup') {
+      handleAuthSignup(form);
+    } else if (type === 'auth-login') {
+      handleAuthLogin(form);
+    } else if (type === 'auth-forgot-key') {
+      handleAuthForgotKey(form);
+    } else if (type === 'auth-forgot-email') {
+      handleAuthForgotEmail(form);
+    } else if (type === 'auth-send-code') {
+      handleAuthSendCode(form);
+    } else if (type === 'auth-quick') {
+      handleQuickAuth(form);
+    } else if (type === 'delete-account') {
+      var confirmEl = form.querySelector('[name="confirm"]');
+      var confirmValue = String((confirmEl || {}).value || '').trim();
+      if (confirmValue.toLowerCase() !== String(state.user.nickname).toLowerCase()) {
+        var delErr = $('#deleteAccountError');
+        if (delErr) { delErr.textContent = 'Введите никнейм без ошибок, чтобы подтвердить удаление.'; delErr.classList.add('is-show'); }
+        if (confirmEl) confirmEl.classList.add('is-error');
+        return;
+      }
+      deleteAccount();
+    } else if (type === 'checkout') {
       createOrderFromCheckout();
     } else if (type === 'confirm-receipt') {
       completeOrder(id);
@@ -5194,6 +6354,7 @@
       var nickname = String(form.nickname.value || '').trim();
       if (!nickname) { toast('Никнейм не может быть пустым', 'error'); return; }
       state.user.nickname = nickname;
+      if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
       state.settings.notifyMessages = form.notifyMessages.checked;
       state.settings.notifyOrders = form.notifyOrders.checked;
       state.settings.hideOnline = form.hideOnline.checked;
@@ -5221,8 +6382,79 @@
     }
   });
 
+  document.addEventListener('focusin', function (e) {
+    if (e.target && e.target.matches && e.target.matches('.auth-input')) {
+      document.body.classList.add('auth-input-focus');
+    }
+  });
+
+  document.addEventListener('focusout', function (e) {
+    if (!e.target || !e.target.matches || !e.target.matches('.auth-input')) return;
+    setTimeout(function () {
+      var active = document.activeElement;
+      var insidePanel = active && active.closest && active.closest('.auth-panel');
+      if (!authUi.loading && !insidePanel && !document.querySelector('.auth-input:focus')) {
+        document.body.classList.remove('auth-input-focus');
+      }
+    }, 120);
+  });
+
   document.addEventListener('input', function (e) {
     var t = e.target;
+
+    if (t.classList && t.classList.contains('auth-input')) {
+      var authForm = t.closest('.auth-form');
+      if (authForm) {
+        var authErrBox = authForm.querySelector('.auth-error');
+        if (authErrBox) {
+          authErrBox.classList.remove('is-show');
+          authErrBox.innerHTML = '';
+        }
+        var authAgeRow = authForm.querySelector('.auth-agree-row.is-error');
+        if (authAgeRow) authAgeRow.classList.remove('is-error');
+      }
+    }
+
+    if (t.id === 'authNickname') {
+      var status = $('#authNickStatus');
+      var stateName = authNicknameStatus(t.value);
+      if (status) {
+        status.className = 'auth-nick-status' + (stateName ? ' is-' + stateName : '');
+        status.innerHTML = stateName === 'free' ? icon('checkCircle', 15) + 'Свободен' : stateName === 'taken' ? icon('alert', 15) + 'Занят' : '';
+      }
+      t.classList.remove('is-error');
+      clearAuthFieldError(t.closest('.auth-field'));
+      return;
+    }
+
+    if (t.id === 'authPassword' || t.id === 'authForgotNew' || t.id === 'authEmailNew') {
+      updateAuthStrengthDom(t.value, t.closest('form') || document);
+      t.classList.remove('is-error');
+      clearAuthFieldError(t.closest('.auth-field'));
+      return;
+    }
+
+    if (t.id === 'authEmailCode' || t.id === 'authQuickCode') {
+      t.value = String(t.value || '').replace(/\D/g, '').slice(0, 6);
+      t.classList.remove('is-error');
+      clearAuthFieldError(t.closest('.auth-field'));
+      var quickErr = $('#quickAuthError');
+      if (quickErr) { quickErr.classList.remove('is-show'); quickErr.textContent = ''; }
+      return;
+    }
+
+    if (t.id === 'deleteAccountConfirm') {
+      t.classList.remove('is-error');
+      var delError = $('#deleteAccountError');
+      if (delError) { delError.classList.remove('is-show'); delError.textContent = ''; }
+      return;
+    }
+
+    if (t.id === 'authEmailLookup' || t.id === 'authLoginId' || t.id === 'authForgotNick' || t.id === 'authForgotKey' || t.id === 'authEmail') {
+      t.classList.remove('is-error');
+      clearAuthFieldError(t.closest('.auth-field'));
+      return;
+    }
 
     if (t.id === 'globalSearch' || t.id === 'globalSearchMobile') {
       state.ui.query = t.value;
@@ -5305,6 +6537,30 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
+
+    if (t.matches('[data-auth-age]')) {
+      if (t.id === 'authAge') authUi.ageOk = !!t.checked;
+      var ageRow = t.closest('.auth-agree-row');
+      ageRow.classList.toggle('is-checked', !!t.checked);
+      ageRow.classList.remove('is-error');
+      var ageForm = t.closest('.auth-form');
+      if (ageForm) {
+        var ageBox = ageForm.querySelector('.auth-error');
+        if (ageBox) { ageBox.classList.remove('is-show'); ageBox.innerHTML = ''; }
+      } else {
+        var quickAgeBox = $('#quickAuthError');
+        if (quickAgeBox) { quickAgeBox.classList.remove('is-show'); quickAgeBox.textContent = ''; }
+      }
+      return;
+    }
+
+    if (t.matches('[data-key-saved]')) {
+      var keyBtn = $('#authKeyEnter');
+      if (keyBtn) keyBtn.disabled = !t.checked;
+      var keyRow = t.closest('.auth-key-confirm');
+      if (keyRow) keyRow.classList.toggle('is-checked', !!t.checked);
+      return;
+    }
 
     if (t.matches('[data-filter-cat]')) {
       var cat = t.getAttribute('data-filter-cat');
