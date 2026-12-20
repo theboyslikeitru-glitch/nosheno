@@ -8135,3 +8135,136 @@ html[data-theme="light"] .profile-seller-status-card b { color: #1e1724; }
   .product-card .product-rating { font-size: 8.5px; gap: 1px; }
   .product-card .product-rating svg { width: 9px; height: 9px; }
 }
+
+/* ============================================================
+   Round 7 — catalog, publish flow, profile banner, light theme
+   ============================================================ */
+.product-price-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.product-price-rub { color: #8d8197; font-size: 10.5px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+html[data-theme="light"] .product-price-rub { color: #8b8093; }
+
+/* Larger, mobile-friendly media tiles; the tile itself is the upload button. */
+.publish-media-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 0; }
+.publish-media-tile, .publish-media-add-tile { aspect-ratio: 3 / 4; border-radius: 12px; }
+.publish-media-add-tile { min-height: 118px; padding: 10px; gap: 5px; text-align: center; background: #100d14; }
+.publish-media-add-tile b { color: #d8cfdf; font-size: 11px; font-weight: 600; line-height: 1.2; }
+.publish-media-add-tile span { color: #8d8197; font-size: 9.5px; line-height: 1.2; }
+.publish-media-add-tile svg { color: #ff6da0; }
+html[data-theme="light"] .publish-media-tile { background: #fbf9fc; border-color: #e4dce9; }
+html[data-theme="light"] .publish-media-add-tile { background: #fff; border-color: #e0cbd8; color: #8b6d7d; }
+html[data-theme="light"] .publish-media-add-tile b { color: #4a3a45; }
+html[data-theme="light"] .publish-media-add-tile span { color: #9a8794; }
+
+/* Collapsible paid options. */
+.publish-options-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  height: 27px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #332c3b;
+  border-radius: 7px;
+  background: #14101a;
+  color: #b9aec2;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.publish-options-toggle:hover { border-color: #ff6da0; color: #ff9dba; }
+.publish-options-toggle svg { transition: transform .18s ease; }
+.publish-options-section.is-open .publish-options-toggle svg { transform: rotate(180deg); }
+.publish-options-body[hidden] { display: none; }
+.publish-options-body { padding-top: 2px; }
+html[data-theme="light"] .publish-options-toggle { background: #fff; border-color: #e4dce9; color: #6f6279; }
+html[data-theme="light"] .publish-options-toggle:hover { border-color: #ff8db4; color: #c21655; }
+
+/* Ready-state glow on the publish button. */
+@keyframes publishReadyPulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 57, 133, .55), 0 8px 24px rgba(255, 57, 133, .28); transform: scale(1); }
+  45% { box-shadow: 0 0 0 7px rgba(255, 57, 133, .12), 0 12px 34px rgba(255, 57, 133, .42); transform: scale(1.018); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 57, 133, 0), 0 8px 22px rgba(255, 57, 133, .25); transform: scale(1); }
+}
+.publish-submit.is-ready { opacity: 1; background: linear-gradient(135deg, #ff5592, #e01b62); box-shadow: 0 8px 22px rgba(255, 57, 133, .24); }
+.publish-submit.is-ready-pulse { animation: publishReadyPulse .85s ease-out; }
+
+/* Profile banner without an image: soft pink, never a dark fallback. */
+.pf-banner { background-color: #f7c6da; }
+.pf-banner.no-image { background: linear-gradient(135deg, #ffe9f2 0%, #ffd3e4 52%, #f6bdd3 100%); }
+.pf-banner.no-image .pf-banner-fallback {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 20% 28%, rgba(255,255,255,.55), transparent 40%),
+    radial-gradient(circle at 78% 10%, rgba(255,164,201,.34), transparent 46%),
+    linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,150,190,.18));
+}
+.pf-banner.no-image::after { background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 48%, rgba(255,177,207,.24) 100%); }
+.profile-banner-preview:not(.has-image) {
+  border-color: #f0b4ca;
+  background: linear-gradient(135deg, #ffe9f2, #ffd3e4 60%, #f6bdd3);
+  color: #a24a6c;
+}
+
+html[data-theme="light"] .pf-banner.no-image { background: linear-gradient(135deg, #ffe9f2 0%, #ffd3e4 52%, #f6bdd3 100%); }
+html[data-theme="light"] .pf-avatar { background: #f0e6f4; }
+html[data-theme="light"] .pf-role { background: #f6eff8; border-color: #e6daed; color: #6f6279; }
+html[data-theme="light"] .pf-role.seller { background: #fff0f6; border-color: #f0b4ca; color: #c21655; }
+html[data-theme="light"] .pf-empty-icon, html[data-theme="light"] .pf-invite-icon, html[data-theme="light"] .pf-review-avatar { background: #fff0f6; border-color: #f0b4ca; color: #d01554; }
+
+/* Light theme: catalog switch and product back button were left dark. */
+html[data-theme="light"] .market-switch { background: rgba(255,255,255,.82); border-color: #e6dceb; box-shadow: 0 2px 10px rgba(60,30,55,.05); }
+html[data-theme="light"] .market-tab { color: #7d7286; }
+html[data-theme="light"] .market-tab:hover { color: #b01752; }
+html[data-theme="light"] .market-tab.active { background: #fff0f6; color: #c21655; box-shadow: inset 0 0 0 1px #f0b4ca, 0 2px 7px rgba(255,57,133,.08); }
+html[data-theme="light"] .crumb-back { background: #fff; border-color: #e6dceb; color: #5c4d67; }
+html[data-theme="light"] .crumb-back:hover { border-color: #f0b4ca; color: #c21655; }
+
+/* Light theme: publish step badges, rules checkbox and paid-option inputs. */
+html[data-theme="light"] .publish-step { background: #fff0f6; border-color: #f0b4ca; color: #c21655; }
+html[data-theme="light"] .publish-section-head p { color: #8b8093; }
+html[data-theme="light"] .publish-rules-check { color: #7e5367; }
+html[data-theme="light"] .publish-rules-check.is-checked { color: #4a2436; }
+html[data-theme="light"] .publish-rules-check .publish-check-box { border-color: #e6a7be; background: #fff; }
+html[data-theme="light"] .publish-rules-check input:checked + .publish-check-box { background: #e11f5f; border-color: #e11f5f; }
+html[data-theme="light"] .publish-option-title, html[data-theme="light"] .publish-option-price input { background: transparent; color: #3c3244; }
+html[data-theme="light"] .publish-option-title::placeholder, html[data-theme="light"] .publish-option-price input::placeholder { color: #a49aae; }
+html[data-theme="light"] .publish-option-price { background: #fbf9fc; border-color: #e4dce9; color: #8b8093; }
+html[data-theme="light"] .publish-option-title:focus, html[data-theme="light"] .publish-option-price input:focus { background: #fff; border-color: #f0b4ca; }
+html[data-theme="light"] .publish-calc > span { color: #8b8093; }
+html[data-theme="light"] .publish-calc strong { color: #5b4d66; }
+html[data-theme="light"] .publish-radio.active { background: #fff0f6; border-color: #f0b4ca; color: #4a2436; }
+html[data-theme="light"] .publish-check-box { background: #fff; border-color: #d9c8df; }
+html[data-theme="light"] .publish-hint, html[data-theme="light"] .publish-media-note { color: #8b8093; }
+html[data-theme="light"] .publish-add-option { border-color: #d9c8df; color: #7e6d8a; }
+html[data-theme="light"] .publish-add-option:hover { border-color: #ff8db4; color: #c21655; }
+
+@media (max-width: 600px) {
+  .publish-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .publish-media-tile, .publish-media-add-tile { aspect-ratio: 3 / 4; }
+  .publish-options-toggle { height: 26px; }
+}
+.publish-preview-media { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 16px; }
+.publish-preview-media img, .publish-preview-media video { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border: 1px solid #2b2632; border-radius: 8px; background: #0d0b10; }
+.publish-preview-media video { grid-column: span 2; aspect-ratio: 4 / 3; }
+html[data-theme="light"] .publish-preview-media img, html[data-theme="light"] .publish-preview-media video { border-color: #e4dce9; background: #fbf9fc; }
+@media (max-width: 600px) { .publish-preview-media { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+html[data-theme="light"] .profile-banner-shift span { color: #6f6279; }
+html[data-theme="light"] .profile-banner-shift b { color: #2b2130; }
+html[data-theme="light"] .profile-banner-shift input { accent-color: #e11f5f; }
+.account-link.danger, .account-link.danger svg { color: #ff6f89; }
+.account-link.danger:hover { background: #1d1016; color: #ff8da2; }
+html[data-theme="light"] .account-link.danger, html[data-theme="light"] .account-link.danger svg { color: #c52b50; }
+html[data-theme="light"] .account-link.danger:hover { background: #fff0f3; color: #a8183b; }
+.product-price-big-rub { margin-top: 4px; color: #8d8197; font-size: 12px; font-weight: 500; }
+html[data-theme="light"] .product-price-big-rub { color: #8b8093; }
+html[data-theme="light"] .theme-toggle.is-light .theme-toggle-label { color: #7a5a18; }
+html[data-theme="light"] .setting-row-sub { color: #6f6279; }
+html[data-theme="light"] .escrow-promo-text { color: #7a4f63; }
+html[data-theme="light"] .hint, html[data-theme="light"] .field-hint { color: #6f6279; }
+html[data-theme="light"] .profile-settings-check { color: #5b4d66; }
+html[data-theme="light"] .profile-settings-check .publish-check-box { background: #fff; border-color: #d9c8df; }
+html[data-theme="light"] .profile-settings-check input:checked + .publish-check-box { background: #e11f5f; border-color: #e11f5f; color: #fff; }
+html[data-theme="light"] .profile-seller-status-icon { background: #fff0f6; border-color: #f0b4ca; color: #d01554; }
+.profile-settings-check { font-size: 10.5px; }
+html[data-theme="light"] .auctions-hero .market-tab.active { background: #fff0f6; color: #c21655; box-shadow: inset 0 0 0 1px #f0b4ca, 0 2px 7px rgba(255,57,133,.08); }

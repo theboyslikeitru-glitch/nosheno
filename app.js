@@ -9,7 +9,7 @@
   var RUB_RATE = 86.04;
   var PAGE_SIZE = 9;
   var EXTRA_PRICES = { perfume: 5, video: 3, vacuum: 2 };
-  var PLATFORM_FEE = 0.05;
+  var PLATFORM_FEE = 0.12;
   var stateNeedsSave = false;
 
   var PUBLISH_CATEGORY_OPTIONS = [
@@ -18,7 +18,9 @@
     { id: 'stockings', label: 'Чулки', category: 'stockings', subcategory: 'Чулки' },
     { id: 'socks', label: 'Носки', category: 'stockings', subcategory: 'Носки' },
     { id: 'bra', label: 'Бюстгальтер', category: 'bras', subcategory: 'Кружевные' },
-    { id: 'set', label: 'Комплект', category: 'lingerie', subcategory: 'Комплекты' }
+    { id: 'set', label: 'Комплект', category: 'lingerie', subcategory: 'Комплекты' },
+    { id: 'toys', label: 'Игрушки', category: 'toys', subcategory: 'Игрушки' },
+    { id: 'other', label: 'Другое', category: 'other', subcategory: 'Другое' }
   ];
   var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
@@ -31,7 +33,9 @@
     { id: 'natural', label: 'Естественный' },
     { id: 'sport', label: 'Спорт' },
     { id: 'perfume', label: 'Парфюм' },
-    { id: 'home', label: 'Домашний уют' }
+    { id: 'home', label: 'Домашний уют' },
+    { id: 'other', label: 'Другое' },
+    { id: 'none', label: 'Не указывать' }
   ];
   var PUBLISH_AUCTION_DURATIONS = [24, 48, 72];
   var PUBLISH_DELIVERY = [
@@ -48,6 +52,7 @@
     { id: 'swim', label: 'Купальники', subs: ['Раздельные', 'Слитные'] },
     { id: 'erotic', label: 'Эротическое бельё', subs: ['Боди', 'Костюмы', 'Комплекты'] },
     { id: 'accessories', label: 'Аксессуары', subs: ['Украшения', 'Маски', 'Прочее'] },
+    { id: 'toys', label: 'Игрушки', subs: ['Игрушки'] },
     { id: 'other', label: 'Другое', subs: ['Другое'] }
   ];
 
@@ -84,6 +89,8 @@
   SCENT_LABELS.sport = 'Спорт';
   SCENT_LABELS.perfume = 'Парфюм';
   SCENT_LABELS.home = 'Домашний уют';
+  SCENT_LABELS.other = 'Другое';
+  SCENT_LABELS.none = 'Не указывать';
   var CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.id] = c.label; });
 
@@ -707,7 +714,7 @@
       user: {
         nickname: 'anon48273',
         avatar: null,
-        banner: PROFILE_BANNER_FALLBACK,
+        banner: null,
         bio: 'Красивое бельё, быстрая доставка',
         verified: true,
         premium: false,
@@ -716,7 +723,7 @@
         reviews: 7,
         deals: 0,
         responseTime: '1–2 часа',
-        delivery: { '5post': true, yandex: true, cdek: true },
+        delivery: { '5post': true, yandex: true, cdek: true, ozon: true },
         packaging: true
       },
       balance: 45,
@@ -791,6 +798,7 @@
     s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
     if (typeof s.user.bio !== 'string') s.user.bio = base.user.bio;
     if (s.user.banner === undefined) s.user.banner = base.user.banner;
+    if (s.user.banner === PROFILE_BANNER_FALLBACK) { s.user.banner = null; stateNeedsSave = true; }
     if (s.user.nickname) {
       var legacyNickname = String(s.user.nickname);
       var cleanNickname = legacyNickname.replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '');
@@ -2591,7 +2599,7 @@
           '<span class="promo-crown">' + icon('crown', 26) + '</span>' +
           '<div class="promo-diamond">' + icon('diamond', 17) + '</div>' +
           '<div class="promo-title">' + (state.user.premium ? 'Премиум активен' : 'Премиум-доступ') + '</div>' +
-          '<p class="promo-text">' + (state.user.premium ? 'Эксклюзивные лоты, 0% комиссии и приоритетная поддержка уже доступны.' : 'Больше эксклюзивных лотов и привилегий') + '</p>' +
+          '<p class="promo-text">' + (state.user.premium ? 'Эксклюзивные лоты, прозрачная комиссия 12% и приоритетная поддержка уже доступны.' : 'Больше эксклюзивных лотов и привилегий') + '</p>' +
           '<button type="button" class="promo-btn" data-action="open-premium">' + (state.user.premium ? 'Управлять' : 'Узнать больше') + ' ' + icon('arrowRight', 13) + '</button>' +
         '</div>' +
       '</aside>';
@@ -2633,7 +2641,7 @@
             '<span class="product-rating">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
-            '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' +
+            '<div class="product-price-wrap"><span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
             '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
           '</div>' +
           (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
@@ -2908,6 +2916,7 @@
             (tags.length ? '<div class="tag-list">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
 
             '<div class="product-price-big">' + money(lot.price) + ' <small>USDT</small></div>' +
+            '<div class="product-price-big-rub">≈ ' + rub(lot.price) + '</div>' +
             '<div class="escrow-note">' + icon('shieldCheck', 13) + 'Безопасная сделка через Escrow</div>' +
 
             '<hr class="product-hr">' +
@@ -3328,7 +3337,7 @@
             '<div class="checkout-summary">' +
               '<div class="checkout-line"><span>Товары</span><span>' + money(total) + ' USDT</span></div>' +
               '<div class="checkout-line"><span>Доставка</span><span>Бесплатно</span></div>' +
-              '<div class="checkout-line"><span>Комиссия Escrow</span><span>0%</span></div>' +
+              '<div class="checkout-line"><span>Комиссия сервиса</span><span>12% · удерживается с продавца</span></div>' +
               '<div class="checkout-line total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
             '</div>' +
             '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
@@ -4681,7 +4690,7 @@
       id: 'me',
       name: state.user.nickname,
       avatar: state.user.avatar,
-      banner: state.user.banner || PROFILE_BANNER_FALLBACK,
+      banner: state.user.banner || '',
       bannerPosition: Number(state.user.bannerPosition) || 50,
       bio: state.user.bio || '',
       verified: !!state.user.verified || verificationStatus() === 'approved',
@@ -4790,7 +4799,7 @@
     var deals = Number(seller.deals) || 0;
     var ratingText = reviewsCount ? money(seller.rating) + ' <span>(' + reviewsCount + ')</span>' : '<span>Пока нет отзывов</span>';
     return '<section class="pf-hero">' +
-      '<div class="pf-banner"' + banner + '>' +
+      '<div class="pf-banner' + (seller.banner ? '' : ' no-image') + '"' + banner + '>' +
         '<div class="pf-banner-fallback"></div>' +
         (isOwner
           ? '<button type="button" class="pf-corner-btn" data-action="open-profile-settings">' + icon('settings', 16) + '<span>Настройки</span></button>'
@@ -5028,7 +5037,7 @@
   function renderSellPage() {
     if (!sellInitialized) { sellPhotos = []; sellInitialized = true; }
     var catOptions = CATEGORIES.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join('');
-    var scentOptions = SCENTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('');
+    var scentOptions = PUBLISH_SCENTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('');
     var wearOptions = Object.keys(WEAR_LABELS).map(function (id) { return '<option value="' + id + '">' + esc(WEAR_LABELS[id]) + '</option>'; }).join('');
 
     return '<div class="full-layout" style="padding-top:24px">' +
@@ -5058,7 +5067,7 @@
             '<div class="form-section-title"><span class="step-num">3</span>Цена</div>' +
             '<div class="form-grid">' +
               '<div class="field"><label>Цена, USDT</label><input class="input" type="number" name="price" min="1" max="100000" step="0.01" placeholder="62.00" data-preview-price required></div>' +
-              '<div class="field"><label>Комиссия платформы</label><input class="input" value="0% при Escrow" readonly style="color:#59dc98"></div>' +
+              '<div class="field"><label>Комиссия платформы</label><input class="input" value="12% при Escrow" readonly></div>' +
             '</div>' +
             '<div class="modal-error" id="sellError"></div>' +
             '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button type="submit" class="btn btn-primary">' + icon('plus', 15) + 'Опубликовать объявление</button><a class="btn btn-secondary" href="#/catalog">Отмена</a></div>' +
@@ -5073,7 +5082,7 @@
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Все сделки проходят через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
             '<div class="preview-note">' + icon('lock', 14) + '<span>Покупатель не увидит ваши личные данные — доставка анонимна.</span></div>' +
-            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия платформы 0% при оплате через Escrow.</span></div>' +
+            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 12% при оплате через Escrow.</span></div>' +
           '</div>' +
         '</aside>' +
       '</div>' +
@@ -5190,7 +5199,7 @@
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
           '<div><strong>100%</strong><span>средств под защитой</span></div>' +
-          '<div><strong>0%</strong><span>комиссия Escrow</span></div>' +
+          '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
           '<div><strong>24 ч</strong><span>срок арбитража</span></div>' +
         '</div>' +
       '</div>' +
@@ -5215,13 +5224,13 @@
   function openPremiumModal() {
     if (state.user.premium) {
       var active = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Premium активен</div><div class="modal-sub">Спасибо, что поддерживаете NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-        '<div class="modal-body"><div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium-доступ</div><div class="verify-text">0% комиссии Escrow, скидка 50% на PPV, приоритетная поддержка и золотая корона в профиле.</div></div></div></div>' +
+        '<div class="modal-body"><div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium-доступ</div><div class="verify-text">Прозрачная комиссия 12%, скидка 50% на PPV, приоритетная поддержка и золотая корона в профиле.</div></div></div></div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>';
       openModal(active);
       return;
     }
     var features = [
-      ['diamond', '0% комиссии на Escrow'],
+      ['diamond', 'Прозрачная комиссия 12%'],
       ['image', 'Скидка 50% на скрытые PPV-фотосеты'],
       ['headset', 'Приоритетная поддержка 24/7'],
       ['crown', 'Золотая корона и бейдж в профиле'],
@@ -5306,10 +5315,13 @@
 
   function productMenuModal(lotId) {
     var lot = getLotById(lotId);
+    var ownLot = !!(lot && lot.sellerId === 'me');
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Ещё</div><div class="modal-sub">' + esc(lot ? lot.title : '') + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="settings-group" style="margin:0">' +
         '<button type="button" class="account-link" style="width:100%" data-action="share-product" data-id="' + esc(lotId) + '">' + icon('share', 17) + '<span>Поделиться товаром</span></button>' +
-        '<button type="button" class="account-link" style="width:100%" data-action="report-product" data-id="' + esc(lotId) + '">' + icon('alert', 17) + '<span>Пожаловаться на объявление</span></button>' +
+        (ownLot
+          ? '<button type="button" class="account-link danger" style="width:100%" data-action="delete-lot" data-id="' + esc(lotId) + '">' + icon('trash', 17) + '<span>Удалить объявление</span></button>'
+          : '<button type="button" class="account-link" style="width:100%" data-action="report-product" data-id="' + esc(lotId) + '">' + icon('alert', 17) + '<span>Пожаловаться на объявление</span></button>') +
       '</div></div>';
     openModal(html);
   }
@@ -5520,7 +5532,7 @@
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
         '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
-        '<div><strong>0%</strong><span>комиссия Escrow</span></div>' +
+        '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
       '</div>' +
     '</div>' +
     (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Загляните позже — продавцы выставляют новые лоты каждую неделю.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
@@ -6266,7 +6278,7 @@
         : '<img src="' + esc(item.url) + '" alt="Фото ' + (index + 1) + '">') +
       ((publishDraftState.cover === index && !publishDraftState.coverVideo) || (isVideo && publishDraftState.coverVideo) ? '<span class="publish-media-cover">Обложка</span>' : '') +
       (isVideo ? '<span class="publish-media-duration">' + formatVideoDuration(item.duration) + '</span>' : '') +
-      '<button type="button" class="publish-media-remove" data-action="publish-media-remove" data-index="' + index + '" aria-label="Удалить">' + icon('x', 11) + '</button>' +
+      '<button type="button" class="publish-media-remove" data-action="' + (isVideo ? 'publish-video-clear' : 'publish-media-remove') + '"' + (!isVideo ? ' data-index="' + index + '"' : '') + ' aria-label="Удалить">' + icon('x', 11) + '</button>' +
       (!isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-set-cover" data-index="' + index + '">Сделать обложкой</button>' : '') +
       (isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-video-cover">' + (publishDraftState.coverVideo ? 'Вернуть фото' : 'Сделать обложкой') + '</button>' : '') +
     '</div>';
@@ -6281,12 +6293,14 @@
     var items = publishDraftState.photos || [];
     var tiles = items.map(publishMediaTileHtml).join('');
     if (publishVideo) {
-      tiles += publishMediaTileHtml({ type: 'video', url: publishVideo.url, duration: publishVideo.duration }, items.length);
-    } else if (publishDraftState.videoName && publishDraftState.videoName) {
-      tiles += '<div class="publish-media-tile publish-video-lost"><span class="publish-video-lost-icon">' + icon('video', 22) + '</span><b>' + esc(publishDraftState.videoName) + '</b><small>Видео нужно добавить заново</small><button type="button" class="publish-media-remove" data-action="publish-video-clear" aria-label="Убрать">' + icon('x', 11) + '</button></div>';
+      var videoTile = publishMediaTileHtml({ type: 'video', url: publishVideo.url, duration: publishVideo.duration }, items.length);
+      tiles = publishDraftState.coverVideo ? videoTile + tiles : tiles + videoTile;
+    } else if (publishDraftState.videoName) {
+      var lostTile = '<div class="publish-media-tile publish-video-lost"><span class="publish-video-lost-icon">' + icon('video', 22) + '</span><b>' + esc(publishDraftState.videoName) + '</b><small>Видео нужно добавить заново</small><button type="button" class="publish-media-remove" data-action="publish-video-clear" aria-label="Убрать">' + icon('x', 11) + '</button></div>';
+      tiles = publishDraftState.coverVideo ? lostTile + tiles : tiles + lostTile;
     }
-    if (items.length + (publishVideo ? 1 : 0) < 10) {
-      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 20) + '<span>' + (items.length ? 'Ещё' : 'Добавить') + '</span></button>';
+    if (items.length + (publishVideo || publishDraftState.videoName ? 1 : 0) < 10) {
+      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 18) + '<b>' + (items.length ? 'Ещё фото' : 'Добавить фото') + '</b><span>или видео</span></button>';
     }
     return tiles;
   }
@@ -6300,10 +6314,6 @@
         '<label class="publish-option-price"><span>$</span><input type="number" min="3" max="50" step="0.5" data-publish-option-price="' + i + '" value="' + esc(o.price) + '" aria-label="Цена опции"></label>' +
         '<label class="switch publish-option-switch"><input type="checkbox" data-publish-option-on="' + i + '" ' + (o.on ? 'checked' : '') + '><span class="switch-track"></span></label>' +
         (i > 0 ? '<button type="button" class="publish-option-remove" data-action="publish-remove-option" data-index="' + i + '" aria-label="Удалить опцию">' + icon('x', 12) + '</button>' : '') +
-        '<div class="publish-option-video">' +
-          '<button type="button" class="publish-option-video-btn" data-action="publish-option-video" data-index="' + i + '">' + icon('upload', 11) + (o.videoName ? esc(o.videoName) : 'Видео до 120 сек') + '</button>' +
-          (o.duration ? '<small>' + formatVideoDuration(o.duration) + ' · до 100 МБ</small>' : '') +
-        '</div>' +
       '</div>';
     }).join('');
   }
@@ -6350,16 +6360,16 @@
             '<section class="publish-section">' +
               '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
               '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
-              '<button type="button" class="publish-dropzone" id="publishDrop" data-action="publish-media-add">' + icon('upload', 23) + '<b>Перетащи фото или видео сюда</b><span>или выбери файлы</span></button>' +
               '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
-              '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
+              '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Нажми на плитку, чтобы загрузить фото или видео. Первое фото станет обложкой. Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
             '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div></div>' +
-              '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
-              '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 4 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
-              '<input type="file" id="publishOptionVideoInput" accept="video/mp4,video/quicktime,video/webm" class="hidden">' +
-              '<div class="publish-hint">До 4 платных видео. Каждое до 120 секунд и 100 МБ.</div>' +
+            '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
+              '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div><button type="button" class="publish-options-toggle" id="publishOptionsToggle" data-action="publish-toggle-options" aria-expanded="false">Показать' + icon('chevronDown', 13) + '</button></div>' +
+              '<div class="publish-options-body" id="publishOptionsBody" hidden>' +
+                '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
+                '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 4 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
+                '<div class="publish-hint">До 4 платных опций. Покупатель увидит их в карточке.</div>' +
+              '</div>' +
             '</section>' +
           '</div>' +
           '<aside class="publish-side">' +
@@ -6381,19 +6391,16 @@
             '<section class="publish-section">' +
               '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
               '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
-              '<div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) +
+              '<div id="publishSizeGroup" class="' + (cat.id === 'toys' || cat.id === 'other' ? 'hidden' : '') + '"><div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) + '</div>' +
               '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
               '<div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) +
               '<div class="publish-label">Аромат-сценарий</div>' + publishPillGroup('publish-scent', PUBLISH_SCENTS, d.scent) +
-              '<div class="publish-quantity">' + icon('box', 14) + '<span>1 экземпляр · скроется из каталога после оплаты</span></div>' +
             '</section>' +
             '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность и доставка</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
+              '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
               '<div class="publish-delivery">' + PUBLISH_DELIVERY.map(function (x) {
                 return '<label class="publish-radio' + (d.delivery === x.id ? ' active' : '') + '"><input type="radio" name="delivery" value="' + x.id + '" ' + (d.delivery === x.id ? 'checked' : '') + '><span class="publish-radio-dot"></span><span>' + esc(x.label) + '</span></label>';
               }).join('') + '</div>' +
-              '<label class="publish-check publish-pack"><input type="checkbox" name="packaging" ' + (d.packaging ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Отправка только в вакуумном пакете и непрозрачной упаковке через 5Post, Яндекс, CDEK ID.</span></label>' +
-              '<div class="publish-hint">Галочка запомнится для следующих лотов.</div>' +
             '</section>' +
             '<section class="publish-rules">' +
               '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
@@ -6405,23 +6412,25 @@
         '<footer class="publish-foot">' +
           '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
           '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
-          '<div class="publish-foot-actions"><button type="button" class="publish-preview-btn" data-action="publish-preview">' + icon('eye', 14) + 'Предпросмотр</button><button type="submit" class="publish-submit" id="publishSubmit" ' + (d.rules ? '' : 'disabled') + '>Опубликовать ' + icon('send', 15) + '</button></div>' +
+          '<div class="publish-foot-actions"><button type="button" class="publish-preview-btn" data-action="publish-preview">' + icon('eye', 14) + 'Предпросмотр</button><button type="submit" class="publish-submit" id="publishSubmit" disabled>Опубликовать ' + icon('send', 15) + '</button></div>' +
         '</footer>' +
       '</form>' +
     '</div>';
   }
 
-  function openPublishModal(editId) {
+  function openPublishModal(editId, keepVideo) {
     if (guardAuth({ type: 'publish', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.sell)) return;
-    editingPublishLotId = editId || null;
-    if (!editId && state.publishDraft && state.publishDraft.editingId) state.publishDraft = null;
+    if (!keepVideo) editingPublishLotId = editId || null;
+    if (!keepVideo && !editId && state.publishDraft && state.publishDraft.editingId) state.publishDraft = null;
     var restored = !!state.publishDraft;
-    publishDraftState = normalizePublishDraft(state.publishDraft || defaultPublishDraft());
-    publishVideo = null;
+    var draftSnapshot = state.publishDraft || null;
+    publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
+    if (!keepVideo) publishVideo = null;
     openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
     startPublishAutosave();
     updatePublishCounter();
     updatePublishPricing();
+    syncPublishSubmitState();
     if (restored) toast(editingPublishLotId ? 'Редактирование лота' : 'Черновик восстановлен', 'info');
   }
 
@@ -6490,8 +6499,7 @@
     var desc = $('#publishDesc');
     var descCount = $('#publishDescCount');
     if (desc && descCount) descCount.textContent = String(desc.innerText || '').length + '/500';
-    var submit = $('#publishSubmit');
-    if (submit) submit.disabled = !(publishDraftState && publishDraftState.rules);
+    syncPublishSubmitState();
     var step = $('#publishStepLabel');
     if (step) {
       var filled = (publishDraftState.title ? 1 : 0) + (publishDraftState.description ? 1 : 0) + (publishDraftState.photos.length ? 1 : 0);
@@ -6537,12 +6545,14 @@
     if (auction) auction.classList.toggle('hidden', publishDraftState.mode !== 'auction');
     $$('.publish-mode-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === publishDraftState.mode); });
     updatePublishPricing();
+    syncPublishSubmitState();
     savePublishDraft(false);
   }
 
   function refreshPublishMedia() {
     var grid = $('#publishMediaGrid');
     if (grid) grid.innerHTML = publishMediaGridHtml();
+    syncPublishSubmitState();
   }
 
   function reorderPublishPhotos(from, to) {
@@ -6563,14 +6573,19 @@
     if (box) box.innerHTML = publishOptionRowsHtml();
     var add = $('[data-action="publish-add-option"]');
     if (add) add.disabled = (publishDraftState.optionRows || []).length >= 4;
+    syncPublishSubmitState();
     savePublishDraft(false);
   }
 
   function refreshPublishCategory() {
     var cat = publishCategoryById(publishDraftState.category);
+    var size = $('#publishSizeGroup');
+    var hideSize = cat.id === 'toys' || cat.id === 'other';
+    if (size) size.classList.toggle('hidden', hideSize);
     var foot = $('#publishFootGroup');
     if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
     $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
+    syncPublishSubmitState();
   }
 
   function videoMeta(file, callback) {
@@ -6618,13 +6633,7 @@
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var minSide = Math.min(img.width, img.height);
         URL.revokeObjectURL(url);
-        if (minSide < 800) {
-          toast('Фото ' + file.name + ' меньше 800 px по короткой стороне', 'error');
-          finished++;
-          return;
-        }
         compressImage(file, 1600, 1600, 0.82, function (data) {
           if (data) accepted.push({ type: 'image', url: data });
           finished++;
@@ -6650,10 +6659,46 @@
     var form = document.querySelector('form[data-form="publish-lot"]');
     var rules = form && form.querySelector('[name="rules"]');
     if (rules) publishDraftState.rules = !!rules.checked;
-    var submit = $('#publishSubmit');
-    if (submit) submit.disabled = !publishDraftState.rules || publishSubmitting;
     var rulesCheck = document.querySelector('.publish-rules-check');
     if (rulesCheck) rulesCheck.classList.toggle('is-checked', !!(rules && rules.checked));
+    syncPublishSubmitState();
+  }
+
+  function publishIsReady() {
+    if (!publishDraftState) return false;
+    var d = collectPublishForm();
+    if (!d || !d.rules) return false;
+    var title = String(d.title || '').trim();
+    var description = String(d.description || '').trim();
+    if (title.length < 10 || title.length > 70) return false;
+    if (description.length < 30 || description.length > 500) return false;
+    if (DLP_REGEX.test(title + ' ' + description)) return false;
+    if (!(d.photos || []).length) return false;
+    var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
+    if (!isFinite(price) || price < 5 || price > 500) return false;
+    if (d.mode === 'auction') {
+      var buyout = Number(d.buyout);
+      if (!isFinite(buyout) || buyout < price || buyout > 500) return false;
+    }
+    return (d.optionRows || []).every(function (o) {
+      var p = Number(o.price);
+      return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
+    });
+  }
+
+  function syncPublishSubmitState() {
+    var submit = $('#publishSubmit');
+    if (!submit) return;
+    var ready = publishIsReady() && !publishSubmitting;
+    var wasDisabled = submit.disabled;
+    submit.disabled = !ready;
+    submit.classList.toggle('is-ready', !!ready);
+    if (ready && wasDisabled) {
+      submit.classList.remove('is-ready-pulse');
+      void submit.offsetWidth;
+      submit.classList.add('is-ready-pulse');
+      setTimeout(function () { submit.classList.remove('is-ready-pulse'); }, 900);
+    }
   }
 
   function publishFieldError(message, selector) {
@@ -6716,6 +6761,9 @@
         var videoUrl = publishVideo ? publishVideo.url : '';
         var wear = publishWearById(d.wear);
         var scent = publishScentById(d.scent);
+        var hideSize = cat.id === 'toys' || cat.id === 'other';
+        var lotSize = hideSize ? '' : d.size;
+        var lotTags = [lotSize, wear.label, d.scent === 'none' ? '' : scent.label].filter(Boolean);
         var lotId = uid('lot');
         var lot = {
           id: lotId,
@@ -6730,7 +6778,7 @@
           reviews: 0,
           images: photoUrls,
           videoCover: (d.coverVideo ? videoUrl : '') || '',
-          tags: [d.size, wear.label, scent.label],
+          tags: lotTags,
           description: description,
           descriptionHtml: sanitizeRichTextHtml(d.descriptionHtml || ''),
           options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on), vacuum: !!d.packaging },
@@ -6741,7 +6789,7 @@
           favorites: 0,
           delivery: d.delivery,
           packaging: !!d.packaging,
-          size: d.size,
+          size: lotSize,
           footSize: d.footSize,
           createdAt: Date.now()
         };
@@ -6816,10 +6864,17 @@
       rating: Number(state.user.rating) || 5,
       reviews: Number(state.user.reviews) || 0,
       images: (d.photos || []).map(function (p) { return p.url; }),
+      videoCover: d.coverVideo && publishVideo ? publishVideo.url : '',
       description: d.description,
       tags: []
     };
-    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, {}) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + ' · ' + esc(d.size) + '</span></div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
+    var previewMedia = (mock.images || []).map(function (src, i) {
+      return '<img src="' + esc(src) + '" alt="Фото ' + (i + 1) + '">';
+    }).join('');
+    if (publishVideo) {
+      previewMedia += '<video src="' + esc(publishVideo.url) + '" controls autoplay muted loop playsinline></video>';
+    }
+    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, {}) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + (cat.id === 'toys' || cat.id === 'other' ? '' : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
   }
 
   function shareProfileLink(sellerId) {
@@ -6879,6 +6934,7 @@
           '<label class="publish-check profile-settings-check"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>5Post</span></label>' +
           '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Яндекс</span></label>' +
           '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>CDEK ID</span></label>' +
+          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryOzon" ' + (delivery.ozon !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Ozon доставка</span></label>' +
         '</div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">Быстрые действия</div><button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Создать объявление</button></div>' +
       '</div>' +
@@ -6971,7 +7027,8 @@
     state.user.delivery = {
       '5post': !!(form.delivery5post && form.delivery5post.checked),
       yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
-      cdek: !!(form.deliveryCdek && form.deliveryCdek.checked)
+      cdek: !!(form.deliveryCdek && form.deliveryCdek.checked),
+      ozon: !!(form.deliveryOzon && form.deliveryOzon.checked)
     };
     if (form.notifyMessages) state.settings.notifyMessages = !!form.notifyMessages.checked;
     if (form.notifyOrders) state.settings.notifyOrders = !!form.notifyOrders.checked;
@@ -7539,7 +7596,8 @@
         saveState();
         closeModal();
         updateHeader();
-        render();
+        if (location.hash.indexOf('#/product/') === 0) location.hash = '#/catalog';
+        else render();
         toast('Объявление удалено', 'info');
         break;
       }
@@ -7608,10 +7666,14 @@
       case 'publish-set-cover': {
         var coverIndex = Number(el.getAttribute('data-index'));
         if (!isNaN(coverIndex) && publishDraftState) {
-          publishDraftState.cover = coverIndex;
-          publishDraftState.coverVideo = false;
-          refreshPublishMedia();
-          savePublishDraft(false);
+          var coverPhoto = (publishDraftState.photos || []).splice(coverIndex, 1)[0];
+          if (coverPhoto) {
+            publishDraftState.photos.unshift(coverPhoto);
+            publishDraftState.cover = 0;
+            publishDraftState.coverVideo = false;
+            refreshPublishMedia();
+            savePublishDraft(false);
+          }
         }
         break;
       }
@@ -7644,6 +7706,21 @@
       case 'publish-duration':
         if (publishDraftState) { publishDraftState.duration = Number(el.getAttribute('data-value')) || 24; $$('[data-action="publish-duration"]').forEach(function (b) { b.classList.toggle('active', Number(b.getAttribute('data-value')) === publishDraftState.duration); }); savePublishDraft(false); }
         break;
+      case 'publish-toggle-options': {
+        var optionsBody = $('#publishOptionsBody');
+        var optionsToggle = $('#publishOptionsToggle');
+        var optionsSection = $('#publishOptionsSection');
+        if (optionsBody) {
+          var openOptions = optionsBody.hasAttribute('hidden');
+          if (openOptions) optionsBody.removeAttribute('hidden'); else optionsBody.setAttribute('hidden', '');
+          if (optionsToggle) {
+            optionsToggle.innerHTML = (openOptions ? 'Скрыть' : 'Показать') + icon('chevronDown', 13);
+            optionsToggle.setAttribute('aria-expanded', openOptions ? 'true' : 'false');
+          }
+          if (optionsSection) optionsSection.classList.toggle('is-open', openOptions);
+        }
+        break;
+      }
       case 'publish-add-option':
         if (publishDraftState && publishDraftState.optionRows.length < 4) {
           publishDraftState.optionRows.push({ id: uid('opt'), title: 'Своя опция', price: '3', on: true, builtin: false, videoName: '', duration: 0 });
@@ -7668,7 +7745,7 @@
         openPublishPreview();
         break;
       case 'publish-preview-back':
-        openPublishModal();
+        openPublishModal(null, true);
         break;
       case 'share-profile':
         shareProfileLink(el.getAttribute('data-seller') || 'me');
