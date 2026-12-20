@@ -1313,6 +1313,7 @@
 
   function openAuthGate(pending, text) {
     if (isAuthenticated()) return false;
+    authMediaOrder = null;
     primeAuthGate(pending, text);
     render();
     return true;
