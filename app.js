@@ -9,6 +9,36 @@
   var RUB_RATE = 86.04;
   var PAGE_SIZE = 9;
   var EXTRA_PRICES = { perfume: 5, video: 3, vacuum: 2 };
+  var PLATFORM_FEE = 0.05;
+  var stateNeedsSave = false;
+
+  var PUBLISH_CATEGORY_OPTIONS = [
+    { id: 'panties', label: 'Трусики', category: 'lingerie', subcategory: 'Трусики' },
+    { id: 'thongs', label: 'Стринги', category: 'lingerie', subcategory: 'Стринги' },
+    { id: 'stockings', label: 'Чулки', category: 'stockings', subcategory: 'Чулки' },
+    { id: 'socks', label: 'Носки', category: 'stockings', subcategory: 'Носки' },
+    { id: 'bra', label: 'Бюстгальтер', category: 'bras', subcategory: 'Кружевные' },
+    { id: 'set', label: 'Комплект', category: 'lingerie', subcategory: 'Комплекты' }
+  ];
+  var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+  var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
+  var PUBLISH_WEAR = [
+    { id: '1-2', label: '1–2 дня' },
+    { id: '3-4', label: '3–4 дня' },
+    { id: '5+', label: '5+ дней' }
+  ];
+  var PUBLISH_SCENTS = [
+    { id: 'natural', label: 'Естественный' },
+    { id: 'sport', label: 'Спорт' },
+    { id: 'perfume', label: 'Парфюм' },
+    { id: 'home', label: 'Домашний уют' }
+  ];
+  var PUBLISH_AUCTION_DURATIONS = [24, 48, 72];
+  var PUBLISH_DELIVERY = [
+    { id: 'ready', label: 'Уже готова, отправлю за 1–2 дня' },
+    { id: 'after', label: 'Надену после оплаты +3–5 дней' }
+  ];
+  var PROFILE_BANNER_FALLBACK = 'assets/products/black2.jpg';
 
   var CATEGORIES = [
     { id: 'lingerie', label: 'Нижнее бельё', subs: ['Комплекты', 'Трусики', 'Боди'] },
@@ -45,8 +75,15 @@
     { id: '7+', label: '7+ дн' }
   ];
   var ORDER_WEAR_LABELS = { '1-2': '1–2 дня', '3-4': '3–4 дня', '5-6': '5–6 дней', '7+': '7+ дней' };
+  WEAR_LABELS['1-2'] = '1–2 дня';
+  WEAR_LABELS['3-4'] = '3–4 дня';
+  WEAR_LABELS['5+'] = '5+ дней';
   var SCENT_LABELS = {};
   SCENTS.forEach(function (s) { SCENT_LABELS[s.id] = s.label; });
+  SCENT_LABELS.natural = 'Естественный';
+  SCENT_LABELS.sport = 'Спорт';
+  SCENT_LABELS.perfume = 'Парфюм';
+  SCENT_LABELS.home = 'Домашний уют';
   var CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.id] = c.label; });
 
@@ -668,20 +705,26 @@
     return {
       v: 1,
       user: {
-        nickname: 'anon_48273',
+        nickname: 'anon48273',
         avatar: null,
-        verified: false,
+        banner: PROFILE_BANNER_FALLBACK,
+        bio: 'Красивое бельё, быстрая доставка',
+        verified: true,
         premium: false,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
-        reviews: 7
+        reviews: 7,
+        deals: 0,
+        responseTime: '1–2 часа',
+        delivery: { '5post': true, yandex: true, cdek: true },
+        packaging: true
       },
       balance: 45,
       showDemo: true,
       lots: [],
       auctions: seedAuctions(),
       verification: {
-        status: 'none',
+        status: 'approved',
         photo: null,
         address: '',
         birthDate: '',
@@ -689,6 +732,7 @@
         decidedAt: null,
         reapplyAt: null
       },
+      publishDraft: null,
       supportChat: { messages: [], greeted: false },
       wishlist: [],
       cart: [],
@@ -744,6 +788,19 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
+    s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
+    if (typeof s.user.bio !== 'string') s.user.bio = base.user.bio;
+    if (s.user.banner === undefined) s.user.banner = base.user.banner;
+    if (s.user.nickname) {
+      var legacyNickname = String(s.user.nickname);
+      var cleanNickname = legacyNickname.replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '');
+      if (cleanNickname && cleanNickname !== legacyNickname) {
+        s.user.nickname = cleanNickname;
+        if (s.auth && String(s.auth.nickname || '') === legacyNickname) s.auth.nickname = cleanNickname;
+        if (s.auth && String(s.auth.login || '') === legacyNickname) s.auth.login = cleanNickname;
+        stateNeedsSave = true;
+      }
+    }
     var hadAuth = !!(s.auth && typeof s.auth === 'object');
     s.auth = Object.assign({}, base.auth, s.auth || {});
     if (!hadAuth && s.user && s.user.nickname) {
@@ -768,6 +825,16 @@
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
     s.verification = Object.assign({}, base.verification, s.verification || {});
+    /* Publication restrictions on this account are lifted; keep buying access untouched. */
+    if (s.verification.status === 'blocked') {
+      s.verification.status = 'approved';
+      s.verification.reapplyAt = null;
+      s.user.verified = true;
+      stateNeedsSave = true;
+    }
+    if (s.verification.status === 'approved' && !s.user.verified) { s.user.verified = true; stateNeedsSave = true; }
+    if (!s.publishDraft || typeof s.publishDraft !== 'object') s.publishDraft = null;
+    if (s.settings.twoFactor) { s.settings.twoFactor = false; stateNeedsSave = true; }
     s.supportChat = Object.assign({}, base.supportChat, s.supportChat || {});
     if (!Array.isArray(s.supportChat.messages)) s.supportChat.messages = [];
     s.auctions.forEach(function (a) {
@@ -802,7 +869,8 @@
   }
 
   var state = loadState();
-  if (state.auth && state.auth.ephemeralExpired) saveState();
+  if (state.auth && state.auth.ephemeralExpired) stateNeedsSave = true;
+  if (stateNeedsSave) saveState();
 
   var themeTimer = null;
   function applyTheme(theme, animate) {
@@ -1034,7 +1102,7 @@
     var parts = hash.split('/').filter(Boolean);
     var name = parts[0] || 'catalog';
     var id = parts[1] || null;
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -1119,12 +1187,15 @@
   }
 
   function closeAllModals() {
+    stopPublishAutosave();
     var root = $('#modalRoot');
     if (root) root.innerHTML = '';
     document.body.classList.remove('modal-open');
     document.body.classList.remove('cart-drawer-open');
     document.body.classList.remove('support-chat-open');
     supportReplyTo = null;
+    profileSettingsDirty = false;
+    profileSettingsSaving = false;
   }
 
   function openModal(innerHtml, opts) {
@@ -1148,6 +1219,11 @@
   }
 
   function closeModal() {
+    if (document.querySelector('.profile-settings-modal') && profileSettingsDirty && !profileSettingsSaving) {
+      showProfileDiscard();
+      return;
+    }
+    if (document.querySelector('.publish-modal') && publishDraftState) savePublishDraft(true);
     closeAllModals();
     document.body.classList.remove('auth-input-focus');
   }
@@ -1167,7 +1243,7 @@
     { src: 'assets/products/lilac1.jpg', pos: 'center 42%' },
     { src: 'assets/products/red1.jpg', pos: 'center 45%' }
   ];
-  var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon_48273', 'admin', 'nosheno', 'moderator'];
+  var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon48273', 'anon_48273', 'admin', 'nosheno', 'moderator', 'support', 'escrow'];
   var AUTH_DOC_TITLES = {
     terms: 'Условия использования',
     privacy: 'Политика конфиденциальности',
@@ -1271,6 +1347,10 @@
       openPremiumModal();
     } else if (pending.type === 'support') {
       openSupportChat();
+    } else if (pending.type === 'publish') {
+      openPublishModal();
+    } else if (pending.type === 'profile') {
+      openProfileSettings();
     }
   }
 
@@ -1345,7 +1425,7 @@
   }
 
   function authNicknameValid(value) {
-    return /^[a-zA-Zа-яА-Я0-9_]{3,20}$/.test(String(value || '').trim());
+    return /^[a-zA-Zа-яА-ЯЁё0-9]{3,24}$/.test(String(value || '').trim());
   }
 
   function authPasswordScore(value) {
@@ -1500,10 +1580,10 @@
       '<div class="' + authFieldClass('nickname') + '">' +
         '<label class="auth-label" for="authNickname">Никнейм</label>' +
         '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authNickname" name="nickname" maxlength="20" autocomplete="username" spellcheck="false" placeholder="например, night_flower" value="' + esc(nick) + '" data-auth-autofocus>' +
+          '<input class="auth-input" id="authNickname" name="nickname" maxlength="24" autocomplete="username" spellcheck="false" placeholder="например, nightflower" value="' + esc(nick) + '" data-auth-autofocus>' +
           '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
         '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">Не используйте настоящее имя и фамилию. 3–20 символов.</div>') +
+        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">Только буквы и цифры, 3–24 символов. Не используйте настоящее имя.</div>') +
       '</div>' +
       authErrorMarkup() +
       '<button type="submit" class="auth-submit">Продолжить ' + icon('arrowRight', 15) + '</button>' +
@@ -1747,8 +1827,8 @@
   }
 
   function generatedAnonNickname() {
-    var n = 'anon_' + String(Math.floor(10000 + Math.random() * 89999));
-    return authNicknameTaken(n) ? 'anon_' + String(Date.now()).slice(-5) : n;
+    var n = 'anon' + String(Math.floor(10000 + Math.random() * 89999));
+    return authNicknameTaken(n) ? 'anon' + String(Date.now()).slice(-5) : n;
   }
 
   function completeAuthEntry(message) {
@@ -1826,7 +1906,7 @@
 
     if (step === 'nickname') {
       if (!authNicknameValid(nickname)) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–20 символов, буквы, цифры и подчёркивание. Без пробелов и спецсимволов.');
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–24 символов, только буквы и цифры. Без пробелов, подчёркиваний и спецсимволов.');
         return;
       }
       if (authNicknameTaken(nickname)) {
@@ -2305,6 +2385,7 @@
       case 'disputes': html = renderDisputesPage(); break;
       case 'dispute': html = renderDisputeDetailPage(route.id); break;
       case 'profile': html = renderProfilePage(); break;
+      case 'seller': html = renderSellerPage(route.id); break;
       case 'settings': html = renderSettingsPage(); break;
       case 'support': html = renderSupportPage(); break;
       case 'sell': html = renderSellGate(); break;
@@ -2329,6 +2410,8 @@
 
   function afterRender(route) {
     if (route.name === 'product') {
+      var viewedLot = getLotById(route.id);
+      if (viewedLot) recordLotView(viewedLot);
       if (galleryState.lotId !== route.id) {
         galleryState = { lotId: route.id, index: 0 };
         productTotalsAnim = { lotId: route.id, total: null, extras: null };
@@ -2423,6 +2506,7 @@
     return '' +
       '<aside class="account-sidebar">' +
         '<nav class="account-nav">' +
+          '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
           '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('scale', 18) + '<span>Споры и арбитраж</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
@@ -2513,35 +2597,46 @@
       '</aside>';
   }
 
-  function productCardHtml(lot) {
+  function productCardHtml(lot, opts) {
+    opts = opts || {};
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
     var wished = state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
+    var videoCover = lot.videoCover || lot.video || '';
+    var owner = !!opts.owner;
+    var views = owner ? lotViewCount(lot) : 0;
+    var favs = owner ? Math.max(0, Number(lot.favorites) || 0) : 0;
+    var media = videoCover
+      ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(images[0]) + '"></video>'
+      : '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '" loading="lazy">';
     return '' +
-      '<article class="product-card" data-lot-card="' + esc(lot.id) + '">' +
+      '<article class="product-card' + (owner ? ' owner-card' : '') + '" data-lot-card="' + esc(lot.id) + '">' +
         '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
-          '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '" loading="lazy">' +
+          media +
           '<span class="media-badges">' +
             '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(WEAR_LABELS[lot.wear] || lot.wear) + '</span></span>' +
             '<span class="badge badge-age">' + icon('shield', 10) + '18+</span>' +
           '</span>' +
+          (videoCover ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
         '</a>' +
-        '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 16) + '</button>' +
+        '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>' +
+        (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
         '<div class="product-body">' +
           '<div class="product-title-row">' +
             '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>' +
           '</div>' +
           '<div class="product-seller">' +
-            '<img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
-            '<a class="seller-name" href="#/messages" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
+            '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
+            '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
             (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
-            '<span class="product-rating">' + icon('star', 11) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
+            '<span class="product-rating">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
             '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' +
-            '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 14) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
+            '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
           '</div>' +
+          (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
         '</div>' +
       '</article>';
   }
@@ -2640,7 +2735,7 @@
           '<h2 class="empty-title">Витрина пока пуста</h2>' +
           '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
           '<div class="empty-actions">' +
-            '<a class="btn btn-primary" href="#/sell">' + icon('plus', 16) + 'Разместить объявление</a>' +
+            '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
             '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
           '</div>' +
           '<div class="empty-note">' + icon('shieldCheck', 13) + '18+ · Все сделки защищены Escrow · Анонимная доставка</div>' +
@@ -2717,6 +2812,7 @@
     var sub = lot.subcategory || (CATEGORIES.filter(function (c) { return c.id === lot.category; })[0] || {}).subs[0] || 'Другое';
     var tags = lot.tags || [];
     var descParas = String(lot.description || '').split(/\n+/).filter(Boolean);
+    var descRichHtml = lot.descriptionHtml ? sanitizeRichTextHtml(lot.descriptionHtml) : '';
 
     var thumbs = images.map(function (src, i) {
       return '<button type="button" class="gallery-thumb ' + (i === index ? 'active' : '') + '" data-action="gallery-thumb" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
@@ -2815,7 +2911,7 @@
             '<div class="escrow-note">' + icon('shieldCheck', 13) + 'Безопасная сделка через Escrow</div>' +
 
             '<hr class="product-hr">' +
-            '<div class="product-desc">' + descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+            '<div class="product-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
             '<div class="product-details-list">' + details + '</div>' +
 
             '<div class="product-features">' +
@@ -3523,7 +3619,7 @@
         var optText = optionsText(it.options);
         return '<div class="order-item-row">' +
           '<img class="order-item-thumb" src="' + esc(safeImage(it.image)) + '" alt="">' +
-          '<div><div class="order-item-title">' + esc(it.title) + '</div><div class="order-item-sub">' + esc(it.seller ? it.seller.name : 'Продавец') + (optText ? ' · ' + esc(optText) : '') + ' · ' + it.qty + ' шт.</div></div>' +
+          '<div><div class="order-item-title">' + esc(it.title) + '</div><div class="order-item-sub">' + (it.seller && it.seller.id ? '<a href="#/seller/' + encodeURIComponent(it.seller.id) + '" data-action="seller-profile" data-seller="' + esc(it.seller.id) + '" class="order-seller-link">' + esc(it.seller.name) + '</a>' : esc(it.seller ? it.seller.name : 'Продавец')) + (optText ? ' · ' + esc(optText) : '') + ' · ' + it.qty + ' шт.</div></div>' +
           '<div class="order-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
         '</div>';
       }).join('') +
@@ -4577,88 +4673,209 @@
      Profile
      ============================================================ */
 
+  var profileTab = 'listings';
+  var profileLotFilter = 'all';
+
+  function profileSellerFromUser() {
+    return {
+      id: 'me',
+      name: state.user.nickname,
+      avatar: state.user.avatar,
+      banner: state.user.banner || PROFILE_BANNER_FALLBACK,
+      bannerPosition: Number(state.user.bannerPosition) || 50,
+      bio: state.user.bio || '',
+      verified: !!state.user.verified || verificationStatus() === 'approved',
+      premium: !!state.user.premium,
+      rating: Number(state.user.rating) || 5,
+      reviews: Number(state.user.reviews) || 0,
+      deals: Number(state.user.deals) || 0,
+      responseTime: state.user.responseTime || '1–2 часа',
+      joinedAt: state.user.joinedAt,
+      online: true
+    };
+  }
+
+  function sellerPageProfile(seller) {
+    return Object.assign({}, seller, {
+      banner: seller.banner || '',
+      bio: seller.bio || 'Красивое бельё, быстрая доставка',
+      deals: Number(seller.deals) || Number(seller.reviews || 0) + 14,
+      responseTime: seller.responseTime || '1–2 часа',
+      joinedAt: seller.joinedAt || new Date(2024, 5, 1).getTime()
+    });
+  }
+
+  function profileStatusLabel(lot) {
+    var st = lot.status || 'active';
+    return st === 'paused' ? 'На паузе' : st === 'moderation' ? 'На модерации' : st === 'sold' ? 'Продан' : st === 'draft' ? 'Черновик' : st === 'archived' ? 'В архиве' : 'Активно';
+  }
+  function lotStatusLabel(lot) { return profileStatusLabel(lot); }
+
+  function lotViewCount(lot) {
+    if (!lot) return 0;
+    if (typeof lot.views === 'number') return lot.views;
+    var hash = 0;
+    var str = String(lot.id || '');
+    for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    return 42 + Math.abs(hash % 850);
+  }
+
+  function recordLotView(lot) {
+    if (!lot || lot.sellerId === 'me') return;
+    var key = 'nosheno_lot_views_v1';
+    var seen = {};
+    try { seen = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { seen = {}; }
+    var id = String(lot.id || '');
+    if (seen[id] && Date.now() - Number(seen[id]) < 24 * 3600 * 1000) return;
+    seen[id] = Date.now();
+    try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) {}
+    lot.views = lotViewCount(lot) + 1;
+    var own = state.lots.filter(function (l) { return l.id === lot.id; })[0];
+    if (own) { own.views = lot.views; saveState(); }
+  }
+
+  function ownProfileReviews() {
+    return sellerReviewsFor(profileSellerFromUser());
+  }
+
+  function profileReviewsHtml(reviews) {
+    if (!reviews.length) {
+      return '<div class="pf-empty"><div class="pf-empty-icon">' + icon('star', 24) + '</div><h3>Пока нет отзывов</h3><p>Отзывы появляются после завершённых Escrow-сделок.</p></div>';
+    }
+    return '<div class="pf-reviews-list">' + reviews.map(function (r) {
+      return '<article class="pf-review">' +
+        '<span class="pf-review-avatar">' + esc(String(r.author || 'N').charAt(0).toUpperCase()) + '</span>' +
+        '<div class="pf-review-main"><div class="pf-review-top"><strong>' + esc(r.author) + '</strong><span class="pf-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 12); }).join('') + '</span><span class="pf-review-date">' + formatDateShort(r.ts) + '</span></div>' +
+        '<p>' + esc(r.text) + '</p><span class="pf-review-cat">' + icon('hanger', 11) + 'Комплект · Escrow-сделка</span></div>' +
+      '</article>';
+    }).join('') + '</div>';
+  }
+
+  function profileFiltersHtml(lots) {
+    var counts = { all: lots.length, active: 0, moderation: 0, paused: 0, draft: 0, sold: 0 };
+    lots.forEach(function (l) { var st = l.status || 'active'; if (counts[st] != null) counts[st]++; });
+    var items = [
+      { id: 'all', label: 'Все', count: counts.all },
+      { id: 'active', label: 'Активные', count: counts.active },
+      { id: 'moderation', label: 'На модерации', count: counts.moderation },
+      { id: 'paused', label: 'На паузе', count: counts.paused },
+      { id: 'draft', label: 'Черновики', count: counts.draft },
+      { id: 'sold', label: 'Проданные', count: counts.sold }
+    ];
+    return '<div class="pf-filter-pills">' + items.map(function (it) {
+      return '<button type="button" class="pf-filter-pill' + (profileLotFilter === it.id ? ' active' : '') + '" data-action="profile-lot-filter" data-filter="' + it.id + '">' + it.label + (it.count ? '<span>' + it.count + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function profileTabsHtml(reviewsCount) {
+    return '<div class="pf-tabs" role="tablist">' +
+      '<button type="button" class="pf-tab' + (profileTab === 'listings' ? ' active' : '') + '" data-action="profile-tab" data-tab="listings">Объявления</button>' +
+      '<button type="button" class="pf-tab' + (profileTab === 'reviews' ? ' active' : '') + '" data-action="profile-tab" data-tab="reviews">Отзывы' + (reviewsCount ? ' (' + reviewsCount + ')' : '') + '</button>' +
+    '</div>';
+  }
+
+  function profileHeroHtml(seller, isOwner, lots, reviewsCount, isSeller) {
+    var activeLots = lots.filter(function (l) { return (l.status || 'active') === 'active'; }).length;
+    var banner = seller.banner ? ' style="background-image:linear-gradient(180deg, rgba(10,8,12,.05), rgba(20,19,26,.82)),url(' + "'" + esc(safeImage(seller.banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + (Number(seller.bannerPosition) || 50) + '%"' : '';
+    var role = isSeller ? '<span class="pf-role seller">Продавец</span>' : '<span class="pf-role">Покупатель</span>';
+    var actions = '';
+    if (isOwner) {
+      actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="open-publish">' + icon('plus', 15) + (isSeller ? 'Создать объявление' : 'Стать продавцом') + '</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('settings', 14) + 'Редактировать профиль</button>';
+    } else {
+      actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="start-chat" data-seller="' + esc(seller.id) + '">' + icon('message', 15) + 'Написать продавцу</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="share-profile" data-seller="' + esc(seller.id) + '">' + icon('share', 14) + 'Поделиться</button>';
+    }
+    var avatar = seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name || 'N').charAt(0).toUpperCase()) + '</span>';
+    var deals = Number(seller.deals) || 0;
+    var ratingText = reviewsCount ? money(seller.rating) + ' <span>(' + reviewsCount + ')</span>' : '<span>Пока нет отзывов</span>';
+    return '<section class="pf-hero">' +
+      '<div class="pf-banner"' + banner + '>' +
+        '<div class="pf-banner-fallback"></div>' +
+        (isOwner
+          ? '<button type="button" class="pf-corner-btn" data-action="open-profile-settings">' + icon('settings', 16) + '<span>Настройки</span></button>'
+          : '<button type="button" class="pf-corner-btn" data-action="share-profile" data-seller="' + esc(seller.id) + '">' + icon('share', 16) + '<span>Поделиться</span></button>') +
+        (seller.premium ? '<span class="pf-vip">' + icon('crown', 12) + 'VIP Club</span>' : '') +
+      '</div>' +
+      '<div class="pf-head">' +
+        '<div class="pf-avatar">' + avatar + (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') + (seller.verified ? '<span class="pf-verified-badge" title="Продавец прошёл проверку НОШЕНО">' + icon('check', 12, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="pf-identity">' +
+          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
+          '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
+          '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
+        '</div>' +
+        '<div class="pf-actions">' + actions + '</div>' +
+        (isSeller
+          ? '<div class="pf-trust">' +
+              '<div class="pf-trust-item"><strong>' + activeLots + '</strong><span>Активных лотов</span></div>' +
+              '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
+              '<div class="pf-trust-item"><strong>' + ratingText + '</strong><span>Рейтинг</span></div>' +
+              '<div class="pf-trust-item"><strong>' + esc(seller.responseTime || '1–2 часа') + '</strong><span>Скорость ответа</span></div>' +
+            '</div>'
+          : '') +
+      '</div>' +
+    '</section>';
+  }
+
+  function profileLiveAuctionsHtml(sellerId) {
+    var live = state.auctions.filter(function (a) { return String(a.sellerId) === String(sellerId) && auctionStatus(a) === 'live'; });
+    if (!live.length) return '';
+    return '<div class="pf-live-auctions"><div class="pf-section-label">' + icon('gavel', 14) + 'Живые аукционы</div><div class="product-grid">' + live.map(auctionCardHtml).join('') + '</div></div>';
+  }
+
+  function profilePageHtml(seller, opts) {
+    opts = opts || {};
+    var isOwner = !!opts.isOwner;
+    var isSeller = !!opts.isSeller;
+    var lots = opts.lots || [];
+    var reviews = opts.reviews || [];
+    var filterLots = profileLotFilter === 'all' ? lots : lots.filter(function (l) { return (l.status || 'active') === profileLotFilter; });
+    var content = '';
+    if (!isSeller) {
+      if (isOwner) {
+        content = '<div class="pf-invite">' +
+          '<span class="pf-invite-icon">' + icon('sparkles', 28) + '</span>' +
+          '<div><h2>Начни продавать на НОШЕНО</h2><p>Выставляй лоты и авторский контент, проводи аукционы и получай оплату в USDT под защитой Escrow-сделки.</p></div>' +
+          '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 15) + 'Стать продавцом</button>' +
+        '</div>';
+      } else {
+        content = '<div class="pf-empty"><div class="pf-empty-icon">' + icon('user', 24) + '</div><h3>Пользователь не размещает объявления</h3><p>Пока здесь нет витрины — загляни позже.</p></div>';
+      }
+    } else {
+      content = profileTabsHtml(Number(seller.reviews) || reviews.length) +
+        (profileTab === 'reviews'
+          ? profileReviewsHtml(reviews)
+          : ((isOwner ? profileFiltersHtml(lots) : profileLiveAuctionsHtml(seller.id)) +
+             (filterLots.length
+               ? '<div class="product-grid pf-product-grid">' + filterLots.map(function (lot) { return productCardHtml(lot, { owner: isOwner }); }).join('') + '</div>'
+               : '<div class="pf-empty"><div class="pf-empty-icon">' + icon('hanger', 26) + '</div><h3>' + (isOwner && !lots.length ? 'Объявлений ещё нет' : (!lots.length ? 'Объявлений пока нет' : 'Ничего не найдено')) + '</h3><p>' + (isOwner && !lots.length ? 'Опубликуй свой первый лот — покупатели смогут найти его через фильтры каталога.' : (isOwner ? 'В этом статусе пока нет объявлений.' : (!lots.length ? 'Продавец пока не размещает лоты. Загляни позже.' : 'В этом фильтре пока нет активных объявлений.'))) + '</p>' +
+                   (isOwner && !lots.length ? '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Разместить первое объявление</button>' : '') +
+                 '</div>'))
+      );
+    }
+    return '<div class="' + (isOwner ? 'account-layout profile-account-layout' : 'profile-public-layout') + '">' +
+      (isOwner ? accountSidebar('profile') : '') +
+      '<div class="account-main pf-page">' + profileHeroHtml(seller, isOwner, lots, Number(seller.reviews) || reviews.length, isSeller) + content + '</div>' +
+    '</div>';
+  }
+
   function renderProfilePage() {
-    var user = state.user;
-    var ownLots = state.lots;
-    var lotsHtml = ownLots.length ? ownLots.map(function (lot) {
-      return '<div class="my-lot-row">' +
-        '<img class="my-lot-thumb" src="' + esc(lotImages(lot)[0]) + '" alt="">' +
-        '<div><div class="my-lot-title">' + esc(lot.title) + '</div><div class="my-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || '') + ' · ' + money(lot.price) + ' USDT · активно</div></div>' +
-        '<span class="my-lot-price">' + money(lot.price) + ' USDT</span>' +
-        '<div class="my-lot-actions">' +
-          '<a class="mini-btn" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="Открыть">' + icon('eye', 14) + '</a>' +
-          '<button type="button" class="mini-btn danger" data-action="delete-lot" data-id="' + esc(lot.id) + '" aria-label="Удалить">' + icon('trash', 14) + '</button>' +
-        '</div>' +
-      '</div>';
-    }).join('') : '<div class="empty-state compact" style="border:0;background:transparent;min-height:170px;padding:14px">' +
-      '<div class="empty-orbit" style="width:46px;height:46px">' + icon('package', 20) + '</div>' +
-      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.') + '</div>' +
-      (isSellBlocked()
-        ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 14) + 'Размещение недоступно</button>'
-        : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>') +
-    '</div>';
+    var seller = profileSellerFromUser();
+    var lots = state.lots.map(function (l) { l.status = l.status || 'active'; return l; });
+    var isSeller = !!(seller.verified || lots.length || state.user.deals);
+    return profilePageHtml(seller, { isOwner: true, isSeller: isSeller, lots: lots, reviews: ownProfileReviews() });
+  }
 
-    return '<div class="full-layout" style="padding-top:28px">' +
-      '<div class="profile-hero">' +
-        '<div class="profile-avatar">' + (user.avatar ? '<img src="' + esc(safeImage(user.avatar, initialAvatar(user.nickname))) + '" alt="">' : esc(String(user.nickname).charAt(0).toUpperCase())) + '</div>' +
-        '<div class="profile-main">' +
-          '<div class="profile-name">' + esc(user.nickname) +
-            (user.verified ? '<span class="verified-mark" style="width:19px;height:19px">' + icon('check', 11, '', 3) + '</span>' : '') +
-            (user.premium ? '<span class="badge badge-gold">' + icon('crown', 11) + 'Premium</span>' : '') +
-          '</div>' +
-          '<div class="profile-sub"><span class="status-dot dim"></span><span>На платформе с ' + formatDateShort(user.joinedAt) + ' · ' + (isSellBlocked() ? 'Покупатель' : 'Покупатель и продавец') + '</span></div>' +
-        '</div>' +
-        '<div class="profile-actions">' +
-          '<a class="btn btn-secondary" href="#/settings">' + icon('settings', 15) + 'Настройки</a>' +
-          (isSellBlocked()
-            ? '<button type="button" class="btn btn-disabled" disabled title="Размещение объявлений недоступно">' + icon('lock', 14) + 'Разместить объявление</button>'
-            : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 15) + 'Разместить объявление</a>') +
-        '</div>' +
-      '</div>' +
-
-      profileVerificationBlock() +
-
-      '<div class="profile-stats">' +
-        '<div class="profile-stat"><strong>' + state.orders.length + '</strong><span>' + plural(state.orders.length, ['заказ', 'заказа', 'заказов']) + '</span></div>' +
-        '<div class="profile-stat"><strong>' + activeOrders().length + '</strong><span>' + plural(activeOrders().length, ['активная сделка', 'активные сделки', 'активных сделок']) + '</span></div>' +
-        '<div class="profile-stat"><strong>' + ownLots.length + '</strong><span>объявлений</span></div>' +
-        '<div class="profile-stat"><strong>' + state.wishlist.length + '</strong><span>в избранном</span></div>' +
-      '</div>' +
-
-      '<div class="profile-grid">' +
-        '<div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span>' + (isSellBlocked() ? '<span class="right-action link-arrow is-disabled" style="font-size:11px">' + icon('lock', 12) + 'Недоступно</span>' : '<a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a>') + '</div>' +
-            lotsHtml +
-          '</div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Покупки и сделки</h2></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Мои заказы<span>Трекинг и подтверждение получения</span></div><a class="link-arrow" href="#/orders" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('wallet', 16) + '</span><div class="receipt-text">Кошелёк<span>Баланс USDT и Escrow</span></div><a class="link-arrow" href="#/wallet" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Сообщения<span>Диалоги с продавцами</span></div><a class="link-arrow" href="#/messages" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('heart', 16) + '</span><div class="receipt-text">Избранное<span>Сохранённые товары</span></div><a class="link-arrow" href="#/favorites" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-          '</div>' +
-        '</div>' +
-        '<div>' +
-          ((isSellBlocked() || user.verified || verificationStatus() === 'pending')
-            ? '<div class="section-panel panel">' +
-                '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
-                (isSellBlocked()
-                  ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
-                  : (user.verified
-                    ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
-                    : '<div class="verify-box pending"><span class="verify-icon">' + icon('clock', 19) + '</span><div><div class="verify-title">Заявка на проверке</div><div class="verify-text">Документы проверяет модератор. Результат появится в профиле.</div></div></div>')) +
-              '</div>'
-            : '') +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Premium</h2></div>' +
-            (user.premium
-              ? '<div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium активен</div><div class="verify-text">0% комиссии Escrow, скидки на PPV и приоритетная поддержка.</div></div></div>'
-              : '<div class="info-callout">' + icon('diamond', 16) + '<span>Эксклюзивные лоты, 0% комиссии Escrow и скидка 50% на скрытые фотосеты.</span></div><button type="button" class="btn btn-primary btn-block" style="margin-top:10px" data-action="open-premium">Подключить Premium</button>') +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
+  function renderSellerPage(sellerId) {
+    if (!sellerId || sellerId === 'me') return renderProfilePage();
+    var seller = SELLERS[sellerId] || null;
+    if (!seller) {
+      return '<div class="full-layout" style="padding-top:28px"><div class="empty-state"><div class="empty-orbit">' + icon('user', 26) + '</div><h2 class="empty-title">Профиль не найден</h2><p class="empty-text">Возможно, пользователь сменил никнейм или удалил аккаунт.</p><div class="empty-actions"><a class="btn btn-primary" href="#/catalog">В каталог</a></div></div></div>';
+    }
+    seller = sellerPageProfile(seller);
+    var lots = allLots().filter(function (l) { return String(l.sellerId) === String(sellerId) && (l.status || 'active') === 'active'; });
+    var reviews = sellerReviewsFor(seller);
+    return profilePageHtml(seller, { isOwner: false, isSeller: !!seller.verified || lots.length > 0, lots: lots, reviews: reviews });
   }
 
   /* ============================================================
@@ -4705,14 +4922,13 @@
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('lock', 16) + 'Приватность и безопасность</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Скрывать онлайн-статус</div><div class="setting-row-sub">Продавцы и покупатели не увидят, когда вы в сети</div></div><label class="switch"><input type="checkbox" name="hideOnline" ' + (s.hideOnline ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
-            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Двухфакторная защита</div><div class="setting-row-sub">Подтверждение вывода средств по коду</div></div><label class="switch"><input type="checkbox" name="twoFactor" ' + (s.twoFactor ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
           '</div>' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('gavel', 16) + 'Размещение объявлений</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Публикация лотов' + (isSellBlocked() ? ' недоступна' : '') + '</div><div class="setting-row-sub">' + (isSellBlocked() ? 'После проверки документов размещение недоступно. Повторная заявка — через 6 месяцев.' : (verificationStatus() === 'approved' ? 'Верификация пройдена. Вы можете публиковать неограниченное количество лотов.' : 'Для публикации лотов нужно подтвердить возраст и адрес прописки.')) + '</div></div>' +
               (isSellBlocked()
                 ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 13) + 'Недоступно</button>'
-                : '<a class="btn btn-secondary" href="#/sell">' + (verificationStatus() === 'approved' ? icon('plus', 13) + 'Разместить' : icon('shieldCheck', 13) + 'Пройти проверку') + '</a>') +
+                : '<button type="button" class="btn btn-secondary" data-action="open-publish">' + (verificationStatus() === 'approved' ? icon('plus', 13) + 'Разместить' : icon('shieldCheck', 13) + 'Пройти проверку') + '</button>') +
             '</div>' +
             (isSellBlocked() ? '<div class="settings-lock-note">' + icon('info', 13) + '<span>Ограничение действует 6 месяцев с момента предыдущей заявки. Если вы считаете решение ошибочным, напишите в поддержку.</span></div>' : '') +
           '</div>' +
@@ -5930,6 +6146,890 @@
     render();
   }
 
+
+  /* ============================================================
+     Publish modal (round 6)
+     ============================================================ */
+
+  var publishDraftState = null;
+  var publishVideo = null;
+  var publishDraftTimer = null;
+  var publishSubmitting = false;
+  var profileSettingsDirty = false;
+  var editingPublishLotId = null;
+  var profileSettingsSaving = false;
+  var profileSettingsTab = 'appearance';
+  var profileBannerTemp = undefined;
+  var profileBannerPosTemp = undefined;
+  var profileAvatarTemp = undefined;
+
+  function sanitizeRichTextHtml(html) {
+    var root = document.createElement('div');
+    root.innerHTML = String(html || '');
+    var allowed = { B: 'b', STRONG: 'strong', I: 'i', EM: 'em', U: 'u' };
+    function clean(parent) {
+      var frag = document.createDocumentFragment();
+      Array.prototype.forEach.call(parent.childNodes, function (node) {
+        if (node.nodeType === 3) { frag.appendChild(document.createTextNode(node.nodeValue)); return; }
+        if (node.nodeType !== 1) return;
+        var tag = String(node.tagName || '').toUpperCase();
+        if (tag === 'BR') { frag.appendChild(document.createElement('br')); return; }
+        if (tag === 'DIV' || tag === 'P') {
+          if (frag.childNodes.length) frag.appendChild(document.createElement('br'));
+          frag.appendChild(clean(node));
+          return;
+        }
+        if (allowed[tag]) {
+          var el = document.createElement(allowed[tag]);
+          el.appendChild(clean(node));
+          frag.appendChild(el);
+          return;
+        }
+        frag.appendChild(clean(node));
+      });
+      return frag;
+    }
+    var out = document.createElement('div');
+    out.appendChild(clean(root));
+    return out.innerHTML.trim();
+  }
+
+  function defaultPublishDraft() {
+    return {
+      mode: 'fixed',
+      title: '',
+      description: '',
+      descriptionHtml: '',
+      price: '',
+      startBid: '',
+      buyout: '',
+      duration: 24,
+      category: 'set',
+      size: 'M',
+      footSize: '38',
+      wear: '1-2',
+      scent: 'natural',
+      photos: [],
+      cover: 0,
+      coverVideo: false,
+      videoName: '',
+      videoDuration: 0,
+      optionRows: [{ id: 'review', title: 'Видео-обзор', price: '5', on: true, builtin: true, videoName: '', duration: 0 }],
+      delivery: 'ready',
+      packaging: state.user.packaging !== false,
+      rules: false,
+      tags: '',
+      savedAt: 0
+    };
+  }
+
+  function normalizePublishDraft(raw) {
+    var d = Object.assign(defaultPublishDraft(), raw || {});
+    d.mode = d.mode === 'auction' ? 'auction' : 'fixed';
+    d.photos = Array.isArray(d.photos) ? d.photos.slice(0, 10) : [];
+    d.cover = clamp(Number(d.cover) || 0, 0, Math.max(0, d.photos.length - 1));
+    d.optionRows = Array.isArray(d.optionRows) && d.optionRows.length ? d.optionRows.slice(0, 4) : defaultPublishDraft().optionRows;
+    d.optionRows.forEach(function (o, i) {
+      o.id = o.id || 'opt-' + i;
+      o.title = String(o.title || (i === 0 ? 'Видео-обзор' : 'Своя опция')).slice(0, 30);
+      o.price = o.price === '' || o.price == null ? (i === 0 ? '5' : '3') : String(o.price);
+      o.on = o.on !== false;
+      o.builtin = i === 0;
+    });
+    if (!d.optionRows[0].builtin) d.optionRows[0].builtin = true;
+    d.duration = [24, 48, 72].indexOf(Number(d.duration)) !== -1 ? Number(d.duration) : 24;
+    return d;
+  }
+
+  function publishCategoryById(id) {
+    return PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.id === id; })[0] || PUBLISH_CATEGORY_OPTIONS[5];
+  }
+  function publishWearById(id) {
+    return PUBLISH_WEAR.filter(function (w) { return w.id === id; })[0] || PUBLISH_WEAR[0];
+  }
+  function publishScentById(id) {
+    return PUBLISH_SCENTS.filter(function (s) { return s.id === id; })[0] || PUBLISH_SCENTS[0];
+  }
+
+  function publishPillGroup(action, items, value, name) {
+    return '<div class="publish-pills">' + items.map(function (it) {
+      var active = String(value) === String(it.id);
+      return '<button type="button" class="publish-pill' + (active ? ' active' : '') + '" data-action="' + action + '" data-value="' + esc(it.id) + '"' + (name ? ' data-group="' + esc(name) + '"' : '') + '>' + esc(it.label) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function publishMediaTileHtml(item, index) {
+    var isVideo = item.type === 'video';
+    return '<div class="publish-media-tile' + (isVideo ? ' is-video' : '') + (publishDraftState.cover === index && !publishDraftState.coverVideo ? ' is-cover' : '') + '" draggable="true" data-publish-photo-index="' + index + '">' +
+      (isVideo
+        ? '<video src="' + esc(item.url) + '" muted playsinline preload="metadata"></video><span class="publish-media-play">' + icon('play', 15) + '</span>'
+        : '<img src="' + esc(item.url) + '" alt="Фото ' + (index + 1) + '">') +
+      ((publishDraftState.cover === index && !publishDraftState.coverVideo) || (isVideo && publishDraftState.coverVideo) ? '<span class="publish-media-cover">Обложка</span>' : '') +
+      (isVideo ? '<span class="publish-media-duration">' + formatVideoDuration(item.duration) + '</span>' : '') +
+      '<button type="button" class="publish-media-remove" data-action="publish-media-remove" data-index="' + index + '" aria-label="Удалить">' + icon('x', 11) + '</button>' +
+      (!isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-set-cover" data-index="' + index + '">Сделать обложкой</button>' : '') +
+      (isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-video-cover">' + (publishDraftState.coverVideo ? 'Вернуть фото' : 'Сделать обложкой') + '</button>' : '') +
+    '</div>';
+  }
+
+  function formatVideoDuration(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(sec / 60) + ':' + pad(sec % 60);
+  }
+
+  function publishMediaGridHtml() {
+    var items = publishDraftState.photos || [];
+    var tiles = items.map(publishMediaTileHtml).join('');
+    if (publishVideo) {
+      tiles += publishMediaTileHtml({ type: 'video', url: publishVideo.url, duration: publishVideo.duration }, items.length);
+    } else if (publishDraftState.videoName && publishDraftState.videoName) {
+      tiles += '<div class="publish-media-tile publish-video-lost"><span class="publish-video-lost-icon">' + icon('video', 22) + '</span><b>' + esc(publishDraftState.videoName) + '</b><small>Видео нужно добавить заново</small><button type="button" class="publish-media-remove" data-action="publish-video-clear" aria-label="Убрать">' + icon('x', 11) + '</button></div>';
+    }
+    if (items.length + (publishVideo ? 1 : 0) < 10) {
+      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 20) + '<span>' + (items.length ? 'Ещё' : 'Добавить') + '</span></button>';
+    }
+    return tiles;
+  }
+
+  function publishOptionRowsHtml() {
+    var rows = publishDraftState.optionRows || [];
+    return rows.map(function (o, i) {
+      return '<div class="publish-option-row" data-option-index="' + i + '">' +
+        '<span class="publish-option-icon">' + icon(i === 0 ? 'video' : 'diamond', 15) + '</span>' +
+        '<input class="publish-option-title" data-publish-option-title="' + i + '" maxlength="30" value="' + esc(o.title) + '" aria-label="Название опции">' +
+        '<label class="publish-option-price"><span>$</span><input type="number" min="3" max="50" step="0.5" data-publish-option-price="' + i + '" value="' + esc(o.price) + '" aria-label="Цена опции"></label>' +
+        '<label class="switch publish-option-switch"><input type="checkbox" data-publish-option-on="' + i + '" ' + (o.on ? 'checked' : '') + '><span class="switch-track"></span></label>' +
+        (i > 0 ? '<button type="button" class="publish-option-remove" data-action="publish-remove-option" data-index="' + i + '" aria-label="Удалить опцию">' + icon('x', 12) + '</button>' : '') +
+        '<div class="publish-option-video">' +
+          '<button type="button" class="publish-option-video-btn" data-action="publish-option-video" data-index="' + i + '">' + icon('upload', 11) + (o.videoName ? esc(o.videoName) : 'Видео до 120 сек') + '</button>' +
+          (o.duration ? '<small>' + formatVideoDuration(o.duration) + ' · до 100 МБ</small>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function publishFormHtml(draft) {
+    var d = draft;
+    var cat = publishCategoryById(d.category);
+    var isAuction = d.mode === 'auction';
+    var photos = d.photos || [];
+    var titleCount = String(d.title || '').length;
+    var descCount = String(d.description || '').length;
+    var priceValue = isAuction ? d.startBid : d.price;
+    var rubValue = priceValue ? rub(Number(priceValue)) : '—';
+    var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
+    return '<div class="publish-shell">' +
+      '<header class="publish-head">' +
+        '<div class="publish-head-main"><div class="publish-kicker">Новый лот <span>·</span> <span id="publishStepLabel">Шаг 1 из 3</span></div><h2>Публикация объявления</h2><div class="publish-progress"><i class="done"></i><i class="active"></i><i></i></div></div>' +
+        '<button type="button" class="publish-close" data-action="close-publish" aria-label="Закрыть">' + icon('x', 19) + '</button>' +
+      '</header>' +
+      '<form class="publish-form" data-form="publish-lot" novalidate>' +
+        '<div class="publish-body">' +
+          '<div class="publish-main">' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
+              '<div class="publish-mode">' +
+                '<button type="button" class="publish-mode-btn' + (!isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="fixed">' + icon('bolt', 15) + 'Обычная продажа</button>' +
+                '<button type="button" class="publish-mode-btn' + (isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="auction">' + icon('gavel', 15) + 'Аукцион</button>' +
+              '</div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>70 символов — ровно две строки в карточке ленты.</p></div></div>' +
+              '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="70" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 3 дня для тебя" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/70</span></div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
+              '<div class="publish-editor">' +
+                '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button><span>Форматирование не входит в лимит</span></div>' +
+                '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Расскажи о вещи, сроке носки, аромате и комплектации..." data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
+                '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
+                '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
+              '</div>' +
+              '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
+              '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
+              '<button type="button" class="publish-dropzone" id="publishDrop" data-action="publish-media-add">' + icon('upload', 23) + '<b>Перетащи фото или видео сюда</b><span>или выбери файлы</span></button>' +
+              '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
+              '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div></div>' +
+              '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
+              '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 4 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
+              '<input type="file" id="publishOptionVideoInput" accept="video/mp4,video/quicktime,video/webm" class="hidden">' +
+              '<div class="publish-hint">До 4 платных видео. Каждое до 120 секунд и 100 МБ.</div>' +
+            '</section>' +
+          '</div>' +
+          '<aside class="publish-side">' +
+            '<section class="publish-section publish-price-section">' +
+              '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
+              '<div id="publishFixedPrice" class="' + (isAuction ? 'hidden' : '') + '">' +
+                '<label class="publish-label" for="publishPrice">Стоимость</label>' +
+                '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="number" min="5" max="500" step="0.01" value="' + esc(d.price) + '" placeholder="62.00"><em>USD</em></div>' +
+              '</div>' +
+              '<div id="publishAuctionPrice" class="' + (!isAuction ? 'hidden' : '') + '">' +
+                '<label class="publish-label" for="publishStartBid">Стартовая ставка</label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="number" min="5" max="500" step="0.01" value="' + esc(d.startBid) + '" placeholder="30.00"></div>' +
+                '<label class="publish-label" for="publishBuyout">Блиц-цена выкупа</label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="number" min="5" max="500" step="0.01" value="' + esc(d.buyout) + '" placeholder="86.00"></div>' +
+                '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
+              '</div>' +
+              '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
+              '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
+              '<div class="publish-inline-error" id="publishPriceError"></div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
+              '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
+              '<div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) +
+              '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
+              '<div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) +
+              '<div class="publish-label">Аромат-сценарий</div>' + publishPillGroup('publish-scent', PUBLISH_SCENTS, d.scent) +
+              '<div class="publish-quantity">' + icon('box', 14) + '<span>1 экземпляр · скроется из каталога после оплаты</span></div>' +
+            '</section>' +
+            '<section class="publish-section">' +
+              '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность и доставка</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
+              '<div class="publish-delivery">' + PUBLISH_DELIVERY.map(function (x) {
+                return '<label class="publish-radio' + (d.delivery === x.id ? ' active' : '') + '"><input type="radio" name="delivery" value="' + x.id + '" ' + (d.delivery === x.id ? 'checked' : '') + '><span class="publish-radio-dot"></span><span>' + esc(x.label) + '</span></label>';
+              }).join('') + '</div>' +
+              '<label class="publish-check publish-pack"><input type="checkbox" name="packaging" ' + (d.packaging ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Отправка только в вакуумном пакете и непрозрачной упаковке через 5Post, Яндекс, CDEK ID.</span></label>' +
+              '<div class="publish-hint">Галочка запомнится для следующих лотов.</div>' +
+            '</section>' +
+            '<section class="publish-rules">' +
+              '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
+              '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
+              '<label class="publish-check publish-rules-check"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
+            '</section>' +
+          '</aside>' +
+        '</div>' +
+        '<footer class="publish-foot">' +
+          '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
+          '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
+          '<div class="publish-foot-actions"><button type="button" class="publish-preview-btn" data-action="publish-preview">' + icon('eye', 14) + 'Предпросмотр</button><button type="submit" class="publish-submit" id="publishSubmit" ' + (d.rules ? '' : 'disabled') + '>Опубликовать ' + icon('send', 15) + '</button></div>' +
+        '</footer>' +
+      '</form>' +
+    '</div>';
+  }
+
+  function openPublishModal(editId) {
+    if (guardAuth({ type: 'publish', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.sell)) return;
+    editingPublishLotId = editId || null;
+    if (!editId && state.publishDraft && state.publishDraft.editingId) state.publishDraft = null;
+    var restored = !!state.publishDraft;
+    publishDraftState = normalizePublishDraft(state.publishDraft || defaultPublishDraft());
+    publishVideo = null;
+    openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
+    startPublishAutosave();
+    updatePublishCounter();
+    updatePublishPricing();
+    if (restored) toast(editingPublishLotId ? 'Редактирование лота' : 'Черновик восстановлен', 'info');
+  }
+
+  function closePublishModal() {
+    savePublishDraft(true);
+    closeModal();
+    toast('Черновик сохранён', 'info');
+  }
+
+  function startPublishAutosave() {
+    if (publishDraftTimer) clearInterval(publishDraftTimer);
+    publishDraftTimer = setInterval(function () {
+      if (!document.querySelector('.publish-modal')) return;
+      savePublishDraft(false);
+    }, 1000);
+  }
+
+  function stopPublishAutosave() {
+    if (publishDraftTimer) { clearInterval(publishDraftTimer); publishDraftTimer = null; }
+  }
+
+  function collectPublishForm() {
+    var form = document.querySelector('form[data-form="publish-lot"]');
+    if (!form || !publishDraftState) return publishDraftState;
+    var d = publishDraftState;
+    var get = function (name) { var el = form.querySelector('[name="' + name + '"]'); return el ? el.value : ''; };
+    d.title = String(get('title') || '');
+    var descEl = $('#publishDesc');
+    d.description = descEl ? String(descEl.innerText || descEl.textContent || '').replace(/\u00a0/g, ' ').trim() : d.description;
+    d.descriptionHtml = descEl ? sanitizeRichTextHtml(descEl.innerHTML) : (d.descriptionHtml || '');
+    d.price = String(get('price') || '');
+    d.startBid = String(get('startBid') || '');
+    d.buyout = String(get('buyout') || '');
+    var delivery = form.querySelector('[name="delivery"]:checked');
+    if (delivery) d.delivery = delivery.value;
+    var packaging = form.querySelector('[name="packaging"]');
+    if (packaging) { d.packaging = !!packaging.checked; state.user.packaging = d.packaging; }
+    var rules = form.querySelector('[name="rules"]');
+    if (rules) d.rules = !!rules.checked;
+    return d;
+  }
+
+  function savePublishDraft(force) {
+    if (!publishDraftState) return;
+    collectPublishForm();
+    var snapshot = Object.assign({}, publishDraftState, {
+      photos: (publishDraftState.photos || []).slice(0, 10),
+      videoName: publishVideo ? publishVideo.name : (publishDraftState.videoName || ''),
+      videoDuration: publishVideo ? publishVideo.duration : (publishDraftState.videoDuration || 0),
+      editingId: editingPublishLotId || '',
+      savedAt: Date.now()
+    });
+    delete snapshot.optionUrls;
+    state.publishDraft = snapshot;
+    try {
+      saveState();
+    } catch (e) {
+      /* Quota can be tight with photos; the text draft still survives in memory. */
+    }
+  }
+
+  function updatePublishCounter() {
+    var title = $('#publishTitle');
+    var titleCount = $('#publishTitleCount');
+    if (title && titleCount) titleCount.textContent = String(title.value || '').length + '/70';
+    var desc = $('#publishDesc');
+    var descCount = $('#publishDescCount');
+    if (desc && descCount) descCount.textContent = String(desc.innerText || '').length + '/500';
+    var submit = $('#publishSubmit');
+    if (submit) submit.disabled = !(publishDraftState && publishDraftState.rules);
+    var step = $('#publishStepLabel');
+    if (step) {
+      var filled = (publishDraftState.title ? 1 : 0) + (publishDraftState.description ? 1 : 0) + (publishDraftState.photos.length ? 1 : 0);
+      step.textContent = 'Шаг ' + clamp(filled, 1, 3) + ' из 3';
+      $$('.publish-progress i').forEach(function (bar, i) {
+        bar.className = filled >= 3 ? 'done' : (i < filled ? 'done' : (i === filled ? 'active' : ''));
+      });
+    }
+  }
+
+  function updatePublishPricing() {
+    if (!publishDraftState) return;
+    var form = document.querySelector('form[data-form="publish-lot"]');
+    if (!form) return;
+    var auction = publishDraftState.mode === 'auction';
+    var raw = auction ? form.querySelector('[name="startBid"]').value : form.querySelector('[name="price"]').value;
+    var val = Number(raw);
+    var rubEl = $('#publishRub');
+    var payoutEl = $('#publishPayout');
+    if (rubEl) rubEl.textContent = isFinite(val) && val > 0 ? rub(val) : '—';
+    if (payoutEl) payoutEl.textContent = (isFinite(val) && val > 0 ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
+  }
+
+  function checkPublishContactLive() {
+    if (!publishDraftState) return false;
+    var title = String((($('#publishTitle') || {}).value) || '');
+    var descEl = $('#publishDesc');
+    var desc = descEl ? String(descEl.innerText || '') : '';
+    var bad = DLP_REGEX.test(title + ' ' + desc);
+    var edge = document.querySelector('.publish-editor');
+    if (edge) edge.classList.toggle('is-error', bad);
+    var box = $('#publishDlpError');
+    if (box) box.classList.toggle('show', bad);
+    return bad;
+  }
+
+  function setPublishMode(mode) {
+    if (!publishDraftState) return;
+    publishDraftState.mode = mode === 'auction' ? 'auction' : 'fixed';
+    var fixed = $('#publishFixedPrice');
+    var auction = $('#publishAuctionPrice');
+    if (fixed) fixed.classList.toggle('hidden', publishDraftState.mode === 'auction');
+    if (auction) auction.classList.toggle('hidden', publishDraftState.mode !== 'auction');
+    $$('.publish-mode-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === publishDraftState.mode); });
+    updatePublishPricing();
+    savePublishDraft(false);
+  }
+
+  function refreshPublishMedia() {
+    var grid = $('#publishMediaGrid');
+    if (grid) grid.innerHTML = publishMediaGridHtml();
+  }
+
+  function reorderPublishPhotos(from, to) {
+    if (!publishDraftState) return;
+    var photos = publishDraftState.photos || [];
+    if (from == null || to == null || from === to || from < 0 || from >= photos.length || to < 0 || to >= photos.length) return;
+    var moved = photos.splice(from, 1)[0];
+    photos.splice(to, 0, moved);
+    if (publishDraftState.cover === from) publishDraftState.cover = to;
+    else if (from < publishDraftState.cover && to >= publishDraftState.cover) publishDraftState.cover--;
+    else if (from > publishDraftState.cover && to <= publishDraftState.cover) publishDraftState.cover++;
+    refreshPublishMedia();
+    savePublishDraft(false);
+  }
+
+  function refreshPublishOptions() {
+    var box = $('#publishOptions');
+    if (box) box.innerHTML = publishOptionRowsHtml();
+    var add = $('[data-action="publish-add-option"]');
+    if (add) add.disabled = (publishDraftState.optionRows || []).length >= 4;
+    savePublishDraft(false);
+  }
+
+  function refreshPublishCategory() {
+    var cat = publishCategoryById(publishDraftState.category);
+    var foot = $('#publishFootGroup');
+    if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
+    $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
+  }
+
+  function videoMeta(file, callback) {
+    var url = URL.createObjectURL(file);
+    var video = document.createElement('video');
+    video.preload = 'metadata';
+    video.onloadedmetadata = function () {
+      var duration = Number(video.duration) || 0;
+      URL.revokeObjectURL(url);
+      callback(duration);
+    };
+    video.onerror = function () { URL.revokeObjectURL(url); callback(0); };
+    video.src = url;
+  }
+
+  function handlePublishMediaFiles(files) {
+    if (!files || !files.length) return;
+    var list = Array.prototype.slice.call(files);
+    var photos = publishDraftState.photos || [];
+    var free = 10 - photos.length - (publishVideo ? 1 : 0);
+    if (free <= 0) { toast('Можно загрузить не более 10 файлов', 'error'); return; }
+    if (list.length > free) toast('Добавлено только ' + free + ' файлов (максимум 10)', 'info');
+    var pendingImages = 0;
+    var finished = 0;
+    var accepted = [];
+    list.slice(0, free).forEach(function (file) {
+      if (/^video\//.test(file.type)) {
+        if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) { toast('Видео: MP4, MOV или WebM', 'error'); return; }
+        if (publishVideo) { toast('Видео-обложка уже добавлена', 'info'); return; }
+        if (file.size > 50 * 1024 * 1024) { toast('Видео больше 50 МБ', 'error'); return; }
+        videoMeta(file, function (duration) {
+          if (duration < 5 || duration > 60) { toast('Видео должно быть от 5 до 60 секунд', 'error'); return; }
+          publishVideo = { url: URL.createObjectURL(file), name: file.name, duration: duration };
+          publishDraftState.videoName = file.name;
+          publishDraftState.videoDuration = duration;
+          refreshPublishMedia();
+          savePublishDraft(false);
+          toast('Видео-обложка добавлена', 'success');
+        });
+        return;
+      }
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Формат фото: JPG, PNG или WEBP', 'error'); return; }
+      if (file.size > 10 * 1024 * 1024) { toast('Фото больше 10 МБ', 'error'); return; }
+      pendingImages++;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var minSide = Math.min(img.width, img.height);
+        URL.revokeObjectURL(url);
+        if (minSide < 800) {
+          toast('Фото ' + file.name + ' меньше 800 px по короткой стороне', 'error');
+          finished++;
+          return;
+        }
+        compressImage(file, 1600, 1600, 0.82, function (data) {
+          if (data) accepted.push({ type: 'image', url: data });
+          finished++;
+          if (finished === pendingImages + (publishVideo ? 0 : 0)) {
+            if (accepted.length) {
+              publishDraftState.photos = photos.concat(accepted).slice(0, 10);
+              if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
+              refreshPublishMedia();
+              savePublishDraft(false);
+              toast('Фото добавлены', 'success');
+            }
+          }
+        });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); finished++; toast('Не удалось прочитать ' + file.name, 'error'); };
+      img.src = url;
+      return;
+    });
+  }
+
+  function updatePublishRules() {
+    if (!publishDraftState) return;
+    var form = document.querySelector('form[data-form="publish-lot"]');
+    var rules = form && form.querySelector('[name="rules"]');
+    if (rules) publishDraftState.rules = !!rules.checked;
+    var submit = $('#publishSubmit');
+    if (submit) submit.disabled = !publishDraftState.rules || publishSubmitting;
+    var rulesCheck = document.querySelector('.publish-rules-check');
+    if (rulesCheck) rulesCheck.classList.toggle('is-checked', !!(rules && rules.checked));
+  }
+
+  function publishFieldError(message, selector) {
+    var box = $('#publishFormError');
+    if (box) { box.innerHTML = icon('alert', 13) + '<span>' + esc(message) + '</span>'; box.classList.add('show'); }
+    if (selector) {
+      var field = $(selector);
+      if (field) {
+        field.classList.add('is-error');
+        try { field.scrollIntoView({ behavior: 'smooth', block: 'center' }); field.focus({ preventScroll: true }); } catch (e) {}
+      }
+    }
+    toast(message, 'error');
+  }
+
+  function clearPublishErrors() {
+    var box = $('#publishFormError');
+    if (box) { box.classList.remove('show'); box.innerHTML = ''; }
+    $$('.is-error', document.querySelector('.publish-modal') || document).forEach(function (el) { if (el.closest && el.closest('.publish-modal')) el.classList.remove('is-error'); });
+  }
+
+  function submitPublishLot(form) {
+    if (publishSubmitting) return;
+    clearPublishErrors();
+    collectPublishForm();
+    var d = publishDraftState;
+    var title = String(d.title || '').trim();
+    var description = String(d.description || '').trim();
+    if (title.length < 10) return publishFieldError('Заголовок: от 10 до 70 символов', '#publishTitle');
+    if (title.length > 70) return publishFieldError('Заголовок: не больше 70 символов', '#publishTitle');
+    if (description.length < 30) return publishFieldError('Описание: от 30 до 500 символов', '#publishDesc');
+    if (description.length > 500) return publishFieldError('Описание: не больше 500 символов', '#publishDesc');
+    if (DLP_REGEX.test(title + ' ' + description)) {
+      var dlp = $('#publishDlpError');
+      if (dlp) dlp.classList.add('show');
+      return publishFieldError('Упоминание контактов запрещено, публикация заблокирована', '#publishDesc');
+    }
+    if (!(d.photos || []).length) return publishFieldError('Добавь хотя бы одно фото', '#publishMediaInput');
+    var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
+    if (!isFinite(price) || price < 5 || price > 500) return publishFieldError('Цена лота — от $5 до $500', d.mode === 'auction' ? '#publishStartBid' : '#publishPrice');
+    if (d.mode === 'auction') {
+      var buyout = Number(d.buyout);
+      if (!isFinite(buyout) || buyout < price || buyout > 500) return publishFieldError('Блиц-цена должна быть не ниже стартовой и не выше $500', '#publishBuyout');
+    }
+    if (!d.rules) return publishFieldError('Подтверди, что медиа и текст соответствуют правилам');
+    if (!publishDraftState.optionRows.every(function (o) {
+      var p = Number(o.price);
+      return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
+    })) return publishFieldError('Платная опция: название до 30 символов, цена от $3 до $50');
+
+    publishSubmitting = true;
+    var submit = $('#publishSubmit');
+    if (submit) { submit.classList.add('is-loading'); submit.disabled = true; submit.innerHTML = '<span class="publish-spinner"></span>Публикуем…'; }
+    $$('.publish-modal input, .publish-modal button, .publish-modal [contenteditable]').forEach(function (el) { el.disabled = true; el.setAttribute('contenteditable', 'false'); });
+
+    setTimeout(function () {
+      try {
+        var cat = publishCategoryById(d.category);
+        var photoUrls = (d.photos || []).slice(0, 10).map(function (p) { return p.url; });
+        var videoUrl = publishVideo ? publishVideo.url : '';
+        var wear = publishWearById(d.wear);
+        var scent = publishScentById(d.scent);
+        var lotId = uid('lot');
+        var lot = {
+          id: lotId,
+          title: title,
+          category: cat.category,
+          subcategory: cat.subcategory,
+          scent: d.scent,
+          wear: d.wear,
+          price: round2(price),
+          sellerId: 'me',
+          rating: Number(state.user.rating) || 5,
+          reviews: 0,
+          images: photoUrls,
+          videoCover: (d.coverVideo ? videoUrl : '') || '',
+          tags: [d.size, wear.label, scent.label],
+          description: description,
+          descriptionHtml: sanitizeRichTextHtml(d.descriptionHtml || ''),
+          options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on), vacuum: !!d.packaging },
+          paidOptions: (d.optionRows || []).map(function (o) { return { title: o.title, price: Number(o.price), on: o.on, duration: Number(o.duration) || 0 }; }),
+          status: 'active',
+          stock: 1,
+          views: 0,
+          favorites: 0,
+          delivery: d.delivery,
+          packaging: !!d.packaging,
+          size: d.size,
+          footSize: d.footSize,
+          createdAt: Date.now()
+        };
+        var destination = '#/product/' + encodeURIComponent(lotId);
+        if (editingPublishLotId) {
+          var existing = state.lots.filter(function (l) { return l.id === editingPublishLotId; })[0];
+          if (existing) {
+            lot.id = existing.id;
+            lot.createdAt = existing.createdAt || Date.now();
+            lot.views = existing.views || 0;
+            lot.favorites = existing.favorites || 0;
+            state.lots = state.lots.map(function (l) { return l.id === existing.id ? lot : l; });
+            destination = '#/product/' + encodeURIComponent(existing.id);
+          } else {
+            state.lots.unshift(lot);
+          }
+        } else {
+          state.lots.unshift(lot);
+        }
+        if (d.mode === 'auction') {
+          var auc = {
+            id: uid('auc'),
+            title: title,
+            category: cat.category,
+            subcategory: cat.subcategory,
+            sellerId: 'me',
+            images: photoUrls,
+            description: description,
+            startPrice: round2(price),
+            currentBid: round2(price),
+            minStep: Math.max(1, round2(price * 0.05)),
+            buyout: round2(Number(d.buyout)),
+            endsAt: Date.now() + Number(d.duration) * 3600 * 1000,
+            status: 'live',
+            bids: []
+          };
+          state.auctions.unshift(auc);
+          lot.auctionId = auc.id;
+          destination = '#/auction/' + encodeURIComponent(auc.id);
+        }
+        state.publishDraft = null;
+        publishDraftState = null;
+        publishVideo = null;
+        editingPublishLotId = null;
+        state.user.deals = Number(state.user.deals) || 0;
+        saveState();
+        updateHeader();
+        closeModal();
+        toast(d.mode === 'auction' ? 'Аукцион опубликован' : 'Объявление опубликовано', 'success');
+        navigateTo(destination);
+      } catch (err) {
+        publishSubmitting = false;
+        toast('Не удалось опубликовать лот', 'error');
+      }
+    }, 720);
+  }
+
+  function openPublishPreview() {
+    collectPublishForm();
+    var d = publishDraftState;
+    var cat = publishCategoryById(d.category);
+    var price = d.mode === 'auction' ? (Number(d.startBid) || 0) : (Number(d.price) || 0);
+    var mock = {
+      id: 'preview',
+      title: d.title || 'Название товара',
+      category: cat.category,
+      subcategory: cat.subcategory,
+      scent: d.scent,
+      wear: d.wear,
+      price: price,
+      sellerId: 'me',
+      rating: Number(state.user.rating) || 5,
+      reviews: Number(state.user.reviews) || 0,
+      images: (d.photos || []).map(function (p) { return p.url; }),
+      description: d.description,
+      tags: []
+    };
+    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, {}) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + ' · ' + esc(d.size) + '</span></div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
+  }
+
+  function shareProfileLink(sellerId) {
+    var path = sellerId && sellerId !== 'me' ? '#/seller/' + encodeURIComponent(sellerId) : '#/profile';
+    var url = location.origin + location.pathname + path;
+    copyText(url, 'Ссылка скопирована');
+  }
+
+
+  /* ============================================================
+     Profile settings & lot actions
+     ============================================================ */
+
+  function profileSettingsTabHtml() {
+    return '<div class="profile-settings-tabs" role="tablist">' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">Внешний вид и профиль</button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">Статус продавца</button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">Безопасность и аккаунт</button>' +
+    '</div>';
+  }
+
+  function profileSettingsPanelsHtml() {
+    var user = state.user;
+    var banner = profileBannerTemp === undefined ? (user.banner || '') : profileBannerTemp;
+    var bannerPos = profileBannerPosTemp === undefined ? (Number(user.bannerPosition) || 50) : profileBannerPosTemp;
+    var avatar = profileAvatarTemp === undefined ? (user.avatar || '') : profileAvatarTemp;
+    var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
+    var seller = profileSellerFromUser();
+    var delivery = user.delivery || {};
+    return '<div class="profile-settings-panel' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-profile-panel="appearance">' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Баннер профиля</div>' +
+          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 22) + '<small>16:9 · JPG, PNG, WEBP · до 4 МБ</small></span></div>' +
+          '<input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 13) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove">Удалить баннер</button></div>' +
+          '<label class="profile-banner-shift"><span>Сдвиг кадра <b id="profileBannerPosLabel">' + bannerPos + '%</b></span><input type="range" name="bannerPosition" min="0" max="100" step="1" value="' + bannerPos + '"></label>' +
+        '</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Аватар</div><div class="profile-avatar-edit">' +
+          '<div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div>' +
+          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 13) + 'Загрузить фото</button><button type="button" class="btn btn-secondary" data-action="profile-avatar-reset">Сбросить на букву</button></div>' +
+          '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+        '</div></div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
+          '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока открыт спор по сделке.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
+        '</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">О себе <span id="profileBioCount">' + String(user.bio || '').length + '/160</span></div>' +
+          '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
+          '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
+        '<div class="profile-seller-status-card">' +
+          '<span class="profile-seller-status-icon">' + icon(seller.verified ? 'shieldCheck' : 'user', 22) + '</span>' +
+          '<div><b>' + (seller.verified ? 'Проверенный продавец' : 'Покупатель') + '</b><p>' + (seller.verified ? 'Верификация пройдена. Публикация лотов доступна.' : 'Пройди проверку, чтобы публиковать лоты и принимать оплату в USDT.') + '</p></div>' +
+        '</div>' +
+        (seller.verified ? '' : '<a class="btn btn-secondary" href="#/verify" data-action="close-modal">' + icon('shieldCheck', 13) + 'Пройти проверку</a>') +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Службы доставки по умолчанию</div>' +
+          '<label class="publish-check profile-settings-check"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>5Post</span></label>' +
+          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Яндекс</span></label>' +
+          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>CDEK ID</span></label>' +
+        '</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Быстрые действия</div><button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Создать объявление</button></div>' +
+      '</div>' +
+      '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Резервный ключ</div><div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Смена пароля</div>' +
+          (state.auth.passwordHash ? '<input class="input profile-settings-input" type="password" name="currentPassword" placeholder="Текущий пароль" autocomplete="current-password">' : '<div class="profile-settings-hint">Пароль ещё не установлен — можно задать новый.</div>') +
+          '<input class="input profile-settings-input" type="password" name="newPassword" placeholder="Новый пароль: минимум 8 символов, буквы и цифры" autocomplete="new-password">' +
+          '<div class="profile-settings-hint">Оставь поле пустым, если не меняешь пароль.</div>' +
+        '</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Telegram</div><div class="profile-telegram-row"><span>' + icon('telegram', 17) + (state.auth.method === 'telegram' ? 'Бот подключён' : 'Бот не подключён') + '</span><button type="button" class="btn btn-secondary" data-action="profile-connect-telegram">' + (state.auth.method === 'telegram' ? 'Отключить' : 'Подключить') + '</button></div></div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">Уведомления</div>' +
+          '<label class="profile-settings-toggle"><span>Сообщения в чатах</span><span class="switch"><input type="checkbox" name="notifyMessages" ' + (state.settings.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
+          '<label class="profile-settings-toggle"><span>Статусы заказов</span><span class="switch"><input type="checkbox" name="notifyOrders" ' + (state.settings.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function profileSettingsHtml() {
+    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">Баннер, описание, статус продавца и безопасность</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
+      '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
+      '<div class="profile-discard-bar" id="profileDiscardBar"><span>Несохранённые изменения будут потеряны. Закрыть настройки?</span><div><button type="button" class="btn btn-secondary" data-action="profile-discard-stay">Остаться</button><button type="button" class="btn btn-danger-outline" data-action="profile-discard-close">Закрыть</button></div></div>' +
+      '</div>' +
+      '<div class="profile-settings-foot"><button type="button" class="btn btn-secondary" data-action="profile-settings-cancel">Отмена</button><button type="submit" class="btn btn-primary" id="profileSettingsSave">Сохранить изменения</button></div></form>';
+  }
+
+  function openProfileSettings() {
+    if (guardAuth({ type: 'profile', href: '#/profile' }, AUTH_GATE_COPY.account)) return;
+    profileSettingsTab = 'appearance';
+    profileBannerTemp = undefined;
+    profileBannerPosTemp = undefined;
+    profileAvatarTemp = undefined;
+    profileSettingsDirty = false;
+    profileSettingsSaving = false;
+    openModal(profileSettingsHtml(), { className: 'profile-settings-modal', wide: true });
+  }
+
+  function showProfileDiscard() {
+    var bar = $('#profileDiscardBar');
+    if (bar) {
+      bar.classList.add('show');
+      try { bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    }
+  }
+
+  function markProfileSettingsDirty() {
+    profileSettingsDirty = true;
+  }
+
+  function profileSettingsError(message) {
+    var box = $('#profileSettingsError');
+    if (box) { box.innerHTML = icon('alert', 13) + '<span>' + esc(message) + '</span>'; box.classList.add('show'); }
+    toast(message, 'error');
+  }
+
+  function saveProfileSettings(form) {
+    if (profileSettingsSaving) return;
+    var nickname = String((form.nickname || {}).value || '').trim();
+    var bio = String((form.bio || {}).value || '').trim();
+    var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
+    if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) return profileSettingsError('Никнейм: 3–24 символов, только буквы и цифры');
+    if (DLP_REGEX.test(nickname + ' ' + bio)) return profileSettingsError('Убери контакты и ссылки из профиля');
+    if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока открыт спор');
+    var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
+    if (reserved.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Этот никнейм зарезервирован администрацией');
+    if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
+    if (bio.length > 160) return profileSettingsError('О себе: не больше 160 символов');
+    var newPassword = String((form.newPassword || {}).value || '');
+    if (newPassword) {
+      if (newPassword.length < 8 || !/[A-Za-zА-Яа-я]/.test(newPassword) || !/\d/.test(newPassword)) return profileSettingsError('Новый пароль: минимум 8 символов, буквы и цифры');
+      if (state.auth.passwordHash) {
+        var current = String((form.currentPassword || {}).value || '');
+        if (hashAuthPassword(current, state.auth.salt) !== state.auth.passwordHash) return profileSettingsError('Текущий пароль неверный');
+      } else {
+        state.auth.salt = uid('salt');
+        state.auth.passwordHash = hashAuthPassword(newPassword, state.auth.salt);
+      }
+      if (state.auth.passwordHash && state.auth.salt) state.auth.passwordHash = hashAuthPassword(newPassword, state.auth.salt);
+    }
+    profileSettingsSaving = true;
+    var save = $('#profileSettingsSave');
+    if (save) { save.disabled = true; save.textContent = 'Сохраняем…'; }
+    state.user.nickname = nickname;
+    if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
+    state.user.bio = bio;
+    if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
+    if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
+    if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
+    state.user.delivery = {
+      '5post': !!(form.delivery5post && form.delivery5post.checked),
+      yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
+      cdek: !!(form.deliveryCdek && form.deliveryCdek.checked)
+    };
+    if (form.notifyMessages) state.settings.notifyMessages = !!form.notifyMessages.checked;
+    if (form.notifyOrders) state.settings.notifyOrders = !!form.notifyOrders.checked;
+    saveState();
+    updateHeader();
+    profileSettingsDirty = false;
+    closeAllModals();
+    render();
+    toast('Настройки профиля сохранены', 'success');
+  }
+
+  function openProfileLotMenu(id) {
+    var lot = state.lots.filter(function (l) { return l.id === id; })[0];
+    if (!lot) return;
+    var paused = (lot.status || 'active') === 'paused';
+    var hasDeal = state.orders.some(function (o) { return (o.items || []).some(function (it) { return it.lotId === lot.id; }); });
+    var lotAuction = state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0];
+    var hasBid = !!(lotAuction && lotAuction.bids && lotAuction.bids.length);
+    var removeAction = hasDeal || hasBid ? 'profile-archive-lot' : 'profile-delete-lot';
+    var removeLabel = hasDeal || hasBid ? 'Переместить в архив' : ((lot.status || 'active') === 'draft' ? 'Удалить черновик' : 'Удалить объявление');
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + money(lot.price) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body profile-lot-menu">' +
+        '<button type="button" class="profile-lot-menu-row" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">' + icon('edit', 16) + '<span>Редактировать</span>' + icon('chevronRight', 14) + '</button>' +
+        '<button type="button" class="profile-lot-menu-row" data-action="profile-toggle-pause" data-id="' + esc(lot.id) + '">' + icon(paused ? 'play' : 'clock', 16) + '<span>' + (paused ? 'Снять с паузы' : 'Поставить на паузу') + '</span>' + icon('chevronRight', 14) + '</button>' +
+        '<button type="button" class="profile-lot-menu-row danger" data-action="' + removeAction + '" data-id="' + esc(lot.id) + '">' + icon(hasDeal || hasBid ? 'archive' : 'trash', 16) + '<span>' + removeLabel + '</span>' + icon('chevronRight', 14) + '</button>' +
+      '</div>', { narrow: true });
+  }
+
+  function editLotInPublish(id) {
+    var lot = state.lots.filter(function (l) { return l.id === id; })[0];
+    if (!lot) return;
+    var catOpt = PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.subcategory === lot.subcategory; })[0] || publishCategoryById('set');
+    var options = lot.paidOptions && lot.paidOptions.length ? lot.paidOptions.map(function (o, i) {
+      return { id: 'opt-' + i, title: o.title, price: String(o.price), on: o.on !== false, builtin: i === 0, videoName: '', duration: o.duration || 0 };
+    }) : defaultPublishDraft().optionRows;
+    state.publishDraft = normalizePublishDraft({
+      mode: lot.auctionId ? 'auction' : 'fixed',
+      title: lot.title,
+      description: lot.description,
+      descriptionHtml: lot.descriptionHtml || '',
+      price: String(lot.price),
+      startBid: String(lot.price),
+      buyout: lot.auctionId ? String((state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0] || {}).buyout || lot.price) : '',
+      category: catOpt.id,
+      size: lot.size || 'M',
+      wear: lot.wear || '1-2',
+      scent: lot.scent || 'natural',
+      photos: (lot.images || []).map(function (url) { return { type: 'image', url: url }; }),
+      cover: 0,
+      optionRows: options,
+      delivery: lot.delivery || 'ready',
+      packaging: lot.packaging !== false,
+      rules: true
+    });
+    closeAllModals();
+    openPublishModal(lot.id);
+  }
+
   /* ============================================================
      Events
      ============================================================ */
@@ -6127,6 +7227,10 @@
         var added = idx === -1;
         if (added) state.wishlist.push(wid);
         else state.wishlist.splice(idx, 1);
+        var likedLot = getLotById(wid);
+        if (likedLot) {
+          likedLot.favorites = Math.max(0, (Number(likedLot.favorites) || 0) + (added ? 1 : -1));
+        }
         saveState();
         render();
         toast(added ? 'Добавлено в избранное' : 'Удалено из избранного', added ? 'success' : 'info');
@@ -6404,7 +7508,7 @@
         break;
       case 'verify-seller':
         if (isSellBlocked()) retryVerificationModal();
-        else navigateTo('#/sell');
+        else openPublishModal();
         break;
       case 'choose-avatar': {
         var avInput = $('#settingsAvatarFile');
@@ -6465,6 +7569,205 @@
         toast('Спор закрыт', 'info');
         break;
       }
+      case 'open-publish':
+        if (el.tagName === 'A') e.preventDefault();
+        openPublishModal();
+        break;
+      case 'close-publish':
+        closePublishModal();
+        break;
+      case 'publish-mode':
+        setPublishMode(el.getAttribute('data-mode'));
+        break;
+      case 'publish-format': {
+        var fmt = el.getAttribute('data-format');
+        var editor = $('#publishDesc');
+        if (editor) {
+          editor.focus();
+          try { document.execCommand(fmt, false, null); } catch (err) {}
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        break;
+      }
+      case 'publish-media-add': {
+        var mediaInput = $('#publishMediaInput');
+        if (mediaInput) mediaInput.click();
+        break;
+      }
+      case 'publish-media-remove': {
+        var mediaIndex = Number(el.getAttribute('data-index'));
+        if (!isNaN(mediaIndex) && publishDraftState) {
+          publishDraftState.photos.splice(mediaIndex, 1);
+          if (publishDraftState.cover > mediaIndex) publishDraftState.cover--;
+          if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
+          refreshPublishMedia();
+          savePublishDraft(false);
+        }
+        break;
+      }
+      case 'publish-set-cover': {
+        var coverIndex = Number(el.getAttribute('data-index'));
+        if (!isNaN(coverIndex) && publishDraftState) {
+          publishDraftState.cover = coverIndex;
+          publishDraftState.coverVideo = false;
+          refreshPublishMedia();
+          savePublishDraft(false);
+        }
+        break;
+      }
+      case 'publish-video-cover':
+        if (publishDraftState) {
+          publishDraftState.coverVideo = !publishDraftState.coverVideo;
+          refreshPublishMedia();
+          savePublishDraft(false);
+        }
+        break;
+      case 'publish-video-clear':
+        publishVideo = null;
+        if (publishDraftState) { publishDraftState.videoName = ''; publishDraftState.videoDuration = 0; publishDraftState.coverVideo = false; refreshPublishMedia(); savePublishDraft(false); }
+        break;
+      case 'publish-category':
+        if (publishDraftState) { publishDraftState.category = el.getAttribute('data-value'); refreshPublishCategory(); savePublishDraft(false); }
+        break;
+      case 'publish-size':
+        if (publishDraftState) { publishDraftState.size = el.getAttribute('data-value'); $$('[data-action="publish-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.size); }); savePublishDraft(false); }
+        break;
+      case 'publish-foot-size':
+        if (publishDraftState) { publishDraftState.footSize = el.getAttribute('data-value'); $$('[data-action="publish-foot-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.footSize); }); savePublishDraft(false); }
+        break;
+      case 'publish-wear':
+        if (publishDraftState) { publishDraftState.wear = el.getAttribute('data-value'); $$('[data-action="publish-wear"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.wear); }); savePublishDraft(false); }
+        break;
+      case 'publish-scent':
+        if (publishDraftState) { publishDraftState.scent = el.getAttribute('data-value'); $$('[data-action="publish-scent"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.scent); }); savePublishDraft(false); }
+        break;
+      case 'publish-duration':
+        if (publishDraftState) { publishDraftState.duration = Number(el.getAttribute('data-value')) || 24; $$('[data-action="publish-duration"]').forEach(function (b) { b.classList.toggle('active', Number(b.getAttribute('data-value')) === publishDraftState.duration); }); savePublishDraft(false); }
+        break;
+      case 'publish-add-option':
+        if (publishDraftState && publishDraftState.optionRows.length < 4) {
+          publishDraftState.optionRows.push({ id: uid('opt'), title: 'Своя опция', price: '3', on: true, builtin: false, videoName: '', duration: 0 });
+          refreshPublishOptions();
+          var lastTitle = $('[data-publish-option-title="' + (publishDraftState.optionRows.length - 1) + '"]');
+          if (lastTitle) { lastTitle.focus(); lastTitle.select(); }
+        }
+        break;
+      case 'publish-remove-option': {
+        var optIndex = Number(el.getAttribute('data-index'));
+        if (publishDraftState && optIndex > 0) { publishDraftState.optionRows.splice(optIndex, 1); refreshPublishOptions(); }
+        break;
+      }
+      case 'publish-option-video': {
+        var optVideoIndex = Number(el.getAttribute('data-index'));
+        var optFile = $('#publishOptionVideoInput');
+        if (optFile) { optFile.setAttribute('data-index', String(optVideoIndex)); optFile.click(); }
+        break;
+      }
+      case 'publish-preview':
+        savePublishDraft(true);
+        openPublishPreview();
+        break;
+      case 'publish-preview-back':
+        openPublishModal();
+        break;
+      case 'share-profile':
+        shareProfileLink(el.getAttribute('data-seller') || 'me');
+        break;
+      case 'profile-tab':
+        profileTab = el.getAttribute('data-tab') === 'reviews' ? 'reviews' : 'listings';
+        render();
+        break;
+      case 'profile-lot-filter':
+        profileLotFilter = el.getAttribute('data-filter') || 'all';
+        render();
+        break;
+      case 'profile-lot-menu':
+        openProfileLotMenu(el.getAttribute('data-id'));
+        break;
+      case 'open-profile-settings':
+        openProfileSettings();
+        break;
+      case 'profile-settings-tab': {
+        profileSettingsTab = el.getAttribute('data-tab') || 'appearance';
+        $$('.profile-settings-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === profileSettingsTab); });
+        $$('[data-profile-panel]').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-profile-panel') === profileSettingsTab); });
+        break;
+      }
+      case 'profile-banner-choose': {
+        var pbInput = $('#profileBannerInput');
+        if (pbInput) pbInput.click();
+        break;
+      }
+      case 'profile-banner-remove':
+        profileBannerTemp = '';
+        markProfileSettingsDirty();
+        var pbPreview = $('#profileBannerPreview');
+        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; }
+        break;
+      case 'profile-avatar-choose': {
+        var paInput = $('#profileAvatarInput');
+        if (paInput) paInput.click();
+        break;
+      }
+      case 'profile-avatar-reset':
+        profileAvatarTemp = '';
+        markProfileSettingsDirty();
+        var paPreview = $('#profileAvatarPreview');
+        if (paPreview) paPreview.innerHTML = '<span>' + esc(String(state.user.nickname).charAt(0).toUpperCase()) + '</span>';
+        break;
+      case 'profile-settings-cancel':
+        if (profileSettingsDirty) showProfileDiscard(); else closeModal();
+        break;
+      case 'profile-discard-close':
+        profileSettingsDirty = false;
+        closeAllModals();
+        break;
+      case 'profile-discard-stay': {
+        var discardBar = $('#profileDiscardBar');
+        if (discardBar) discardBar.classList.remove('show');
+        break;
+      }
+      case 'profile-copy-key':
+        copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
+        break;
+      case 'profile-connect-telegram':
+        if (state.auth.method === 'telegram') {
+          state.auth.method = 'nickname';
+          toast('Telegram-бот отключён', 'info');
+        } else {
+          state.auth.method = 'telegram';
+          toast('Telegram-бот подключён', 'success');
+        }
+        saveState();
+        break;
+      case 'profile-edit-lot':
+        editLotInPublish(el.getAttribute('data-id'));
+        break;
+      case 'profile-toggle-pause': {
+        var pauseLot = state.lots.filter(function (l) { return l.id === el.getAttribute('data-id'); })[0];
+        if (pauseLot) {
+          pauseLot.status = (pauseLot.status === 'paused') ? 'active' : 'paused';
+          saveState();
+          closeAllModals();
+          render();
+          toast(pauseLot.status === 'paused' ? 'Объявление на паузе' : 'Объявление снова активно', 'success');
+        }
+        break;
+      }
+      case 'profile-archive-lot':
+        var archiveLot = state.lots.filter(function (l) { return l.id === id; })[0];
+        if (archiveLot) {
+          archiveLot.status = 'archived';
+          saveState();
+          closeAllModals();
+          render();
+          toast('Объявление перемещено в архив', 'info');
+        }
+        break;
+      case 'profile-delete-lot':
+        closeAllModals();
+        deleteLot(el.getAttribute('data-id'));
+        break;
       case 'open-cart':
         openCartDrawer();
         break;
@@ -6481,10 +7784,12 @@
         if (guardAuth({ type: 'auction-checkout', id: id, mode: el.getAttribute('data-mode') || 'win', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
         break;
-      case 'seller-profile':
+      case 'seller-profile': {
         if (el.tagName === 'A') e.preventDefault();
-        openSellerProfile(el.getAttribute('data-seller') || id);
+        var sellerTarget = el.getAttribute('data-seller') || id || 'me';
+        navigateTo(sellerTarget === 'me' ? '#/profile' : '#/seller/' + encodeURIComponent(sellerTarget));
         break;
+      }
       case 'seller-tab': {
         var tab = el.getAttribute('data-tab');
         var modal = el.closest('.seller-profile-modal');
@@ -6605,6 +7910,74 @@
     }
   }
 
+  var publishDragFrom = null;
+  var publishTouchDrag = null;
+  document.addEventListener('dragstart', function (e) {
+    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
+    if (!tile || !tile.closest('.publish-modal')) return;
+    publishDragFrom = Number(tile.getAttribute('data-publish-photo-index'));
+    tile.classList.add('is-dragging');
+    try { e.dataTransfer.setData('text/plain', String(publishDragFrom)); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+  });
+  document.addEventListener('dragover', function (e) {
+    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
+    if (tile && tile.closest('.publish-modal')) e.preventDefault();
+  });
+  document.addEventListener('drop', function (e) {
+    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
+    if (!tile || !tile.closest('.publish-modal')) return;
+    e.preventDefault();
+    var to = Number(tile.getAttribute('data-publish-photo-index'));
+    if (publishDragFrom != null) reorderPublishPhotos(publishDragFrom, to);
+    publishDragFrom = null;
+  });
+  document.addEventListener('dragend', function () {
+    publishDragFrom = null;
+    $$('.publish-media-tile.is-dragging').forEach(function (t) { t.classList.remove('is-dragging'); });
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
+    if (!tile || !tile.closest('.publish-modal') || e.pointerType === 'mouse') return;
+    publishTouchDrag = { from: Number(tile.getAttribute('data-publish-photo-index')), startX: e.clientX, startY: e.clientY, active: false, tile: tile, timer: null };
+    publishTouchDrag.timer = setTimeout(function () {
+      if (!publishTouchDrag) return;
+      publishTouchDrag.active = true;
+      tile.classList.add('is-dragging');
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    }, 320);
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!publishTouchDrag) return;
+    if (!publishTouchDrag.active) {
+      if (Math.abs(e.clientX - publishTouchDrag.startX) > 8 || Math.abs(e.clientY - publishTouchDrag.startY) > 8) {
+        clearTimeout(publishTouchDrag.timer);
+        publishTouchDrag = null;
+      }
+      return;
+    }
+    e.preventDefault();
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var target = el && el.closest ? el.closest('.publish-media-tile[data-publish-photo-index]') : null;
+    $$('.publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('drag-over'); });
+    if (target) target.classList.add('drag-over');
+  }, { passive: false });
+  document.addEventListener('pointerup', function (e) {
+    if (!publishTouchDrag) return;
+    clearTimeout(publishTouchDrag.timer);
+    if (publishTouchDrag.active) {
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var target = el && el.closest ? el.closest('.publish-media-tile[data-publish-photo-index]') : null;
+      if (target) reorderPublishPhotos(publishTouchDrag.from, Number(target.getAttribute('data-publish-photo-index')));
+    }
+    $$('.publish-media-tile.is-dragging, .publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('is-dragging', 'drag-over'); });
+    publishTouchDrag = null;
+  });
+  document.addEventListener('pointercancel', function () {
+    if (publishTouchDrag) clearTimeout(publishTouchDrag.timer);
+    publishTouchDrag = null;
+    $$('.publish-media-tile.is-dragging, .publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('is-dragging', 'drag-over'); });
+  });
+
   document.addEventListener('click', function (e) {
     handleActionClick(e);
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
@@ -6703,18 +8076,23 @@
       toast('Обращение №' + state.tickets[0].id.slice(-5).toUpperCase() + ' создано', 'success');
     } else if (type === 'settings') {
       var nickname = String(form.nickname.value || '').trim();
-      if (!nickname) { toast('Никнейм не может быть пустым', 'error'); return; }
+      if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) { toast('Никнейм: 3–24 символов, только буквы и цифры', 'error'); return; }
+      if (['admin', 'support', 'escrow', 'nosheno', 'moderator'].indexOf(nickname.toLowerCase()) !== -1) { toast('Этот никнейм зарезервирован', 'error'); return; }
       state.user.nickname = nickname;
       if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
       state.settings.notifyMessages = form.notifyMessages.checked;
       state.settings.notifyOrders = form.notifyOrders.checked;
       state.settings.hideOnline = form.hideOnline.checked;
-      state.settings.twoFactor = form.twoFactor.checked;
+      state.settings.twoFactor = false;
       state.settings.ageConfirmed = true;
       saveState();
       updateHeader();
       render();
       toast('Настройки сохранены', 'success');
+    } else if (type === 'publish-lot') {
+      submitPublishLot(form);
+    } else if (type === 'profile-settings') {
+      saveProfileSettings(form);
     } else if (type === 'sell') {
       publishLot(form);
     } else if (type === 'verification') {
@@ -6767,6 +8145,7 @@
     }
 
     if (t.id === 'authNickname') {
+      t.value = String(t.value || '').replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '').slice(0, 24);
       var status = $('#authNickStatus');
       var stateName = authNicknameStatus(t.value);
       if (status) {
@@ -6804,6 +8183,54 @@
     if (t.id === 'authEmailLookup' || t.id === 'authLoginId' || t.id === 'authForgotNick' || t.id === 'authForgotKey' || t.id === 'authEmail') {
       t.classList.remove('is-error');
       clearAuthFieldError(t.closest('.auth-field'));
+      return;
+    }
+
+    if (t.closest && t.closest('.profile-settings-modal')) {
+      markProfileSettingsDirty();
+      if (t.name === 'nickname') {
+        t.value = String(t.value || '').replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '').slice(0, 24);
+        var nickStatus = $('#profileNickStatus');
+        if (nickStatus) {
+          var nickValue = String(t.value || '').trim();
+          var nickOwn = String(state.user.nickname || '').toLowerCase() === nickValue.toLowerCase();
+          if (nickValue.length < 3) { nickStatus.textContent = 'Минимум 3 символа'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
+          else if (nickValue.length > 24) { nickStatus.textContent = 'Максимум 24 символа'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
+          else if (!nickOwn && authNicknameTaken(nickValue)) { nickStatus.textContent = 'Этот никнейм уже занят'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
+          else { nickStatus.textContent = 'Никнейм свободен'; nickStatus.className = 'profile-settings-hint profile-nick-status is-ok'; }
+        }
+      }
+      if (t.name === 'bannerPosition') {
+        profileBannerPosTemp = clamp(Number(t.value) || 50, 0, 100);
+        var bannerPreview = $('#profileBannerPreview');
+        var bannerPosLabel = $('#profileBannerPosLabel');
+        if (bannerPreview) bannerPreview.style.backgroundPosition = 'center ' + profileBannerPosTemp + '%';
+        if (bannerPosLabel) bannerPosLabel.textContent = profileBannerPosTemp + '%';
+      }
+      if (t.name === 'bio') {
+        var bioCount = $('#profileBioCount');
+        if (bioCount) bioCount.textContent = String(t.value || '').length + '/160';
+      }
+      return;
+    }
+
+    if (t.closest && t.closest('.publish-modal')) {
+      if (t.id === 'publishDesc') {
+        var hiddenDesc = $('#publishDescription');
+        if (hiddenDesc) hiddenDesc.value = String(t.innerText || '');
+      }
+      if (t.matches && t.matches('[data-publish-option-title]')) {
+        var oti = Number(t.getAttribute('data-publish-option-title'));
+        if (publishDraftState && publishDraftState.optionRows[oti]) publishDraftState.optionRows[oti].title = String(t.value || '');
+      }
+      if (t.matches && t.matches('[data-publish-option-price]')) {
+        var opi = Number(t.getAttribute('data-publish-option-price'));
+        if (publishDraftState && publishDraftState.optionRows[opi]) publishDraftState.optionRows[opi].price = String(t.value || '');
+      }
+      collectPublishForm();
+      updatePublishCounter();
+      updatePublishPricing();
+      checkPublishContactLive();
       return;
     }
 
@@ -6882,6 +8309,91 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
+
+    if (t.closest && t.closest('.publish-modal')) {
+      if (t.id === 'publishMediaInput') {
+        handlePublishMediaFiles(t.files);
+        t.value = '';
+        return;
+      }
+      if (t.id === 'publishOptionVideoInput') {
+        var ovIndex = Number(t.getAttribute('data-index'));
+        var ovFile = t.files && t.files[0];
+        if (ovFile && publishDraftState && publishDraftState.optionRows[ovIndex]) {
+          if (!/^video\/(mp4|quicktime|webm)$/.test(ovFile.type)) { toast('Формат видео: MP4, MOV или WebM', 'error'); t.value = ''; return; }
+          if (ovFile.size > 100 * 1024 * 1024) { toast('Видео больше 100 МБ', 'error'); t.value = ''; return; }
+          videoMeta(ovFile, function (duration) {
+            if (duration > 120) { toast('Платное видео — до 120 секунд', 'error'); return; }
+            publishDraftState.optionRows[ovIndex].videoName = ovFile.name;
+            publishDraftState.optionRows[ovIndex].duration = duration;
+            refreshPublishOptions();
+            toast('Платное видео добавлено', 'success');
+          });
+        }
+        t.value = '';
+        return;
+      }
+      if (t.name === 'rules') {
+        updatePublishRules();
+        savePublishDraft(false);
+        return;
+      }
+      if (t.name === 'delivery') {
+        if (publishDraftState) publishDraftState.delivery = t.value;
+        $$('.publish-radio').forEach(function (r) { var inp = r.querySelector('input'); r.classList.toggle('active', !!(inp && inp.checked)); });
+        savePublishDraft(false);
+        return;
+      }
+      if (t.name === 'packaging') {
+        if (publishDraftState) { publishDraftState.packaging = !!t.checked; state.user.packaging = !!t.checked; }
+        savePublishDraft(false);
+        return;
+      }
+      if (t.matches && t.matches('[data-publish-option-on]')) {
+        var ooi = Number(t.getAttribute('data-publish-option-on'));
+        if (publishDraftState && publishDraftState.optionRows[ooi]) publishDraftState.optionRows[ooi].on = !!t.checked;
+        savePublishDraft(false);
+        return;
+      }
+    }
+
+    if (t.id === 'profileBannerInput' && t.files && t.files[0]) {
+      var bannerFile = t.files[0];
+      if (bannerFile.size > 4 * 1024 * 1024) { toast('Баннер больше 4 МБ', 'error'); t.value = ''; return; }
+      var bannerUrl = URL.createObjectURL(bannerFile);
+      var bannerProbe = new Image();
+      bannerProbe.onload = function () {
+        var ratio = bannerProbe.width / bannerProbe.height;
+        URL.revokeObjectURL(bannerUrl);
+        if (bannerProbe.width < 1280 || bannerProbe.height < 720) { toast('Баннер: минимум 1280×720', 'error'); return; }
+        if (ratio < 1.6 || ratio > 1.85) { toast('Баннер: формат 16:9', 'error'); return; }
+        compressImage(bannerFile, 1600, 900, 0.84, function (data) {
+          if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
+          profileBannerTemp = data;
+          markProfileSettingsDirty();
+          var prev = $('#profileBannerPreview');
+          if (prev) { prev.classList.add('has-image'); prev.style.backgroundImage = 'url(' + JSON.stringify(data) + ')'; }
+          toast('Баннер загружен', 'success');
+        });
+      };
+      bannerProbe.onerror = function () { URL.revokeObjectURL(bannerUrl); toast('Не удалось прочитать баннер', 'error'); };
+      bannerProbe.src = bannerUrl;
+      t.value = '';
+      return;
+    }
+
+    if (t.id === 'profileAvatarInput' && t.files && t.files[0]) {
+      compressImage(t.files[0], 400, 400, 0.86, function (data) {
+        if (!data) { toast('Не удалось загрузить фото', 'error'); return; }
+        profileAvatarTemp = data;
+        markProfileSettingsDirty();
+        var prev = $('#profileAvatarPreview');
+        if (prev) prev.innerHTML = '<img src="' + esc(data) + '" alt="">';
+        toast('Аватар обновлён', 'success');
+      });
+      t.value = '';
+      return;
+    }
 
     if (t.id === 'complaintPhotoInput') {
       readComplaintPhotos(t.files);
@@ -7026,6 +8538,16 @@
       if (nameEl) nameEl.textContent = t.files[0].name;
       return;
     }
+  });
+
+  document.addEventListener('paste', function (e) {
+    var desc = e.target && e.target.closest && e.target.closest('#publishDesc');
+    if (!desc) return;
+    e.preventDefault();
+    var text = '';
+    try { text = (e.clipboardData || window.clipboardData).getData('text/plain') || ''; } catch (err) {}
+    text = text.replace(/\r/g, '');
+    document.execCommand('insertText', false, text);
   });
 
   document.addEventListener('keydown', function (e) {
