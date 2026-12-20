@@ -6941,6 +6941,7 @@
     var foot = $('#publishFootGroup');
     if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
     $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
+    updatePublishInlinePreview();
     syncPublishSubmitState();
   }
 
@@ -8092,16 +8093,16 @@
         if (publishDraftState) { publishDraftState.category = el.getAttribute('data-value'); refreshPublishCategory(); savePublishDraft(false); }
         break;
       case 'publish-size':
-        if (publishDraftState) { publishDraftState.size = el.getAttribute('data-value'); $$('[data-action="publish-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.size); }); savePublishDraft(false); }
+        if (publishDraftState) { publishDraftState.size = el.getAttribute('data-value'); $$('[data-action="publish-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.size); }); updatePublishInlinePreview(); savePublishDraft(false); }
         break;
       case 'publish-foot-size':
-        if (publishDraftState) { publishDraftState.footSize = el.getAttribute('data-value'); $$('[data-action="publish-foot-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.footSize); }); savePublishDraft(false); }
+        if (publishDraftState) { publishDraftState.footSize = el.getAttribute('data-value'); $$('[data-action="publish-foot-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.footSize); }); updatePublishInlinePreview(); savePublishDraft(false); }
         break;
       case 'publish-wear':
-        if (publishDraftState) { publishDraftState.wear = el.getAttribute('data-value'); $$('[data-action="publish-wear"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.wear); }); savePublishDraft(false); }
+        if (publishDraftState) { publishDraftState.wear = el.getAttribute('data-value'); $$('[data-action="publish-wear"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.wear); }); updatePublishInlinePreview(); savePublishDraft(false); }
         break;
       case 'publish-scent':
-        if (publishDraftState) { publishDraftState.scent = el.getAttribute('data-value'); $$('[data-action="publish-scent"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.scent); }); savePublishDraft(false); }
+        if (publishDraftState) { publishDraftState.scent = el.getAttribute('data-value'); $$('[data-action="publish-scent"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.scent); }); updatePublishInlinePreview(); savePublishDraft(false); }
         break;
       case 'publish-duration':
         if (publishDraftState) { publishDraftState.duration = Number(el.getAttribute('data-value')) || 24; $$('[data-action="publish-duration"]').forEach(function (b) { b.classList.toggle('active', Number(b.getAttribute('data-value')) === publishDraftState.duration); }); savePublishDraft(false); }
@@ -8857,6 +8858,7 @@
       if (t.matches && t.matches('[data-publish-option-on]')) {
         var ooi = Number(t.getAttribute('data-publish-option-on'));
         if (publishDraftState && publishDraftState.optionRows[ooi]) publishDraftState.optionRows[ooi].on = !!t.checked;
+        updatePublishInlinePreview();
         savePublishDraft(false);
         return;
       }
