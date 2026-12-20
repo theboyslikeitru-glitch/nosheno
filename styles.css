@@ -8268,3 +8268,44 @@ html[data-theme="light"] .profile-settings-check input:checked + .publish-check-
 html[data-theme="light"] .profile-seller-status-icon { background: #fff0f6; border-color: #f0b4ca; color: #d01554; }
 .profile-settings-check { font-size: 10.5px; }
 html[data-theme="light"] .auctions-hero .market-tab.active { background: #fff0f6; color: #c21655; box-shadow: inset 0 0 0 1px #f0b4ca, 0 2px 7px rgba(255,57,133,.08); }
+
+/* Auth showcase: 14 uploaded photos/videos, shuffled per page load. */
+.auth-slide { transform: none; }
+.auth-slide.is-active { animation: none; }
+.auth-slide-image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center 42%;
+  transform: scale(1.035);
+  will-change: transform;
+}
+.auth-slide.is-active .auth-slide-image { animation: authKenBurns 9s ease-out both; }
+.auth-slide--video { background: #08070b; }
+.auth-slide-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  animation: none !important;
+  transform: none !important;
+  pointer-events: none;
+}
+.auth-slide-bars { gap: 4px; flex-wrap: nowrap; max-width: 100%; }
+.auth-slide-bar { width: 18px; flex: 0 0 auto; }
+.auth-slide-bar.is-active { width: 24px; }
+@media (max-width: 900px) {
+  .auth-slide.is-active .auth-slide-image { animation-duration: 10s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-slide-image,
+  .auth-slide.is-active .auth-slide-image {
+    animation: none !important;
+    transition: none !important;
+    transform: none;
+  }
+}
