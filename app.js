@@ -1245,12 +1245,23 @@
      Authentication & onboarding
      ============================================================ */
 
-  var AUTH_SHOTS = [
-    { src: 'assets/products/black2.jpg', pos: 'center 42%' },
-    { src: 'assets/products/black1.jpg', pos: 'center 48%' },
-    { src: 'assets/products/lilac1.jpg', pos: 'center 42%' },
-    { src: 'assets/products/red1.jpg', pos: 'center 45%' }
+  var AUTH_MEDIA = [
+    { src: 'assets/1.jpg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/2.webp', type: 'image', pos: 'center 42%' },
+    { src: 'assets/3.jpeg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/4.jpg', type: 'image', pos: 'center 45%' },
+    { src: 'assets/5.jpeg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/6.jpeg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/7.jpg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/8.jpg', type: 'image', pos: 'center 42%' },
+    { src: 'assets/9.webm', type: 'video', duration: 3.966 },
+    { src: 'assets/10.webm', type: 'video', duration: 15 },
+    { src: 'assets/11.webm', type: 'video', duration: 4.866 },
+    { src: 'assets/12.webm', type: 'video', duration: 9.166 },
+    { src: 'assets/13.mp4', type: 'video', duration: 11.567 },
+    { src: 'assets/14.jpg', type: 'image', pos: 'center 42%' }
   ];
+  var authMediaOrder = null;
   var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon48273', 'anon_48273', 'admin', 'nosheno', 'moderator', 'support', 'escrow'];
   var AUTH_DOC_TITLES = {
     terms: 'Условия использования',
@@ -1302,6 +1313,7 @@
 
   function openAuthGate(pending, text) {
     if (isAuthenticated()) return false;
+    authMediaOrder = null;
     primeAuthGate(pending, text);
     render();
     return true;
@@ -1362,20 +1374,53 @@
     }
   }
 
+  function authMediaShuffled() {
+    if (!authMediaOrder) {
+      authMediaOrder = AUTH_MEDIA.slice();
+      for (var i = authMediaOrder.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = authMediaOrder[i];
+        authMediaOrder[i] = authMediaOrder[j];
+        authMediaOrder[j] = tmp;
+      }
+    }
+    return authMediaOrder;
+  }
+
   function stopAuthSlider() {
     if (authSlideTimer) {
-      clearInterval(authSlideTimer);
+      clearTimeout(authSlideTimer);
       authSlideTimer = null;
     }
+  }
+
+  function scheduleAuthSlide(index) {
+    stopAuthSlider();
+    var slide = document.querySelectorAll('.auth-slide')[index];
+    if (!slide) return;
+    var video = slide.querySelector('video');
+    var duration = Number(slide.getAttribute('data-duration')) || (video ? Number(video.duration) : 0) || 0;
+    var delay = video
+      ? Math.max(1800, duration * 1000 + 5000)
+      : 6500;
+    authSlideTimer = setTimeout(function () {
+      setAuthSlide(authSlideIndex + 1);
+    }, delay);
   }
 
   function setAuthSlide(index) {
     var slides = document.querySelectorAll('.auth-slide');
     var bars = document.querySelectorAll('.auth-slide-bar');
     if (!slides.length) return;
+    stopAuthSlider();
     var next = ((index % slides.length) + slides.length) % slides.length;
     authSlideIndex = next;
     for (var i = 0; i < slides.length; i++) {
+      var slideVideo = slides[i].querySelector('video');
+      if (slideVideo) {
+        slideVideo.pause();
+        slideVideo.onended = null;
+      }
       slides[i].classList.toggle('is-active', i === next);
       if (i === next) { void slides[i].offsetWidth; }
     }
@@ -1383,24 +1428,28 @@
       bars[b].classList.toggle('is-active', b === next);
       bars[b].setAttribute('aria-current', b === next ? 'true' : 'false');
     }
+    var active = slides[next];
+    var activeVideo = active.querySelector('video');
+    if (activeVideo) {
+      activeVideo.muted = true;
+      try { activeVideo.currentTime = 0; } catch (e) {}
+      activeVideo.onended = function () {
+        if (authSlideIndex === next) setAuthSlide(next + 1);
+      };
+      var playPromise = activeVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(function () {});
+    }
+    scheduleAuthSlide(next);
   }
 
   function startAuthSlider() {
     stopAuthSlider();
     if (!document.querySelector('.auth-slide')) return;
-    authSlideIndex = 0;
     setAuthSlide(0);
-    authSlideTimer = setInterval(function () {
-      setAuthSlide(authSlideIndex + 1);
-    }, 6500);
   }
 
   function restartAuthSliderFrom(index) {
     setAuthSlide(index);
-    stopAuthSlider();
-    authSlideTimer = setInterval(function () {
-      setAuthSlide(authSlideIndex + 1);
-    }, 6500);
   }
 
   function resetAuthUi() {
@@ -1506,10 +1555,19 @@
   }
 
   function renderAuthVisual() {
-    var slides = AUTH_SHOTS.map(function (shot, i) {
-      return '<div class="auth-slide' + (i === 0 ? ' is-active' : '') + '" style="background-image:url(\'' + shot.src + '\');background-position:' + shot.pos + '"></div>';
+    var media = authMediaShuffled();
+    var slides = media.map(function (shot, i) {
+      var active = i === 0 ? ' is-active' : '';
+      if (shot.type === 'video') {
+        return '<div class="auth-slide auth-slide--video' + active + '" data-duration="' + (shot.duration || '') + '">' +
+          '<video class="auth-slide-video" src="' + shot.src + '" muted playsinline preload="metadata" aria-hidden="true"></video>' +
+        '</div>';
+      }
+      return '<div class="auth-slide auth-slide--image' + active + '">' +
+        '<div class="auth-slide-image" style="background-image:url(\'' + shot.src + '\');background-position:' + (shot.pos || 'center 42%') + '"></div>' +
+      '</div>';
     }).join('');
-    var bars = AUTH_SHOTS.map(function (_, i) {
+    var bars = media.map(function (_, i) {
       return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
     }).join('');
     return '<section class="auth-visual" aria-label="О площадке">' +
