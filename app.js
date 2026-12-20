@@ -1081,7 +1081,7 @@
   var authUi = {
     mode: 'signup',
     step: 'form',
-    signupStep: 'choose',
+    signupStep: 'form',
     open: false,
     gateText: '',
     forceLogin: false,
@@ -1101,6 +1101,7 @@
   var pendingAuthAction = null;
   var authResizeTimer = null;
   var authCopyTimer = null;
+  var authConsentTimer = null;
   var sellPhotos = [];
   var sellInitialized = false;
   var replyTimers = {};
@@ -1299,7 +1300,7 @@
     authUi.started = true;
     authUi.mode = state.auth.hasAccount ? 'login' : 'signup';
     authUi.step = 'form';
-    authUi.signupStep = 'choose';
+    authUi.signupStep = 'form';
     authUi.error = '';
     authUi.loading = false;
     authUi.fieldErrors = {};
@@ -1456,7 +1457,7 @@
     authUi = {
       mode: 'signup',
       step: 'form',
-      signupStep: 'choose',
+      signupStep: 'form',
       open: false,
       gateText: '',
       forceLogin: false,
@@ -1500,6 +1501,10 @@
     return pw.length >= 8 && /[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw);
   }
 
+  function authEmailValid(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim());
+  }
+
   function authStrengthMarkup(value) {
     var score = authPasswordScore(value);
     var labels = ['Минимум 8 символов, буквы и цифры', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'];
@@ -1539,6 +1544,44 @@
         '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="anonymity">Политику анонимности</button>' +
       '</div>' +
     '</div>';
+  }
+
+  function authConsentMarkup(id, checked, compact) {
+    return '<div class="auth-consent' + (compact ? ' is-compact' : '') + '">' +
+      '<label class="auth-consent-check" for="' + id + '">' +
+        '<input type="checkbox" id="' + id + '" data-auth-consent="' + id + '" aria-label="Согласие с условиями и подтверждение 18 лет" ' + (checked ? 'checked' : '') + '>' +
+        '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
+      '</label>' +
+      '<div class="auth-consent-text">Продолжая, вы подтверждаете, что вам есть 18 лет, и принимаете ' +
+        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="terms">Условия использования</button> и ' +
+        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="privacy">Политику конфиденциальности</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function authConsentChecked(scope) {
+    var input = (scope || document).querySelector('[data-auth-consent]');
+    return !!(input && input.checked);
+  }
+
+  function authConsentError(scope) {
+    var root = scope || document;
+    var row = root.querySelector('.auth-consent');
+    if (!row) return false;
+    row.classList.remove('is-error', 'is-shake');
+    void row.offsetWidth;
+    row.classList.add('is-error', 'is-shake');
+    if (authConsentTimer) clearTimeout(authConsentTimer);
+    authConsentTimer = setTimeout(function () {
+      var live = document.querySelector('.auth-consent.is-shake');
+      if (live) live.classList.remove('is-shake');
+    }, 1250);
+    var input = row.querySelector('[data-auth-consent]');
+    if (input) {
+      try { input.focus({ preventScroll: true }); } catch (e) {}
+    }
+    try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    return true;
   }
 
   function authLegalNoteMarkup() {
@@ -1613,9 +1656,66 @@
     '</div>';
   }
 
+  function renderAuthSocialButtons() {
+    return '<div class="auth-social-row">' +
+      '<button type="button" class="auth-social-btn" data-action="auth-quick" data-method="telegram">' +
+        '<span class="auth-social-icon is-telegram">' + icon('telegram', 18) + '</span><span>Telegram</span>' +
+      '</button>' +
+      '<button type="button" class="auth-social-btn" data-action="auth-quick" data-method="ton">' +
+        '<span class="auth-social-icon is-ton">' + icon('ton', 18) + '</span><span>TON Wallet</span>' +
+      '</button>' +
+    '</div>';
+  }
+
   function authGateMarkup() {
     if (!authUi.gateText) return '';
     return '<div class="auth-gate-note">' + icon('lock', 14) + '<span>' + esc(authUi.gateText) + '</span></div>';
+  }
+
+  function renderAuthSignupSingleForm() {
+    var v = authUi.values || {};
+    var nick = v.signupNickname || '';
+    var email = v.signupEmail || '';
+    var nicStatus = authNicknameStatus(nick);
+    return '<form class="auth-form auth-signup-single" data-form="auth-signup" data-step="single" novalidate>' +
+      '<div class="' + authFieldClass('nickname') + '">' +
+        '<label class="sr-only" for="authNickname">Никнейм</label>' +
+        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authNickname" name="nickname" maxlength="24" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм" aria-label="Никнейм" value="' + esc(nick) + '" data-auth-autofocus>' +
+          '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '') +
+      '</div>' +
+      '<div class="' + authFieldClass('email') + '">' +
+        '<label class="sr-only" for="authSignupEmail">Электронная почта</label>' +
+        '<div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authSignupEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Ваша электронная почта" aria-label="Ваша электронная почта" value="' + esc(email) + '">' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.email ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.email) + '</div>' : '') +
+      '</div>' +
+      '<div class="' + authFieldClass('password') + '">' +
+        '<label class="sr-only" for="authPassword">Пароль</label>' +
+        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Придумайте пароль" aria-label="Придумайте пароль">' +
+          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
+        authStrengthMarkup('') +
+      '</div>' +
+      '<div class="' + authFieldClass('confirmPassword') + '">' +
+        '<label class="sr-only" for="authPasswordConfirm">Подтвердите пароль</label>' +
+        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
+          '<input class="auth-input" id="authPasswordConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Подтвердите пароль" aria-label="Подтвердите пароль">' +
+          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPasswordConfirm" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
+        '</div>' +
+        (authUi.fieldErrors && authUi.fieldErrors.confirmPassword ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.confirmPassword) + '</div>' : '') +
+      '</div>' +
+      authConsentMarkup('authConsent', false, false) +
+      authErrorMarkup() +
+      '<button type="submit" class="auth-submit auth-submit--arrow' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
+        (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Зарегистрироваться ' + icon('arrowRight', 15)) +
+      '</button>' +
+    '</form>';
   }
 
   function renderAuthSignupForm() {
@@ -1689,11 +1789,11 @@
         '<label class="auth-remember" title="Потребуется войти снова после перезагрузки"><input type="checkbox" name="ephemeral" ' + ((authUi.values && typeof authUi.values.ephemeral === 'boolean') ? (authUi.values.ephemeral ? 'checked' : '') : (state.auth.ephemeral ? 'checked' : '')) + '><span class="auth-check-box">' + icon('check', 11, '', 2.4) + '</span><span>Чужой компьютер</span></label>' +
         '<button type="button" class="auth-forgot-link" data-action="auth-forgot">Забыли пароль?</button>' +
       '</div>' +
+      authConsentMarkup('loginConsent', false, true) +
       authErrorMarkup() +
       '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
-        (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти') +
+        (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти ' + icon('arrowRight', 15)) +
       '</button>' +
-      authLegalNoteMarkup() +
     '</form>';
   }
 
@@ -1751,11 +1851,21 @@
       card = '<div class="auth-card">' +
         renderAuthTabs() +
         authGateMarkup() +
-        '<div class="auth-heading"><h2>С возвращением</h2><p>Войдите по никнейму и паролю.</p></div>' +
+        '<div class="auth-heading"><h2>С возвращением <span class="auth-heart">' + icon('heart', 21) + '</span></h2><p>Войдите по никнейму и паролю.</p></div>' +
         renderAuthQuickButtons() +
         '<div class="auth-divider"><span>или по логину</span></div>' +
         renderAuthLoginForm() +
         '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button></div>' +
+      '</div>';
+    } else if (authUi.signupStep === 'form' || !authUi.signupStep) {
+      card = '<div class="auth-card auth-card-signup">' +
+        renderAuthTabs() +
+        authGateMarkup() +
+        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать анонимно.</p></div>' +
+        renderAuthSignupSingleForm() +
+        '<div class="auth-divider"><span>или зарегистрируйтесь через</span></div>' +
+        renderAuthSocialButtons() +
+        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
       '</div>';
     } else if (authUi.signupStep === 'nickname' || authUi.signupStep === 'password') {
       var isPasswordStep = authUi.signupStep === 'password';
@@ -1963,12 +2073,86 @@
     form.setAttribute('aria-busy', 'true');
   }
 
+  function finishNicknameSignup(form, nickname, password, email) {
+    setAuthFormLoading(form);
+    setTimeout(function () {
+      var salt = makeAuthSalt();
+      state.auth = {
+        authenticated: false,
+        hasAccount: true,
+        nickname: nickname,
+        email: email || '',
+        passwordHash: hashAuthPassword(password, salt),
+        salt: salt,
+        recoveryKey: generateRecoveryKey(),
+        method: 'nickname',
+        pendingKey: true,
+        attempts: 0,
+        lockUntil: 0,
+        ephemeral: false,
+        ephemeralExpired: false,
+        createdAt: Date.now(),
+        migrated: false,
+        session30: true
+      };
+      state.user.nickname = nickname;
+      state.showDemo = true;
+      authUi.loading = false;
+      authUi.signupStep = 'form';
+      document.body.classList.remove('auth-input-focus');
+      authUi.ageOk = false;
+      authUi.values = {};
+      saveState();
+      render();
+    }, 900);
+  }
+
   function handleAuthSignup(form) {
     var step = form.getAttribute('data-step') || 'nickname';
     var nickname = String((form.querySelector('[name="nickname"]') || {}).value || (authUi.values && authUi.values.signupNickname) || '').trim();
     var password = String((form.querySelector('[name="password"]') || {}).value || '');
     authUi.error = '';
     authUi.fieldErrors = {};
+
+    if (step === 'single') {
+      var email = String((form.querySelector('[name="email"]') || {}).value || '').trim();
+      var confirm = String((form.querySelector('[name="confirmPassword"]') || {}).value || '');
+      authUi.values = { signupNickname: nickname, signupEmail: email };
+      if (!nickname) {
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Введите никнейм.');
+        return;
+      }
+      if (!authNicknameValid(nickname)) {
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–24 символов, только буквы и цифры. Без пробелов, подчёркиваний и спецсимволов.');
+        return;
+      }
+      if (authNicknameTaken(nickname)) {
+        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
+        return;
+      }
+      if (email && !authEmailValid(email)) {
+        authInlineError(form, form.querySelector('[name="email"]'), 'Проверьте электронную почту: похоже, в адресе ошибка.');
+        return;
+      }
+      if (!authPasswordValid(password)) {
+        authInlineError(form, form.querySelector('[name="password"]'), 'Слишком простой пароль. Нужно минимум 8 символов, буква и цифра.');
+        return;
+      }
+      if (!confirm) {
+        authInlineError(form, form.querySelector('[name="confirmPassword"]'), 'Подтвердите пароль.');
+        return;
+      }
+      if (password !== confirm) {
+        authInlineError(form, form.querySelector('[name="confirmPassword"]'), 'Пароли не совпадают.');
+        return;
+      }
+      if (!authConsentChecked(form)) {
+        authConsentError(form);
+        return;
+      }
+      finishNicknameSignup(form, nickname, password, email);
+      return;
+    }
 
     if (step === 'nickname') {
       if (!authNicknameValid(nickname)) {
@@ -2006,37 +2190,7 @@
       }
       return;
     }
-    setAuthFormLoading(form);
-    setTimeout(function () {
-      var salt = makeAuthSalt();
-      state.auth = {
-        authenticated: false,
-        hasAccount: true,
-        nickname: nickname,
-        email: '',
-        passwordHash: hashAuthPassword(password, salt),
-        salt: salt,
-        recoveryKey: generateRecoveryKey(),
-        method: 'nickname',
-        pendingKey: true,
-        attempts: 0,
-        lockUntil: 0,
-        ephemeral: false,
-        ephemeralExpired: false,
-        createdAt: Date.now(),
-        migrated: false,
-        session30: true
-      };
-      state.user.nickname = nickname;
-      state.showDemo = true;
-      authUi.loading = false;
-      authUi.signupStep = 'choose';
-      document.body.classList.remove('auth-input-focus');
-      authUi.ageOk = false;
-      authUi.values = {};
-      saveState();
-      render();
-    }, 900);
+    finishNicknameSignup(form, nickname, password, '');
   }
 
   function handleAuthLogin(form) {
@@ -2046,6 +2200,10 @@
     authUi.values = { loginId: login, ephemeral: ephemeral };
     authUi.fieldErrors = {};
     authUi.error = '';
+    if (!authConsentChecked(form)) {
+      authConsentError(form);
+      return;
+    }
     if (!login) {
       authUi.fieldErrors.login = 'Введите никнейм.';
       authError('Заполните поле входа.');
@@ -2191,6 +2349,11 @@
   }
 
   function openQuickAuth(method) {
+    var cardConsent = document.querySelector('.auth-card .auth-consent');
+    if (cardConsent && !authConsentChecked(document)) {
+      authConsentError(document);
+      return;
+    }
     var isSignup = authUi.mode === 'signup';
     var title = isSignup
       ? (method === 'ton' ? 'Регистрация через TON' : 'Регистрация через Telegram')
@@ -2205,11 +2368,10 @@
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + title + '</div><div class="modal-sub">' + sub + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="auth-quick" data-method="' + method + '" novalidate><div class="modal-body auth-quick-modal-body">' +
         visual + codeField +
-        (isSignup ? authAgeMarkup('quickAge', false, true) : '') +
+        authConsentMarkup('quickConsent', true, true) +
         '<div class="auth-quick-error" id="quickAuthError" role="alert"></div>' +
         '<button type="submit" class="auth-submit">' + (method === 'ton' ? 'Подключить кошелёк' : 'Подтвердить код') + '</button>' +
         '<div class="auth-demo-note">' + icon('info', 12) + 'Демо-режим: подключение имитируется, реальные средства не списываются.</div>' +
-        (isSignup ? authLegalNoteMarkup() : '') +
       '</div></form>', { narrow: true, className: 'auth-quick-modal' });
   }
 
@@ -2228,12 +2390,11 @@
   function handleQuickAuth(form) {
     var method = form.getAttribute('data-method') || 'telegram';
     var isSignup = authUi.mode === 'signup';
-    if (isSignup) {
-      var age = form.querySelector('[data-auth-age]');
-      if (!age || !age.checked) {
-        showQuickAuthError('Подтвердите, что вам исполнилось 18 лет.');
-        return;
-      }
+    var consent = form.querySelector('[data-auth-consent]');
+    if (!consent || !consent.checked) {
+      authConsentError(form);
+      showQuickAuthError('Отметьте галочку согласия с условиями.');
+      return;
     }
     if (method === 'telegram') {
       var codeInput = form.querySelector('[name="code"]');
@@ -7176,7 +7337,7 @@
       case 'auth-mode':
         authUi.mode = el.getAttribute('data-mode') === 'login' ? 'login' : 'signup';
         authUi.step = 'form';
-        authUi.signupStep = 'choose';
+        authUi.signupStep = 'form';
         authUi.error = '';
         authUi.loading = false;
         authUi.fieldErrors = {};
@@ -8533,6 +8694,27 @@
     if (t.id === 'complaintPhotoInput') {
       readComplaintPhotos(t.files);
       t.value = '';
+      return;
+    }
+
+    if (t.matches('[data-auth-consent]')) {
+      var consentRow = t.closest('.auth-consent');
+      if (consentRow) {
+        consentRow.classList.toggle('is-checked', !!t.checked);
+        consentRow.classList.remove('is-error', 'is-shake');
+      }
+      if (t.checked) {
+        var consentForm = t.closest('form');
+        if (consentForm) {
+          var consentError = consentForm.querySelector('.auth-error');
+          if (consentError) { consentError.classList.remove('is-show'); consentError.innerHTML = ''; }
+        }
+        var quickConsentError = $('#quickAuthError');
+        if (quickConsentError && t.closest('.auth-quick-modal')) {
+          quickConsentError.classList.remove('is-show');
+          quickConsentError.textContent = '';
+        }
+      }
       return;
     }
 
