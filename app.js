@@ -8,7 +8,7 @@
   var STORAGE_KEY = 'nosheno_market_v1';
   var RUB_RATE = 86.04;
   var PAGE_SIZE = 50;
-  var EXTRA_PRICES = { perfume: 5, video: 3, vacuum: 2 };
+  var EXTRA_PRICES = { perfume: 5, video: 3 };
   var PLATFORM_FEE = 0.12;
   var stateNeedsSave = false;
 
@@ -32,19 +32,17 @@
   });
   var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
-  var PUBLISH_WEAR = [
+  /* One wear-time scale for the catalog card, filters, profile and publish form. */
+  var WEAR_SCALE = [
+    { id: '24h', label: 'до 24 часов' },
     { id: '1-2', label: '1–2 дня' },
     { id: '3-4', label: '3–4 дня' },
     { id: '5+', label: '5+ дней' }
   ];
-  var PUBLISH_SCENTS = [
-    { id: 'natural', label: 'Естественный' },
-    { id: 'sport', label: 'Спорт' },
-    { id: 'perfume', label: 'Парфюм' },
-    { id: 'home', label: 'Домашний уют' },
-    { id: 'other', label: 'Другое' },
-    { id: 'none', label: 'Не указывать' }
-  ];
+  var WEAR_IDS = {};
+  WEAR_SCALE.forEach(function (w) { WEAR_IDS[w.id] = true; });
+  var WEAR_ALIASES = { '1-3': '24h', '3-6': '24h', '6-12': '24h', '12+': '24h', '5-6': '5+', '7+': '5+' };
+  var PUBLISH_WEAR = WEAR_SCALE;
   var PUBLISH_AUCTION_DURATIONS = [24, 48, 72];
   var PUBLISH_DELIVERY = [
     { id: 'ready', label: 'Уже готова, отправлю за 1–2 дня' },
@@ -54,41 +52,46 @@
   var AGE_GATE_KEY = 'nosheno_age_gate_v1';
   var TELEGRAM_SUPPORT_URL = 'https://t.me/nosheno_help_bot';
 
+  /* One clear scent list shared by filters and the publish form. */
   var SCENTS = [
-    { id: 'none', label: 'Без запаха' },
+    { id: 'none', label: 'Без аромата' },
+    { id: 'natural', label: 'Естественный' },
     { id: 'fruit', label: 'Фруктовый' },
     { id: 'floral', label: 'Цветочный' },
     { id: 'vanilla', label: 'Ванильный' },
+    { id: 'perfume', label: 'Парфюм' },
     { id: 'other', label: 'Другой' }
   ];
+  var SCENT_IDS = {};
+  SCENTS.forEach(function (s) { SCENT_IDS[s.id] = true; });
+  var SCENT_ALIASES = { sport: 'other', home: 'other' };
+  var PUBLISH_SCENTS = SCENTS;
 
-  var WEAR_FILTERS = [
-    { id: '1-3', label: '1–3 ч' },
-    { id: '3-6', label: '3–6 ч' },
-    { id: '6-12', label: '6–12 ч' },
-    { id: '12+', label: '12+ ч' },
-    { id: 'all', label: 'Любой' }
-  ];
+  var WEAR_FILTERS = WEAR_SCALE.concat([{ id: 'all', label: 'Любой' }]);
 
-  var WEAR_LABELS = { '1-3': '1–3 ч', '3-6': '3–6 ч', '6-12': '6–12 ч', '12+': '12+ ч' };
-  var ORDER_WEAR = [
-    { id: '1-2', label: '1–2 дн' },
-    { id: '3-4', label: '3–4 дн' },
-    { id: '5-6', label: '5–6 дн' },
-    { id: '7+', label: '7+ дн' }
-  ];
-  var ORDER_WEAR_LABELS = { '1-2': '1–2 дня', '3-4': '3–4 дня', '5-6': '5–6 дней', '7+': '7+ дней' };
-  WEAR_LABELS['1-2'] = '1–2 дня';
-  WEAR_LABELS['3-4'] = '3–4 дня';
-  WEAR_LABELS['5+'] = '5+ дней';
+  var WEAR_LABELS = {};
+  WEAR_SCALE.forEach(function (w) { WEAR_LABELS[w.id] = w.label; });
+  var ORDER_WEAR = WEAR_SCALE;
+  var ORDER_WEAR_LABELS = WEAR_LABELS;
   var SCENT_LABELS = {};
   SCENTS.forEach(function (s) { SCENT_LABELS[s.id] = s.label; });
-  SCENT_LABELS.natural = 'Естественный';
-  SCENT_LABELS.sport = 'Спорт';
-  SCENT_LABELS.perfume = 'Парфюм';
-  SCENT_LABELS.home = 'Домашний уют';
-  SCENT_LABELS.other = 'Другое';
-  SCENT_LABELS.none = 'Не указывать';
+
+  function canonicalWear(id) {
+    var value = String(id || '');
+    if (WEAR_IDS[value]) return value;
+    return WEAR_ALIASES[value] || '1-2';
+  }
+  function wearLabel(id) {
+    return WEAR_LABELS[canonicalWear(id)] || '—';
+  }
+  function canonicalScent(id) {
+    var value = String(id || '');
+    if (SCENT_IDS[value]) return value;
+    return SCENT_ALIASES[value] || 'none';
+  }
+  function scentLabel(id) {
+    return SCENT_LABELS[canonicalScent(id)] || '—';
+  }
   var CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.id] = c.label; });
 
@@ -157,8 +160,8 @@
         { title: 'Дополнительное фото', price: 4, on: true }
       ],
       tags: ['Премиум качество', 'Мягкий шёлк', 'Сексуальный дизайн'],
-      description: 'Нежный розовый комплект с кружевными бантиками. Носился 1–3 часа: лёгкий цветочный аромат, следы носки отсутствуют. Идеален для особых вечеров и фотосессий.\nВ комплект входят бюстгальтер и трусики. Отправка в анонимной вакуумной упаковке.',
-      options: { perfume: true, video: true, vacuum: true },
+      description: 'Нежный розовый комплект с кружевными бантиками. Носился до 24 часов: лёгкий цветочный аромат, следы носки отсутствуют. Идеален для особых вечеров и фотосессий.\nВ комплект входят бюстгальтер и трусики. Отправка в анонимной непрозрачной упаковке.',
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 26
     },
     {
@@ -175,8 +178,8 @@
       reviews: 127,
       images: ['assets/products/black1.jpg', 'assets/products/black1-zoom.jpg', 'assets/products/black2.jpg'],
       tags: ['Кружево', 'Ванильный аромат', 'Анонимная доставка'],
-      description: 'Классический чёрный комплект из мягкого кружева. Носился 3–6 часов, аромат ванили держится на ткани до 14 дней благодаря вакуумной упаковке.\nСостояние отличное, все элементы целы. Готов к отправке в день заказа.',
-      options: { perfume: true, video: true, vacuum: true },
+      description: 'Классический чёрный комплект из мягкого кружева. Носился до 24 часов, аромат ванили держится на ткани до 14 дней благодаря герметичной упаковке.\nСостояние отличное, все элементы целы. Готов к отправке в день заказа.',
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 52
     },
     {
@@ -194,7 +197,7 @@
       images: ['assets/products/white1.jpg', 'assets/products/white1-zoom.jpg', 'assets/products/white2.jpg'],
       tags: ['Нежный образ', 'Фруктовый аромат', 'Кружево'],
       description: 'Воздушный белый комплект с бантиками и кружевными вставками. Носился 6–12 часов, лёгкий фруктовый аромат. В комплекте бюстгальтер и трусики.\nОтправляю в день оплаты, трек-код приходит в чат. Все детали на фото.',
-      options: { perfume: true, video: false, vacuum: true },
+      options: { perfume: true, video: false },
       createdAt: Date.now() - 1000 * 60 * 60 * 18
     },
     {
@@ -211,8 +214,8 @@
       reviews: 176,
       images: ['assets/products/red1.jpg', 'assets/products/red1-zoom.jpg', 'assets/products/black1.jpg'],
       tags: ['Эксклюзив', 'Без запаха', 'Долгая носка'],
-      description: 'Красный кружевной комплект «Heart» с акцентными вырезами. Носился более 12 часов, без парфюма — сохранил натуральный аромат тела.\nДля коллекционеров и ценителей деталей. Упаковываю в двойной вакуум.',
-      options: { perfume: true, video: true, vacuum: true },
+      description: 'Красный кружевной комплект «Heart» с акцентными вырезами. Носился до 24 часов, без парфюма — сохранил натуральный аромат тела.\nДля коллекционеров и ценителей деталей. Упаковываю в двойную непрозрачную упаковку.',
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 70
     },
     {
@@ -230,7 +233,7 @@
       images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
       tags: ['Боди', 'Кружево', 'Премиум качество'],
       description: 'Чёрное кружевное боди с регулируемыми подвязками. Носилось 1–3 часа, лёгкий мускусный аромат. Размер S/M, регулируемые застёжки.\nПолный комплект, отправка в анонимной упаковке.',
-      options: { perfume: true, video: true, vacuum: true },
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 10
     },
     {
@@ -248,7 +251,7 @@
       images: ['assets/products/white1.jpg', 'assets/products/white1-zoom.jpg', 'assets/products/white2.jpg'],
       tags: ['Кружево', 'Цветочный аромат', 'Размер 75B'],
       description: 'Кружевной бюстгальтер Aurora в нежном белом цвете. Носился 1–3 часа, лёгкий цветочный аромат. Размер 75B, регулируемые бретели.\nСостояние идеальное, без затяжек. Отправка в анонимной упаковке.',
-      options: { perfume: true, video: true, vacuum: true },
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 8
     },
     {
@@ -266,7 +269,7 @@
       images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink2.jpg'],
       tags: ['Атлас', 'Кроп-топ', 'Ванильный аромат'],
       description: 'Атласный кроп-топ с кружевной отделкой по краю. Носился 3–6 часов, мягкий ванильный аромат. Размер S/M, тянется.\nОтлично сочетается с комплектом из каталога. Отправлю в день оплаты.',
-      options: { perfume: true, video: false, vacuum: true },
+      options: { perfume: true, video: false },
       createdAt: Date.now() - 1000 * 60 * 60 * 6
     },
     {
@@ -284,7 +287,7 @@
       images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink1.jpg'],
       tags: ['Лаванда', 'Кружево', 'Цветочный аромат'],
       description: 'Лавандовый комплект из цветочного кружева. Носился 3–6 часов, нежный цветочный аромат. В комплекте бюстгальтер и трусики.\nСостояние идеальное, все бирки сохранены. Отправка СДЭК или Ozon.',
-      options: { perfume: true, video: true, vacuum: false },
+      options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 38
     }
   ];
@@ -363,7 +366,6 @@
     gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13"/><path d="M12 8C10 8 7.5 7 7.5 5a2.5 2.5 0 0 1 4.5-1.5A2.5 2.5 0 0 1 16.5 5c0 2-2.5 3-4.5 3Z"/>',
     perfume: '<rect x="7" y="9" width="10" height="12" rx="2.2"/><path d="M9 9V6.2A1.2 1.2 0 0 1 10.2 5h3.6A1.2 1.2 0 0 1 15 6.2V9M10 3h4v2h-4z"/><path d="M10 13h4"/>',
     video: '<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/>',
-    vacuum: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 11h16M12 6v14"/><path d="M16 3 8 21"/>',
     send: '<path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>',
     paperclip: '<path d="m21.4 11.5-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.6-9.6a3.6 3.6 0 0 1 5.1 5.1l-9.6 9.6a1.8 1.8 0 0 1-2.6-2.6l8.9-8.9"/>',
     smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14s1.2 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/>',
@@ -530,13 +532,13 @@
       message = 'Только латиница, цифры, дефис и подчёркивание';
       stateName = 'is-bad';
     } else if (userIdIsTaken(value)) {
-      message = 'Этот user_id уже занят';
+      message = 'Этот ID уже занят';
       stateName = 'is-bad';
     } else if (value === normalizeUserId(state.user.userId)) {
-      message = 'Ваш текущий user_id';
+      message = 'Ваш текущий ID';
       stateName = 'is-ok';
     } else {
-      message = 'user_id свободен';
+      message = 'ID свободен';
       stateName = 'is-ok';
     }
     box.textContent = message;
@@ -687,7 +689,7 @@
         basePrice: 63,
         price: 70,
         qty: 1,
-        options: { wear: '1-2', perfume: true, video: false, vacuum: true },
+        options: { wear: '1-2', perfume: true, video: false },
         seller: { id: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg' }
       }],
       total: 70,
@@ -709,6 +711,7 @@
       {
         id: 'luna',
         sellerId: 'luna',
+        orderId: '48273',
         unread: 1,
         updatedAt: atDayOffset(0, 15, 24),
         bannerDismissed: false,
@@ -717,12 +720,13 @@
           { id: 'm-l-2', type: 'text', from: 'seller', text: 'Хорошо, отправляю сегодня ♡', ts: atDayOffset(0, 15, 24) },
           { id: 'm-l-3', type: 'text', from: 'me', text: 'А можно фото получше? ♡', ts: atDayOffset(0, 15, 25), read: true },
           { id: 'm-l-4', type: 'blocked', from: 'system', text: 'Попытка отправить контакт заблокирована', sub: 'Обмен контактами запрещён на платформе NOSHENO', ts: atDayOffset(0, 15, 25) },
-          { id: 'm-l-5', type: 'ppv', from: 'seller', image: 'assets/products/pink1.jpg', price: 3, unlocked: false, ts: atDayOffset(0, 15, 26) }
+          { id: 'm-l-5', type: 'ppv', title: 'Фото комплекта в деталях', from: 'seller', image: 'assets/products/pink1.jpg', price: 3, unlocked: false, ts: atDayOffset(0, 15, 26) }
         ]
       },
       {
         id: 'dark',
         sellerId: 'dark',
+        lotId: 'demo-2',
         unread: 2,
         updatedAt: atDayOffset(0, 14, 52),
         bannerDismissed: false,
@@ -735,6 +739,7 @@
       {
         id: 'kitty',
         sellerId: 'kitty',
+        lotId: 'demo-8',
         unread: 0,
         updatedAt: atDayOffset(0, 13, 37),
         bannerDismissed: false,
@@ -746,6 +751,7 @@
       {
         id: 'sweet',
         sellerId: 'sweet',
+        lotId: 'demo-6',
         unread: 0,
         updatedAt: atDayOffset(1, 18, 10),
         bannerDismissed: false,
@@ -757,6 +763,7 @@
       {
         id: 'roses',
         sellerId: 'roses',
+        lotId: 'demo-4',
         unread: 0,
         updatedAt: atDayOffset(1, 12, 40),
         bannerDismissed: false,
@@ -768,6 +775,7 @@
       {
         id: 'ardor',
         sellerId: 'ardor',
+        lotId: 'demo-5',
         unread: 0,
         updatedAt: atDayOffset(5, 20, 5),
         bannerDismissed: false,
@@ -790,7 +798,7 @@
       messages: [
         { id: 'm-p-1', type: 'text', from: 'seller', text: 'Привет! Я Mira, новенькая на NOSHENO ♡ Сделала для тебя свежий пруф — открой, если интересно.', ts: now - 9 * 60 * 1000 },
         { id: 'm-p-2', type: 'text', from: 'seller', text: 'Фото или видео без лица, всё анонимно. Если понравится — подскажу по размеру и доставке.', ts: now - 7 * 60 * 1000 },
-        { id: 'm-p-3', type: 'ppv', from: 'seller', image: 'assets/products/lilac1.jpg', video: 'assets/11.webm', price: 4, unlocked: false, ts: now - 4 * 60 * 1000 }
+        { id: 'm-p-3', type: 'ppv', title: 'Видео-пруф упаковки', from: 'seller', image: 'assets/products/lilac1.jpg', video: 'assets/11.webm', price: 4, unlocked: false, ts: now - 4 * 60 * 1000 }
       ]
     };
   }
@@ -983,6 +991,55 @@
       }
       if (mappedA !== 'other') { auc.subcategory = canonicalSubcategory(mappedA, auc.subcategory); }
     });
+    /* One wear scale and one scent list: migrate old lots, auctions, orders and filters. */
+    s.lots.forEach(function (lot) {
+      if (!lot) return;
+      var nextWear = canonicalWear(lot.wear);
+      if (nextWear !== lot.wear) { lot.wear = nextWear; stateNeedsSave = true; }
+      var nextScent = canonicalScent(lot.scent);
+      if (nextScent !== lot.scent) { lot.scent = nextScent; stateNeedsSave = true; }
+      if (lot.options && Object.prototype.hasOwnProperty.call(lot.options, 'vacuum')) {
+        delete lot.options.vacuum;
+        stateNeedsSave = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(lot, 'packaging')) {
+        delete lot.packaging;
+        stateNeedsSave = true;
+      }
+    });
+    s.auctions.forEach(function (auc) {
+      if (!auc) return;
+      var nextWearA = canonicalWear(auc.wear);
+      if (nextWearA !== auc.wear) { auc.wear = nextWearA; stateNeedsSave = true; }
+      var nextScentA = canonicalScent(auc.scent);
+      if (nextScentA !== auc.scent) { auc.scent = nextScentA; stateNeedsSave = true; }
+    });
+    s.cart.forEach(function (entry) {
+      if (!entry || !entry.options) return;
+      var nextWearC = canonicalWear(entry.options.wear);
+      if (entry.options.wear !== nextWearC) { entry.options.wear = nextWearC; stateNeedsSave = true; }
+      if (Object.prototype.hasOwnProperty.call(entry.options, 'vacuum')) {
+        delete entry.options.vacuum;
+        stateNeedsSave = true;
+      }
+    });
+    s.orders.forEach(function (order) {
+      (order && order.items || []).forEach(function (item) {
+        if (!item || !item.options) return;
+        var nextWearO = canonicalWear(item.options.wear);
+        if (item.options.wear !== nextWearO) { item.options.wear = nextWearO; stateNeedsSave = true; }
+        if (Object.prototype.hasOwnProperty.call(item.options, 'vacuum')) {
+          delete item.options.vacuum;
+          stateNeedsSave = true;
+        }
+      });
+    });
+    if (s.ui && s.ui.filters) {
+      if (s.ui.filters.wear && s.ui.filters.wear !== 'all') s.ui.filters.wear = canonicalWear(s.ui.filters.wear);
+      if (Array.isArray(s.ui.filters.scents)) {
+        s.ui.filters.scents = s.ui.filters.scents.map(canonicalScent).filter(function (id, i, arr) { return arr.indexOf(id) === i; });
+      }
+    }
     if (s.ui && s.ui.filters && Array.isArray(s.ui.filters.categories)) {
       var oldCategoryFilters = s.ui.filters.categories.join('|');
       var seenCats = {};
@@ -1025,6 +1082,12 @@
     s.chats.forEach(function (c) {
       if (!Array.isArray(c.messages)) c.messages = [];
       c.unread = Number(c.unread) || 0;
+      if (!c.orderId && !c.lotId) {
+        var relatedOrder = s.orders.filter(function (o) {
+          return o && (o.items || []).some(function (it) { return it.seller && String(it.seller.id) === String(c.sellerId); });
+        })[0];
+        if (relatedOrder) c.orderId = relatedOrder.id;
+      }
     });
     return s;
   }
@@ -1093,7 +1156,7 @@
       '<section class="age-gate-card">' +
         '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
         '<div class="age-gate-icon">' + icon('shieldCheck', 30) + '</div>' +
-        '<div class="age-gate-kicker">Анонимный P2P-маркетплейс</div>' +
+        '<div class="age-gate-kicker">Приватный P2P-маркетплейс</div>' +
         '<h1>Площадка предназначена только для совершеннолетних</h1>' +
         '<p class="age-gate-lead">Подтверди, что тебе уже исполнилось 18 лет, чтобы продолжить.</p>' +
         '<div class="age-gate-actions">' +
@@ -1305,8 +1368,7 @@
   function optionsText(opts, lot) {
     var parts = [];
     if (opts) {
-      if (opts.wear) parts.push('Носка: ' + (ORDER_WEAR_LABELS[opts.wear] || opts.wear));
-      if (opts.vacuum && (!lot || !lot.options || lot.options.vacuum !== false)) parts.push('Вакуумная упаковка');
+      if (opts.wear) parts.push('Срок носки: ' + wearLabel(opts.wear));
       if (Array.isArray(opts.paid)) opts.paid.forEach(function (o) { if (o && o.title) parts.push(o.title); });
     }
     return parts.join(' · ');
@@ -1611,6 +1673,7 @@
     authUi.loading = false;
     authUi.fieldErrors = {};
     authUi.ageOk = false;
+    authUi.registrationAgeConfirmed = false;
     authUi.openEmail = false;
     authUi.values = {};
     authUi.gateText = text || AUTH_GATE_COPY.general;
@@ -1666,7 +1729,7 @@
     } else if (pending.type === 'auction-checkout' && pending.id) {
       openAuctionCheckout(pending.id, pending.mode || 'win');
     } else if (pending.type === 'chat' && pending.sellerId) {
-      openChatWithSeller(pending.sellerId);
+      openChatWithSeller(pending.sellerId, pending.lotId);
     } else if (pending.type === 'ppv' && pending.chatId) {
       buyPpvModal(pending.chatId, pending.msgId);
     } else if (pending.type === 'complaint') {
@@ -1924,10 +1987,10 @@
       '<div class="auth-brand">' + authLogoMarkup() +
         '<span class="auth-brand-tag">P2P • ESCROW • 18 лет</span>' +
       '</div>' +
-      '<div class="auth-mobile-slogan">Анонимный P2P-маркетплейс • Escrow • 18 лет</div>' +
+      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Escrow • 18 лет</div>' +
       '<div class="auth-promo">' +
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
-        '<h1>Приватный маркетплейс<br>под защитой <em>Escrow</em></h1>' +
+        '<h1>Приватный маркетплейс<br>с оплатой через <em>Escrow</em></h1>' +
         '<div class="auth-benefits">' +
           '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
@@ -2065,7 +2128,7 @@
   function renderAuthAnonChoice() {
     return '<button type="button" class="auth-method-card" data-action="auth-signup-anon">' +
       '<span class="auth-method-icon">' + icon('user', 19) + '</span>' +
-      '<span class="auth-method-copy"><b>Анонимная регистрация</b><small>Только никнейм и пароль. Без Email, телефона и паспорта.</small></span>' +
+      '<span class="auth-method-copy"><b>Анонимная регистрация</b><small>Никнейм и пароль. Email по желанию, телефон и паспорт не нужны.</small></span>' +
       '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
     '</button>' +
     '<p class="auth-method-note">' + icon('shieldCheck', 12) + 'Резервный ключ выдадим после создания аккаунта.</p>';
@@ -2166,7 +2229,7 @@
       card = '<div class="auth-card auth-card-signup">' +
         renderAuthTabs() +
         authGateMarkup() +
-        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать анонимно.</p></div>' +
+        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать под никнеймом.</p></div>' +
         renderAuthSignupSingleForm() +
         '<div class="auth-divider"><span>или зарегистрируйтесь через</span></div>' +
         renderAuthSocialButtons() +
@@ -2187,7 +2250,7 @@
         authGateMarkup() +
         '<div class="auth-heading"><h2>Создать анонимный аккаунт</h2><p>Выберите способ — без паспорта и лишних вопросов.</p></div>' +
         renderAuthQuickButtons() +
-        '<div class="auth-divider"><span>или анонимно</span></div>' +
+        '<div class="auth-divider"><span>или под никнеймом</span></div>' +
         renderAuthAnonChoice() +
         '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
       '</div>';
@@ -2378,7 +2441,33 @@
     form.setAttribute('aria-busy', 'true');
   }
 
+  var pendingRegistrationAge = null;
+
+  function openRegistrationAgeModal(callback) {
+    pendingRegistrationAge = callback || null;
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Подтвердите возраст</div><div class="modal-sub">Это подтверждение нужно при регистрации каждого нового аккаунта.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="registration-age" novalidate><div class="modal-body registration-age-body">' +
+        '<div class="purchase-age-icon">' + icon('shieldCheck', 24) + '</div>' +
+        '<div class="auth-consent purchase-age-consent">' +
+          '<label class="auth-consent-check" for="registrationAgeConsent">' +
+            '<input type="checkbox" id="registrationAgeConsent" data-auth-consent="registrationAgeConsent" aria-label="Подтверждаю, что мне исполнилось 18 лет">' +
+            '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
+          '</label>' +
+          '<div class="auth-consent-text">Подтверждаю, что мне исполнилось 18 лет и я принимаю правила площадки.</div>' +
+        '</div>' +
+        '<p class="purchase-age-note">Аккаунт создаётся только после подтверждения возраста.</p>' +
+        '<div class="auth-error" role="alert"></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('check', 14) + 'Подтвердить и создать аккаунт</button></div></form>', { narrow: true, className: 'purchase-age-modal registration-age-modal' });
+  }
+
   function finishNicknameSignup(form, nickname, password, email) {
+    openRegistrationAgeModal(function () {
+      finishNicknameSignupAfterAge(form, nickname, password, email);
+    });
+  }
+
+  function finishNicknameSignupAfterAge(form, nickname, password, email) {
     setAuthFormLoading(form);
     setTimeout(function () {
       var salt = makeAuthSalt();
@@ -2636,7 +2725,7 @@
         'Не публикуйте настоящие имя, телефон, адрес, ссылки на мессенджеры и социальные сети. Для связи используйте чат NOSHENO.',
         'Один человек — один аккаунт. Передача аккаунта и обход блокировок запрещены.',
         'Оплата проходит только через Escrow. Не переводите деньги напрямую — такие сделки не защищены.',
-        'Продавец обязан отправить товар в вакуумной непрозрачной упаковке и передать трек-номер в течение 72 часов.',
+        'Продавец обязан отправить товар в непрозрачной упаковке и передать трек-номер в течение 72 часов.',
         'За попытку вывести сделку за пределы площадки чат блокируется, а повторное нарушение ведёт к блокировке аккаунта.'
       ],
       anonymity: [
@@ -2710,6 +2799,14 @@
         return;
       }
     }
+    if (isSignup && !authUi.registrationAgeConfirmed) {
+      openRegistrationAgeModal(function () {
+        authUi.registrationAgeConfirmed = true;
+        handleQuickAuth(form);
+      });
+      return;
+    }
+    authUi.registrationAgeConfirmed = false;
     if (!state.auth.hasAccount) {
       if (!isSignup) {
         showQuickAuthError('Аккаунт не найден. Сначала зарегистрируйтесь.');
@@ -2905,7 +3002,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = 'NOSHENO — анонимный P2P-маркетплейс';
+    document.title = 'NOSHENO — приватный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -3110,7 +3207,7 @@
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('clock', 15) + 'Срок ношения</div>' +
+          '<div class="filter-label">' + icon('clock', 15) + 'Срок носки</div>' +
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
@@ -3178,7 +3275,7 @@
           media +
           (boosted ? '<span class="media-badges"><span class="hot-badge">' + icon('flame', 11) + 'HOT</span></span>' : '') +
           '<span class="media-bottom-badges">' +
-            '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(WEAR_LABELS[lot.wear] || lot.wear) + '</span></span>' +
+            '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(wearLabel(lot.wear)) + '</span></span>' +
             (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
           '</span>' +
         '</a>' +
@@ -3191,7 +3288,7 @@
           '<div class="product-seller">' +
             '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
             '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
-            (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
+            (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') +
             '<span class="product-rating">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
@@ -3225,7 +3322,7 @@
       if (pMax != null && !isNaN(pMax) && lot.price > pMax) return false;
       if (q) {
         var seller = sellerForLot(lot);
-        var haystack = [lot.title, lot.description, lot.subcategory, CATEGORY_LABELS[lot.category], SCENT_LABELS[lot.scent], seller && seller.name, (lot.tags || []).join(' ')].join(' ').toLowerCase();
+        var haystack = [lot.title, lot.description, lot.subcategory, CATEGORY_LABELS[lot.category], scentLabel(lot.scent), seller && seller.name, (lot.tags || []).join(' ')].join(' ').toLowerCase();
         if (haystack.indexOf(q) === -1) return false;
       }
       return true;
@@ -3280,6 +3377,27 @@
     return html + '</div>';
   }
 
+  function openIndividualRequestModal() {
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Индивидуальный запрос</div><div class="modal-sub">Опишите, что ищете: категорию, размер, срок носки и бюджет. Запрос увидят продавцы.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="individual-request" novalidate><div class="modal-body">' +
+        '<label class="field"><span class="field-label">Что вы ищете?</span><textarea class="input catalog-request-textarea" name="request" rows="5" maxlength="600" placeholder="Например: чёрный кружевной комплект, размер M, срок носки 1–2 дня, до 70 USDT" required></textarea></label>' +
+        '<div class="modal-error" id="individualRequestError"></div>' +
+        '<div class="info-callout" style="margin-top:12px">' + icon('shieldCheck', 15) + '<span>Запрос не обязывает к покупке. Оплата — только через Escrow после согласования лота.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос</button></div></form>', { narrow: true });
+  }
+
+  function catalogRequestBlockHtml() {
+    return '<aside class="catalog-request-card" aria-label="Индивидуальный запрос">' +
+      '<div class="catalog-request-icon">' + icon('sparkles', 20) + '</div>' +
+      '<h3>Пока мало лотов</h3>' +
+      '<p>Не нашла подходящее? Создай индивидуальный запрос — продавцы увидят, что ты ищешь.</p>' +
+      '<button type="button" class="btn btn-primary catalog-request-btn" data-action="individual-request">Создать индивидуальный запрос</button>' +
+      '<a class="catalog-request-link" href="#/escrow">Как проходит заказ ' + icon('arrowRight', 12) + '</a>' +
+      '<div class="catalog-request-note">' + icon('shieldCheck', 12) + '<span>Проверенные продавцы · Escrow для оплаченных заказов · Поддержка</span></div>' +
+    '</aside>';
+  }
+
   function renderCatalogPage() {
     var results = getCatalogResults();
     var total = results.length;
@@ -3302,17 +3420,21 @@
     }).join('');
 
     var content;
+    var filteredSingle = hasFilters && total === 1;
+    var lowCatalog = hasAnyLots && !hasFilters && total > 0 && total < 3;
     if (!hasAnyLots) {
       content = '' +
-        '<div class="empty-state">' +
-          '<div class="empty-orbit">' + icon('sparkles', 34) + '</div>' +
-          '<h2 class="empty-title">Витрина пока пуста</h2>' +
-          '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
-          '<div class="empty-actions">' +
-            '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
-            '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
+        '<div class="catalog-empty-stack">' +
+          '<div class="empty-state">' +
+            '<div class="empty-orbit">' + icon('sparkles', 34) + '</div>' +
+            '<h2 class="empty-title">Витрина пока пуста</h2>' +
+            '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
+            '<div class="empty-actions">' +
+              '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
+              '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
+            '</div>' +
+            '<div class="empty-note">' + icon('shieldCheck', 13) + '18+ · Оплата заказов через Escrow · Анонимная доставка</div>' +
           '</div>' +
-          '<div class="empty-note">' + icon('shieldCheck', 13) + '18 лет · Все сделки защищены Escrow · Анонимная доставка</div>' +
         '</div>';
     } else if (!visible.length) {
       content = '' +
@@ -3322,7 +3444,16 @@
           '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="reset-filters">Сбросить фильтры</button></div>' +
         '</div>';
     } else {
-      content = '<div class="product-grid ' + (state.ui.view === 'list' ? 'list-view' : '') + '" id="catalogGrid">' + visible.map(productCardHtml).join('') + '</div>';
+      var cards = visible.map(productCardHtml);
+      if (lowCatalog) cards.push(catalogRequestBlockHtml());
+      content = '' +
+        (filteredSingle
+          ? '<div class="catalog-filter-summary" role="status">' +
+              '<div><strong>Найден 1 лот</strong><span>По выбранным фильтрам</span></div>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-action="reset-filters">Сбросить фильтры</button>' +
+            '</div>'
+          : '') +
+        '<div class="product-grid ' + (state.ui.view === 'list' ? 'list-view' : '') + '" id="catalogGrid">' + cards.join('') + '</div>';
     }
 
     var found = total + ' ' + plural(total, ['товар', 'товара', 'товаров']);
@@ -3339,7 +3470,6 @@
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar() +
         '<section class="catalog-main">' +
-          '<div class="catalog-topline">' + marketSwitchHtml('catalog') + '</div>' +
           demoBanner +
           '<div class="catalog-toolbar">' +
             '<div class="toolbar-left">' +
@@ -3418,31 +3548,12 @@
           '</label>' +
         '</div>';
     });
-    if (!lot.options || lot.options.vacuum !== false) {
-      optionRows += '' +
-        '<div class="option-row">' +
-          '<span class="option-icon">' + icon('vacuum', 16) + '</span>' +
-          '<div class="option-text">' +
-            '<div class="option-name">Вакуумная упаковка</div>' +
-            '<div class="option-price">+ ' + money(EXTRA_PRICES.vacuum) + ' USDT</div>' +
-          '</div>' +
-          '<label class="switch">' +
-            '<input type="checkbox" data-option="vacuum" data-price="' + EXTRA_PRICES.vacuum + '">' +
-            '<span class="switch-track"></span>' +
-          '</label>' +
-        '</div>';
-    }
-
-    var wearOptions = ORDER_WEAR.map(function (w) {
-      return '<button type="button" class="wear-option ' + (w.id === '1-2' ? 'active' : '') + '" data-action="wear-option" data-wear="' + w.id + '">' + w.label + '</button>';
-    }).join('');
-
     var details = [
-      { icon: 'clock', label: 'Срок ношения', value: WEAR_LABELS[lot.wear] || '—' },
-      { icon: 'perfume', label: 'Аромат', value: SCENT_LABELS[lot.scent] || '—' },
+      { icon: 'clock', label: 'Срок носки', value: wearLabel(lot.wear) },
+      { icon: 'perfume', label: 'Аромат', value: scentLabel(lot.scent) },
       { icon: 'package', label: 'Категория', value: category + (sub ? ' · ' + sub : '') },
       { icon: 'shieldCheck', label: 'Состояние', value: 'Отличное, проверено продавцом' },
-      { icon: 'truck', label: 'Доставка', value: 'Анонимно, СДЭК / Ozon' }
+      { icon: 'truck', label: 'Доставка', value: 'Анонимно в постамат, СДЭК / Ozon · бесплатно' }
     ].map(function (d) {
       return '<div class="product-detail-row">' + icon(d.icon, 13) + '<span>' + d.label + ':</span> <strong>' + esc(d.value) + '</strong></div>';
     }).join('');
@@ -3469,7 +3580,7 @@
               '<button type="button" class="gallery-nav prev outside" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
               '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть фото на весь экран">' +
                 '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
-                '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18 лет</span></div>' +
+                '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
                 '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
               '</div>' +
               '<button type="button" class="gallery-nav next outside" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
@@ -3485,7 +3596,7 @@
             '<div class="seller-card" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' +
               '<img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
               '<div>' +
-                '<div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
+                '<div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
                 '<div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</div>' +
               '</div>' +
               '<div class="seller-card-rating">' +
@@ -3493,6 +3604,7 @@
                 '<div class="seller-rating-count">(' + (seller.reviews || 0) + ')</div>' +
               '</div>' +
             '</div>' +
+            (ownLot ? '' : '<button type="button" class="product-chat-btn" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 13) + 'Написать продавцу</button>') +
 
             '<h1 class="product-h1"><span>' + esc(lot.title) + '</span>' +
             '</h1>' +
@@ -3516,10 +3628,10 @@
 
           '<div class="order-config">' +
             '<div class="config-card">' +
-              '<div class="config-title">' + icon('package', 19) + 'Настройка заказа</div>' +
+              '<div class="config-title">' + icon('package', 19) + 'Параметры лота</div>' +
               '<div class="config-block">' +
-                '<div class="config-label">' + icon('clock', 14) + 'Срок носки <span class="info-dot" title="Сколько дней продавец будет носить вещь перед отправкой">?</span></div>' +
-                '<div class="wear-options" id="wearOptions">' + wearOptions + '</div>' +
+                '<div class="config-label">' + icon('clock', 14) + 'Срок носки <span class="info-dot" title="Этот срок указывает продавец при публикации. Покупатель его не выбирает.">?</span></div>' +
+                '<div class="config-fixed-value"><span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(wearLabel(lot.wear)) + '</span></span><small>Устанавливает продавец</small></div>' +
               '</div>' +
               (optionRows ? '<div class="config-block">' +
                 '<div class="config-label">' + icon('sliders', 14) + 'Доп. опции</div>' +
@@ -3622,10 +3734,8 @@
   }
 
   function readProductOptions() {
-    var opts = { wear: '1-2', perfume: false, video: false, vacuum: false, paid: [] };
-    var activeWear = $('#wearOptions .wear-option.active');
-    if (activeWear) opts.wear = activeWear.getAttribute('data-wear');
     var lot = getLotById(galleryState.lotId);
+    var opts = { wear: canonicalWear(lot && lot.wear), perfume: false, video: false, paid: [] };
     var paidOpts = lotPaidOptions(lot);
     $$('#optionList [data-option]').forEach(function (input) {
       var key = input.getAttribute('data-option');
@@ -3814,7 +3924,7 @@
       openCartDrawer();
       return;
     }
-    state.cart.push({ lotId: lot.id, qty: 1, options: { wear: '1-2', perfume: false, video: false, vacuum: false, paid: [] } });
+    state.cart.push({ lotId: lot.id, qty: 1, options: { wear: canonicalWear(lot.wear), perfume: false, video: false, paid: [] } });
     saveState();
     updateHeader();
     var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + lotId + '"]');
@@ -4084,6 +4194,8 @@
     var orderSeller = order.items[0] && order.items[0].seller ? order.items[0].seller.id : null;
     var orderChat = orderSeller && SELLERS[orderSeller] ? ensureChat(orderSeller) : null;
     if (orderChat) {
+      orderChat.orderId = order.id;
+      orderChat.lotId = order.items[0] ? order.items[0].lotId : null;
       var orderMsgTs = nextChatTs(orderChat);
       orderChat.messages.push({
         id: uid('msg'),
@@ -4488,7 +4600,7 @@
   function supportPreviewText() {
     var msgs = state.supportChat.messages || [];
     var last = msgs[msgs.length - 1];
-    if (!last) return 'Поддержка NOSHENO · отвечаем 24/7';
+    if (!last) return 'Поддержка NOSHENO · ответим в порядке очереди';
     return String(last.text || '').replace(/\s+/g, ' ').slice(0, 90);
   }
 
@@ -4505,6 +4617,44 @@
         '<div class="chat-item-preview">' + icon('headset', 12) + '<span class="txt">' + esc(supportPreviewText()) + '</span></div>' +
       '</div>' +
     '</a>';
+  }
+
+  function chatContextHtml(chat) {
+    var order = chat.orderId ? orderById(chat.orderId) : null;
+    var lot = chat.lotId ? getLotById(chat.lotId) : null;
+    if (order) {
+      var firstItem = (order.items || [])[0] || {};
+      var status = orderStatusInfo(order.status);
+      return '<div class="chat-context is-order">' +
+        '<span class="chat-context-icon">' + icon('package', 17) + '</span>' +
+        '<div class="chat-context-copy">' +
+          '<span class="chat-context-label">Заказ #' + esc(order.id) + ' · ' + esc(status.label) + '</span>' +
+          '<strong>' + esc(firstItem.title || orderTitle(order)) + '</strong>' +
+          '<span class="chat-context-meta">' + money(order.total) + ' USDT · оплата через Escrow</span>' +
+        '</div>' +
+        '<a class="chat-context-link" href="#/order/' + esc(order.id) + '">Открыть заказ ' + icon('arrowRight', 11) + '</a>' +
+      '</div>';
+    }
+    if (lot) {
+      return '<div class="chat-context is-lot">' +
+        '<span class="chat-context-icon">' + icon('hanger', 17) + '</span>' +
+        '<div class="chat-context-copy">' +
+          '<span class="chat-context-label">Лот</span>' +
+          '<strong>' + esc(lot.title) + '</strong>' +
+          '<span class="chat-context-meta">' + money(lot.price) + ' USDT · ' + esc(wearLabel(lot.wear)) + '</span>' +
+        '</div>' +
+        '<a class="chat-context-link" href="#/product/' + encodeURIComponent(lot.id) + '">Открыть лот ' + icon('arrowRight', 11) + '</a>' +
+      '</div>';
+    }
+    return '<div class="chat-context is-general">' +
+      '<span class="chat-context-icon">' + icon('message', 17) + '</span>' +
+      '<div class="chat-context-copy">' +
+        '<span class="chat-context-label">Общий чат</span>' +
+        '<strong>Без привязки к заказу</strong>' +
+        '<span class="chat-context-meta">Выберите лот в профиле продавца, чтобы обсуждать конкретную вещь.</span>' +
+      '</div>' +
+      '<a class="chat-context-link" href="#/seller/' + encodeURIComponent(chat.sellerId) + '">К лотам ' + icon('arrowRight', 11) + '</a>' +
+    '</div>';
   }
 
   function renderMessagesPage(chatId) {
@@ -4524,7 +4674,7 @@
         '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
         '<div class="chat-item-main">' +
           '<div class="chat-item-top">' +
-            '<span class="chat-item-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" style="width:13px;height:13px;margin-left:4px">' + icon('check', 8, '', 3) + '</span>' : '') + '</span>' +
+            '<span class="chat-item-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки" style="width:13px;height:13px;margin-left:4px">' + icon('check', 8, '', 3) + '</span>' : '') + '</span>' +
             '<span class="chat-item-time">' + formatChatTime(chat.updatedAt) + '</span>' +
           '</div>' +
           '<div class="chat-item-preview">' + icon(preview.icon, 12) + '<span class="txt">' + esc(preview.text) + '</span>' +
@@ -4552,9 +4702,9 @@
             '<span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span>' +
             '<span class="chat-head-text"><span class="chat-head-name">Ассистент Аня</span><span class="chat-head-sub"><span class="status-dot"></span>Поддержка NOSHENO · онлайн</span></span>' +
           '</div>' +
-          '<div class="chat-head-actions"><span class="badge badge-green">' + icon('clock', 10) + '24/7</span></div>' +
+          '<div class="chat-head-actions"><span class="badge badge-green">' + icon('clock', 10) + 'Поддержка</span></div>' +
         '</div>' +
-        '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем круглосуточно. В пиковые часы задержка может достигать нескольких часов.</div>' +
+        '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем в порядке очереди. В пиковые часы задержка может достигать нескольких часов.</div>' +
         '<div class="support-chat-stream" id="supportChatStream">' + supMsgs.map(supportMessageHtml).join('') + '</div>' +
         '<div class="support-reply-strip ' + (supReply ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (supReply ? 'Ответ на: ' + esc(String(supReply.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
         '<form class="support-composer" data-form="support-chat">' +
@@ -4567,7 +4717,7 @@
       chatPanel = '<div class="chat-panel empty">' +
         icon('message', 36) +
         '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
-        '<div style="font-size:12px;max-width:300px">Переписка защищена Anti-Leak системой. Обмен внешними контактами запрещён.</div>' +
+        '<div style="font-size:12px;max-width:300px">Переписка проходит Anti-Leak фильтр. Escrow защищает оплату заказа, а не сам чат.</div>' +
       '</div>';
     } else {
       var seller = sellerById(activeChat.sellerId);
@@ -4609,7 +4759,7 @@
               '</span>' +
               '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
             '</div>' +
-            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Переписка защищена Escrow · Anti-Leak фильтр включён</div>' +
+            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Anti-Leak фильтр включён · Escrow применяется только к оплате заказа</div>' +
             '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
           '</form>';
 
@@ -4619,7 +4769,7 @@
           '<button type="button" class="chat-head-person" data-action="seller-profile" data-seller="' + esc(activeChat.sellerId) + '" title="Открыть профиль продавца">' +
             '<img class="chat-head-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
             '<span class="chat-head-text">' +
-              '<span class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</span>' +
+              '<span class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</span>' +
               '<span class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + sellerReviewsCount + ' ' + plural(sellerReviewsCount, ['отзыв', 'отзыва', 'отзывов']) + ' · профиль</span>' +
             '</span>' +
           '</button>' +
@@ -4628,6 +4778,7 @@
             '<button type="button" data-action="chat-menu" data-id="' + esc(activeChat.id) + '" aria-label="Ещё">' + icon('more', 19) + '</button>' +
           '</div>' +
         '</div>' +
+        chatContextHtml(activeChat) +
         banner +
         reviewCta +
         '<div class="chat-scroll" id="chatScroll">' +
@@ -4672,7 +4823,8 @@
       return '<div class="ppv-wrap"><div class="ppv-card ' + (unlocked ? 'unlocked' : '') + '" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' +
         mediaHtml +
         (unlocked
-          ? '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован</div>'
+          ? '<div class="ppv-details"><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong><span>' + money(msg.price) + ' USDT · доступ навсегда в этом чате</span></div>' +
+            '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован · условия доступа: этот аккаунт и этот чат</div>'
           : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + money(msg.price) + ' USDT</button></div>') +
         '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
       '</div></div>';
@@ -4761,7 +4913,7 @@
     if (strip) strip.classList.add('hidden');
   }
 
-  function ensureChat(sellerId) {
+  function ensureChat(sellerId, lotId) {
     var seller = SELLERS[sellerId];
     if (!seller) return null;
     var chat = state.chats.filter(function (c) { return c.sellerId === sellerId; })[0];
@@ -4769,6 +4921,7 @@
       chat = {
         id: sellerId,
         sellerId: sellerId,
+        lotId: lotId || null,
         unread: 0,
         updatedAt: Date.now(),
         bannerDismissed: false,
@@ -4779,13 +4932,19 @@
       state.chats.unshift(chat);
       saveState();
       updateHeader();
+    } else if (lotId && chat.lotId !== lotId) {
+      /* An explicit entry from a product page always carries that lot,
+         even if the thread was previously linked to an older order. */
+      chat.lotId = lotId;
+      chat.orderId = null;
+      saveState();
     }
     return chat;
   }
 
-  function openChatWithSeller(sellerId) {
+  function openChatWithSeller(sellerId, lotId) {
     if (sellerId === 'me') { toast('Это ваше объявление', 'info'); return; }
-    var chat = ensureChat(sellerId);
+    var chat = ensureChat(sellerId, lotId);
     if (!chat) return;
     closeModal();
     navigateTo('#/messages/' + chat.id);
@@ -4900,6 +5059,7 @@
             ? '<video class="ppv-media" src="' + esc(msg.video) + '"' + (msg.image ? ' poster="' + esc(safeImage(msg.image)) + '"' : '') + ' muted playsinline preload="metadata"></video>'
             : '<img src="' + esc(safeImage(msg.image)) + '" alt="Пруф" draggable="false">') +
           '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 30) + '</span><span class="ppv-modal-lock-note">Откроется после оплаты</span></div><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
+        '<div class="checkout-line"><span>Материал</span><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong></div>' +
         '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + money(msg.price) + ' USDT</strong></div>' +
         '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
         (enough ? '' : '<div class="insufficient-note show">Недостаточно средств. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>') +
@@ -4973,7 +5133,7 @@
     var seller = sellerById(chat.sellerId);
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Проверенный продавец NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
-        '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
+        '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок через Escrow<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Среднее время ответа<span>В рабочее время</span></div><span class="receipt-value">~ 12 мин</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('shieldCheck', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
@@ -5060,7 +5220,7 @@
         '<div class="complaint-target">' +
           '<span class="complaint-target-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : esc(String(seller.name).charAt(0).toUpperCase())) + '</span>' +
           '<span class="complaint-target-copy"><b>' + esc(seller.name) + '</b><small>Продавец · ' + money(seller.rating) + ' ' + icon('star', 11) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</small></span>' +
-          (seller.verified ? '<span class="complaint-target-verified">' + icon('shieldCheck', 12) + 'Verified</span>' : '') +
+          (seller.verified ? '<span class="complaint-target-verified" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 12) + 'Verified</span>' : '') +
         '</div>' +
         '<label class="complaint-label" for="complaintReason">Причина жалобы</label>' +
         '<textarea class="complaint-textarea" id="complaintReason" name="reason" maxlength="2000" rows="5" placeholder="Что случилось? Опишите нарушение, приложите детали заказа или переписки."></textarea>' +
@@ -5219,13 +5379,14 @@
             '</div>' +
             '<div class="deposit-right">' +
               '<div class="telegram-cards"><span class="card-shape one"><span class="chip"></span></span><span class="card-shape two"><span class="chip"></span></span><span class="paper-plane">' + icon('telegram', 48, '', 1.2) + '</span></div>' +
-              '<div class="telegram-title">Оплата картой РФ<br>через Telegram @Wallet</div>' +
+              '<div class="telegram-provider">' + icon('arrowUpRight', 11) + 'Внешний провайдер · Telegram Wallet</div>' +
+              '<div class="telegram-title">Оплата картой РФ<br>через Telegram Wallet</div>' +
               '<div class="telegram-benefits">' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Быстро и безопасно</div>' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Без комиссии</div>' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Поддержка 24/7</div>' +
+                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Оплата российской картой</div>' +
+                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>USDT зачислятся на баланс</div>' +
+                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Условия и комиссии — у Telegram Wallet</div>' +
               '</div>' +
-              '<a class="btn btn-primary telegram-btn" href="https://t.me/wallet" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'Перейти в Telegram ' + icon('arrowUpRight', 12) + '</a>' +
+              '<a class="btn btn-primary telegram-btn" href="https://t.me/wallet" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'Открыть Telegram Wallet ' + icon('arrowUpRight', 12) + '</a>' +
               '<div class="telegram-orbit"></div>' +
             '</div>' +
           '</div>' +
@@ -5271,7 +5432,7 @@
         '<div class="withdraw-sheet-title">Вывод USDT <span class="withdraw-usdt-coin">₮</span></div>' +
         '<button type="button" class="withdraw-sheet-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
-      '<div class="withdraw-available-pill">Доступно: <b>' + money(state.balance) + ' USDT</b> · без комиссии</div>' +
+      '<div class="withdraw-available-pill">Доступно: <b>' + money(state.balance) + ' USDT</b> · комиссия сети — по тарифам провайдера</div>' +
       '<form data-form="withdraw" class="withdraw-sheet-form">' +
         '<div class="withdraw-sheet-body">' +
           '<div class="withdraw-sheet-label">Сеть вывода</div>' +
@@ -5581,8 +5742,8 @@
       '<div class="pf-head">' +
         '<div class="pf-avatar">' + avatar + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
         '<div class="pf-identity">' +
-          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
-          '<div class="pf-user-id"><span class="pf-user-id-label">user_id</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать user_id" aria-label="Скопировать user_id"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
+          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
+          '<div class="pf-user-id"><span class="pf-user-id-label">ID пользователя:</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать ID пользователя" aria-label="Скопировать ID пользователя"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
           '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
           '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
           (isSeller ? deliveryHtml : '') +
@@ -5703,7 +5864,7 @@
             '</div>' +
             '<div class="form-grid">' +
               '<div class="field full"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(state.user.nickname) + '" placeholder="Ваш никнейм"><div class="hint">Отображается в каталоге и чатах. Не используйте настоящие имя и фамилию.</div></div>' +
-              '<div class="field full"><label>user_id</label><input class="input" id="settingsUserId" name="userId" maxlength="20" value="' + esc(state.user.userId || '') + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false"><div class="hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="hint user-id-status" id="settingsUserIdStatus"></div></div>' +
+              '<div class="field full"><label>ID пользователя</label><input class="input" id="settingsUserId" name="userId" maxlength="20" value="' + esc(state.user.userId || '') + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false"><div class="hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="hint user-id-status" id="settingsUserIdStatus"></div></div>' +
             '</div>' +
           '</div>' +
           '<div class="settings-group theme-settings-group">' +
@@ -5795,7 +5956,7 @@
     if (!sellInitialized) { sellPhotos = []; sellInitialized = true; }
     var catOptions = CATEGORIES.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join('');
     var scentOptions = PUBLISH_SCENTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('');
-    var wearOptions = Object.keys(WEAR_LABELS).map(function (id) { return '<option value="' + id + '">' + esc(WEAR_LABELS[id]) + '</option>'; }).join('');
+    var wearOptions = PUBLISH_WEAR.map(function (w) { return '<option value="' + w.id + '">' + esc(w.label) + '</option>'; }).join('');
 
     return '<div class="full-layout" style="padding-top:24px">' +
       '<div class="account-head"><div><h1>Разместить объявление</h1><p class="page-subtitle">Лот появится в каталоге сразу после публикации. Сделки проходят через Escrow.</p></div><a class="btn btn-secondary" href="#/catalog">' + icon('arrowLeft', 14) + 'В каталог</a></div>' +
@@ -5815,7 +5976,7 @@
             '</div>' +
             '<div class="form-grid" style="margin-top:12px">' +
               '<div class="field"><label>Аромат</label><select class="select" name="scent">' + scentOptions + '</select></div>' +
-              '<div class="field"><label>Срок ношения</label><select class="select" name="wear">' + wearOptions + '</select></div>' +
+              '<div class="field"><label>Срок носки</label><select class="select" name="wear">' + wearOptions + '</select></div>' +
             '</div>' +
             '<div class="field" style="margin-top:12px"><label>Описание</label><textarea class="textarea" name="description" maxlength="1200" placeholder="Расскажите о вещи, сроке носки, аромате и комплектации..." required minlength="20"></textarea></div>' +
             '<div class="field" style="margin-top:12px"><label>Теги (через запятую)</label><input class="input" name="tags" maxlength="120" placeholder="Кружево, Мягкий шёлк, Анонимная доставка"></div>' +
@@ -5837,7 +5998,7 @@
             '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
-            '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Все сделки проходят через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
+            '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Оплата заказов проходит через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
             '<div class="preview-note">' + icon('lock', 14) + '<span>Покупатель не увидит ваши личные данные — доставка анонимна.</span></div>' +
             '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 12% при оплате через Escrow.</span></div>' +
           '</div>' +
@@ -5905,7 +6066,7 @@
       images: sellPhotos.slice(0, 6),
       tags: tags,
       description: description,
-      options: { perfume: true, video: true, vacuum: true },
+      options: { perfume: true, video: true },
       createdAt: Date.now()
     };
     state.lots.unshift(lot);
@@ -5934,15 +6095,15 @@
     var steps = [
       { n: '01', icon: 'wallet', title: 'Пополнение USDT', text: 'Пополните баланс через TRC-20 или TON. Без карт, паспорта и лишних следов.' },
       { n: '02', icon: 'lock', title: 'Блокировка в Escrow', text: 'Сумма заказа замораживается на защищённом счёте. Продавец получает уведомление об отправке.' },
-      { n: '03', icon: 'truck', title: 'Анонимная доставка', text: 'Продавец отправляет вакуумную посылку в постамат и прикрепляет трек-код в заказ.' },
+      { n: '03', icon: 'truck', title: 'Анонимная доставка', text: 'Продавец отправляет непрозрачную посылку в постамат и прикрепляет трек-код в заказ.' },
       { n: '04', icon: 'checkCircle', title: 'Подтверждение', text: 'Вы проверяете товар, подтверждаете получение — и только тогда продавец получает деньги.' }
     ].map(function (s) {
       return '<div class="escrow-step panel"><div class="escrow-step-top"><span class="step-num">' + s.n + '</span>' + icon(s.icon, 20) + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p></div>';
     }).join('');
 
     var benefits = [
-      { icon: 'shieldCheck', title: '100% защита средств', text: 'Деньги хранятся на счёте Escrow и не попадают к продавцу до подтверждения.' },
-      { icon: 'user', title: 'Полная анонимность', text: 'Не нужны паспорт, телефон и реальный адрес. Выдача через анонимный постамат.' },
+      { icon: 'shieldCheck', title: 'Оплата под защитой', text: 'Средства заказа удерживаются в Escrow и не попадают к продавцу до подтверждения получения.' },
+      { icon: 'user', title: 'Никнейм вместо имени', text: 'Публично видны только никнейм и статистика. Доставка идёт в постамат без телефона и адреса в накладной.' },
       { icon: 'lock', title: 'Anti-Leak фильтр', text: 'Контакты и внешние ссылки блокируются в чате, чтобы сделка оставалась внутри платформы.' },
       { icon: 'scale', title: 'Арбитраж за 24 часа', text: 'Если что-то пошло не так, арбитр вернёт средства или поможет решить спор.' }
     ].map(function (b) {
@@ -5952,12 +6113,12 @@
     return '<div class="full-layout" style="padding-top:28px">' +
       '<div class="escrow-hero panel">' +
         '<div class="escrow-hero-glow"></div>' +
-        '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Zero-Trust безопасность</span>' +
+        '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Оплата заказа через Escrow</span>' +
         '<h1>Безопасные сделки с Escrow</h1>' +
-        '<p>Каждая покупка на NOSHENO защищена смарт-контрактом. Продавец получает оплату только после того, как вы подтвердите получение товара.</p>' +
+        '<p>Оплата заказа проходит через Escrow: продавец получает деньги только после того, как вы подтвердите получение товара.</p>' +
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
-          '<div><strong>100%</strong><span>средств под защитой</span></div>' +
+          '<div><strong>Escrow</strong><span>оплата заказа</span></div>' +
           '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
           '<div><strong>24 ч</strong><span>срок арбитража</span></div>' +
         '</div>' +
@@ -5969,7 +6130,7 @@
           '<div class="section-title-row"><h2>Как работает защита</h2></div>' +
           '<div class="info-callout" style="margin-bottom:12px">' + icon('lock', 16) + '<span>Средства замораживаются в момент оплаты. Если продавец не отправит товар или посылка не придёт, деньги вернутся на ваш баланс.</span></div>' +
           '<div class="info-callout" style="margin-bottom:12px">' + icon('clock', 16) + '<span>После прибытия в постамат у вас есть 48 часов на подтверждение. Не подтверждайте получение, пока не проверите товар.</span></div>' +
-          '<div class="info-callout">' + icon('scale', 16) + '<span>При проблеме откройте спор в заказе. Арбитр изучит переписку и вернёт 100% USDT или предложит решение.</span></div>' +
+          '<div class="info-callout">' + icon('scale', 16) + '<span>При проблеме откройте спор в заказе. Арбитр изучит переписку и вернёт сумму заказа или предложит решение.</span></div>' +
           '<a class="btn btn-secondary btn-block" href="#/orders" style="margin-top:14px">Мои заказы</a>' +
         '</div>' +
       '</div>' +
@@ -6103,7 +6264,7 @@
         subcategory: 'Комплекты',
         sellerId: 'dark',
         images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
-        description: 'Чёрный комплект из плотного кружева, носился 3–6 часов. Ванильный аромат, идеальное состояние. В комплекте бюстгальтер и трусики, размер S/M. Отправка в анонимной вакуумной упаковке.',
+        description: 'Чёрный комплект из плотного кружева, носился до 24 часов. Ванильный аромат, идеальное состояние. В комплекте бюстгальтер и трусики, размер S/M. Отправка в анонимной непрозрачной упаковке.',
         startPrice: 30,
         currentBid: 38,
         minStep: 2,
@@ -6142,7 +6303,7 @@
         subcategory: 'Комплекты',
         sellerId: 'roses',
         images: ['assets/products/red1.jpg', 'assets/products/red1-zoom.jpg', 'assets/products/black1.jpg'],
-        description: 'Эксклюзивный красный комплект «Heart» с акцентными вырезами. Носился более 12 часов, без парфюма. Для коллекционеров и ценителей деталей. Двойная вакуумная упаковка.',
+        description: 'Эксклюзивный красный комплект «Heart» с акцентными вырезами. Носился до 24 часов, без парфюма. Для коллекционеров и ценителей деталей. Двойная непрозрачная упаковка.',
         startPrice: 35,
         currentBid: 42,
         minStep: 3,
@@ -6226,7 +6387,7 @@
         '<span class="auction-media-timer">' + (st === 'live' ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">Торги завершены</span>') + '</span>' +
       mediaClose +
       '<div class="auction-body">' +
-        '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
         titleHtml +
         '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong></div><div class="auction-step">шаг ' + money(a.minStep) + '</div></div>' +
         '<div class="auction-card-foot">' +
@@ -6253,7 +6414,6 @@
         '<span class="badge badge-pink">' + icon('gavel', 12) + 'Живые торги</span>' +
         '<h1>Аукционы NOSHENO</h1>' +
         '<p>Редкие лоты, прозрачные ставки и Escrow-защита. Побеждает лучшая ставка — оплата только после подтверждения получения.</p>' +
-        '<div class="market-switch" role="tablist" aria-label="Разделы маркетплейса"><a class="market-tab" href="#/catalog">' + icon('grid', 14) + 'Витрина</a><a class="market-tab active" href="#/auctions">' + icon('gavel', 14) + 'Аукционы<span class="live-dot"></span></a></div>' +
       '</div>' +
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
@@ -6333,7 +6493,7 @@
         '</div>' +
       '</div>' +
       '<div class="auction-info-grid">' +
-        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18 лет</span><span>Анонимная доставка</span><span>Вакуумная упаковка</span><span>Escrow</span></div></div>' +
+        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Escrow</span></div></div>' +
         '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
           '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + money(a.minStep) + ' USDT. Ставка ниже шага не принимается.</span></div></div>' +
           '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
@@ -6599,7 +6759,7 @@
       '<div class="verify-success-icon">' + icon('check', 30, '', 2.6) + '</div>' +
       '<h2>Заявка отправлена на рассмотрение</h2>' +
       '<p>Спасибо! Документы приняты и переданы модератору на рассмотрение. ' + (blocked ? 'Результат появится в вашем профиле в течение нескольких минут.' : 'Обычно модерация занимает несколько минут — результат появится в этом разделе и в профиле.') + '</p>' +
-      '<div class="verify-success-meta"><span>' + icon('shieldCheck', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка 24/7</span></div>' +
+      '<div class="verify-success-meta"><span>' + icon('shieldCheck', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка документов</span></div>' +
       '<div class="verify-success-actions"><button type="button" class="btn btn-primary btn-block" data-action="close-modal">Понятно</button></div>' +
     '</div>';
     openModal(html, { narrow: true, noFocus: true });
@@ -6654,7 +6814,7 @@
     state.supportChat.messages.push({
       id: uid('sup'),
       from: 'agent',
-      text: 'Здравствуйте! Меня зовут Аня, я на связи 24/7. В NOSHENO мы одинаково ценим покупателей и продавцов и готовы помочь с любым вопросом — от Escrow и доставки до верификации и споров. Опишите ситуацию, и я подключу нужного специалиста. В пиковые часы ответ может занять несколько часов — спасибо за понимание ♡',
+      text: 'Здравствуйте! Меня зовут Аня, я на связи и помогу разобраться. В NOSHENO мы одинаково ценим покупателей и продавцов и готовы помочь с любым вопросом — от Escrow и доставки до верификации и споров. Опишите ситуацию, и я подключу нужного специалиста. В пиковые часы ответ может занять несколько часов — спасибо за понимание ♡',
       ts: Date.now()
     });
     state.supportChat.greeted = true;
@@ -6688,9 +6848,9 @@
     return '<div class="drawer-panel support-chat-panel">' +
       '<div class="support-chat-head">' +
         '<div class="support-chat-person"><span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span><div><strong>Аня</strong><span>Поддержка NOSHENO · онлайн</span></div></div>' +
-        '<div class="support-head-meta"><span class="badge badge-green">' + icon('clock', 10) + '24/7</span><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+        '<div class="support-head-meta"><span class="badge badge-green">' + icon('clock', 10) + 'Поддержка</span><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '</div>' +
-      '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем круглосуточно. В пиковые часы задержка может достигать нескольких часов.' + '</div>' +
+      '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем в порядке очереди. В пиковые часы задержка может достигать нескольких часов.' + '</div>' +
       '<div class="support-chat-stream" id="supportChatStream">' + msgs.map(supportMessageHtml).join('') + '</div>' +
       '<div class="support-reply-strip ' + (replyMsg ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (replyMsg ? 'Ответ на: ' + esc(String(replyMsg.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
       '<form class="support-composer" data-form="support-chat">' +
@@ -6953,7 +7113,7 @@
       '<div class="sp-info-grid">' +
         '<div class="sp-info-row">' + icon('user', 15) + '<span>Продавец</span><strong>' + esc(seller.name) + '</strong></div>' +
         '<div class="sp-info-row">' + icon('package', 15) + '<span>Специализация</span><strong>Женское бельё и аксессуары</strong></div>' +
-        '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · анонимно</strong></div>' +
+        '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · в постамат</strong></div>' +
         '<div class="sp-info-row">' + icon('clock', 15) + '<span>Ответ</span><strong>~ 12 минут</strong></div>' +
         '<div class="sp-info-row">' + icon('calendar', 15) + '<span>На платформе</span><strong>с 2024 года</strong></div>' +
         '<div class="sp-info-row">' + icon('shieldCheck', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
@@ -6971,10 +7131,10 @@
       '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '<div class="sp-cover"><span class="sp-cover-glow one"></span><span class="sp-cover-glow two"></span><button type="button" class="sp-more" data-action="seller-menu" data-seller="' + esc(sellerId) + '" aria-label="Ещё">' + icon('more', 18) + '</button></div>' +
       '<div class="sp-head">' +
-        '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
-        '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
+        '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
           '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
-          '<div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
+          '<div class="seller-profile-badges"><span class="badge badge-green" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="sp-stats">' +
@@ -6984,7 +7144,7 @@
       '</div>' +
       '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
       listingsPanel + reviewsPanel + infoPanel + statsPanel +
-      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Надёжный продавец с высоким рейтингом</small></span><span>' + icon('bolt', 16) + '<strong>Escrow</strong><small>Безопасная сделка</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
+      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Escrow</strong><small>Безопасная сделка</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
       '<div class="sp-foot">' +
         (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
         (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
@@ -7108,6 +7268,10 @@
     });
     if (!d.optionRows[0].builtin) d.optionRows[0].builtin = true;
     d.duration = [24, 48, 72].indexOf(Number(d.duration)) !== -1 ? Number(d.duration) : 24;
+    d.title = String(d.title || '').slice(0, 60);
+    d.wear = canonicalWear(d.wear);
+    d.scent = canonicalScent(d.scent);
+    delete d.packaging;
     return d;
   }
 
@@ -7201,12 +7365,101 @@
     var d = draft;
     var cat = publishCategoryById(d.category);
     var isAuction = d.mode === 'auction';
-    var photos = d.photos || [];
     var titleCount = String(d.title || '').length;
     var descCount = String(d.description || '').length;
     var priceValue = isAuction ? d.startBid : d.price;
     var rubValue = priceValue ? rub(Number(priceValue)) : '—';
     var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
+
+    var sectionFormat = '<section class="publish-section">' +
+      '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
+      '<div class="publish-mode">' +
+        '<button type="button" class="publish-mode-btn' + (!isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="fixed">' + icon('bolt', 15) + 'Обычная продажа</button>' +
+        '<button type="button" class="publish-mode-btn' + (isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="auction">' + icon('gavel', 15) + 'Аукцион</button>' +
+      '</div>' +
+    '</section>';
+
+    var sectionTitle = '<section class="publish-section">' +
+      '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>От 10 до 60 символов — этого хватает для карточки ленты.</p></div></div>' +
+      '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="60" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 1–2 дня" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/60</span></div>' +
+    '</section>';
+
+    var sectionDescription = '<section class="publish-section">' +
+      '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
+      '<div class="publish-editor">' +
+        '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
+        '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Напиши что-нибудь о товаре" data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
+        '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
+        '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
+      '</div>' +
+      '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
+    '</section>';
+
+    var sectionPrice = '<section class="publish-section publish-price-section">' +
+      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
+      '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
+        '<label class="publish-label" for="publishPrice">Стоимость</label>' +
+        '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="62"><em>USD</em></div>' +
+      '</div>' +
+      '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
+        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="30"></div>' +
+        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="86"></div>' +
+        '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
+      '</div>' +
+      '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
+      '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
+      '<div class="publish-inline-error" id="publishPriceError"></div>' +
+    '</section>';
+
+    var sectionParams = '<section class="publish-section">' +
+      '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
+      '<div id="publishCategory"><div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) + '</div>' +
+      '<div class="publish-category-note is-visible" id="publishCategoryNote">' + icon('info', 12) + '<span>Аксессуары к белью: пояса для чулок, подвязки, съёмные бретели.</span></div>' +
+      '<div class="publish-custom-category' + (cat.id === 'other' ? ' is-open' : '') + '" id="publishCustomCategoryGroup" aria-hidden="' + (cat.id === 'other' ? 'false' : 'true') + '">' +
+        '<label class="publish-label" for="publishCustomCategory">Что именно продаёте?</label>' +
+        '<div class="publish-input-wrap"><input id="publishCustomCategory" name="customCategory" maxlength="40" value="' + esc(d.customCategory || '') + '" placeholder="Например, пояс для чулок" autocomplete="off"><span class="publish-counter" id="publishCustomCategoryCount">' + String(d.customCategory || '').length + '/40</span></div>' +
+        '<div class="publish-custom-hint">До 40 символов. Покупатели увидят это в карточке и фильтрах.</div>' +
+      '</div>' +
+      '<div id="publishSizeGroup" class="' + (cat.id === 'other' ? 'hidden' : '') + '"><div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) + '</div>' +
+      '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
+      '<div id="publishWearGroup"><div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) + '</div>' +
+      '<div id="publishScentGroup"><div class="publish-label">Аромат</div>' + publishPillGroup('publish-scent', PUBLISH_SCENTS, d.scent) + '</div>' +
+    '</section>';
+
+    var sectionMedia = '<section class="publish-section" id="publishMediaSection">' +
+      '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
+      '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
+      '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
+      '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Нажми на плитку, чтобы загрузить фото или видео. Первое фото станет обложкой. Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
+    '</section>';
+
+    var sectionOptions = '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
+      '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div><button type="button" class="publish-options-toggle" id="publishOptionsToggle" data-action="publish-toggle-options" aria-expanded="false">Показать' + icon('chevronDown', 13) + '</button></div>' +
+      '<div class="publish-options-body" id="publishOptionsBody">' +
+        '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
+        '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 5 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
+        '<div class="publish-hint">До 5 платных опций. Видео-обзор включён по умолчанию, остальные добавляются выключенными.</div>' +
+      '</div>' +
+    '</section>';
+
+    var sectionReady = '<section class="publish-section">' +
+      '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
+      '<div class="publish-delivery" id="publishDeliveryGroup">' + PUBLISH_DELIVERY.map(function (x) {
+        return '<label class="publish-radio' + (d.delivery === x.id ? ' active' : '') + '"><input type="radio" name="delivery" value="' + x.id + '" ' + (d.delivery === x.id ? 'checked' : '') + '><span class="publish-radio-dot"></span><span>' + esc(x.label) + '</span></label>';
+      }).join('') + '</div>' +
+    '</section>';
+
+    var rules = '<section class="publish-rules">' +
+      '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
+      '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
+      '<label class="publish-check publish-rules-check" id="publishRulesCheck"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
+    '</section>';
+
+    var preview = '<section class="publish-inline-preview" id="publishInlinePreview">' +
+      '<div class="publish-inline-head"><span>' + icon('eye', 13) + 'Предпросмотр</span><button type="button" class="publish-inline-toggle" data-action="publish-inline-toggle" aria-expanded="true" aria-label="Свернуть предпросмотр">' + icon('minus', 14) + '</button></div>' +
+      '<div class="publish-inline-body" id="publishInlinePreviewBody"></div>' +
+    '</section>';
+
     return '<div class="publish-shell">' +
       '<header class="publish-head">' +
         '<div class="publish-head-main"><div class="publish-kicker">Новый лот</div><h2>Публикация объявления</h2></div>' +
@@ -7215,88 +7468,9 @@
       '<form class="publish-form" data-form="publish-lot" novalidate>' +
         '<div class="publish-body">' +
           '<div class="publish-main">' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
-              '<div class="publish-mode">' +
-                '<button type="button" class="publish-mode-btn' + (!isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="fixed">' + icon('bolt', 15) + 'Обычная продажа</button>' +
-                '<button type="button" class="publish-mode-btn' + (isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="auction">' + icon('gavel', 15) + 'Аукцион</button>' +
-              '</div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>До 500 символов — в карточке ленты показываются две строки.</p></div></div>' +
-              '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="500" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 3 дня для тебя" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/500</span></div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
-              '<div class="publish-editor">' +
-                '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
-                '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Напиши что-нибудь о товаре" data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
-                '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
-                '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
-              '</div>' +
-              '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
-            '</section>' +
-            '<section class="publish-section" id="publishMediaSection">' +
-              '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
-              '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
-              '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
-              '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Нажми на плитку, чтобы загрузить фото или видео. Первое фото станет обложкой. Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
-            '</section>' +
-            '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
-              '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div><button type="button" class="publish-options-toggle" id="publishOptionsToggle" data-action="publish-toggle-options" aria-expanded="false">Показать' + icon('chevronDown', 13) + '</button></div>' +
-              '<div class="publish-options-body" id="publishOptionsBody">' +
-                '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
-                '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 5 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
-                '<div class="publish-hint">До 5 платных опций. Видео-обзор включён по умолчанию, остальные добавляются выключенными.</div>' +
-              '</div>' +
-            '</section>' +
+            sectionFormat + sectionTitle + sectionDescription + sectionPrice + sectionParams + sectionMedia + sectionOptions + sectionReady + rules +
           '</div>' +
-          '<aside class="publish-side">' +
-            '<section class="publish-inline-preview" id="publishInlinePreview">' +
-              '<div class="publish-inline-head"><span>' + icon('eye', 13) + 'Предпросмотр</span><button type="button" class="publish-inline-toggle" data-action="publish-inline-toggle" aria-expanded="true" aria-label="Свернуть предпросмотр">' + icon('minus', 14) + '</button></div>' +
-              '<div class="publish-inline-body" id="publishInlinePreviewBody"></div>' +
-            '</section>' +
-            '<section class="publish-section publish-price-section">' +
-              '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
-              '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
-                '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-                '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="62"><em>USD</em></div>' +
-              '</div>' +
-              '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-                '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="30"></div>' +
-                '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="86"></div>' +
-                '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
-              '</div>' +
-              '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
-              '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
-              '<div class="publish-inline-error" id="publishPriceError"></div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
-              '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
-              '<div class="publish-category-note is-visible" id="publishCategoryNote">' + icon('info', 12) + '<span>Аксессуары к белью: пояса для чулок, подвязки, съёмные бретели.</span></div>' +
-              '<div class="publish-custom-category' + (cat.id === 'other' ? ' is-open' : '') + '" id="publishCustomCategoryGroup" aria-hidden="' + (cat.id === 'other' ? 'false' : 'true') + '">' +
-                '<label class="publish-label" for="publishCustomCategory">Что именно продаёте?</label>' +
-                '<div class="publish-input-wrap"><input id="publishCustomCategory" name="customCategory" maxlength="40" value="' + esc(d.customCategory || '') + '" placeholder="Например, пояс для чулок" autocomplete="off"><span class="publish-counter" id="publishCustomCategoryCount">' + String(d.customCategory || '').length + '/40</span></div>' +
-                '<div class="publish-custom-hint">До 40 символов. Покупатели увидят это в карточке и фильтрах.</div>' +
-              '</div>' +
-              '<div id="publishSizeGroup" class="' + (cat.id === 'other' ? 'hidden' : '') + '"><div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) + '</div>' +
-              '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
-              '<div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) +
-              '<div class="publish-label">Аромат-сценарий</div>' + publishPillGroup('publish-scent', PUBLISH_SCENTS, d.scent) +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
-              '<div class="publish-delivery">' + PUBLISH_DELIVERY.map(function (x) {
-                return '<label class="publish-radio' + (d.delivery === x.id ? ' active' : '') + '"><input type="radio" name="delivery" value="' + x.id + '" ' + (d.delivery === x.id ? 'checked' : '') + '><span class="publish-radio-dot"></span><span>' + esc(x.label) + '</span></label>';
-              }).join('') + '</div>' +
-            '</section>' +
-            '<section class="publish-rules">' +
-              '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
-              '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
-              '<label class="publish-check publish-rules-check" id="publishRulesCheck"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
-            '</section>' +
-          '</aside>' +
+          '<aside class="publish-side">' + preview + '</aside>' +
         '</div>' +
         '<footer class="publish-foot">' +
           '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
@@ -7309,7 +7483,6 @@
       '</form>' +
     '</div>';
   }
-
   function lockPublishModalHeight() {
     var modal = document.querySelector('.modal.publish-modal');
     if (!modal) return;
@@ -7369,7 +7542,7 @@
     if (!form || !publishDraftState) return publishDraftState;
     var d = publishDraftState;
     var get = function (name) { var el = form.querySelector('[name="' + name + '"]'); return el ? el.value : ''; };
-    d.title = String(get('title') || '');
+    d.title = String(get('title') || '').slice(0, 60);
     var descEl = $('#publishDesc');
     d.description = descEl ? String(descEl.innerText || descEl.textContent || '').replace(/\u00a0/g, ' ').trim() : d.description;
     d.descriptionHtml = descEl ? sanitizeRichTextHtml(descEl.innerHTML) : (d.descriptionHtml || '');
@@ -7406,9 +7579,9 @@
     }
   }
 
-  function markPublishLimit(counter, count) {
+  function markPublishLimit(counter, count, limit) {
     if (!counter) return;
-    var atLimit = count >= 500;
+    var atLimit = count >= (limit || 500);
     if (atLimit) {
       if (!counter.classList.contains('is-limit')) {
         counter.classList.remove('is-limit');
@@ -7451,8 +7624,8 @@
     var titleCount = $('#publishTitleCount');
     var titleLength = title ? String(title.value || '').length : 0;
     if (titleCount) {
-      titleCount.textContent = titleLength + '/500';
-      markPublishLimit(titleCount, titleLength);
+      titleCount.textContent = titleLength + '/60';
+      markPublishLimit(titleCount, titleLength, 60);
     }
     var desc = $('#publishDesc');
     syncPublishDescPlaceholder();
@@ -7460,7 +7633,7 @@
     var descLength = desc ? String(desc.innerText || '').length : 0;
     if (descCount) {
       descCount.textContent = descLength + '/500';
-      markPublishLimit(descCount, descLength);
+      markPublishLimit(descCount, descLength, 500);
     }
     updatePublishFillIndicators();
     syncPublishSubmitState();
@@ -7640,10 +7813,14 @@
     if (!d || !d.rules) return false;
     var title = String(d.title || '').trim();
     var description = String(d.description || '').trim();
-    if (title.length < 10 || title.length > 500) return false;
+    if (title.length < 10 || title.length > 60) return false;
     if (description.length < 30 || description.length > 500) return false;
     if (DLP_REGEX.test(title + ' ' + description)) return false;
+    if (!String(d.category || '').trim()) return false;
     if (d.category === 'other' && !String(d.customCategory || '').trim()) return false;
+    if (d.category !== 'other' && !String(d.size || '').trim()) return false;
+    if ((d.category === 'stockings' || d.category === 'socks') && !String(d.footSize || '').trim()) return false;
+    if (!String(d.wear || '').trim() || !String(d.scent || '').trim() || !String(d.delivery || '').trim()) return false;
     if (!(d.photos || []).length) return false;
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
     if (!isFinite(price) || price < 5 || price > 500) return false;
@@ -7744,8 +7921,8 @@
     var title = String(d.title || '').trim();
     var description = String(d.description || '').trim();
     var problems = [];
-    if (title.length < 10 || title.length > 500) {
-      problems.push({ selector: '#publishTitle', message: 'Заголовок: от 10 до 500 символов' });
+    if (title.length < 10 || title.length > 60) {
+      problems.push({ selector: '#publishTitle', message: 'Заголовок: от 10 до 60 символов' });
     }
     if (description.length < 30 || description.length > 500) {
       problems.push({ selector: '.publish-editor', message: 'Описание: от 30 до 500 символов' });
@@ -7755,8 +7932,26 @@
       if (dlp) dlp.classList.add('show');
       problems.push({ selector: '.publish-editor', message: 'Упоминание контактов запрещено, публикация заблокирована' });
     }
+    if (!String(d.category || '').trim()) {
+      problems.push({ selector: '#publishCategory', message: 'Выбери категорию лота' });
+    }
     if (d.category === 'other' && !String(d.customCategory || '').trim()) {
       problems.push({ selector: '#publishCustomCategory', message: 'Укажи, что именно продаёшь (до 40 символов)' });
+    }
+    if (d.category !== 'other' && !String(d.size || '').trim()) {
+      problems.push({ selector: '#publishSizeGroup', message: 'Выбери размер' });
+    }
+    if ((d.category === 'stockings' || d.category === 'socks') && !String(d.footSize || '').trim()) {
+      problems.push({ selector: '#publishFootGroup', message: 'Выбери размер ноги' });
+    }
+    if (!String(d.wear || '').trim()) {
+      problems.push({ selector: '#publishWearGroup', message: 'Выбери срок носки' });
+    }
+    if (!String(d.scent || '').trim()) {
+      problems.push({ selector: '#publishScentGroup', message: 'Выбери аромат' });
+    }
+    if (!String(d.delivery || '').trim()) {
+      problems.push({ selector: '#publishDeliveryGroup', message: 'Выбери готовность к отправке' });
     }
     if (!(d.photos || []).length) {
       problems.push({
@@ -7821,7 +8016,7 @@
           tags: lotTags,
           description: description,
           descriptionHtml: sanitizeRichTextHtml(d.descriptionHtml || ''),
-          options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on), vacuum: !!d.packaging },
+          options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on) },
           paidOptions: (d.optionRows || []).map(function (o) { return { title: o.title, price: Number(o.price), on: o.on, duration: Number(o.duration) || 0 }; }),
           status: 'active',
           stock: 1,
@@ -8041,7 +8236,7 @@
         '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
           '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока открыт спор по сделке.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
         '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">user_id</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">ID пользователя</div>' +
           '<input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">О себе <span id="profileBioCount">' + String(user.bio || '').length + '/160</span></div>' +
@@ -8109,8 +8304,8 @@
     var bio = String((form.bio || {}).value || '').trim();
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
     if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) return profileSettingsError('Никнейм: 3–24 символов, только буквы и цифры');
-    if (!userIdLooksValid(userId)) return profileSettingsError('user_id: 4–20 символов, только латиница, цифры, дефис и подчёркивание');
-    if (userIdIsTaken(userId)) return profileSettingsError('Этот user_id уже занят другим пользователем');
+    if (!userIdLooksValid(userId)) return profileSettingsError('ID пользователя: 4–20 символов, только латиница, цифры, дефис и подчёркивание');
+    if (userIdIsTaken(userId)) return profileSettingsError('Этот ID уже занят другим пользователем');
     if (DLP_REGEX.test(nickname + ' ' + bio)) return profileSettingsError('Убери контакты и ссылки из профиля');
     if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока открыт спор');
     var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
@@ -8491,10 +8686,6 @@
         lightboxState.index = Number(el.getAttribute('data-index'));
         updateLightbox();
         break;
-      case 'wear-option':
-        $$('#wearOptions .wear-option').forEach(function (b) { b.classList.remove('active'); });
-        el.classList.add('active');
-        break;
       case 'share-product':
         shareProductModal(id);
         break;
@@ -8509,14 +8700,17 @@
       case 'open-video':
         videoModal(id);
         break;
+      case 'individual-request':
+        openIndividualRequestModal();
+        break;
       case 'chat-seller':
         if (el.tagName === 'A') e.preventDefault();
-        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
-        openChatWithSeller(el.getAttribute('data-seller'));
+        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), lotId: el.getAttribute('data-lot') || null, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
+        openChatWithSeller(el.getAttribute('data-seller'), el.getAttribute('data-lot') || null);
         break;
       case 'start-chat':
-        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
-        openChatWithSeller(el.getAttribute('data-seller'));
+        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), lotId: el.getAttribute('data-lot') || null, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
+        openChatWithSeller(el.getAttribute('data-seller'), el.getAttribute('data-lot') || null);
         break;
       case 'new-chat':
         if (guardAuth({ href: '#/messages' }, AUTH_GATE_COPY.chat)) break;
@@ -9032,7 +9226,7 @@
         copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
         break;
       case 'copy-user-id':
-        copyText(el.getAttribute('data-user-id') || '', 'user_id скопирован');
+        copyText(el.getAttribute('data-user-id') || '', 'ID пользователя скопирован');
         break;
       case 'profile-connect-telegram':
         if (state.auth.method === 'telegram') {
@@ -9325,6 +9519,20 @@
       deleteAccount();
     } else if (type === 'purchase-age') {
       confirmPurchaseAge(form);
+    } else if (type === 'registration-age') {
+      var ageCheck = form.querySelector('[data-auth-consent]');
+      var ageBox = form.querySelector('.auth-error');
+      if (!ageCheck || !ageCheck.checked) {
+        if (ageBox) {
+          ageBox.innerHTML = icon('alert', 15) + '<span>Отметьте подтверждение возраста.</span>';
+          ageBox.classList.add('is-show');
+        }
+        return;
+      }
+      var registrationCallback = pendingRegistrationAge;
+      pendingRegistrationAge = null;
+      closeModal();
+      if (registrationCallback) setTimeout(registrationCallback, 190);
     } else if (type === 'checkout') {
       createOrderFromCheckout();
     } else if (type === 'confirm-receipt') {
@@ -9383,6 +9591,17 @@
         saveState();
         if (currentRoute.name === 'dispute' && currentRoute.id === id) render();
       }, 1800);
+    } else if (type === 'individual-request') {
+      var requestText = String((form.querySelector('[name="request"]') || {}).value || '').trim();
+      var requestError = $('#individualRequestError');
+      if (requestText.length < 10) {
+        if (requestError) { requestError.textContent = 'Опишите запрос подробнее — минимум 10 символов.'; requestError.classList.add('show'); }
+        return;
+      }
+      state.tickets.unshift({ id: uid('ticket'), subject: 'Индивидуальный запрос', message: requestText, createdAt: Date.now(), status: 'open' });
+      saveState();
+      closeModal();
+      toast('Индивидуальный запрос отправлен продавцам', 'success');
     } else if (type === 'support') {
       var subject = form.subject.value;
       var text = String(form.message.value || '').trim();
@@ -9396,8 +9615,8 @@
       if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) { toast('Никнейм: 3–24 символов, только буквы и цифры', 'error'); return; }
       if (['admin', 'support', 'escrow', 'nosheno', 'moderator'].indexOf(nickname.toLowerCase()) !== -1) { toast('Этот никнейм зарезервирован', 'error'); return; }
       var settingsUserId = normalizeUserId(form.userId && form.userId.value);
-      if (!userIdLooksValid(settingsUserId)) { toast('user_id: 4–20 символов, только латиница, цифры, дефис и подчёркивание', 'error'); return; }
-      if (userIdIsTaken(settingsUserId)) { toast('Этот user_id уже занят другим пользователем', 'error'); return; }
+      if (!userIdLooksValid(settingsUserId)) { toast('ID пользователя: 4–20 символов, только латиница, цифры, дефис и подчёркивание', 'error'); return; }
+      if (userIdIsTaken(settingsUserId)) { toast('Этот ID уже занят другим пользователем', 'error'); return; }
       state.user.nickname = nickname;
       state.user.userId = settingsUserId;
       if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
