@@ -9,6 +9,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    /* Apply the saved theme before first paint to avoid a dark flash on light theme. */
+    try {
+      var saved = JSON.parse(localStorage.getItem('nosheno_market_v1') || '{}');
+      if (saved && saved.settings && saved.settings.theme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.style.colorScheme = 'light';
+      }
+      /* Guests can browse immediately; boot into auth only when the current
+         route is private, a recovery key is pending, or a foreign-computer
+         session was ended by this reload. */
+      var auth = saved && saved.v === 1 && saved.auth ? saved.auth : null;
+      var authed = saved && saved.v === 1 ? (saved.auth ? !!saved.auth.authenticated : true) : false;
+      var routeName = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || 'catalog';
+      var guarded = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
+      var pendingKey = !!(auth && auth.pendingKey);
+      var ephemeralEnded = !!(auth && auth.ephemeral && auth.authenticated);
+      if (pendingKey || ephemeralEnded || (!authed && guarded.indexOf(routeName) !== -1)) {
+        document.documentElement.setAttribute('data-auth-boot', '');
+      }
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -46,7 +68,7 @@
       </div>
 
       <div class="header-actions">
-        <a class="header-sell" id="headerSellButton" href="#/sell" title="Разместить объявление">
+        <a class="header-sell" id="headerSellButton" href="#/catalog" data-action="open-publish" title="Разместить объявление">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>Разместить</span>
         </a>
@@ -55,6 +77,8 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.3 12.1a1.8 1.8 0 0 1-1.8 1.9H6.5a1.8 1.8 0 0 1-1.8-1.9L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
           <span class="cart-badge hidden" id="cartBadge">0</span>
         </button>
+
+        <button type="button" class="header-login hidden" id="headerLoginButton" data-action="open-auth">Войти</button>
 
         <button type="button" class="balance-pill" id="balanceButton" title="Кошелёк USDT">
           <span class="balance-icon">
@@ -86,7 +110,7 @@
       <div class="footer-brand">
         <svg class="brand-star small" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5c.9 7.4 6.6 13.1 14 14-7.4.9-13.1 6.6-14 14-.9-7.4-6.6-13.1-14-14 7.4-.9 13.1-6.6 14-14Z" fill="currentColor"/></svg>
         <span>NOSHENO</span>
-        <span class="footer-age">18+</span>
+        <span class="footer-age">18 лет</span>
       </div>
       <p class="footer-note">Анонимный P2P-маркетплейс. Все сделки защищены Escrow. Сервис не хранит персональные данные.</p>
       <div class="footer-links">
@@ -107,7 +131,7 @@
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
       <span>Избранное</span>
     </a>
-    <a class="tab-link tab-link-create" href="#/sell" aria-label="Разместить объявление">
+    <a class="tab-link tab-link-create" href="#/catalog" data-action="open-publish" aria-label="Разместить объявление">
       <span class="tab-create-ring">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </span>
@@ -124,15 +148,6 @@
       <span>Профиль</span>
     </a>
   </nav>
-
-  <button type="button" class="support-fab" id="supportFab" aria-label="Чат с поддержкой 24/7" title="Поддержка 24/7">
-    <span class="support-fab-glow" aria-hidden="true"></span>
-    <img src="assets/support-avatar.jpg" alt="">
-    <span class="support-fab-badge" aria-hidden="true">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9.5Z"/></svg>
-    </span>
-    <span class="support-fab-tip">Поддержка 24/7</span>
-  </button>
 
   <div class="modal-root" id="modalRoot"></div>
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
