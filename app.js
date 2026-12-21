@@ -56,7 +56,8 @@
     kitty: { id: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: false },
     sweet: { id: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false },
     roses: { id: 'roses', name: 'RosesShop', avatar: 'assets/avatars/roses.jpg', verified: true, rating: 4.9, reviews: 41, online: true },
-    ardor: { id: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false }
+    ardor: { id: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false },
+    mira: { id: 'mira', name: 'MiraProof', avatar: 'assets/avatars/violet.jpg', verified: true, rating: 4.9, reviews: 8, online: true }
   };
 
   var DEMO_LOTS = [
@@ -558,7 +559,10 @@
       },
       deadline: now + 48 * 3600 * 1000,
       timeline: { frozenAt: created, shippedAt: created + 22 * 3600 * 1000, pickupAt: now - 2 * 3600 * 1000 },
-      buyerConfirmed: false
+      buyerConfirmed: false,
+      reviewPromptPending: false,
+      reviewPromptSeen: false,
+      reviewed: false
     };
   }
 
@@ -576,6 +580,17 @@
           { id: 'm-l-3', type: 'text', from: 'me', text: 'А можно фото получше? ♡', ts: atDayOffset(0, 15, 25), read: true },
           { id: 'm-l-4', type: 'blocked', from: 'system', text: 'Попытка отправить контакт заблокирована', sub: 'Обмен контактами запрещён на платформе NOSHENO', ts: atDayOffset(0, 15, 25) },
           { id: 'm-l-5', type: 'ppv', from: 'seller', image: 'assets/products/pink1.jpg', price: 3, unlocked: false, ts: atDayOffset(0, 15, 26) }
+        ]
+      },
+      {
+        id: 'mira',
+        sellerId: 'mira',
+        unread: 1,
+        updatedAt: atDayOffset(0, 16, 10),
+        bannerDismissed: false,
+        messages: [
+          { id: 'm-mi-1', type: 'text', from: 'seller', text: 'Привет! Свежий пруф этого комплекта — ниже ♡', ts: atDayOffset(0, 16, 8) },
+          { id: 'm-mi-2', type: 'ppv', from: 'seller', image: 'assets/products/black1.jpg', price: 4, unlocked: false, ts: atDayOffset(0, 16, 10) }
         ]
       },
       {
@@ -629,6 +644,7 @@
         unread: 0,
         updatedAt: atDayOffset(5, 20, 5),
         bannerDismissed: false,
+        blockedByOther: true,
         messages: [
           { id: 'm-a-1', type: 'text', from: 'seller', text: 'Хорошего вечера! ♡', ts: atDayOffset(5, 20, 5) }
         ]
@@ -687,6 +703,7 @@
       cart: [],
       orders: [seedOrder()],
       chats: seedChats(),
+      reviews: [],
       transactions: seedTransactions(),
       disputes: [],
       tickets: [],
@@ -707,7 +724,9 @@
         depositNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
-        chatQuery: ''
+        chatQuery: '',
+        profileTab: 'listings',
+        lotFilter: 'all'
       }
     };
   }
@@ -721,7 +740,9 @@
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
-    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
+    if (s.ui.profileTab !== 'reviews') s.ui.profileTab = 'listings';
+    if (!s.ui.lotFilter) s.ui.lotFilter = 'all';
+    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'transactions', 'disputes', 'tickets', 'auctions', 'reviews'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
     s.verification = Object.assign({}, base.verification, s.verification || {});
@@ -735,6 +756,14 @@
     s.chats.forEach(function (c) {
       if (!Array.isArray(c.messages)) c.messages = [];
       c.unread = Number(c.unread) || 0;
+      if (c.sellerId === 'ardor' && typeof c.blockedByOther !== 'boolean') c.blockedByOther = true;
+    });
+    var miraSeed = seedChats().filter(function (c) { return c.sellerId === 'mira'; })[0];
+    if (miraSeed && !s.chats.some(function (c) { return c.sellerId === 'mira'; })) s.chats.push(miraSeed);
+    s.orders.forEach(function (o) {
+      if (typeof o.reviewPromptSeen !== 'boolean') o.reviewPromptSeen = false;
+      if (typeof o.reviewPromptPending !== 'boolean') o.reviewPromptPending = false;
+      if (typeof o.reviewed !== 'boolean') o.reviewed = false;
     });
     return s;
   }
@@ -1252,11 +1281,20 @@
       '</aside>';
   }
 
+  function cartActionsInnerHtml(lot) {
+    var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
+    return '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon(inCart ? 'check' : 'cart', 14) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
+      (inCart ? '<button type="button" class="cart-minus" data-action="remove-cart" data-id="' + esc(lot.id) + '" data-source="card" aria-label="Убрать из корзины" title="Убрать из корзины">' + icon('minus', 15) + '</button>' : '');
+  }
+
+  function cartActionsHtml(lot) {
+    return '<div class="cart-actions">' + cartActionsInnerHtml(lot) + '</div>';
+  }
+
   function productCardHtml(lot) {
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
     var wished = state.wishlist.indexOf(lot.id) !== -1;
-    var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
     return '' +
       '<article class="product-card" data-lot-card="' + esc(lot.id) + '">' +
         '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
@@ -1279,7 +1317,7 @@
           '</div>' +
           '<div class="product-bottom">' +
             '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' +
-            '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 14) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
+            cartActionsHtml(lot) +
           '</div>' +
         '</div>' +
       '</article>';
@@ -1645,7 +1683,7 @@
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
 
-    return '<div class="full-layout">' +
+    return '<div class="full-layout favorites-page">' +
       '<div class="favorites-head">' +
         '<div><h1>Избранное</h1><div class="count">' + lots.length + ' ' + plural(lots.length, ['товар', 'товара', 'товаров']) + '</div></div>' +
         (lots.length ? '<button type="button" class="btn btn-secondary" data-action="clear-wishlist">' + icon('trash', 14) + 'Очистить избранное</button>' : '') +
@@ -1668,8 +1706,14 @@
     toast('Товар добавлен в корзину', 'success');
     var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + lotId + '"]');
     if (btn) {
-      btn.classList.add('added');
-      btn.innerHTML = icon('check', 14) + 'В корзине';
+      var wrap = btn.closest('.cart-actions');
+      if (wrap) wrap.innerHTML = cartActionsInnerHtml(lot);
+      else {
+        btn.classList.add('added');
+        btn.innerHTML = icon('check', 14) + 'В корзине';
+      }
+      btn = document.querySelector('[data-action="add-to-cart"][data-id="' + lotId + '"]');
+      if (btn) { btn.classList.remove('cart-pop'); void btn.offsetWidth; btn.classList.add('cart-pop'); }
     }
   }
 
@@ -1713,17 +1757,27 @@
     document.body.classList.add('cart-drawer-open');
   }
 
-  function removeCartItem(id) {
+  function removeCartItem(id, source) {
+    var lot = getLotById(id);
     state.cart = state.cart.filter(function (c) { return c.lotId !== id; });
     saveState();
     updateHeader();
+    if (source === 'card') {
+      var wrap = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
+      if (wrap && wrap.closest('.cart-actions') && lot) {
+        wrap.closest('.cart-actions').outerHTML = cartActionsHtml(lot);
+        var fresh = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
+        if (fresh) { fresh.classList.add('cart-pop'); }
+      }
+      toast('Товар убран из корзины', 'info');
+      return;
+    }
     openCartDrawer();
     toast('Товар удалён из корзины', 'info');
     if (currentRoute.name === 'catalog' || currentRoute.name === 'product') {
       var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
-      if (btn) {
-        btn.classList.remove('added');
-        btn.innerHTML = icon('cart', 14) + 'В корзину';
+      if (btn && btn.closest('.cart-actions') && lot) {
+        btn.closest('.cart-actions').outerHTML = cartActionsHtml(lot);
       }
     }
   }
@@ -1874,12 +1928,20 @@
         auc.paidAt = now;
       }
     }
+    var orderSeller = (order.items[0] && order.items[0].seller) ? order.items[0].seller : null;
+    var orderChat = orderSeller && orderSeller.id && orderSeller.id !== 'me' ? ensureChat(orderSeller.id) : null;
+    if (orderChat) {
+      orderChat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Заказ #' + order.id + ' оформлен. Средства заморожены в Escrow.', ts: now });
+      orderChat.updatedAt = now;
+      orderChat.bannerDismissed = true;
+    }
     saveState();
     pendingCheckout = null;
     closeModal();
     updateHeader();
-    toast('Заказ #' + order.id + ' оплачен. Средства заморожены в Escrow', 'success');
-    navigateTo('#/order/' + order.id);
+    toast('Заказ #' + order.id + ' оплачен. Открываем чат с продавцом', 'success');
+    if (orderChat) navigateTo('#/messages/' + orderChat.id);
+    else navigateTo('#/order/' + order.id);
     return order;
   }
 
@@ -2109,7 +2171,7 @@
       }).join('') +
     '</div>';
 
-    return '<div class="account-layout">' +
+    return '<div class="account-layout order-page">' +
       accountSidebar('orders') +
       '<div class="account-main">' +
         '<a class="order-back" href="#/orders">' + icon('arrowLeft', 14) + 'Назад к заказам</a>' +
@@ -2126,7 +2188,7 @@
               '<span class="order-price">' + icon('box', 14) + money(order.total) + ' USDT</span>' +
             '</div>' +
           '</div>' +
-          '<div class="escrow-pill">' + icon('lock', 14) + (isCompleted ? 'Сделка завершена' : (isDispute ? 'Сделка в арбитраже' : 'Сделка под защитой Escrow')) + ' <span class="info-dot" title="Средства хранятся на защищённом счёте до подтверждения">?</span></div>' +
+          '<div class="escrow-pill' + (isCompleted ? ' completed' : '') + '">' + icon('lock', 14) + (isCompleted ? 'Сделка завершена.' : (isDispute ? 'Сделка в арбитраже' : 'Сделка под защитой Escrow')) + (isCompleted ? '' : ' <span class="info-dot" title="Средства хранятся на защищённом счёте до подтверждения">?</span>') + '</div>' +
         '</div>' +
 
         timeline +
@@ -2183,6 +2245,8 @@
     order.status = 'completed';
     order.buyerConfirmed = true;
     order.completedAt = Date.now();
+    order.reviewPromptPending = true;
+    order.reviewPromptSeen = false;
     saveState();
     closeModal();
     render();
@@ -2257,11 +2321,155 @@
       if (pm.type === 'text' && pm.from === 'seller') return { icon: 'message', text: pm.text };
     }
     var last = chat.messages[chat.messages.length - 1];
-    if (!last) return { icon: 'message', text: 'Начните диалог' };
+    if (!last) return { icon: 'message', text: chat.clearedAt ? 'Переписка очищена' : 'Начните диалог' };
     if (last.type === 'blocked') return { icon: 'lock', text: 'Контакт заблокирован' };
     if (last.type === 'ppv') return { icon: 'lock', text: 'Фото-пруф' };
     if (last.type === 'image') return { icon: 'image', text: 'Фото' };
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
+  }
+
+  var reviewDraft = { rating: 0, orderId: null };
+
+  function orderHasSeller(order, sellerId) {
+    return !!order && (order.items || []).some(function (it) {
+      return it.seller && String(it.seller.id) === String(sellerId);
+    });
+  }
+
+  function reviewableOrderForSeller(sellerId) {
+    return state.orders.filter(function (o) {
+      return o.buyerConfirmed && o.status === 'completed' && !o.reviewed && orderHasSeller(o, sellerId);
+    })[0] || null;
+  }
+
+  function reviewStarButtonsHtml(rating) {
+    var values = [1, 2, 3, 4, 5];
+    return values.map(function (v) {
+      return '<button type="button" class="review-star-btn ' + (v <= rating ? 'active' : '') + '" data-action="review-star" data-value="' + v + '" aria-label="' + v + ' ' + plural(v, ['звезда', 'звезды', 'звёзд']) + '">' + icon('star', 30) + '</button>';
+    }).join('');
+  }
+
+  function reviewRatingLabel(rating) {
+    var labels = ['', 'Плохо', 'Так себе', 'Нормально', 'Хорошо', 'Отлично'];
+    return labels[rating] || 'Выберите оценку';
+  }
+
+  function openReviewModal(orderId, opts) {
+    var order = orderById(orderId);
+    if (!order) return;
+    if (order.reviewed) { toast('Вы уже оставили отзыв по этому заказу', 'info'); return; }
+    reviewDraft = { rating: 0, orderId: order.id };
+    var item = (order.items || [])[0] || {};
+    var seller = item.seller || { name: 'Продавец' };
+    var promptMode = !!(opts && opts.prompt);
+    var html = '<form data-form="review" data-id="' + esc(order.id) + '" class="review-modal">' +
+      '<div class="modal-head"><div class="modal-head-text">' +
+        '<div class="modal-title">' + (promptMode ? 'Оцените, как прошла покупка' : 'Оставить отзыв') + '</div>' +
+        '<div class="modal-sub">' + esc(seller.name) + ' · заказ #' + esc(order.id) + '</div>' +
+      '</div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="review-product"><img src="' + esc(safeImage(item.image)) + '" alt=""><div><strong>' + esc(item.title || 'Заказ') + '</strong><span>' + money(order.total) + ' USDT · Escrow</span></div><span class="review-product-done">' + icon('checkCircle', 12) + 'Получено</span></div>' +
+        '<div class="review-stars-wrap">' +
+          '<div class="review-stars" data-review-stars>' + reviewStarButtonsHtml(0) + '</div>' +
+          '<div class="review-stars-label" id="reviewStarsLabel">Выберите оценку</div>' +
+        '</div>' +
+        '<div class="field"><label>Что понравилось</label><textarea class="input review-textarea" name="liked" maxlength="300" placeholder="Качество товара, упаковка, скорость отправки..."></textarea></div>' +
+        '<div class="field"><label>' + (promptMode ? 'Что не понравилось' : 'Что можно улучшить') + '</label><textarea class="input review-textarea" name="improved" maxlength="300" placeholder="' + (promptMode ? 'Что не понравилось или можно сделать лучше' : 'Что стоит изменить в следующий раз') + '"></textarea></div>' +
+        '<div class="modal-error" id="reviewError"></div>' +
+        '<input type="hidden" name="rating" value="0">' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Позже</button><button type="submit" class="btn btn-primary">' + icon('star', 14) + 'Опубликовать отзыв</button></div>' +
+    '</form>';
+    openModal(html, { narrow: true });
+    setTimeout(bindReviewStars, 40);
+  }
+
+  function paintReviewStars(rating) {
+    var stars = document.querySelector('[data-review-stars]');
+    if (!stars) return;
+    Array.prototype.forEach.call(stars.querySelectorAll('.review-star-btn'), function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-value')) <= rating);
+    });
+    var label = $('#reviewStarsLabel');
+    if (label) label.textContent = reviewRatingLabel(rating);
+    var hidden = document.querySelector('form[data-form="review"] input[name="rating"]');
+    if (hidden) hidden.value = String(rating);
+  }
+
+  function bindReviewStars() {
+    var stars = document.querySelector('[data-review-stars]');
+    if (!stars) return;
+    Array.prototype.forEach.call(stars.querySelectorAll('.review-star-btn'), function (b) {
+      b.addEventListener('mouseenter', function () { paintReviewStars(Number(b.getAttribute('data-value'))); });
+      b.addEventListener('click', function () {
+        reviewDraft.rating = Number(b.getAttribute('data-value')) || 0;
+        paintReviewStars(reviewDraft.rating);
+        b.classList.remove('star-pop');
+        void b.offsetWidth;
+        b.classList.add('star-pop');
+      });
+    });
+    stars.addEventListener('mouseleave', function () { paintReviewStars(reviewDraft.rating); });
+  }
+
+  function submitReview(orderId, form) {
+    var order = orderById(orderId);
+    if (!order) return;
+    var rating = Number(reviewDraft.rating || form.rating.value || 0);
+    var err = $('#reviewError');
+    if (!rating) {
+      if (err) { err.textContent = 'Поставьте оценку от 1 до 5 звёзд'; err.classList.add('show'); }
+      return;
+    }
+    var liked = String(form.liked.value || '').trim();
+    var improved = String(form.improved.value || '').trim();
+    var item = (order.items || [])[0] || {};
+    var seller = item.seller || {};
+    var parts = [];
+    if (liked) parts.push('Что понравилось: ' + liked);
+    if (improved) parts.push('Что можно улучшить: ' + improved);
+    state.reviews.unshift({
+      id: uid('rev'),
+      orderId: order.id,
+      sellerId: seller.id || null,
+      sellerName: seller.name || 'Продавец',
+      author: state.user.nickname,
+      rating: rating,
+      liked: liked,
+      improved: improved,
+      text: parts.join(' · ') || 'Покупка прошла отлично.',
+      ts: Date.now()
+    });
+    order.reviewed = true;
+    order.reviewedAt = Date.now();
+    order.reviewRating = rating;
+    order.reviewPromptPending = false;
+    order.reviewPromptSeen = true;
+    saveState();
+    closeModal();
+    render();
+    updateHeader();
+    toast('Спасибо! Отзыв опубликован в профиле продавца', 'success');
+  }
+
+  function maybeShowReviewPrompt() {
+    var order = state.orders.filter(function (o) {
+      return o.reviewPromptPending && !o.reviewPromptSeen && !o.reviewed;
+    })[0];
+    if (!order) return;
+    order.reviewPromptSeen = true;
+    saveState();
+    setTimeout(function () { openReviewModal(order.id, { prompt: true }); }, 700);
+  }
+
+  function chatReviewCtaHtml(sellerId) {
+    var order = reviewableOrderForSeller(sellerId);
+    if (!order) return '';
+    return '<div class="chat-review-cta">' +
+      '<span class="chat-review-cta-icon">' + icon('star', 17) + '</span>' +
+      '<div><strong>Как прошла покупка?</strong><span>Оцените продавца — отзыв появится в его профиле</span></div>' +
+      '<button type="button" class="btn btn-primary" data-action="open-review" data-id="' + esc(order.id) + '">Оценить</button>' +
+    '</div>';
   }
 
   function renderMessagesPage(chatId) {
@@ -2275,7 +2483,7 @@
       if (!seller) return '';
       var preview = chatPreview(chat);
       var hidden = q && (seller.name + ' ' + preview.text).toLowerCase().indexOf(q) === -1;
-      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + ' ' + (hidden ? 'hidden' : '') + '" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
+      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + ' ' + (hidden ? 'hidden' : '') + '" href="#/messages/' + encodeURIComponent(chat.id) + '" draggable="false">' +
         '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
         '<div class="chat-item-main">' +
           '<div class="chat-item-top">' +
@@ -2337,18 +2545,20 @@
           '</div>' +
         '</div>' +
         banner +
+        chatReviewCtaHtml(activeChat.sellerId) +
         '<div class="chat-scroll" id="chatScroll">' +
           '<div class="system-row" style="margin-top:0"><span class="badge badge-muted">' + formatChatDay(activeChat.messages[0] ? activeChat.messages[0].ts : Date.now()) + '</span></div>' +
           messagesHtml +
         '</div>' +
-        '<form class="composer" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
+        (activeChat.blockedByOther ? '<div class="composer-blocked-note">' + icon('alert', 14) + '<span><strong>!</strong> Отправка сообщений ограничена.</span></div>' : '') +
+        '<form class="composer' + (activeChat.blockedByOther ? ' is-blocked' : '') + '" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
           '<div class="composer-inner">' +
-            '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото">' + icon('paperclip', 18) + '</button>' +
-            '<input type="text" id="chatInput" name="message" placeholder="Написать сообщение..." autocomplete="off" maxlength="800">' +
+            '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото"' + (activeChat.blockedByOther ? ' disabled' : '') + '>' + icon('paperclip', 18) + '</button>' +
+            '<input type="text" id="chatInput" name="message" placeholder="' + (activeChat.blockedByOther ? 'Отправка сообщений ограничена.' : 'Написать сообщение...') + '" autocomplete="off" maxlength="800"' + (activeChat.blockedByOther ? ' disabled' : '') + '>' +
             '<span class="composer-emoji">' +
-              '<button type="button" data-action="toggle-emoji" aria-label="Эмодзи">' + icon('smile', 18) + '</button>' +
+              '<button type="button" data-action="toggle-emoji" aria-label="Эмодзи"' + (activeChat.blockedByOther ? ' disabled' : '') + '>' + icon('smile', 18) + '</button>' +
             '</span>' +
-            '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
+            '<button type="submit" class="send-btn" aria-label="Отправить"' + (activeChat.blockedByOther ? ' disabled' : '') + '>' + icon('send', 17) + '</button>' +
           '</div>' +
           '<div class="composer-note">' + icon('shieldCheck', 10) + 'Переписка защищена Escrow · Anti-Leak фильтр включён</div>' +
           '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
@@ -2372,10 +2582,10 @@
     if (msg.type === 'ppv') {
       var unlocked = !!msg.unlocked;
       return '<div class="ppv-wrap"><div class="ppv-card ' + (unlocked ? 'unlocked' : '') + '">' +
-        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото-пруф">' +
+        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото-пруф" draggable="false">' +
         (unlocked
           ? '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован</div>'
-          : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + money(msg.price) + ' USDT</button></div>') +
+          : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><span class="ppv-suspense">Секретный пруф · откроется после оплаты</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + money(msg.price) + ' USDT</button></div>') +
         '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
       '</div></div>';
     }
@@ -2439,6 +2649,10 @@
     if (!chat) return { ok: false };
     text = String(text || '').trim();
     if (!text) return { ok: false };
+    if (chat.blockedByOther) {
+      toast('Отправка сообщений ограничена', 'error');
+      return { ok: false, blocked: true };
+    }
 
     if (DLP_REGEX.test(text)) {
       var blockedTs = nextChatTs(chat);
@@ -2909,13 +3123,64 @@
      Profile
      ============================================================ */
 
+  var PROFILE_LOT_STATUSES = [
+    { id: 'all', label: 'Все' },
+    { id: 'active', label: 'Активные' },
+    { id: 'moderation', label: 'На модерации' },
+    { id: 'paused', label: 'На паузе' },
+    { id: 'draft', label: 'Черновики' },
+    { id: 'sold', label: 'Проданные' }
+  ];
+
+  function ownLotStatus(lot) { return (lot && lot.status) || 'active'; }
+
+  function ownLotStatusMeta(lot) {
+    switch (ownLotStatus(lot)) {
+      case 'moderation': return { label: 'на модерации', cls: 'moderation' };
+      case 'paused': return { label: 'на паузе', cls: 'paused' };
+      case 'draft': return { label: 'черновик', cls: 'draft' };
+      case 'sold': return { label: 'продан', cls: 'sold' };
+      default: return { label: 'активно', cls: 'active' };
+    }
+  }
+
+  function ownProfileReviewsHtml() {
+    var me = {
+      id: 'me', name: state.user.nickname, avatar: state.user.avatar,
+      verified: state.user.verified, rating: state.user.rating,
+      reviews: state.user.reviews, online: true
+    };
+    var reviews = sellerReviewsFor(me);
+    var rows = reviews.map(function (r) {
+      return '<div class="review-row">' +
+        '<div class="review-top"><span class="review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><strong>' + esc(r.author) + '</strong>' +
+          '<span class="review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 10); }).join('') + '</span>' +
+          '<span class="review-date">' + formatDateShort(r.ts) + '</span></div>' +
+        '<p>' + esc(r.text) + '</p></div>';
+    }).join('');
+    return '<div class="section-panel panel profile-reviews-panel">' +
+      '<div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(state.user.rating) + '</span></div>' +
+      (rows || '<div class="empty-state compact" style="min-height:150px;padding:20px"><div class="empty-text" style="margin:0">Пока нет отзывов о ваших сделках.</div></div>') +
+    '</div>';
+  }
+
   function renderProfilePage() {
     var user = state.user;
     var ownLots = state.lots;
-    var lotsHtml = ownLots.length ? ownLots.map(function (lot) {
-      return '<div class="my-lot-row">' +
+    var profileTab = state.ui.profileTab === 'reviews' ? 'reviews' : 'listings';
+    var lotFilter = state.ui.lotFilter || 'all';
+    var filteredLots = ownLots.filter(function (lot) {
+      return lotFilter === 'all' || ownLotStatus(lot) === lotFilter;
+    });
+    var lotFilterTabs = PROFILE_LOT_STATUSES.map(function (st) {
+      var count = st.id === 'all' ? ownLots.length : ownLots.filter(function (lot) { return ownLotStatus(lot) === st.id; }).length;
+      return '<button type="button" class="profile-lot-tab ' + (lotFilter === st.id ? 'active' : '') + '" data-action="lot-filter" data-filter="' + st.id + '">' + st.label + '<span>' + count + '</span></button>';
+    }).join('');
+    var lotsHtml = filteredLots.length ? filteredLots.map(function (lot) {
+      var meta = ownLotStatusMeta(lot);
+      return '<div class="my-lot-row my-lot-' + meta.cls + '">' +
         '<img class="my-lot-thumb" src="' + esc(lotImages(lot)[0]) + '" alt="">' +
-        '<div><div class="my-lot-title">' + esc(lot.title) + '</div><div class="my-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || '') + ' · ' + money(lot.price) + ' USDT · активно</div></div>' +
+        '<div><div class="my-lot-title">' + esc(lot.title) + '</div><div class="my-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || '') + ' · ' + money(lot.price) + ' USDT · <span class="lot-status ' + meta.cls + '">' + meta.label + '</span></div></div>' +
         '<span class="my-lot-price">' + money(lot.price) + ' USDT</span>' +
         '<div class="my-lot-actions">' +
           '<a class="mini-btn" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="Открыть">' + icon('eye', 14) + '</a>' +
@@ -2924,7 +3189,7 @@
       '</div>';
     }).join('') : '<div class="empty-state compact" style="border:0;background:transparent;min-height:170px;padding:14px">' +
       '<div class="empty-orbit" style="width:46px;height:46px">' + icon('package', 20) + '</div>' +
-      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.') + '</div>' +
+      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : (ownLots.length ? 'В этом разделе пока нет объявлений.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.')) + '</div>' +
       (isSellBlocked()
         ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 14) + 'Размещение недоступно</button>'
         : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>') +
@@ -2957,11 +3222,17 @@
         '<div class="profile-stat"><strong>' + state.wishlist.length + '</strong><span>в избранном</span></div>' +
       '</div>' +
 
+      '<div class="profile-tabs" role="tablist" aria-label="Разделы профиля">' +
+        '<button type="button" class="profile-tab ' + (profileTab === 'listings' ? 'active' : '') + '" data-action="profile-tab" data-tab="listings">' + icon('grid', 14) + 'Объявления</button>' +
+        '<button type="button" class="profile-tab ' + (profileTab === 'reviews' ? 'active' : '') + '" data-action="profile-tab" data-tab="reviews">' + icon('star', 14) + 'Отзывы<span class="profile-tab-count">' + state.user.reviews + '</span></button>' +
+      '</div>' +
+      '<div class="profile-tab-pane listings ' + (profileTab === 'listings' ? 'active' : '') + '">' +
       '<div class="profile-grid">' +
         '<div>' +
           '<div class="section-panel panel">' +
             '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span>' + (isSellBlocked() ? '<span class="right-action link-arrow is-disabled" style="font-size:11px">' + icon('lock', 12) + 'Недоступно</span>' : '<a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a>') + '</div>' +
-            lotsHtml +
+            '<div class="profile-lot-tabs" role="tablist" aria-label="Статусы объявлений">' + lotFilterTabs + '</div>' +
+            '<div class="my-lots-list">' + lotsHtml + '</div>' +
           '</div>' +
           '<div class="section-panel panel">' +
             '<div class="section-title-row"><h2>Покупки и сделки</h2></div>' +
@@ -2993,6 +3264,8 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      '</div>' +
+      '<div class="profile-tab-pane reviews ' + (profileTab === 'reviews' ? 'active' : '') + '">' + ownProfileReviewsHtml() + '</div>' +
     '</div>';
   }
 
@@ -3233,6 +3506,7 @@
       sellerId: 'me',
       rating: 5,
       reviews: 0,
+      status: 'active',
       images: sellPhotos.slice(0, 6),
       tags: tags,
       description: description,
@@ -3581,22 +3855,29 @@
     var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
     var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
     var isMine = !!(top && top.me);
-    return '<article class="auction-card ' + (st === 'ended' ? 'is-ended' : '') + '">' +
-      '<a class="auction-media" href="#/auction/' + encodeURIComponent(a.id) + '">' +
-        '<img src="' + esc(safeImage((a.images || [])[0])) + '" alt="' + esc(a.title) + '" loading="lazy" decoding="async">' +
+    var isLive = st === 'live';
+    var mediaOpen = '<a class="auction-media" href="#/auction/' + encodeURIComponent(a.id) + '">';
+    var mediaClosed = '<div class="auction-media is-locked" aria-disabled="true">';
+    var titleOpen = '<a class="auction-title" href="#/auction/' + encodeURIComponent(a.id) + '">';
+    var titleClosed = '<div class="auction-title is-locked">';
+    return '<article class="auction-card ' + (isLive ? '' : 'is-ended is-unclickable') + '">' +
+      (isLive ? mediaOpen : mediaClosed) +
+        '<img src="' + esc(safeImage((a.images || [])[0])) + '" alt="' + esc(a.title) + '" loading="lazy" decoding="async" draggable="false">' +
         '<span class="auction-media-top">' + auctionStatusPill(a) + '<span class="auction-bids-badge">' + icon('users', 11) + a.bids.length + '</span></span>' +
         '<span class="auction-media-gradient"></span>' +
-        '<span class="auction-media-timer">' + (st === 'live' ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">Торги завершены</span>') + '</span>' +
-      '</a>' +
+        '<span class="auction-media-timer">' + (isLive ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">' + icon('lock', 10) + 'Торги завершены</span>') + '</span>' +
+      (isLive ? '</a>' : '</div>') +
       '<div class="auction-body">' +
         '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
-        '<a class="auction-title" href="#/auction/' + encodeURIComponent(a.id) + '">' + esc(a.title) + '</a>' +
+        (isLive ? titleOpen : titleClosed) + esc(a.title) + (isLive ? '</a>' : '</div>') +
         '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong></div><div class="auction-step">шаг ' + money(a.minStep) + '</div></div>' +
         '<div class="auction-card-foot">' +
           '<span class="auction-buyout">Выкуп ' + money(a.buyout) + ' USDT</span>' +
-          (st === 'live'
+          (isLive
             ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 13) + 'Ставка</button>'
-            : (auctionIsWinner(a) ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">Оплатить</button>' : '<a class="btn btn-secondary auction-bid-btn" href="#/auction/' + encodeURIComponent(a.id) + '">Итоги</a>')) +
+            : (auctionIsWinner(a)
+              ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">Оплатить</button>'
+              : '<span class="btn btn-secondary auction-bid-btn is-disabled" aria-disabled="true">' + icon('lock', 12) + 'Торги закрыты</span>')) +
         '</div>' +
       '</div>' +
     '</article>';
@@ -3638,6 +3919,17 @@
       return '<div class="full-layout"><div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Аукцион не найден</h2><div class="empty-actions"><a class="btn btn-primary" href="#/auctions">К аукционам</a></div></div></div>';
     }
     var st = auctionStatus(a);
+    if (st !== 'live') {
+      return '<div class="full-layout">' +
+        '<a class="back-link" href="#/auctions">' + icon('arrowLeft', 14) + 'Все аукционы</a>' +
+        '<div class="auction-closed-page panel">' +
+          '<div class="auction-closed-icon">' + icon('lock', 26) + '</div>' +
+          '<h1>Торги завершены</h1>' +
+          '<p>Этот лот больше не принимает ставки и недоступен для просмотра. Итоги закрытых аукционов не открываются.</p>' +
+          '<a class="btn btn-primary" href="#/auctions">' + icon('gavel', 14) + 'К аукционам</a>' +
+        '</div>' +
+      '</div>';
+    }
     var top = auctionTopBid(a);
     var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
     var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
@@ -4118,9 +4410,13 @@
       { author: 'm***4', rating: 5, text: 'Очень аккуратно всё сложено, аромат сохранился. Escrow сработал без задержек, рекомендую.', days: 9 },
       { author: 'k***2', rating: 4, text: 'Всё хорошо, доставка заняла на день дольше. Продавец предупредил заранее и держал в курсе.', days: 21 }
     ];
-    return base.map(function (r) {
+    var seeded = base.map(function (r) {
       return Object.assign({}, r, { seller: seller.name, ts: Date.now() - r.days * 86400000 });
     });
+    var stored = (state.reviews || []).filter(function (r) { return r.sellerId === seller.id; }).map(function (r) {
+      return { author: r.author, rating: r.rating, text: r.text, seller: seller.name, ts: r.ts, fresh: true };
+    });
+    return stored.concat(seeded).sort(function (a, b) { return b.ts - a.ts; });
   }
 
   function openSellerProfile(sellerId) {
@@ -4148,12 +4444,16 @@
       '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '<div class="seller-cover"><span class="seller-cover-glow"></span></div>' +
       '<div class="seller-profile-main">' +
-        '<div class="seller-profile-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="seller-profile-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + '<span class="seller-online-dot ' + (seller.online ? 'online' : 'offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span>' + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
         '<div class="seller-profile-info"><h2>' + esc(seller.name) + '</h2><div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 10) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div><div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + deals + ' сделок</span><span class="badge badge-muted">~ 12 мин ответ</span></div></div>' +
       '</div>' +
       '<div class="seller-stats"><div><strong>' + lots.length + '</strong><span>объявлений</span></div><div><strong>' + deals + '</strong><span>сделок Escrow</span></div><div><strong>' + money(seller.rating) + '</strong><span>рейтинг</span></div></div>' +
-      '<div class="seller-section"><div class="section-title-row"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
-      '<div class="seller-section"><div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(seller.rating) + '</span></div>' + reviewsHtml + '</div>' +
+      '<div class="seller-profile-tabs" role="tablist" aria-label="Разделы профиля продавца">' +
+        '<button type="button" class="seller-profile-tab active" data-action="seller-profile-tab" data-tab="listings">' + icon('grid', 13) + 'Объявления</button>' +
+        '<button type="button" class="seller-profile-tab" data-action="seller-profile-tab" data-tab="reviews">' + icon('star', 13) + 'Отзывы<span>' + reviews.length + '</span></button>' +
+      '</div>' +
+      '<div class="seller-tab-pane listings active"><div class="seller-section"><div class="section-title-row"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div></div>' +
+      '<div class="seller-tab-pane reviews"><div class="seller-section"><div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(seller.rating) + '</span></div>' + reviewsHtml + '</div></div>' +
       '<div class="seller-profile-foot"><button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button><button type="button" class="btn btn-primary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать сообщение</button></div>' +
     '</div>';
     openModal(html, { wide: true });
@@ -4209,6 +4509,18 @@
         break;
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
+        break;
+      case 'profile-tab':
+        state.ui.profileTab = el.getAttribute('data-tab') === 'reviews' ? 'reviews' : 'listings';
+        bumpAnim();
+        saveState();
+        render();
+        break;
+      case 'lot-filter':
+        state.ui.lotFilter = el.getAttribute('data-filter') || 'all';
+        bumpAnim();
+        saveState();
+        render();
         break;
       case 'reset-filters':
         state.ui.filters = { wear: 'all', categories: [], scents: [] };
@@ -4272,15 +4584,25 @@
         if (added) state.wishlist.push(wid);
         else state.wishlist.splice(idx, 1);
         saveState();
-        render();
-        toast(added ? 'Добавлено в избранное' : 'Удалено из избранного', added ? 'success' : 'info');
+        var favBtn = el;
+        favBtn.classList.toggle('active', added);
+        favBtn.classList.remove('heart-pop');
+        void favBtn.offsetWidth;
+        favBtn.classList.add('heart-pop');
+        var favCard = favBtn.closest('.product-card');
+        if (!added && currentRoute.name === 'favorites' && favCard) {
+          favCard.classList.add('fav-leave');
+          setTimeout(function () { render(); }, 300);
+        } else {
+          setTimeout(function () { favBtn.classList.remove('heart-pop'); }, 620);
+        }
         break;
       }
       case 'add-to-cart':
         addToCart(id);
         break;
       case 'remove-cart':
-        removeCartItem(id);
+        removeCartItem(id, el.getAttribute('data-source'));
         break;
       case 'checkout-cart':
         openCheckoutForCart();
@@ -4349,6 +4671,7 @@
         var chat = chatById(id);
         if (chat) {
           chat.messages = [];
+          chat.clearedAt = Date.now();
           chat.updatedAt = Date.now();
           saveState();
         }
@@ -4356,6 +4679,14 @@
         render();
         updateHeader();
         toast('Переписка очищена', 'info');
+        break;
+      }
+      case 'open-review':
+        openReviewModal(id);
+        break;
+      case 'review-star': {
+        reviewDraft.rating = Number(el.getAttribute('data-value')) || 0;
+        paintReviewStars(reviewDraft.rating);
         break;
       }
       case 'report-user':
@@ -4532,6 +4863,19 @@
       case 'auction-checkout':
         openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
         break;
+      case 'seller-profile-tab': {
+        var profileModal = el.closest('.seller-profile-modal');
+        if (profileModal) {
+          var tabName = el.getAttribute('data-tab') === 'reviews' ? 'reviews' : 'listings';
+          Array.prototype.forEach.call(profileModal.querySelectorAll('.seller-profile-tab'), function (b) {
+            b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+          });
+          Array.prototype.forEach.call(profileModal.querySelectorAll('.seller-tab-pane'), function (pane) {
+            pane.classList.toggle('active', pane.classList.contains(tabName));
+          });
+        }
+        break;
+      }
       case 'seller-profile':
         openSellerProfile(el.getAttribute('data-seller') || id);
         break;
@@ -4575,6 +4919,28 @@
     handleActionClick(e);
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
       closeModal();
+    }
+  });
+
+  document.addEventListener('dragstart', function (e) {
+    var t = e.target;
+    if (t && t.closest && (t.closest('.chat-item') || t.closest('.ppv-card'))) e.preventDefault();
+  });
+
+  document.addEventListener('contextmenu', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.ppv-card')) {
+      e.preventDefault();
+      toast('Копирование и сохранение пруфа недоступны', 'info');
+    }
+  });
+
+  document.addEventListener('copy', function (e) {
+    var sel = window.getSelection && window.getSelection();
+    var node = sel && sel.anchorNode;
+    var el = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (el && el.closest && el.closest('.ppv-card')) {
+      e.preventDefault();
+      toast('Копирование пруфа запрещено', 'info');
     }
   });
 
@@ -4641,6 +5007,8 @@
         saveState();
         if (currentRoute.name === 'dispute' && currentRoute.id === id) render();
       }, 1800);
+    } else if (type === 'review') {
+      submitReview(id, form);
     } else if (type === 'support') {
       var subject = form.subject.value;
       var text = String(form.message.value || '').trim();
@@ -4889,8 +5257,12 @@
 
     window.addEventListener('hashchange', function () {
       closeAllModals();
-      render();
-      window.scrollTo(0, 0);
+      function doRender() { render(); window.scrollTo(0, 0); }
+      if (document.startViewTransition) {
+        try { document.startViewTransition(doRender); } catch (e) { doRender(); }
+      } else {
+        doRender();
+      }
     });
   }
 
@@ -4901,6 +5273,7 @@
     bindEvents();
     render();
     startCountdownTicker();
+    maybeShowReviewPrompt();
   }
 
   if (document.readyState === 'loading') {
