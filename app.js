@@ -8698,6 +8698,7 @@
           images: photoUrls,
           thumbs: photoThumbs,
           video: videoUrl || '',
+          videoDuration: publishVideo ? Number(publishVideo.duration) || 0 : 0,
           videoCover: (d.coverVideo ? videoUrl : '') || '',
           videoPoster: videoPoster,
           tags: lotTags,
@@ -8726,6 +8727,7 @@
             lot.views = existing.views || 0;
             lot.favorites = existing.favorites || 0;
             lot.video = videoUrl || existing.video || '';
+            lot.videoDuration = publishVideo ? (Number(publishVideo.duration) || existing.videoDuration || 0) : (existing.videoDuration || 0);
             lot.videoCover = d.coverVideo ? (videoUrl || existing.videoCover || '') : '';
             lot.thumbs = photoThumbs.length ? photoThumbs : (existing.thumbs || []);
             lot.videoPoster = videoPoster || existing.videoPoster || '';
@@ -8788,6 +8790,7 @@
         closeModal();
         toast(d.mode === 'auction' ? 'Аукцион опубликован' : 'Объявление опубликовано', 'success');
         navigateTo(destination);
+        publishSubmitting = false;
       } catch (err) {
         publishSubmitting = false;
         toast('Не удалось опубликовать лот', 'error');
@@ -9101,15 +9104,36 @@
       size: lot.size || 'M',
       wear: lot.wear || '1-2',
       scent: lot.scent || 'natural',
-      photos: (lot.images || []).map(function (url) { return { type: 'image', url: url }; }),
+      photos: (lot.images || []).map(function (url, i) {
+        return { type: 'image', url: url, thumb: (lot.thumbs || [])[i] || url };
+      }),
       cover: 0,
       optionRows: options,
       delivery: lot.delivery || 'ready',
       packaging: lot.packaging !== false,
       rules: true
     });
+    var existingVideo = String(lot.video || lot.videoCover || '');
     closeAllModals();
+    publishVideo = null;
     openPublishModal(lot.id);
+    if (existingVideo && publishDraftState) {
+      publishVideo = {
+        sourceFile: null,
+        url: existingVideo,
+        name: 'Видео лота',
+        duration: Number(lot.videoDuration) || 0,
+        status: 'ready',
+        compressed: true,
+        poster: lot.videoPoster || '',
+        preview: lot.videoPoster || ''
+      };
+      publishDraftState.videoName = 'Видео лота';
+      publishDraftState.videoDuration = Number(lot.videoDuration) || 0;
+      publishDraftState.coverVideo = !!lot.videoCover;
+      refreshPublishMedia();
+      savePublishDraft(false);
+    }
   }
 
   /* ============================================================
