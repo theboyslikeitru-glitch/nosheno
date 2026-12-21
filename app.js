@@ -805,8 +805,7 @@
         withdrawNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
-        chatQuery: '',
-        favoritesSort: 'added'
+        chatQuery: ''
       }
     };
   }
@@ -2968,7 +2967,7 @@
         (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
         '<div class="product-body">' +
           '<div class="product-title-row">' +
-            '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '" title="' + esc(lot.title) + '">' + esc(lot.title) + '</a>' +
+            '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>' +
           '</div>' +
           '<div class="product-seller">' +
             '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
@@ -3099,24 +3098,13 @@
     }
 
     var found = total + ' ' + plural(total, ['товар', 'товара', 'товаров']);
-    var demoNote = state.showDemo
-      ? '<button type="button" class="catalog-hero-demo" data-action="hide-demo" title="Скрыть демонстрационные товары">' + icon('eyeOff', 11) + 'Демо-витрина · Скрыть</button>'
-      : '';
-    var catalogHero = '<section class="catalog-hero">' +
-      '<div class="catalog-hero-copy">' +
-        '<div class="catalog-hero-brand"><span class="catalog-hero-star">✦</span><span>НОШЕНО</span></div>' +
-        '<p>Покупай уверенность. Продавай с удовольствием.</p>' +
-      '</div>' +
-      '<div class="catalog-hero-benefits">' +
-        '<div class="catalog-hero-benefit"><span class="catalog-hero-ico">' + icon('shieldCheck', 18) + '</span><strong>Безопасные<br>сделки</strong></div>' +
-        '<div class="catalog-hero-benefit"><span class="catalog-hero-ico">' + icon('message', 18) + '</span><strong>Приватный<br>чат</strong></div>' +
-        '<div class="catalog-hero-benefit"><span class="catalog-hero-ico">' + icon('truck', 18) + '</span><strong>Премиум-<br>доставка</strong></div>' +
-      '</div>' +
-      '<div class="catalog-hero-actions">' +
-        '<button type="button" class="btn catalog-hero-cta" data-action="open-premium">Узнать больше ' + icon('arrowRight', 14) + '</button>' +
-        demoNote +
-      '</div>' +
-    '</section>';
+    var demoBanner = state.showDemo ? '' +
+      '<div class="demo-banner">' +
+        icon('sparkles', 15) +
+        '<span><strong>Демо-витрина.</strong> Товары добавлены для примера — их можно скрыть в любой момент.</span>' +
+        '<span class="badge badge-pink">DEMO</span>' +
+        '<button type="button" data-action="hide-demo">Скрыть демо</button>' +
+      '</div>' : '';
 
     return '' +
       '<div class="catalog-layout">' +
@@ -3124,6 +3112,7 @@
         filterSidebar() +
         '<section class="catalog-main">' +
           '<div class="catalog-topline">' + marketSwitchHtml('catalog') + '</div>' +
+          demoBanner +
           '<div class="catalog-toolbar">' +
             '<div class="toolbar-left">' +
               '<button type="button" class="mobile-filter-btn" data-action="toggle-filters">' + icon('sliders', 15) + 'Фильтры</button>' +
@@ -3136,7 +3125,6 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          catalogHero +
           content +
           '<div class="catalog-footer">' +
             '<span class="found-label">Найдено: <strong>' + found + '</strong></span>' +
@@ -3511,10 +3499,6 @@
 
   function renderFavoritesPage() {
     var lots = state.wishlist.map(getLotById).filter(Boolean);
-    var sort = state.ui.favoritesSort || 'added';
-    if (sort === 'added') lots = lots.slice().reverse();
-    if (sort === 'price-asc') lots.sort(function (a, b) { return Number(a.price || 0) - Number(b.price || 0); });
-    if (sort === 'price-desc') lots.sort(function (a, b) { return Number(b.price || 0) - Number(a.price || 0); });
     var content = lots.length
       ? '<div class="product-grid">' + lots.map(productCardHtml).join('') + '</div>'
       : '<div class="empty-state">' +
@@ -3523,25 +3507,11 @@
           '<p class="empty-text">Нажимай на сердечко у товара, чтобы сохранить его здесь.</p>' +
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
-    var sortLabel = sort === 'price-asc' ? 'Сначала дешевле' : (sort === 'price-desc' ? 'Сначала дороже' : 'По дате добавления');
-    var sortControl = '<label class="favorites-sort" title="Сортировка избранного">' +
-        icon('sliders', 15) +
-        '<select data-action="favorites-sort" aria-label="Сортировка избранного">' +
-          '<option value="added"' + (sort === 'added' ? ' selected' : '') + '>По дате добавления</option>' +
-          '<option value="price-asc"' + (sort === 'price-asc' ? ' selected' : '') + '>Сначала дешевле</option>' +
-          '<option value="price-desc"' + (sort === 'price-desc' ? ' selected' : '') + '>Сначала дороже</option>' +
-        '</select>' +
-        '<span class="favorites-sort-current">' + sortLabel + '</span>' +
-        icon('chevronDown', 14) +
-      '</label>';
 
-    return '<div class="full-layout favorites-page">' +
+    return '<div class="full-layout">' +
       '<div class="favorites-head">' +
         '<div><h1>Избранное</h1><div class="count">' + lots.length + ' ' + plural(lots.length, ['товар', 'товара', 'товаров']) + '</div></div>' +
-        '<div class="favorites-head-actions">' +
-          sortControl +
-          (lots.length ? '<button type="button" class="btn btn-secondary favorites-clear" data-action="clear-wishlist">' + icon('trash', 14) + 'Очистить избранное</button>' : '') +
-        '</div>' +
+        (lots.length ? '<button type="button" class="btn btn-secondary" data-action="clear-wishlist">' + icon('trash', 14) + 'Очистить избранное</button>' : '') +
       '</div>' +
       content +
     '</div>';
@@ -4279,7 +4249,6 @@
         '<input type="text" id="chatSearch" placeholder="Поиск по диалогам..." value="' + esc(state.ui.chatQuery || '') + '" autocomplete="off">' +
       '</div></div>' +
       '<div class="chat-list" id="chatList">' + chatListHtml + '</div>' +
-      '<div class="chat-list-foot" title="Продавцы и покупатели онлайн"><span class="status-dot"></span><span>Онлайн: 1247</span>' + icon('chevronRight', 14) + '</div>' +
     '</div>';
 
     var chatPanel = '';
@@ -5972,7 +5941,6 @@
         '<span class="auction-media-top">' + auctionStatusPill(a) + '<span class="auction-bids-badge">' + icon('users', 11) + a.bids.length + '</span></span>' +
         '<span class="auction-media-gradient"></span>' +
         '<span class="auction-media-timer">' + (st === 'live' ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">Торги завершены</span>') + '</span>' +
-        '<span class="auction-seller-float"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</span>' +
       mediaClose +
       '<div class="auction-body">' +
         '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
@@ -9151,13 +9119,6 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
-
-    if (t.matches && t.matches('[data-action="favorites-sort"]')) {
-      state.ui.favoritesSort = t.value || 'added';
-      saveState();
-      render();
-      return;
-    }
 
     if (t.closest && t.closest('.publish-modal')) {
       if (t.id === 'publishMediaInput') {
