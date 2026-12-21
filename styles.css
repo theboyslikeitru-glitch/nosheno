@@ -10236,3 +10236,10 @@ html[data-theme="light"] .publish-option-tip { background: #fff; border-color: #
 html[data-theme="light"] .catalog-demo-btn { background: #fff; border-color: #e4dce9; color: #6f6279; }
 html[data-theme="light"] .catalog-demo-btn:hover, html[data-theme="light"] .catalog-demo-btn.is-active { border-color: #f0b4ca; color: #c21655; background: #fff6f9; }
 .publish-editor-area:empty::before { opacity: .58; }
+
+/* The contenteditable keeps a stray <br> after deleting text; keep the hint. */
+.publish-editor-area.is-empty::before {
+  content: attr(data-placeholder);
+  pointer-events: none;
+  opacity: .58;
+}

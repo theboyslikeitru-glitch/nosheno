@@ -7340,6 +7340,13 @@
     });
   }
 
+  function syncPublishDescPlaceholder() {
+    var desc = $('#publishDesc');
+    if (!desc) return;
+    var empty = !String(desc.innerText || desc.textContent || '').replace(/\u200b/g, '').trim();
+    desc.classList.toggle('is-empty', empty);
+  }
+
   function updatePublishCounter() {
     var title = $('#publishTitle');
     var titleCount = $('#publishTitleCount');
@@ -7349,6 +7356,7 @@
       markPublishLimit(titleCount, titleLength);
     }
     var desc = $('#publishDesc');
+    syncPublishDescPlaceholder();
     var descCount = $('#publishDescCount');
     var descLength = desc ? String(desc.innerText || '').length : 0;
     if (descCount) {
