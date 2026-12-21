@@ -347,6 +347,8 @@
     more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
     play: '<path d="M7 4.5 19 12 7 19.5V4.5Z"/>',
     truck: '<path d="M14 17V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/><path d="M14 9h4l4 4v3a1 1 0 0 1-1 1h-1"/><circle cx="6.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/><path d="M8.7 17.5H15"/>',
+    tag: '<path d="M20.6 13.4 12.6 21.4a2 2 0 0 1-2.8 0L3.6 15.2a2 2 0 0 1-.6-1.4V4.5A1.5 1.5 0 0 1 4.5 3h9.3a2 2 0 0 1 1.4.6l5.4 5.4a2 2 0 0 1 0 2.8Z"/><circle cx="8" cy="8" r="1.4"/>',
+    percent: '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
     package: '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
     mapPin: '<path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
     pin: '<path d="M9 3h6l-1 7 4 4H6l4-4-1-7Z"/><path d="M12 14v7"/>',
@@ -4357,20 +4359,23 @@
   function ensurePurchaseAge(callback) {
     if (state.auth && state.auth.purchaseAgeConfirmed) return true;
     pendingPurchaseAge = callback || null;
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Подтвердите возраст</div><div class="modal-sub">Один раз на аккаунт — перед первой покупкой</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<form data-form="purchase-age" novalidate><div class="modal-body purchase-age-body">' +
-        '<div class="purchase-age-icon">' + icon('shieldCheck', 24) + '</div>' +
-        '<div class="auth-consent purchase-age-consent">' +
+    openModal('<div class="age-confirm-head">' +
+        '<div class="age-confirm-heading"><h2 class="age-confirm-title">Подтвердите возраст</h2><p class="age-confirm-sub">Один раз на аккаунт — перед первой покупкой</p></div>' +
+        '<button type="button" class="age-confirm-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 21) + '</button>' +
+      '</div>' +
+      '<form data-form="purchase-age" novalidate><div class="age-confirm-body">' +
+        '<div class="age-confirm-icon">' + icon('shieldCheck', 46) + '</div>' +
+        '<div class="auth-consent age-confirm-consent">' +
           '<label class="auth-consent-check" for="purchaseAgeConsent">' +
             '<input type="checkbox" id="purchaseAgeConsent" data-auth-consent="purchaseAgeConsent" aria-label="Подтверждаю, что мне исполнилось 18 лет">' +
-            '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
+            '<span class="auth-consent-box">' + icon('check', 20, '', 3) + '</span>' +
           '</label>' +
           '<div class="auth-consent-text">Подтверждаю, что мне исполнилось 18 лет и я оформляю заказ самостоятельно.</div>' +
         '</div>' +
-        '<p class="purchase-age-note">Совершать покупки на НОШЕНО могут только совершеннолетние.</p>' +
+        '<p class="age-confirm-note">Совершать покупки на НОШЕНО могут только совершеннолетние.</p>' +
         '<div class="auth-error" role="alert"></div>' +
-        '<button type="submit" class="auth-submit">Продолжить к оплате</button>' +
-      '</div></form>', { narrow: true, className: 'purchase-age-modal' });
+        '<button type="submit" class="auth-submit age-confirm-submit">Продолжить к оплате</button>' +
+      '</div></form>', { className: 'purchase-age-modal age-confirm-modal' });
     return false;
   }
 
@@ -4404,6 +4409,7 @@
       price: price.total,
       qty: qty || 1,
       options: Object.assign({}, options),
+      wear: lot.wear || '',
       seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
     };
   }
@@ -4445,52 +4451,63 @@
     var total = data.total;
     var canPay = state.balance >= total;
     var itemsHtml = items.map(function (it) {
+      var meta = [esc(it.seller.name)];
+      if (it.wear) meta.push('Срок носки: ' + esc(wearLabel(it.wear)));
+      else if (optionsText(it.options)) meta.push(esc(optionsText(it.options)));
+      meta.push(it.qty + ' шт.');
       return '<div class="checkout-item">' +
-        '<img src="' + esc(it.image) + '" alt="">' +
-        '<div><div class="checkout-item-title">' + esc(it.title) + '</div>' +
-        '<div class="checkout-item-sub">' + esc(it.seller.name) + (optionsText(it.options) ? ' · ' + esc(optionsText(it.options)) : '') + ' · ' + it.qty + ' шт.</div></div>' +
+        '<img src="' + esc(safeImage(it.image)) + '" alt="">' +
+        '<div class="checkout-item-main"><div class="checkout-item-title">' + esc(it.title) + '</div>' +
+        '<div class="checkout-item-sub">' + meta.join(' · ') + '</div></div>' +
         '<div class="checkout-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
       '</div>';
     }).join('');
 
     var html = '' +
-      '<div class="modal-head">' +
-        '<div class="modal-head-text">' +
-          '<div class="modal-title">Оформление заказа</div>' +
-          '<div class="modal-sub">Оплата через Escrow · средства заморожены до подтверждения получения</div>' +
+      '<div class="checkout-head">' +
+        '<div class="checkout-heading">' +
+          '<h2 class="checkout-title">Оформление заказа</h2>' +
+          '<p class="checkout-sub">Оплата через Escrow · средства заморожены до подтверждения получения</p>' +
         '</div>' +
-        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+        '<button type="button" class="checkout-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 21) + '</button>' +
       '</div>' +
       '<form data-form="checkout">' +
-        '<div class="modal-body">' +
-          '<div class="modal-section" style="margin-top:0;padding-top:0;border-top:0">' +
-            '<div class="modal-section-title">Состав заказа</div>' + itemsHtml +
-          '</div>' +
-          '<div class="modal-section">' +
-            '<div class="modal-section-title">Доставка в постамат</div>' +
-            '<select class="select" id="checkoutPickup" name="pickup">' + pickupOptionsHtml(0) + '</select>' +
-            '<div class="deposit-note">' + icon('shield', 12) + 'Анонимная отправка · получатель не видит данные продавца</div>' +
-          '</div>' +
-          '<div class="modal-section">' +
-            '<div class="checkout-summary">' +
-              '<div class="checkout-line"><span>Товары</span><span>' + money(total) + ' USDT</span></div>' +
-              '<div class="checkout-line"><span>Доставка</span><span>Бесплатно</span></div>' +
-              '<div class="checkout-line"><span>Комиссия сервиса</span><span>10% · удерживается с продавца</span></div>' +
-              '<div class="checkout-line total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
+        '<div class="checkout-body">' +
+          '<section class="checkout-section">' +
+            '<h3 class="checkout-section-title">Состав заказа</h3>' +
+            '<div class="checkout-items">' + itemsHtml + '</div>' +
+          '</section>' +
+          '<section class="checkout-section">' +
+            '<h3 class="checkout-section-title">Доставка в постамат</h3>' +
+            '<div class="checkout-select-wrap">' +
+              '<span class="checkout-select-icon">' + icon('mapPin', 23) + '</span>' +
+              '<select class="checkout-select" id="checkoutPickup" name="pickup">' + pickupOptionsHtml(0) + '</select>' +
+              '<span class="checkout-select-chevron">' + icon('chevronDown', 19) + '</span>' +
             '</div>' +
-            '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
-            '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>' +
+            '<div class="checkout-hint">' + icon('info', 17) + '<span>Анонимная отправка · получатель не видит данные продавца</span></div>' +
+          '</section>' +
+          '<div class="checkout-receipt">' +
+            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('tag', 22) + '</span><span class="checkout-receipt-label">Товары</span><strong class="checkout-receipt-value">' + money(total) + ' USDT</strong></div>' +
+            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('truck', 22) + '</span><span class="checkout-receipt-label">Доставка</span><strong class="checkout-receipt-value">Бесплатно</strong></div>' +
+            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('percent', 22) + '</span><span class="checkout-receipt-label">Комиссия сервиса</span><strong class="checkout-receipt-value checkout-receipt-muted">10% · удерживается с продавца</strong></div>' +
+            '<div class="checkout-receipt-divider"></div>' +
+            '<div class="checkout-total-row"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
           '</div>' +
+          '<details class="checkout-balance">' +
+            '<summary><span class="checkout-balance-icon">' + icon('scale', 23) + '</span><span class="checkout-balance-label">Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong><span class="checkout-balance-chevron">' + icon('chevronDown', 19) + '</span></summary>' +
+            '<div class="checkout-balance-body"><span>Средства доступны для оплаты через Escrow.</span><a href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 13) + '</a></div>' +
+          '</details>' +
+          '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>' +
         '</div>' +
-        '<div class="modal-foot">' +
+        '<div class="checkout-pay-area">' +
           (canPay
-            ? '<button type="submit" class="btn btn-primary btn-lg btn-block">' + icon('lock', 15) + 'Оплатить ' + money(total) + ' USDT</button>'
-            : '<a class="btn btn-primary btn-lg btn-block" href="#/wallet" data-action="close-modal">' + icon('wallet', 15) + 'Пополнить кошелёк на ' + money(Math.max(0, total - state.balance)) + ' USDT</a>') +
+            ? '<button type="submit" class="checkout-pay-btn">' + icon('lock', 21) + 'Оплатить ' + money(total) + ' USDT</button>'
+            : '<a class="checkout-pay-btn checkout-pay-btn--topup" href="#/wallet" data-action="close-modal">' + icon('wallet', 21) + 'Пополнить кошелёк на ' + money(Math.max(0, total - state.balance)) + ' USDT</a>') +
+          '<div class="checkout-secure">' + icon('shieldCheck', 19) + '<span>Ваши средства защищены системой Escrow</span></div>' +
         '</div>' +
-        '<div style="padding:0 22px 20px;text-align:center"><span class="secure-note">' + icon('shieldCheck', 12) + 'Ваши средства защищены системой Escrow</span></div>' +
       '</form>';
 
-    openModal(html);
+    openModal(html, { className: 'checkout-modal' });
   }
 
   function createOrderFromCheckout() {
