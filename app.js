@@ -5582,7 +5582,7 @@
         '<div class="pf-avatar">' + avatar + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
         '<div class="pf-identity">' +
           '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
-          '<div class="pf-user-id"><span class="pf-user-id-label">user_id</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать user_id" aria-label="Скопировать user_id">' + esc(seller.userId || '—') + icon('copy', 11) + '</button></div>' +
+          '<div class="pf-user-id"><span class="pf-user-id-label">user_id</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать user_id" aria-label="Скопировать user_id"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
           '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
           '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
           (isSeller ? deliveryHtml : '') +
@@ -5834,7 +5834,7 @@
           '<div class="preview-label">' + icon('eye', 13) + 'Предпросмотр карточки</div>' +
           '<div class="sell-preview-wrap"><div class="preview-card">' +
             '<div class="preview-media" id="previewMedia">' + (sellPhotos[0] ? '<img src="' + esc(sellPhotos[0]) + '" alt="">' : icon('image', 34)) + '</div>' +
-            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Нижнее бельё · Новый лот</div></div>' +
+            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Все сделки проходят через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
@@ -5861,7 +5861,7 @@
     if (titleEl) titleEl.textContent = (titleInput && titleInput.value.trim()) || 'Название товара';
     if (priceEl) priceEl.textContent = (priceInput && priceInput.value ? money(priceInput.value) : '0.00') + ' USDT';
     if (metaEl && catSelect) {
-      var cat = CATEGORY_LABELS[catSelect.value] || 'Нижнее бельё';
+      var cat = CATEGORY_LABELS[catSelect.value] || 'Категория';
       metaEl.textContent = cat + ' · ' + (sellPhotos.length ? 'Новый лот' : 'Добавьте фото');
     }
   }
@@ -7274,7 +7274,7 @@
             '<section class="publish-section">' +
               '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
               '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
-              '<div class="publish-category-note' + (cat.note ? ' is-visible' : '') + '" id="publishCategoryNote">' + (cat.note ? icon('info', 12) + '<span>' + esc(cat.note) + '</span>' : '') + '</div>' +
+              '<div class="publish-category-note is-visible" id="publishCategoryNote">' + icon('info', 12) + '<span>Аксессуары к белью: пояса для чулок, подвязки, съёмные бретели.</span></div>' +
               '<div class="publish-custom-category' + (cat.id === 'other' ? ' is-open' : '') + '" id="publishCustomCategoryGroup" aria-hidden="' + (cat.id === 'other' ? 'false' : 'true') + '">' +
                 '<label class="publish-label" for="publishCustomCategory">Что именно продаёте?</label>' +
                 '<div class="publish-input-wrap"><input id="publishCustomCategory" name="customCategory" maxlength="40" value="' + esc(d.customCategory || '') + '" placeholder="Например, пояс для чулок" autocomplete="off"><span class="publish-counter" id="publishCustomCategoryCount">' + String(d.customCategory || '').length + '/40</span></div>' +
@@ -7545,11 +7545,6 @@
     if (size) size.classList.toggle('hidden', hideSize);
     var foot = $('#publishFootGroup');
     if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
-    var note = $('#publishCategoryNote');
-    if (note) {
-      note.classList.toggle('is-visible', !!cat.note);
-      note.innerHTML = cat.note ? icon('info', 12) + '<span>' + esc(cat.note) + '</span>' : '';
-    }
     var custom = $('#publishCustomCategoryGroup');
     if (custom) {
       var open = cat.id === 'other';
