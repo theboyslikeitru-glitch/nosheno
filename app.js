@@ -683,7 +683,13 @@
         premium: false,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
-        reviews: 7
+        reviews: 7,
+        bio: 'Красивое бельё, быстрая доставка',
+        responseTime: '1–2 часа',
+        deals: 0,
+        banner: null,
+        bannerPosition: 50,
+        delivery: { '5post': false, yandex: true, cdek: true, ozon: true }
       },
       balance: 45,
       showDemo: false,
@@ -737,6 +743,7 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
+    s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
@@ -1199,6 +1206,7 @@
     return '' +
       '<aside class="account-sidebar">' +
         '<nav class="account-nav">' +
+          '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
           '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('scale', 18) + '<span>Споры и арбитраж</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
@@ -1291,7 +1299,9 @@
     return '<div class="cart-actions">' + cartActionsInnerHtml(lot) + '</div>';
   }
 
-  function productCardHtml(lot) {
+  function productCardHtml(lot, opts) {
+    opts = opts || {};
+    var owner = !!opts.owner;
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
     var wished = state.wishlist.indexOf(lot.id) !== -1;
@@ -1303,21 +1313,24 @@
             '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(WEAR_LABELS[lot.wear] || lot.wear) + '</span></span>' +
             '<span class="badge badge-age">' + icon('shield', 10) + '18+</span>' +
           '</span>' +
+          (owner ? '<span class="pf-lot-badge ' + profileStatusClass(lot) + '">' + profileStatusLabel(lot) + '</span>' : '') +
         '</a>' +
-        '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 16) + '</button>' +
+        (owner ? '' : '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 16) + '</button>') +
         '<div class="product-body">' +
           '<div class="product-title-row">' +
             '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>' +
           '</div>' +
-          '<div class="product-seller">' +
-            '<img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
-            '<a class="seller-name" href="#/messages" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
-            (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
-            '<span class="product-rating">' + icon('star', 11) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
-          '</div>' +
+          (owner
+            ? '<div class="pf-owner-meta"><span class="pf-lot-state ' + profileStatusClass(lot) + '">' + profileStatusLabel(lot) + '</span><span class="pf-lot-views">' + icon('eye', 12) + lotViewCount(lot) + '</span></div>'
+            : '<div class="product-seller">' +
+                '<img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
+                '<a class="seller-name" href="#/messages" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
+                (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
+                '<span class="product-rating">' + icon('star', 11) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
+              '</div>') +
           '<div class="product-bottom">' +
             '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' +
-            cartActionsHtml(lot) +
+            (owner ? '<a class="pf-owner-open" href="#/product/' + encodeURIComponent(lot.id) + '">Открыть ' + icon('arrowRight', 12) + '</a>' : cartActionsHtml(lot)) +
           '</div>' +
         '</div>' +
       '</article>';
@@ -3134,139 +3147,188 @@
 
   function ownLotStatus(lot) { return (lot && lot.status) || 'active'; }
 
-  function ownLotStatusMeta(lot) {
+  function profileStatusLabel(lot) {
     switch (ownLotStatus(lot)) {
-      case 'moderation': return { label: 'на модерации', cls: 'moderation' };
-      case 'paused': return { label: 'на паузе', cls: 'paused' };
-      case 'draft': return { label: 'черновик', cls: 'draft' };
-      case 'sold': return { label: 'продан', cls: 'sold' };
-      default: return { label: 'активно', cls: 'active' };
+      case 'moderation': return 'На модерации';
+      case 'paused': return 'На паузе';
+      case 'draft': return 'Черновик';
+      case 'sold': return 'Продан';
+      case 'archived': return 'В архиве';
+      default: return 'Активно';
     }
   }
 
-  function ownProfileReviewsHtml() {
-    var me = {
-      id: 'me', name: state.user.nickname, avatar: state.user.avatar,
-      verified: state.user.verified, rating: state.user.rating,
-      reviews: state.user.reviews, online: true
+  function profileStatusClass(lot) {
+    var st = ownLotStatus(lot);
+    return ['active', 'moderation', 'paused', 'draft', 'sold', 'archived'].indexOf(st) === -1 ? 'active' : st;
+  }
+
+  function lotViewCount(lot) {
+    if (!lot) return 0;
+    if (typeof lot.views === 'number') return lot.views;
+    var hash = 0;
+    var str = String(lot.id || '');
+    for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    return 42 + Math.abs(hash % 850);
+  }
+
+  function profileSellerFromUser() {
+    var u = state.user;
+    return {
+      id: 'me',
+      name: u.nickname,
+      avatar: u.avatar,
+      banner: u.banner || '',
+      bannerPosition: Number(u.bannerPosition) || 50,
+      bio: u.bio || 'Красивое бельё, быстрая доставка',
+      verified: !!u.verified || verificationStatus() === 'approved',
+      premium: !!u.premium,
+      rating: Number(u.rating) || 5,
+      reviews: Number(u.reviews) || 0,
+      deals: Number(u.deals) || 0,
+      online: !state.settings.hideOnline,
+      responseTime: u.responseTime || '1–2 часа',
+      joinedAt: u.joinedAt,
+      delivery: Object.assign({ '5post': false, yandex: true, cdek: true, ozon: true }, u.delivery || {})
     };
-    var reviews = sellerReviewsFor(me);
-    var rows = reviews.map(function (r) {
-      return '<div class="review-row">' +
-        '<div class="review-top"><span class="review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><strong>' + esc(r.author) + '</strong>' +
-          '<span class="review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 10); }).join('') + '</span>' +
-          '<span class="review-date">' + formatDateShort(r.ts) + '</span></div>' +
-        '<p>' + esc(r.text) + '</p></div>';
-    }).join('');
-    return '<div class="section-panel panel profile-reviews-panel">' +
-      '<div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(state.user.rating) + '</span></div>' +
-      (rows || '<div class="empty-state compact" style="min-height:150px;padding:20px"><div class="empty-text" style="margin:0">Пока нет отзывов о ваших сделках.</div></div>') +
+  }
+
+  function ownProfileReviews() {
+    return sellerReviewsFor(profileSellerFromUser());
+  }
+
+  function profileTabsHtml(reviewCount) {
+    var tab = state.ui.profileTab === 'reviews' ? 'reviews' : 'listings';
+    return '<div class="pf-tabs" role="tablist" aria-label="Разделы профиля">' +
+      '<button type="button" class="pf-tab' + (tab === 'listings' ? ' active' : '') + '" data-action="profile-tab" data-tab="listings">Объявления</button>' +
+      '<button type="button" class="pf-tab' + (tab === 'reviews' ? ' active' : '') + '" data-action="profile-tab" data-tab="reviews">Отзывы' + (reviewCount ? ' (' + reviewCount + ')' : '') + '</button>' +
     '</div>';
   }
 
-  function renderProfilePage() {
-    var user = state.user;
-    var ownLots = state.lots;
-    var profileTab = state.ui.profileTab === 'reviews' ? 'reviews' : 'listings';
-    var lotFilter = state.ui.lotFilter || 'all';
-    var filteredLots = ownLots.filter(function (lot) {
-      return lotFilter === 'all' || ownLotStatus(lot) === lotFilter;
+  function profileFiltersHtml(lots) {
+    var counts = { all: lots.length, active: 0, moderation: 0, paused: 0, draft: 0, sold: 0 };
+    lots.forEach(function (l) {
+      var st = ownLotStatus(l);
+      if (counts[st] != null) counts[st]++;
     });
-    var lotFilterTabs = PROFILE_LOT_STATUSES.map(function (st) {
-      var count = st.id === 'all' ? ownLots.length : ownLots.filter(function (lot) { return ownLotStatus(lot) === st.id; }).length;
-      return '<button type="button" class="profile-lot-tab ' + (lotFilter === st.id ? 'active' : '') + '" data-action="lot-filter" data-filter="' + st.id + '">' + st.label + '<span>' + count + '</span></button>';
-    }).join('');
-    var lotsHtml = filteredLots.length ? filteredLots.map(function (lot) {
-      var meta = ownLotStatusMeta(lot);
-      return '<div class="my-lot-row my-lot-' + meta.cls + '">' +
-        '<img class="my-lot-thumb" src="' + esc(lotImages(lot)[0]) + '" alt="">' +
-        '<div><div class="my-lot-title">' + esc(lot.title) + '</div><div class="my-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || '') + ' · ' + money(lot.price) + ' USDT · <span class="lot-status ' + meta.cls + '">' + meta.label + '</span></div></div>' +
-        '<span class="my-lot-price">' + money(lot.price) + ' USDT</span>' +
-        '<div class="my-lot-actions">' +
-          '<a class="mini-btn" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="Открыть">' + icon('eye', 14) + '</a>' +
-          '<button type="button" class="mini-btn danger" data-action="delete-lot" data-id="' + esc(lot.id) + '" aria-label="Удалить">' + icon('trash', 14) + '</button>' +
+    var active = state.ui.lotFilter || 'all';
+    return '<div class="pf-filter-pills" role="tablist" aria-label="Статусы объявлений">' + PROFILE_LOT_STATUSES.map(function (it) {
+      return '<button type="button" class="pf-filter-pill' + (active === it.id ? ' active' : '') + '" data-action="lot-filter" data-filter="' + it.id + '">' + it.label + (counts[it.id] ? '<span>' + counts[it.id] + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function profileReviewsHtml(reviews) {
+    if (!reviews.length) {
+      return '<div class="pf-empty"><div class="pf-empty-icon">' + icon('star', 24) + '</div><h3>Пока нет отзывов</h3><p>Отзывы появляются после завершённых Escrow-сделок.</p></div>';
+    }
+    return '<div class="pf-reviews-list">' + reviews.map(function (r) {
+      return '<article class="pf-review">' +
+        '<span class="pf-review-avatar">' + esc(String(r.author || 'N').charAt(0).toUpperCase()) + '</span>' +
+        '<div class="pf-review-main"><div class="pf-review-top"><strong>' + esc(r.author) + '</strong><span class="pf-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 12); }).join('') + '</span><span class="pf-review-date">' + formatDateShort(r.ts) + '</span></div>' +
+        '<p>' + esc(r.text) + '</p><span class="pf-review-cat">' + icon('hanger', 11) + 'Комплект · Escrow-сделка</span></div>' +
+      '</article>';
+    }).join('') + '</div>';
+  }
+
+  function profileHeroHtml(seller, lots, isSeller, reviewsCount) {
+    var activeLots = lots.filter(function (l) { return ownLotStatus(l) === 'active'; }).length;
+    var completedDeals = state.orders.filter(function (o) { return o.status === 'completed'; }).length;
+    var deals = Math.max(Number(seller.deals) || 0, completedDeals);
+    var banner = seller.banner
+      ? ' style="background-image:linear-gradient(180deg, rgba(10,8,12,.02), rgba(20,19,26,.55)),url(\'' + esc(safeImage(seller.banner)) + '\');background-position:center ' + (Number(seller.bannerPosition) || 50) + '%"'
+      : '';
+    var avatar = seller.avatar
+      ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">'
+      : '<span>' + esc(String(seller.name || 'N').charAt(0).toUpperCase()) + '</span>';
+    var deliveryMap = seller.delivery || {};
+    var deliveryLabels = [['5post', '5Post'], ['yandex', 'Яндекс'], ['cdek', 'CDEK'], ['ozon', 'Ozon']].filter(function (pair) { return deliveryMap[pair[0]] !== false; });
+    var deliveryHtml = '<div class="pf-delivery"><span class="pf-delivery-label">' + icon('truck', 12) + 'Доставка</span><div class="pf-delivery-chips">' +
+      (deliveryLabels.length ? deliveryLabels.map(function (pair) { return '<span class="pf-delivery-chip">' + pair[1] + '</span>'; }).join('') : '<span class="pf-delivery-empty">Не указаны</span>') +
+    '</div></div>';
+    var role = '<span class="pf-role' + (isSeller ? ' seller' : '') + '">' + (isSeller ? 'Продавец' : 'Покупатель') + '</span>';
+    var ratingValue = money(seller.rating);
+    return '<section class="pf-hero">' +
+      '<div class="pf-banner' + (seller.banner ? '' : ' no-image') + '"' + banner + '>' +
+        '<div class="pf-banner-fallback"></div>' +
+        '<a class="pf-corner-btn" href="#/settings">' + icon('settings', 16) + '<span>Настройки</span></a>' +
+        (seller.premium ? '<span class="pf-vip">' + icon('crown', 12) + 'VIP Club</span>' : '') +
+      '</div>' +
+      '<div class="pf-head">' +
+        '<div class="pf-avatar">' + avatar +
+          (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') +
+          (seller.verified ? '<span class="pf-verified-badge" title="Профиль проверен">' + icon('check', 12, '', 3) + '</span>' : '') +
+          '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span>' +
         '</div>' +
-      '</div>';
-    }).join('') : '<div class="empty-state compact" style="border:0;background:transparent;min-height:170px;padding:14px">' +
-      '<div class="empty-orbit" style="width:46px;height:46px">' + icon('package', 20) + '</div>' +
-      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : (ownLots.length ? 'В этом разделе пока нет объявлений.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.')) + '</div>' +
-      (isSellBlocked()
-        ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 14) + 'Размещение недоступно</button>'
-        : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>') +
+        '<div class="pf-identity">' +
+          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Профиль проверен">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
+          '<div class="pf-joined">На NOSHENO с ' + formatDateShort(seller.joinedAt) + '</div>' +
+          '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
+          deliveryHtml +
+        '</div>' +
+        '<div class="pf-actions">' +
+          '<a class="btn btn-primary pf-main-action" href="#/sell">' + icon('plus', 15) + (isSeller ? 'Создать объявление' : 'Стать продавцом') + '</a>' +
+          '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('edit', 14) + 'Редактировать профиль</button>' +
+        '</div>' +
+        '<div class="pf-trust">' +
+          '<div class="pf-trust-item"><strong>' + activeLots + '</strong><span>Активных лотов</span></div>' +
+          '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
+          '<div class="pf-trust-item"><strong>' + ratingValue + ' <em>/5</em></strong><span>Рейтинг</span></div>' +
+          '<div class="pf-trust-item"><strong>' + esc(seller.responseTime) + '</strong><span>Скорость ответа</span></div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function renderProfilePage() {
+    var seller = profileSellerFromUser();
+    var lots = state.lots.map(function (l) { l.status = l.status || 'active'; return l; });
+    var isSeller = !!(seller.verified || lots.length || Number(state.user.deals));
+    var reviews = ownProfileReviews();
+    var reviewCount = Number(state.user.reviews) || reviews.length;
+    var tab = state.ui.profileTab === 'reviews' ? 'reviews' : 'listings';
+    var filter = state.ui.lotFilter || 'all';
+    var filteredLots = filter === 'all' ? lots : lots.filter(function (l) { return ownLotStatus(l) === filter; });
+    var body;
+    if (tab === 'reviews') {
+      body = profileReviewsHtml(reviews);
+    } else {
+      var emptyTitle = lots.length ? 'Ничего не найдено' : 'Объявлений ещё нет';
+      var emptyText = lots.length ? 'В этом статусе пока нет объявлений.' : 'Опубликуй свой первый лот — покупатели смогут найти его через фильтры каталога.';
+      body = profileFiltersHtml(lots) +
+        (filteredLots.length
+          ? '<div class="product-grid pf-product-grid">' + filteredLots.map(function (lot) { return productCardHtml(lot, { owner: true }); }).join('') + '</div>'
+          : '<div class="pf-empty"><div class="pf-empty-icon">' + icon(lots.length ? 'search' : 'user', 26) + '</div><h3>' + emptyTitle + '</h3><p>' + emptyText + '</p>' +
+            (!lots.length ? '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить первое объявление</a>' : '') +
+          '</div>');
+    }
+    return '<div class="account-layout profile-account-layout">' +
+      accountSidebar('profile') +
+      '<div class="account-main pf-page">' +
+        profileHeroHtml(seller, lots, isSeller, reviewCount) +
+        profileTabsHtml(reviewCount) +
+        '<div class="pf-content" data-profile-content>' + body + '</div>' +
+      '</div>' +
     '</div>';
+  }
 
-    return '<div class="full-layout" style="padding-top:28px">' +
-      '<div class="profile-hero">' +
-        '<div class="profile-avatar">' + (user.avatar ? '<img src="' + esc(safeImage(user.avatar, initialAvatar(user.nickname))) + '" alt="">' : esc(String(user.nickname).charAt(0).toUpperCase())) + '</div>' +
-        '<div class="profile-main">' +
-          '<div class="profile-name">' + esc(user.nickname) +
-            (user.verified ? '<span class="verified-mark" style="width:19px;height:19px">' + icon('check', 11, '', 3) + '</span>' : '') +
-            (user.premium ? '<span class="badge badge-gold">' + icon('crown', 11) + 'Premium</span>' : '') +
-          '</div>' +
-          '<div class="profile-sub"><span class="status-dot dim"></span><span>На платформе с ' + formatDateShort(user.joinedAt) + ' · ' + (isSellBlocked() ? 'Покупатель' : 'Покупатель и продавец') + '</span></div>' +
+  function openProfileEditModal() {
+    var u = state.user;
+    var delivery = Object.assign({ '5post': false, yandex: true, cdek: true, ozon: true }, u.delivery || {});
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Редактировать профиль</div><div class="modal-sub">Публичная информация в вашем профиле</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="profile-edit">' +
+        '<div class="modal-body">' +
+          '<div class="field"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(u.nickname) + '" required></div>' +
+          '<div class="field" style="margin-top:12px"><label>О себе</label><textarea class="input review-textarea" name="bio" maxlength="140" placeholder="Коротко о вашем магазине">' + esc(u.bio || '') + '</textarea></div>' +
+          '<div class="field" style="margin-top:12px"><label>Скорость ответа</label><select class="select" name="responseTime">' + ['10 минут', '30 минут', '1–2 часа', '1 день'].map(function (t) { return '<option value="' + t + '"' + (u.responseTime === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+          '<div class="settings-group-title" style="margin-top:18px">' + icon('truck', 15) + 'Доставка</div>' +
+          '<div class="profile-delivery-checks">' + [['5post', '5Post'], ['yandex', 'Яндекс'], ['cdek', 'CDEK'], ['ozon', 'Ozon']].map(function (pair) {
+            return '<label class="profile-delivery-check"><input type="checkbox" name="delivery" value="' + pair[0] + '"' + (delivery[pair[0]] !== false ? ' checked' : '') + '><span>' + pair[1] + '</span></label>';
+          }).join('') + '</div>' +
+          '<div class="hint" style="margin-top:10px">Аватар меняется в <a class="link-arrow" href="#/settings" data-action="close-modal">настройках</a>.</div>' +
         '</div>' +
-        '<div class="profile-actions">' +
-          '<a class="btn btn-secondary" href="#/settings">' + icon('settings', 15) + 'Настройки</a>' +
-          (isSellBlocked()
-            ? '<button type="button" class="btn btn-disabled" disabled title="Размещение объявлений недоступно">' + icon('lock', 14) + 'Разместить объявление</button>'
-            : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 15) + 'Разместить объявление</a>') +
-        '</div>' +
-      '</div>' +
-
-      profileVerificationBlock() +
-
-      '<div class="profile-stats">' +
-        '<div class="profile-stat"><strong>' + state.orders.length + '</strong><span>' + plural(state.orders.length, ['заказ', 'заказа', 'заказов']) + '</span></div>' +
-        '<div class="profile-stat"><strong>' + activeOrders().length + '</strong><span>' + plural(activeOrders().length, ['активная сделка', 'активные сделки', 'активных сделок']) + '</span></div>' +
-        '<div class="profile-stat"><strong>' + ownLots.length + '</strong><span>объявлений</span></div>' +
-        '<div class="profile-stat"><strong>' + state.wishlist.length + '</strong><span>в избранном</span></div>' +
-      '</div>' +
-
-      '<div class="profile-tabs" role="tablist" aria-label="Разделы профиля">' +
-        '<button type="button" class="profile-tab ' + (profileTab === 'listings' ? 'active' : '') + '" data-action="profile-tab" data-tab="listings">' + icon('grid', 14) + 'Объявления</button>' +
-        '<button type="button" class="profile-tab ' + (profileTab === 'reviews' ? 'active' : '') + '" data-action="profile-tab" data-tab="reviews">' + icon('star', 14) + 'Отзывы<span class="profile-tab-count">' + state.user.reviews + '</span></button>' +
-      '</div>' +
-      '<div class="profile-tab-pane listings ' + (profileTab === 'listings' ? 'active' : '') + '">' +
-      '<div class="profile-grid">' +
-        '<div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span>' + (isSellBlocked() ? '<span class="right-action link-arrow is-disabled" style="font-size:11px">' + icon('lock', 12) + 'Недоступно</span>' : '<a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a>') + '</div>' +
-            '<div class="profile-lot-tabs" role="tablist" aria-label="Статусы объявлений">' + lotFilterTabs + '</div>' +
-            '<div class="my-lots-list">' + lotsHtml + '</div>' +
-          '</div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Покупки и сделки</h2></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Мои заказы<span>Трекинг и подтверждение получения</span></div><a class="link-arrow" href="#/orders" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('wallet', 16) + '</span><div class="receipt-text">Кошелёк<span>Баланс USDT и Escrow</span></div><a class="link-arrow" href="#/wallet" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Сообщения<span>Диалоги с продавцами</span></div><a class="link-arrow" href="#/messages" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('heart', 16) + '</span><div class="receipt-text">Избранное<span>Сохранённые товары</span></div><a class="link-arrow" href="#/favorites" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
-          '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
-            (isSellBlocked()
-              ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
-              : (user.verified
-                ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
-                : '<div class="verify-box"><span class="verify-icon">' + icon('shield', 19) + '</span><div><div class="verify-title">Получите бейдж Verified</div><div class="verify-text">Подтвердите возраст и адрес прописки, чтобы публиковать лоты.</div></div><button type="button" class="btn btn-primary" data-action="verify-seller">Пройти</button></div>')) +
-          '</div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Приватность</h2></div>' +
-            '<div class="info-callout">' + icon('lock', 16) + '<span>Мы не запрашиваем паспортные данные. Покупки, чаты и доставка защищены системой Escrow и Anti-Leak фильтром.</span></div>' +
-            '<div class="receipt-row"><span class="receipt-icon">' + icon('settings', 16) + '</span><div class="receipt-text">Настройки приватности<span>Скрыть онлайн-статус, уведомления</span></div><a class="link-arrow" href="#/settings" style="font-size:11px">Изменить</a></div>' +
-          '</div>' +
-          '<div class="section-panel panel">' +
-            '<div class="section-title-row"><h2>Premium</h2></div>' +
-            (user.premium
-              ? '<div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium активен</div><div class="verify-text">0% комиссии Escrow, скидки на PPV и приоритетная поддержка.</div></div></div>'
-              : '<div class="info-callout">' + icon('diamond', 16) + '<span>Эксклюзивные лоты, 0% комиссии Escrow и скидка 50% на скрытые фотосеты.</span></div><button type="button" class="btn btn-primary btn-block" style="margin-top:10px" data-action="open-premium">Подключить Premium</button>') +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      '</div>' +
-      '<div class="profile-tab-pane reviews ' + (profileTab === 'reviews' ? 'active' : '') + '">' + ownProfileReviewsHtml() + '</div>' +
-    '</div>';
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('check', 15) + 'Сохранить</button></div>' +
+      '</form>';
+    openModal(html);
   }
 
   /* ============================================================
@@ -4510,6 +4572,9 @@
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
         break;
+      case 'open-profile-settings':
+        openProfileEditModal();
+        break;
       case 'profile-tab':
         state.ui.profileTab = el.getAttribute('data-tab') === 'reviews' ? 'reviews' : 'listings';
         bumpAnim();
@@ -5017,6 +5082,22 @@
       saveState();
       render();
       toast('Обращение №' + state.tickets[0].id.slice(-5).toUpperCase() + ' создано', 'success');
+    } else if (type === 'profile-edit') {
+      var editNickname = String(form.nickname.value || '').trim();
+      if (!editNickname) { toast('Никнейм не может быть пустым', 'error'); return; }
+      state.user.nickname = editNickname;
+      state.user.bio = String(form.bio.value || '').trim();
+      state.user.responseTime = form.responseTime.value || '1–2 часа';
+      var editDelivery = { '5post': false, yandex: false, cdek: false, ozon: false };
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="delivery"]:checked'), function (cb) {
+        editDelivery[cb.value] = true;
+      });
+      state.user.delivery = editDelivery;
+      saveState();
+      updateHeader();
+      closeModal();
+      render();
+      toast('Профиль обновлён', 'success');
     } else if (type === 'settings') {
       var nickname = String(form.nickname.value || '').trim();
       if (!nickname) { toast('Никнейм не может быть пустым', 'error'); return; }
