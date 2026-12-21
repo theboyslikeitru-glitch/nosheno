@@ -5266,7 +5266,7 @@
     var actions = '';
     if (isOwner) {
       actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="open-publish">' + icon('plus', 15) + (isSeller ? 'Создать объявление' : 'Стать продавцом') + '</button>' +
-        '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('settings', 14) + 'Редактировать профиль</button>';
+        '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('edit', 14) + 'Редактировать профиль</button>';
     } else {
       actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="start-chat" data-seller="' + esc(seller.id) + '">' + icon('message', 15) + 'Написать продавцу</button>';
     }
@@ -5468,7 +5468,7 @@
             '<span class="support-telegram-kicker">Официальная поддержка</span>' +
             '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
             '<p>Все обращения, споры и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>. Это единственный канал поддержки НОШЕНО.</p>' +
-            '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть @nosheno_help_bot</a>' +
+            '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть @nosheno_help_bot<span class="support-btn-chevron">' + icon('chevronRight', 13) + '</span></a>' +
           '</div>' +
         '</section>' +
         '<div class="support-telegram-note">' + icon('shieldCheck', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
