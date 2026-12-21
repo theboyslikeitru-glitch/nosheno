@@ -543,59 +543,6 @@ ul, ol { list-style: none; }
 .check-row:hover .check-label { color: var(--text); }
 .check-count { color: #756a7e; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 
-.promo-card {
-  position: relative;
-  overflow: hidden;
-  margin-top: 4px;
-  padding: 20px 18px 18px;
-  border: 1px solid #521d36;
-  border-radius: 15px;
-  background:
-    radial-gradient(130px 100px at 100% 0%, rgba(255, 47, 120, 0.25), transparent 70%),
-    linear-gradient(150deg, #2b0c1b 0%, #1d0a15 60%, #150811 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-.promo-card::after {
-  content: '';
-  position: absolute;
-  right: -34px;
-  top: -30px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 47, 120, 0.16);
-}
-.promo-crown { position: absolute; right: 14px; top: 12px; color: rgba(255, 47, 120, 0.45); }
-.promo-diamond {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: rgba(255, 47, 120, 0.12);
-  border: 1px solid rgba(255, 47, 120, 0.2);
-  color: var(--pink-bright);
-  margin-bottom: 12px;
-}
-.promo-title { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; }
-.promo-text { font-size: 12px; line-height: 1.5; color: #c5a3b5; margin-bottom: 14px; }
-.promo-btn {
-  width: 100%;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #ff4788, #ef1d64);
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 600;
-  box-shadow: 0 8px 20px rgba(255, 47, 120, 0.24);
-}
-.promo-btn:hover { filter: brightness(1.06); }
-
 /* ===== Catalog toolbar ===== */
 .catalog-toolbar {
   display: flex;
@@ -3078,7 +3025,7 @@ html, body { overflow-x: clip; }
   100% { opacity: 1; transform: none; filter: blur(0); }
 }
 
-/* Profile entrance — quick, premium */
+/* Profile entrance — quick, lightweight */
 #viewRoot[data-route="profile"].route-enter .profile-hero {
   animation: profileHeroIn 0.46s cubic-bezier(.2,.9,.25,1);
 }
@@ -4927,16 +4874,6 @@ html[data-theme="light"] .drawer-total strong { color: #1e1724; }
 html[data-theme="light"] .drawer-note { color: #9a8fa3; }
 html[data-theme="light"] .search-clear { background: #eee7f1; color: #766b80; }
 html[data-theme="light"] .search-clear:hover { background: #e5dce9; color: #1e1724; }
-html[data-theme="light"] .promo-card {
-  background:
-    radial-gradient(130px 100px at 100% 0%, rgba(255,47,120,.16), transparent 70%),
-    linear-gradient(150deg, #fff0f6 0%, #ffe7f0 60%, #ffdce8 100%);
-  border-color: #f3c7d8;
-  box-shadow: inset 0 1px 0 #fff;
-}
-html[data-theme="light"] .promo-title { color: #3f2031; }
-html[data-theme="light"] .promo-text { color: #96687c; }
-html[data-theme="light"] .promo-crown { color: rgba(225,31,95,.4); }
 
 /* ============================================================
    Auth screen — Round 4
@@ -7512,24 +7449,6 @@ html[data-theme="light"] .product-video-flag { background: rgba(255,255,255,.84)
   -webkit-backdrop-filter: blur(12px);
 }
 .pf-corner-btn:hover { background: rgba(30,24,35,.82); }
-.pf-vip {
-  position: absolute;
-  left: 18px;
-  top: 18px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(12,10,15,.55);
-  border: 1px solid rgba(255,184,0,.45);
-  color: #ffb800;
-  font-size: 10.5px;
-  font-weight: 700;
-  backdrop-filter: blur(10px);
-}
 .pf-head {
   position: relative;
   display: grid;
@@ -7549,7 +7468,7 @@ html[data-theme="light"] .product-video-flag { background: rgba(255,255,255,.84)
   overflow: visible;
 }
 .pf-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
-.pf-avatar > span:not(.pf-verified-badge):not(.pf-avatar-crown):not(.pf-online-dot) {
+.pf-avatar > span:not(.pf-verified-badge):not(.pf-online-dot) {
   width: 100%;
   height: 100%;
   display: flex;
@@ -7668,7 +7587,7 @@ html[data-theme="light"] .pf-verified-badge { border-color: #fff; }
   .pf-banner { height: 174px; }
   .pf-head { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; padding: 0 16px 18px; }
   .pf-avatar { width: 88px; height: 88px; margin-top: -44px; border-width: 4px; }
-  .pf-avatar > span:not(.pf-verified-badge):not(.pf-avatar-crown):not(.pf-online-dot) { font-size: 34px; }
+  .pf-avatar > span:not(.pf-verified-badge):not(.pf-online-dot) { font-size: 34px; }
   .pf-verified-badge { width: 25px; height: 25px; right: -1px; bottom: 3px; }
   .pf-identity { padding-top: 10px; }
   .pf-name-row h1 { font-size: 22px; }
@@ -7681,7 +7600,6 @@ html[data-theme="light"] .pf-verified-badge { border-color: #fff; }
   .pf-trust-item:nth-child(n+3) { border-top: 1px solid #25222b; margin-top: 10px; }
   .pf-corner-btn { right: 12px; top: 12px; height: 44px; width: 44px; padding: 0; justify-content: center; }
   .pf-corner-btn span { display: none; }
-  .pf-vip { left: 12px; top: 12px; }
   .pf-empty, .pf-invite { padding: 22px 16px; }
 }
 
@@ -8076,20 +7994,6 @@ html[data-theme="light"] .profile-seller-status-card b { color: #1e1724; }
 .publish-media-tile { touch-action: manipulation; -webkit-touch-callout: none; cursor: grab; }
 .publish-media-tile.is-dragging { opacity: .45; cursor: grabbing; }
 .publish-media-tile.drag-over { border-color: #ff3985; box-shadow: 0 0 0 2px rgba(255,57,133,.45); }
-.pf-avatar > .pf-avatar-crown {
-  position: absolute;
-  left: 0;
-  bottom: 6px;
-  width: 27px;
-  height: 27px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #2a2118;
-  border: 1px solid #7a5b20;
-  color: #ffb800;
-}
 .order-seller-link { color: #f5f3f6; text-decoration: none; border-bottom: 1px dotted #6e6878; }
 .order-seller-link:hover { color: #ff3985; border-color: #ff3985; }
 @media (max-width: 430px) {
@@ -9618,7 +9522,7 @@ html[data-theme="light"] .review-stars-label { color: #6a5b72; }
 }
 .product-video-flag svg { flex-shrink: 0; }
 
-/* ---- Boosted / premium card ---- */
+/* ---- Boosted card ---- */
 .product-card.is-boosted {
   border-color: rgba(190, 166, 255, 0.58);
   background:
@@ -9661,10 +9565,10 @@ html[data-theme="light"] .review-stars-label { color: #6a5b72; }
   background-size: 260% 100%;
   color: #37182d;
   box-shadow: 0 6px 17px rgba(218, 165, 255, 0.24);
-  animation: premiumCartShimmer 5s linear infinite;
+  animation: boostCartShimmer 5s linear infinite;
 }
 .product-card.is-boosted .btn-cart svg { stroke: currentColor; }
-@keyframes premiumCartShimmer {
+@keyframes boostCartShimmer {
   0% { background-position: 0% 0; }
   100% { background-position: 260% 0; }
 }
@@ -10243,3 +10147,120 @@ html[data-theme="light"] .catalog-demo-btn:hover, html[data-theme="light"] .cata
   pointer-events: none;
   opacity: .58;
 }
+
+/* ============================================================
+   Round 17 · shared categories, user_id, no premium
+   ============================================================ */
+
+/* The accessories category explains itself right inside the filter list. */
+.check-label small {
+  display: block;
+  margin-top: 2px;
+  color: #756a7e;
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 400;
+}
+
+.publish-category-note {
+  max-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+  opacity: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #b9aec2;
+  font-size: 10.5px;
+  line-height: 1.4;
+  transition: max-height .25s ease, opacity .25s ease, margin-top .25s ease;
+}
+.publish-category-note.is-visible {
+  max-height: 44px;
+  margin-top: 9px;
+  opacity: 1;
+}
+.publish-category-note svg { flex-shrink: 0; margin-top: 1px; color: #ff9dba; }
+
+/* "Другое" asks the seller to name the exact item. */
+.publish-custom-category {
+  max-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: max-height .3s ease, opacity .25s ease, transform .3s ease, margin-top .3s ease;
+}
+.publish-custom-category.is-open {
+  max-height: 128px;
+  margin-top: 10px;
+  opacity: 1;
+  transform: translateY(0);
+}
+.publish-custom-category .publish-input-wrap { margin-top: 6px; }
+.publish-custom-hint {
+  margin-top: 5px;
+  color: #7f7489;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* Copyable public user_id under the profile nickname. */
+.pf-user-id {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  min-width: 0;
+}
+.pf-user-id-label {
+  color: #756a7e;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: none;
+}
+.pf-user-id-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  margin-left: -2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #b9aec2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.pf-user-id-copy svg { color: #756a7e; flex-shrink: 0; transition: color .18s ease; }
+.pf-user-id-copy:hover,
+.pf-user-id-copy:focus-visible {
+  color: #ff9dba;
+  border-color: rgba(255, 57, 133, .3);
+  background: rgba(255, 57, 133, .07);
+  outline: none;
+}
+.pf-user-id-copy:hover svg,
+.pf-user-id-copy:focus-visible svg { color: #ff9dba; }
+
+html[data-theme="light"] .check-label small { color: #9a8fa3; }
+html[data-theme="light"] .publish-category-note { color: #6f6279; }
+html[data-theme="light"] .publish-custom-hint { color: #9a8fa3; }
+html[data-theme="light"] .pf-user-id-label { color: #9a8fa3; }
+html[data-theme="light"] .pf-user-id-copy { color: #6f6279; }
+html[data-theme="light"] .pf-user-id-copy:hover,
+html[data-theme="light"] .pf-user-id-copy:focus-visible { color: #c21655; border-color: #f0b4ca; background: #fff6f9; }
+
+.user-id-status.is-ok { color: #59dc98; }
+.user-id-status.is-bad { color: #ff8da2; }
+.pf-user-id-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

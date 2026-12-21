@@ -12,15 +12,24 @@
   var PLATFORM_FEE = 0.12;
   var stateNeedsSave = false;
 
-  var PUBLISH_CATEGORY_OPTIONS = [
-    { id: 'panties', label: 'Трусики', category: 'lingerie', subcategory: 'Трусики' },
-    { id: 'thongs', label: 'Стринги', category: 'lingerie', subcategory: 'Стринги' },
-    { id: 'stockings', label: 'Чулки', category: 'stockings', subcategory: 'Чулки' },
-    { id: 'socks', label: 'Носки', category: 'stockings', subcategory: 'Носки' },
-    { id: 'bra', label: 'Бюстгальтер', category: 'bras', subcategory: 'Кружевные' },
-    { id: 'set', label: 'Комплект', category: 'lingerie', subcategory: 'Комплекты' },
-    { id: 'other', label: 'Другое', category: 'other', subcategory: 'Другое' }
+  /* One shared list keeps the catalog filters and the publish form in sync. */
+  var CATEGORIES = [
+    { id: 'panties', label: 'Трусики', subs: ['Трусики'] },
+    { id: 'bras', label: 'Бюстгальтеры и бралетты', subs: ['Кружевные', 'Балконет', 'Бралетт'] },
+    { id: 'sets', label: 'Комплекты белья', subs: ['Комплекты'] },
+    { id: 'tops', label: 'Топы и майки', subs: ['Кроп-топы', 'Бюстье', 'Майки'] },
+    { id: 'bodysuits', label: 'Боди и корсеты', subs: ['Боди', 'Корсеты'] },
+    { id: 'stockings', label: 'Чулки и колготки', subs: ['Чулки', 'Колготки'] },
+    { id: 'socks', label: 'Носки и гольфы', subs: ['Носки', 'Гольфы'] },
+    { id: 'swim', label: 'Купальники', subs: ['Раздельные', 'Слитные'] },
+    { id: 'accessories', label: 'Аксессуары к белью', subs: ['Пояса для чулок', 'Подвязки', 'Съёмные бретели'], note: 'Пояса для чулок, подвязки, съёмные бретели' },
+    { id: 'other', label: 'Другое', subs: ['Другое'] }
   ];
+  var CATEGORY_IDS = {};
+  CATEGORIES.forEach(function (c) { CATEGORY_IDS[c.id] = true; });
+  var PUBLISH_CATEGORY_OPTIONS = CATEGORIES.map(function (c) {
+    return { id: c.id, label: c.label, category: c.id, subcategory: c.subs[0], note: c.note || '' };
+  });
   var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
   var PUBLISH_WEAR = [
@@ -44,16 +53,6 @@
   var PROFILE_BANNER_FALLBACK = 'assets/products/black2.jpg';
   var AGE_GATE_KEY = 'nosheno_age_gate_v1';
   var TELEGRAM_SUPPORT_URL = 'https://t.me/nosheno_help_bot';
-
-  var CATEGORIES = [
-    { id: 'lingerie', label: 'Нижнее бельё', subs: ['Комплекты', 'Трусики', 'Боди'] },
-    { id: 'bras', label: 'Бюстгальтеры', subs: ['Кружевные', 'Балконет', 'Бралетт'] },
-    { id: 'tops', label: 'Топы', subs: ['Кроп-топы', 'Бюстье', 'Майки'] },
-    { id: 'stockings', label: 'Чулки и колготки', subs: ['Чулки', 'Колготки', 'Носки'] },
-    { id: 'swim', label: 'Купальники', subs: ['Раздельные', 'Слитные'] },
-    { id: 'erotic', label: 'Эротическое бельё', subs: ['Боди', 'Костюмы', 'Комплекты'] },
-    { id: 'other', label: 'Другое', subs: ['Другое'] }
-  ];
 
   var SCENTS = [
     { id: 'none', label: 'Без запаха' },
@@ -93,14 +92,47 @@
   var CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.id] = c.label; });
 
+  function canonicalCategoryId(category, subcategory) {
+    var id = String(category || '');
+    var sub = String(subcategory || '').toLowerCase();
+    if (id === 'set') return 'sets';
+    if (id === 'bra') return 'bras';
+    if (id === 'thongs') return 'panties';
+    if (CATEGORY_IDS[id]) {
+      if (id === 'stockings' && /нос|гольф/.test(sub)) return 'socks';
+      return id;
+    }
+    if (id === 'lingerie') {
+      if (/трус|стринг/.test(sub)) return 'panties';
+      if (/боди/.test(sub)) return 'bodysuits';
+      if (/топ|майк|бюстье/.test(sub)) return 'tops';
+      if (/бюст|брал|балкон/.test(sub)) return 'bras';
+      return 'sets';
+    }
+    if (id === 'erotic') {
+      if (/боди|корсет|костюм/.test(sub)) return 'bodysuits';
+      return 'sets';
+    }
+    return 'other';
+  }
+
+  function canonicalSubcategory(category, subcategory, custom) {
+    var id = canonicalCategoryId(category, subcategory);
+    if (id === 'other') return String(custom || (subcategory && subcategory !== 'Другое' ? subcategory : '') || 'Другое').slice(0, 40);
+    var cat = CATEGORIES.filter(function (c) { return c.id === id; })[0];
+    var sub = String(subcategory || '');
+    if (cat && cat.subs.indexOf(sub) !== -1) return sub;
+    return (cat && cat.subs[0]) || 'Другое';
+  }
+
   var SELLERS = {
-    luna: { id: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg', verified: true, rating: 5.0, reviews: 12, online: true },
-    dark: { id: 'dark', name: 'DarkLace', avatar: 'assets/avatars/dark.jpg', verified: true, rating: 4.9, reviews: 34, online: true },
-    kitty: { id: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: false },
-    sweet: { id: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false },
-    roses: { id: 'roses', name: 'RosesShop', avatar: 'assets/avatars/roses.jpg', verified: true, rating: 4.9, reviews: 41, online: true },
-    ardor: { id: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false },
-    mira: { id: 'mira', name: 'MiraLace', avatar: 'assets/avatars/violet.jpg', verified: true, rating: 5.0, reviews: 4, online: true }
+    luna: { id: 'luna', userId: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg', verified: true, rating: 5.0, reviews: 12, online: true },
+    dark: { id: 'dark', userId: 'dark', name: 'DarkLace', avatar: 'assets/avatars/dark.jpg', verified: true, rating: 4.9, reviews: 34, online: true },
+    kitty: { id: 'kitty', userId: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: false },
+    sweet: { id: 'sweet', userId: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false },
+    roses: { id: 'roses', userId: 'roses', name: 'RosesShop', avatar: 'assets/avatars/roses.jpg', verified: true, rating: 4.9, reviews: 41, online: true },
+    ardor: { id: 'ardor', userId: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false },
+    mira: { id: 'mira', userId: 'mira', name: 'MiraLace', avatar: 'assets/avatars/violet.jpg', verified: true, rating: 5.0, reviews: 4, online: true }
   };
 
   var DEMO_LOTS = [
@@ -108,7 +140,7 @@
       id: 'demo-1',
       demo: true,
       title: 'Нежный комплект с бантиками',
-      category: 'lingerie',
+      category: 'sets',
       subcategory: 'Комплекты',
       scent: 'floral',
       wear: '1-3',
@@ -133,7 +165,7 @@
       id: 'demo-2',
       demo: true,
       title: 'Чёрный кружевной комплект',
-      category: 'lingerie',
+      category: 'sets',
       subcategory: 'Комплекты',
       scent: 'vanilla',
       wear: '3-6',
@@ -151,7 +183,7 @@
       id: 'demo-3',
       demo: true,
       title: 'Милый комплект с розовыми бантиками',
-      category: 'lingerie',
+      category: 'sets',
       subcategory: 'Комплекты',
       scent: 'fruit',
       wear: '6-12',
@@ -169,7 +201,7 @@
       id: 'demo-4',
       demo: true,
       title: 'Сексуальный комплект «Heart»',
-      category: 'erotic',
+      category: 'sets',
       subcategory: 'Комплекты',
       scent: 'none',
       wear: '12+',
@@ -187,7 +219,7 @@
       id: 'demo-5',
       demo: true,
       title: 'Боди с подвязками',
-      category: 'erotic',
+      category: 'bodysuits',
       subcategory: 'Боди',
       scent: 'other',
       wear: '1-3',
@@ -241,7 +273,7 @@
       id: 'demo-6',
       demo: true,
       title: 'Нежный лавандовый комплект',
-      category: 'lingerie',
+      category: 'sets',
       subcategory: 'Комплекты',
       scent: 'floral',
       wear: '3-6',
@@ -459,6 +491,57 @@
 
   function uid(prefix) {
     return (prefix || 'id') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  var USER_ID_RESERVED = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
+  function normalizeUserId(value) {
+    return String(value || '').trim().toLowerCase();
+  }
+  function userIdLooksValid(value) {
+    return /^[a-z0-9_-]{4,20}$/.test(normalizeUserId(value));
+  }
+  function userIdIsTaken(value) {
+    var id = normalizeUserId(value);
+    if (!id) return false;
+    if (USER_ID_RESERVED.indexOf(id) !== -1) return true;
+    return Object.keys(SELLERS).some(function (key) {
+      return normalizeUserId(SELLERS[key].userId || SELLERS[key].id) === id;
+    });
+  }
+  function generateUserId() {
+    var id = '';
+    do {
+      id = 'nsh-' + (Math.random().toString(36) + '000000').slice(2, 8);
+    } while (userIdIsTaken(id));
+    return id;
+  }
+
+  function updateUserIdStatus(input) {
+    if (!input) return;
+    var box = input.id === 'settingsUserId' ? $('#settingsUserIdStatus') : $('#profileUserIdStatus');
+    if (!box) return;
+    var value = normalizeUserId(input.value);
+    var message = '';
+    var stateName = '';
+    if (!value || value.length < 4) {
+      message = 'Минимум 4 символа';
+      stateName = 'is-bad';
+    } else if (!userIdLooksValid(value)) {
+      message = 'Только латиница, цифры, дефис и подчёркивание';
+      stateName = 'is-bad';
+    } else if (userIdIsTaken(value)) {
+      message = 'Этот user_id уже занят';
+      stateName = 'is-bad';
+    } else if (value === normalizeUserId(state.user.userId)) {
+      message = 'Ваш текущий user_id';
+      stateName = 'is-ok';
+    } else {
+      message = 'user_id свободен';
+      stateName = 'is-ok';
+    }
+    box.textContent = message;
+    box.classList.toggle('is-ok', stateName === 'is-ok');
+    box.classList.toggle('is-bad', stateName === 'is-bad');
   }
 
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
@@ -738,11 +821,11 @@
       v: 1,
       user: {
         nickname: 'anon48273',
+        userId: generateUserId(),
         avatar: null,
         banner: null,
         bio: 'Красивое бельё, быстрая доставка',
         verified: true,
-        premium: false,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
         reviews: 7,
@@ -824,6 +907,9 @@
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
     s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
+    var normalizedUserId = normalizeUserId(s.user.userId);
+    if (!userIdLooksValid(normalizedUserId) || userIdIsTaken(normalizedUserId)) normalizedUserId = generateUserId();
+    if (normalizedUserId !== s.user.userId) { s.user.userId = normalizedUserId; stateNeedsSave = true; }
     if (typeof s.user.bio !== 'string') s.user.bio = base.user.bio;
     if (s.user.banner === undefined) s.user.banner = base.user.banner;
     if (s.user.banner === PROFILE_BANNER_FALLBACK) { s.user.banner = null; stateNeedsSave = true; }
@@ -860,10 +946,58 @@
     ['lots', 'wishlist', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
+    /* Premium was removed from the product: strip its old state and history. */
+    if (s.user && Object.prototype.hasOwnProperty.call(s.user, 'premium')) {
+      delete s.user.premium;
+      stateNeedsSave = true;
+    }
+    if (Array.isArray(s.transactions)) {
+      var withoutPremium = s.transactions.filter(function (tx) { return !tx || tx.type !== 'premium'; });
+      if (withoutPremium.length !== s.transactions.length) {
+        s.transactions = withoutPremium;
+        stateNeedsSave = true;
+      }
+    }
     /* Listing pause was removed: bring every paused lot back to active. */
     s.lots.forEach(function (lot) {
       if (lot && lot.status === 'paused') { lot.status = 'active'; stateNeedsSave = true; }
     });
+    /* Categories were renamed; map legacy lots into the shared category list. */
+    s.lots.forEach(function (lot) {
+      if (!lot) return;
+      var mapped = canonicalCategoryId(lot.category, lot.subcategory);
+      if (mapped !== lot.category) { lot.category = mapped; stateNeedsSave = true; }
+      if (mapped === 'other' && !lot.customCategory && lot.subcategory && lot.subcategory !== 'Другое') {
+        lot.customCategory = String(lot.subcategory).slice(0, 40);
+        stateNeedsSave = true;
+      }
+      if (mapped !== 'other') { lot.subcategory = canonicalSubcategory(mapped, lot.subcategory); }
+    });
+    s.auctions.forEach(function (auc) {
+      if (!auc) return;
+      var mappedA = canonicalCategoryId(auc.category, auc.subcategory);
+      if (mappedA !== auc.category) { auc.category = mappedA; stateNeedsSave = true; }
+      if (mappedA === 'other' && !auc.customCategory && auc.subcategory && auc.subcategory !== 'Другое') {
+        auc.customCategory = String(auc.subcategory).slice(0, 40);
+        stateNeedsSave = true;
+      }
+      if (mappedA !== 'other') { auc.subcategory = canonicalSubcategory(mappedA, auc.subcategory); }
+    });
+    if (s.ui && s.ui.filters && Array.isArray(s.ui.filters.categories)) {
+      var oldCategoryFilters = s.ui.filters.categories.join('|');
+      var seenCats = {};
+      var legacyCategoryIds = ['lingerie', 'erotic', 'set', 'bra', 'thongs'];
+      s.ui.filters.categories = s.ui.filters.categories.map(function (id) {
+        var rawId = String(id || '');
+        if (!CATEGORY_IDS[rawId] && legacyCategoryIds.indexOf(rawId) === -1) return '';
+        return canonicalCategoryId(rawId, '');
+      }).filter(function (id) {
+        if (!id || seenCats[id]) return false;
+        seenCats[id] = true;
+        return true;
+      });
+      if (s.ui.filters.categories.join('|') !== oldCategoryFilters) stateNeedsSave = true;
+    }
     if (typeof s.reviewPromptSeen !== 'boolean') s.reviewPromptSeen = false;
     /* The proof-test chat is shipped once; a cleared history is never resurrected. */
     if (!s.chats.some(function (c) { return c && c.id === 'mira'; })) {
@@ -1039,6 +1173,7 @@
     if (lot.seller) return lot.seller;
     return {
       id: 'me',
+      userId: state.user.userId || '',
       name: state.user.nickname,
       avatar: state.user.avatar,
       verified: state.user.verified,
@@ -1456,7 +1591,6 @@
     ppv: 'Войдите, чтобы открыть платный контент.',
     account: 'Войдите, чтобы открыть этот раздел.',
     complaint: 'Войдите, чтобы отправить жалобу.',
-    premium: 'Войдите, чтобы подключить Premium.',
     support: 'Войдите, чтобы написать в поддержку.',
     general: 'Войдите в аккаунт или создайте новый — это займёт минуту.'
   };
@@ -1537,8 +1671,6 @@
       buyPpvModal(pending.chatId, pending.msgId);
     } else if (pending.type === 'complaint') {
       openComplaintModal(pending.sellerId, pending.chatId);
-    } else if (pending.type === 'premium') {
-      openPremiumModal();
     } else if (pending.type === 'support') {
       openSupportTelegram();
     } else if (pending.type === 'publish') {
@@ -2950,7 +3082,7 @@
         '<label class="check-row">' +
           '<input type="checkbox" data-filter-cat="' + c.id + '" ' + (checked ? 'checked' : '') + '>' +
           '<span class="check-box">' + icon('check', 10, '', 2.4) + '</span>' +
-          '<span class="check-label">' + esc(c.label) + '</span>' +
+          '<span class="check-label">' + esc(c.label) + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span>' +
           '<span class="check-count">' + catCounts[c.id] + '</span>' +
         '</label>';
     }).join('');
@@ -2996,13 +3128,6 @@
         '<div class="filter-group">' +
           '<div class="filter-label">' + icon('perfume', 15) + 'Аромат</div>' +
           '<div class="check-list">' + scentHtml + '</div>' +
-        '</div>' +
-        '<div class="promo-card">' +
-          '<span class="promo-crown">' + icon('crown', 26) + '</span>' +
-          '<div class="promo-diamond">' + icon('diamond', 17) + '</div>' +
-          '<div class="promo-title">' + (state.user.premium ? 'Премиум активен' : 'Премиум-доступ') + '</div>' +
-          '<p class="promo-text">' + (state.user.premium ? 'Эксклюзивные лоты, прозрачная комиссия 12% и приоритетная поддержка уже доступны.' : 'Больше эксклюзивных лотов и привилегий') + '</p>' +
-          '<button type="button" class="promo-btn" data-action="open-premium">' + (state.user.premium ? 'Управлять' : 'Узнать больше') + ' ' + icon('arrowRight', 13) + '</button>' +
         '</div>' +
       '</aside>';
   }
@@ -5006,7 +5131,6 @@
       case 'escrow_hold': meta = { icon: 'lock', cls: 'hold', label: 'Холд в Escrow' }; break;
       case 'escrow_release': meta = { icon: 'shieldCheck', cls: 'hold', label: 'Escrow' }; break;
       case 'ppv': meta = { icon: 'image', cls: 'out', label: 'Покупка пруфа' }; break;
-      case 'premium': meta = { icon: 'diamond', cls: 'out', label: 'Premium' }; break;
       case 'purchase': meta = { icon: 'cart', cls: 'out', label: 'Покупка' }; break;
     }
     return meta;
@@ -5029,7 +5153,7 @@
       if (txFilter === 'deposit') return tx.type === 'deposit';
       if (txFilter === 'withdraw') return tx.type === 'withdraw';
       if (txFilter === 'escrow') return tx.type === 'escrow_hold' || tx.type === 'escrow_release';
-      if (txFilter === 'purchase') return tx.type === 'ppv' || tx.type === 'premium' || tx.type === 'purchase';
+      if (txFilter === 'purchase') return tx.type === 'ppv' || tx.type === 'purchase';
       return true;
     });
 
@@ -5330,13 +5454,13 @@
   function profileSellerFromUser() {
     return {
       id: 'me',
+      userId: state.user.userId || '',
       name: state.user.nickname,
       avatar: state.user.avatar,
       banner: state.user.banner || '',
       bannerPosition: Number(state.user.bannerPosition) || 50,
       bio: state.user.bio || '',
       verified: !!state.user.verified || verificationStatus() === 'approved',
-      premium: !!state.user.premium,
       rating: Number(state.user.rating) || 5,
       reviews: Number(state.user.reviews) || 0,
       deals: Number(state.user.deals) || 0,
@@ -5453,12 +5577,12 @@
         (isOwner
           ? '<button type="button" class="pf-corner-btn" data-action="open-profile-settings">' + icon('settings', 16) + '<span>Настройки</span></button>'
           : '') +
-        (seller.premium ? '<span class="pf-vip">' + icon('crown', 12) + 'VIP Club</span>' : '') +
       '</div>' +
       '<div class="pf-head">' +
-        '<div class="pf-avatar">' + avatar + (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
+        '<div class="pf-avatar">' + avatar + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
         '<div class="pf-identity">' +
           '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
+          '<div class="pf-user-id"><span class="pf-user-id-label">user_id</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать user_id" aria-label="Скопировать user_id"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
           '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
           '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
           (isSeller ? deliveryHtml : '') +
@@ -5579,6 +5703,7 @@
             '</div>' +
             '<div class="form-grid">' +
               '<div class="field full"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(state.user.nickname) + '" placeholder="Ваш никнейм"><div class="hint">Отображается в каталоге и чатах. Не используйте настоящие имя и фамилию.</div></div>' +
+              '<div class="field full"><label>user_id</label><input class="input" id="settingsUserId" name="userId" maxlength="20" value="' + esc(state.user.userId || '') + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false"><div class="hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="hint user-id-status" id="settingsUserIdStatus"></div></div>' +
             '</div>' +
           '</div>' +
           '<div class="settings-group theme-settings-group">' +
@@ -5686,7 +5811,7 @@
             '<div class="field"><label>Название</label><input class="input" name="title" maxlength="80" placeholder="Например: Чёрный кружевной комплект" data-preview-title required></div>' +
             '<div class="form-grid" style="margin-top:12px">' +
               '<div class="field"><label>Категория</label><select class="select" name="category">' + catOptions + '</select></div>' +
-              '<div class="field"><label>Подкатегория</label><input class="input" name="subcategory" maxlength="32" placeholder="Комплекты"></div>' +
+              '<div class="field"><label>Подкатегория</label><input class="input" name="subcategory" maxlength="40" placeholder="Комплекты"><div class="hint">Для «Другого» укажите, что именно продаёте — до 40 символов.</div></div>' +
             '</div>' +
             '<div class="form-grid" style="margin-top:12px">' +
               '<div class="field"><label>Аромат</label><select class="select" name="scent">' + scentOptions + '</select></div>' +
@@ -5709,7 +5834,7 @@
           '<div class="preview-label">' + icon('eye', 13) + 'Предпросмотр карточки</div>' +
           '<div class="sell-preview-wrap"><div class="preview-card">' +
             '<div class="preview-media" id="previewMedia">' + (sellPhotos[0] ? '<img src="' + esc(sellPhotos[0]) + '" alt="">' : icon('image', 34)) + '</div>' +
-            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Нижнее бельё · Новый лот</div></div>' +
+            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Все сделки проходят через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
@@ -5736,7 +5861,7 @@
     if (titleEl) titleEl.textContent = (titleInput && titleInput.value.trim()) || 'Название товара';
     if (priceEl) priceEl.textContent = (priceInput && priceInput.value ? money(priceInput.value) : '0.00') + ' USDT';
     if (metaEl && catSelect) {
-      var cat = CATEGORY_LABELS[catSelect.value] || 'Нижнее бельё';
+      var cat = CATEGORY_LABELS[catSelect.value] || 'Категория';
       metaEl.textContent = cat + ' · ' + (sellPhotos.length ? 'Новый лот' : 'Добавьте фото');
     }
   }
@@ -5763,12 +5888,14 @@
 
     var cat = form.category.value;
     var sub = String(form.subcategory.value || '').trim();
+    if (cat === 'other' && !sub) return fail('Укажите, что именно продаёте (до 40 символов)');
     var tags = String(form.tags.value || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 5);
     var lot = {
       id: uid('lot'),
       title: title,
       category: cat,
       subcategory: sub || ((CATEGORIES.filter(function (c) { return c.id === cat; })[0] || {}).subs || ['Другое'])[0],
+      customCategory: cat === 'other' ? sub : '',
       scent: form.scent.value,
       wear: form.wear.value,
       price: price,
@@ -5850,52 +5977,8 @@
   }
 
   /* ============================================================
-     Modals: premium, verification, share, video
+     Modals: verification, share, video
      ============================================================ */
-
-  function openPremiumModal() {
-    if (state.user.premium) {
-      var active = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Premium активен</div><div class="modal-sub">Спасибо, что поддерживаете NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-        '<div class="modal-body"><div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium-доступ</div><div class="verify-text">Прозрачная комиссия 12%, скидка 50% на PPV, приоритетная поддержка и золотая корона в профиле.</div></div></div></div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>';
-      openModal(active);
-      return;
-    }
-    var features = [
-      ['diamond', 'Прозрачная комиссия 12%'],
-      ['image', 'Скидка 50% на скрытые PPV-фотосеты'],
-      ['headset', 'Приоритетная поддержка 24/7'],
-      ['crown', 'Золотая корона и бейдж в профиле'],
-      ['sparkles', 'Ранний доступ к эксклюзивным лотам']
-    ].map(function (f) {
-      return '<div class="receipt-row"><span class="receipt-icon">' + icon(f[0], 16) + '</span><div class="receipt-text">' + f[1] + '</div>' + icon('check', 15) + '</div>';
-    }).join('');
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Премиум-доступ</div><div class="modal-sub">Больше эксклюзивных лотов и привилегий</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body">' + features +
-        '<div class="checkout-line total" style="margin-top:6px"><span>Подписка на 30 дней</span><strong>9.99 USDT</strong></div>' +
-        '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (state.balance >= 9.99 ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
-        (state.balance >= 9.99 ? '' : '<div class="insufficient-note show">Недостаточно средств. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>') +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Позже</button>' +
-        (state.balance >= 9.99
-          ? '<button type="button" class="btn btn-primary" data-action="confirm-premium">' + icon('crown', 15) + 'Подключить за 9.99 USDT</button>'
-          : '<a class="btn btn-primary" href="#/wallet" data-action="close-modal">' + icon('wallet', 15) + 'Пополнить кошелёк</a>') +
-      '</div>';
-    openModal(html);
-  }
-
-  function activatePremium() {
-    if (state.user.premium) return;
-    if (state.balance < 9.99) { toast('Недостаточно средств на балансе', 'error'); return; }
-    state.balance = round2(state.balance - 9.99);
-    state.user.premium = true;
-    addTransaction({ type: 'premium', title: 'Premium-подписка', amount: -9.99, status: 'success' });
-    saveState();
-    closeModal();
-    updateHeader();
-    render();
-    toast('Premium активирован на 30 дней', 'success');
-  }
 
   var verifyFileSelected = false;
 
@@ -6016,7 +6099,7 @@
       {
         id: 'auc-1',
         title: 'Кружевной комплект «Midnight»',
-        category: 'lingerie',
+        category: 'sets',
         subcategory: 'Комплекты',
         sellerId: 'dark',
         images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
@@ -6036,7 +6119,7 @@
       {
         id: 'auc-2',
         title: 'Лавандовый комплект Limited',
-        category: 'lingerie',
+        category: 'sets',
         subcategory: 'Комплекты',
         sellerId: 'sweet',
         images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink1.jpg'],
@@ -6055,7 +6138,7 @@
       {
         id: 'auc-3',
         title: 'Красный комплект «Heart»',
-        category: 'erotic',
+        category: 'sets',
         subcategory: 'Комплекты',
         sellerId: 'roses',
         images: ['assets/products/red1.jpg', 'assets/products/red1-zoom.jpg', 'assets/products/black1.jpg'],
@@ -6988,7 +7071,8 @@
       startBid: '',
       buyout: '',
       duration: 24,
-      category: 'set',
+      category: 'sets',
+      customCategory: '',
       size: 'M',
       footSize: '38',
       wear: '1-2',
@@ -7010,6 +7094,8 @@
   function normalizePublishDraft(raw) {
     var d = Object.assign(defaultPublishDraft(), raw || {});
     d.mode = d.mode === 'auction' ? 'auction' : 'fixed';
+    d.category = canonicalCategoryId(d.category, d.customCategory || d.subcategory || '');
+    d.customCategory = String(d.customCategory || (d.category === 'other' && d.subcategory && d.subcategory !== 'Другое' ? d.subcategory : '') || '').slice(0, 40);
     d.photos = Array.isArray(d.photos) ? d.photos.slice(0, 10) : [];
     d.cover = clamp(Number(d.cover) || 0, 0, Math.max(0, d.photos.length - 1));
     d.optionRows = Array.isArray(d.optionRows) && d.optionRows.length ? d.optionRows.slice(0, 5) : defaultPublishDraft().optionRows;
@@ -7026,7 +7112,12 @@
   }
 
   function publishCategoryById(id) {
-    return PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.id === id; })[0] || PUBLISH_CATEGORY_OPTIONS[5];
+    return PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.id === id; })[0] || PUBLISH_CATEGORY_OPTIONS[2];
+  }
+  function publishCategorySublabel(d) {
+    var cat = publishCategoryById(d && d.category);
+    if (cat.id === 'other') return String((d && d.customCategory) || '').trim() || 'Другое';
+    return cat.subcategory;
   }
   function publishWearById(id) {
     return PUBLISH_WEAR.filter(function (w) { return w.id === id; })[0] || PUBLISH_WEAR[0];
@@ -7183,6 +7274,12 @@
             '<section class="publish-section">' +
               '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
               '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
+              '<div class="publish-category-note is-visible" id="publishCategoryNote">' + icon('info', 12) + '<span>Аксессуары к белью: пояса для чулок, подвязки, съёмные бретели.</span></div>' +
+              '<div class="publish-custom-category' + (cat.id === 'other' ? ' is-open' : '') + '" id="publishCustomCategoryGroup" aria-hidden="' + (cat.id === 'other' ? 'false' : 'true') + '">' +
+                '<label class="publish-label" for="publishCustomCategory">Что именно продаёте?</label>' +
+                '<div class="publish-input-wrap"><input id="publishCustomCategory" name="customCategory" maxlength="40" value="' + esc(d.customCategory || '') + '" placeholder="Например, пояс для чулок" autocomplete="off"><span class="publish-counter" id="publishCustomCategoryCount">' + String(d.customCategory || '').length + '/40</span></div>' +
+                '<div class="publish-custom-hint">До 40 символов. Покупатели увидят это в карточке и фильтрах.</div>' +
+              '</div>' +
               '<div id="publishSizeGroup" class="' + (cat.id === 'other' ? 'hidden' : '') + '"><div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) + '</div>' +
               '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
               '<div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) +
@@ -7279,6 +7376,8 @@
     d.price = String(get('price') || '');
     d.startBid = String(get('startBid') || '');
     d.buyout = String(get('buyout') || '');
+    var customEl = form.querySelector('[name="customCategory"]');
+    if (customEl) d.customCategory = String(customEl.value || '').slice(0, 40);
     var delivery = form.querySelector('[name="delivery"]:checked');
     if (delivery) d.delivery = delivery.value;
     var packaging = form.querySelector('[name="packaging"]');
@@ -7446,6 +7545,16 @@
     if (size) size.classList.toggle('hidden', hideSize);
     var foot = $('#publishFootGroup');
     if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
+    var custom = $('#publishCustomCategoryGroup');
+    if (custom) {
+      var open = cat.id === 'other';
+      custom.classList.toggle('is-open', open);
+      custom.setAttribute('aria-hidden', open ? 'false' : 'true');
+      if (open) {
+        var input = $('#publishCustomCategory');
+        if (input) setTimeout(function () { try { input.focus(); } catch (e) {} }, 160);
+      }
+    }
     $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
     updatePublishInlinePreview();
     syncPublishSubmitState();
@@ -7534,6 +7643,7 @@
     if (title.length < 10 || title.length > 500) return false;
     if (description.length < 30 || description.length > 500) return false;
     if (DLP_REGEX.test(title + ' ' + description)) return false;
+    if (d.category === 'other' && !String(d.customCategory || '').trim()) return false;
     if (!(d.photos || []).length) return false;
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
     if (!isFinite(price) || price < 5 || price > 500) return false;
@@ -7645,6 +7755,9 @@
       if (dlp) dlp.classList.add('show');
       problems.push({ selector: '.publish-editor', message: 'Упоминание контактов запрещено, публикация заблокирована' });
     }
+    if (d.category === 'other' && !String(d.customCategory || '').trim()) {
+      problems.push({ selector: '#publishCustomCategory', message: 'Укажи, что именно продаёшь (до 40 символов)' });
+    }
     if (!(d.photos || []).length) {
       problems.push({
         selector: '#publishMediaSection',
@@ -7687,13 +7800,15 @@
         var scent = publishScentById(d.scent);
         var hideSize = cat.id === 'other';
         var lotSize = hideSize ? '' : d.size;
-        var lotTags = [lotSize, wear.label, d.scent === 'none' ? '' : scent.label].filter(Boolean);
+        var subcategory = publishCategorySublabel(d);
+        var lotTags = [subcategory, lotSize, wear.label, d.scent === 'none' ? '' : scent.label].filter(Boolean);
         var lotId = uid('lot');
         var lot = {
           id: lotId,
           title: title,
           category: cat.category,
-          subcategory: cat.subcategory,
+          subcategory: subcategory,
+          customCategory: cat.id === 'other' ? subcategory : '',
           scent: d.scent,
           wear: d.wear,
           price: round2(price),
@@ -7741,7 +7856,8 @@
             id: uid('auc'),
             title: title,
             category: cat.category,
-            subcategory: cat.subcategory,
+            subcategory: subcategory,
+            customCategory: cat.id === 'other' ? subcategory : '',
             sellerId: 'me',
             images: photoUrls,
             description: description,
@@ -7807,7 +7923,8 @@
     var priceValue = auction ? Number(d.startBid) : Number(d.price);
     var priceLine = isFinite(priceValue) && priceValue > 0 ? money(priceValue) + ' USDT' : (auction ? 'Стартовая ставка' : 'Цена не указана');
     var cat = publishCategoryById(d.category);
-    var chips = [cat ? cat.label : '', d.size].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
+    var chipName = cat.id === 'other' ? (String(d.customCategory || '').trim() || 'Другое') : d.size;
+    var chips = [cat.label, chipName].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
     var buyout = auction && d.buyout ? '<div class="publish-inline-buyout">Блиц-выкуп: <b>' + money(Number(d.buyout) || 0) + ' USDT</b></div>' : '';
     var opted = (d.optionRows || []).filter(function (o) { return o.on; });
     var options = opted.length ? '<div class="publish-inline-options">' + opted.map(function (o) { return '<span>+' + esc(o.title) + '</span>'; }).join('') + '</div>' : '';
@@ -7854,11 +7971,13 @@
     var d = publishDraftState;
     var cat = publishCategoryById(d.category);
     var price = d.mode === 'auction' ? (Number(d.startBid) || 0) : (Number(d.price) || 0);
+    var previewSubcategory = publishCategorySublabel(d);
     var mock = {
       id: 'preview',
       title: d.title || 'Название товара',
       category: cat.category,
-      subcategory: cat.subcategory,
+      subcategory: previewSubcategory,
+      customCategory: cat.id === 'other' ? previewSubcategory : '',
       scent: d.scent,
       wear: d.wear,
       price: price,
@@ -7877,7 +7996,7 @@
     if (publishVideo) {
       previewMedia += '<video src="' + esc(publishVideo.url) + '" controls autoplay muted loop playsinline></video>';
     }
-    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, { preview: true }) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + (cat.id === 'other' ? '' : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
+    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, { preview: true }) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + (cat.id === 'other' ? (previewSubcategory && previewSubcategory !== 'Другое' ? ' · ' + esc(previewSubcategory) : '') : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
   }
 
   function shareProfileLink(sellerId) {
@@ -7921,6 +8040,9 @@
         '</div></div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
           '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока открыт спор по сделке.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
+        '</div>' +
+        '<div class="profile-settings-group"><div class="profile-settings-label">user_id</div>' +
+          '<input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">О себе <span id="profileBioCount">' + String(user.bio || '').length + '/160</span></div>' +
           '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
@@ -7983,9 +8105,12 @@
     opts = opts || {};
     if (profileSettingsSaving) return;
     var nickname = String((form.nickname || {}).value || '').trim();
+    var userId = normalizeUserId((form.userId || {}).value);
     var bio = String((form.bio || {}).value || '').trim();
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
     if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) return profileSettingsError('Никнейм: 3–24 символов, только буквы и цифры');
+    if (!userIdLooksValid(userId)) return profileSettingsError('user_id: 4–20 символов, только латиница, цифры, дефис и подчёркивание');
+    if (userIdIsTaken(userId)) return profileSettingsError('Этот user_id уже занят другим пользователем');
     if (DLP_REGEX.test(nickname + ' ' + bio)) return profileSettingsError('Убери контакты и ссылки из профиля');
     if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока открыт спор');
     var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
@@ -8008,6 +8133,7 @@
     var save = $('#profileSettingsSave');
     if (save) { save.disabled = true; save.textContent = 'Сохраняем…'; }
     state.user.nickname = nickname;
+    state.user.userId = userId;
     if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
     state.user.bio = bio;
     if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
@@ -8047,7 +8173,7 @@
   function editLotInPublish(id) {
     var lot = state.lots.filter(function (l) { return l.id === id; })[0];
     if (!lot) return;
-    var catOpt = PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.subcategory === lot.subcategory; })[0] || publishCategoryById('set');
+    var catOpt = publishCategoryById(canonicalCategoryId(lot.category, lot.subcategory));
     var options = lot.paidOptions && lot.paidOptions.length ? lot.paidOptions.map(function (o, i) {
       return { id: 'opt-' + i, title: o.title, price: String(o.price), on: o.on !== false, builtin: i === 0, videoName: '', duration: o.duration || 0 };
     }) : defaultPublishDraft().optionRows;
@@ -8060,6 +8186,7 @@
       startBid: String(lot.price),
       buyout: lot.auctionId ? String((state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0] || {}).buyout || lot.price) : '',
       category: catOpt.id,
+      customCategory: catOpt.id === 'other' ? String(lot.customCategory || lot.subcategory || '').slice(0, 40) : '',
       size: lot.size || 'M',
       wear: lot.wear || '1-2',
       scent: lot.scent || 'natural',
@@ -8621,13 +8748,6 @@
         if (item) item.classList.toggle('open');
         break;
       }
-      case 'open-premium':
-        if (guardAuth({ type: 'premium', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.premium)) break;
-        openPremiumModal();
-        break;
-      case 'confirm-premium':
-        activatePremium();
-        break;
       case 'verify-seller':
         if (isSellBlocked()) retryVerificationModal();
         else openPublishModal();
@@ -8910,6 +9030,9 @@
       }
       case 'profile-copy-key':
         copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
+        break;
+      case 'copy-user-id':
+        copyText(el.getAttribute('data-user-id') || '', 'user_id скопирован');
         break;
       case 'profile-connect-telegram':
         if (state.auth.method === 'telegram') {
@@ -9272,7 +9395,11 @@
       var nickname = String(form.nickname.value || '').trim();
       if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) { toast('Никнейм: 3–24 символов, только буквы и цифры', 'error'); return; }
       if (['admin', 'support', 'escrow', 'nosheno', 'moderator'].indexOf(nickname.toLowerCase()) !== -1) { toast('Этот никнейм зарезервирован', 'error'); return; }
+      var settingsUserId = normalizeUserId(form.userId && form.userId.value);
+      if (!userIdLooksValid(settingsUserId)) { toast('user_id: 4–20 символов, только латиница, цифры, дефис и подчёркивание', 'error'); return; }
+      if (userIdIsTaken(settingsUserId)) { toast('Этот user_id уже занят другим пользователем', 'error'); return; }
       state.user.nickname = nickname;
+      state.user.userId = settingsUserId;
       if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
       state.settings.notifyMessages = form.notifyMessages.checked;
       state.settings.notifyOrders = form.notifyOrders.checked;
@@ -9324,6 +9451,11 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+
+    if (t && t.name === 'userId' && (t.id === 'settingsUserId' || t.id === 'profileUserId')) {
+      updateUserIdStatus(t);
+      return;
+    }
 
     if (t.classList && t.classList.contains('auth-input')) {
       var authForm = t.closest('.auth-form');
@@ -9412,6 +9544,12 @@
       if (t.id === 'publishPrice' || t.id === 'publishStartBid' || t.id === 'publishBuyout') {
         var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, 3);
         if (digitsOnly !== t.value) t.value = digitsOnly;
+      }
+      if (t.id === 'publishCustomCategory') {
+        var customValue = String(t.value || '').slice(0, 40);
+        if (customValue !== t.value) t.value = customValue;
+        var customCount = $('#publishCustomCategoryCount');
+        if (customCount) customCount.textContent = customValue.length + '/40';
       }
       if (t.id === 'publishDesc') {
         var descText = String(t.innerText || '');
