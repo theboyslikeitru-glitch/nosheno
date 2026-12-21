@@ -9,7 +9,8 @@
   var RUB_RATE = 86.04;
   var PAGE_SIZE = 50;
   var EXTRA_PRICES = { perfume: 5, video: 3 };
-  var PLATFORM_FEE = 0.12;
+  var PLATFORM_FEE = 0.10;
+  var MAX_LOT_PRICE = 1000;
   var stateNeedsSave = false;
 
   /* One shared list keeps the catalog filters and the publish form in sync. */
@@ -433,6 +434,14 @@
     return new Intl.NumberFormat('en-US').format(value) + ' ₽';
   }
 
+  function ratingToneClass(value) {
+    var v = Number(value);
+    if (!isFinite(v)) return '';
+    if (v < 3) return ' low';
+    if (v < 4) return ' mid';
+    return ' good';
+  }
+
   function plural(n, forms) {
     var abs = Math.abs(n) % 100;
     var last = abs % 10;
@@ -478,6 +487,155 @@
     if (dayDiff === 1) return 'Вчера';
     var days = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
     return days[d.getDay()];
+  }
+
+  /* Notifications are owner-scoped: another account's order and verification
+     details must never leak into this list. */
+  function notificationOwnerId() { return 'me'; }
+
+  function visibleNotifications() {
+    var owner = notificationOwnerId();
+    return (state.notifications || []).filter(function (n) {
+      return n && String(n.ownerId || 'me') === owner;
+    }).sort(function (a, b) { return Number(b.ts) - Number(a.ts); });
+  }
+
+  function unreadNotifications() {
+    return visibleNotifications().filter(function (n) { return !n.read; });
+  }
+
+  function notificationTime(ts) {
+    var diff = Date.now() - Number(ts || 0);
+    if (diff < 60000) return 'только что';
+    if (diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + ' мин назад';
+    var d = new Date(ts);
+    var now = new Date();
+    var startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var days = Math.round((startToday - startThat) / 86400000);
+    if (days === 0) return formatTimeHM(ts);
+    if (days === 1) return 'Вчера, ' + formatTimeHM(ts);
+    return formatDateShort(ts) + ', ' + formatTimeHM(ts);
+  }
+
+  function notificationIcon(type) {
+    if (type === 'deposit') return 'wallet';
+    if (type === 'withdraw') return 'upload';
+    if (type === 'verification') return 'shieldCheck';
+    if (type === 'order') return 'package';
+    if (type === 'message') return 'message';
+    return 'bell';
+  }
+
+  function pushNotification(data) {
+    var n = Object.assign({
+      id: uid('ntf'),
+      ts: Date.now(),
+      type: 'system',
+      title: 'Уведомление',
+      text: '',
+      read: false,
+      ownerId: notificationOwnerId(),
+      link: '#/profile'
+    }, data || {});
+    state.notifications = [n].concat(state.notifications || []).slice(0, 60);
+    refreshNotificationsUi();
+    return n;
+  }
+
+  function markNotificationRead(id) {
+    var changed = false;
+    (state.notifications || []).forEach(function (n) {
+      if (n && n.id === id && !n.read) { n.read = true; changed = true; }
+    });
+    if (changed) { saveState(); refreshNotificationsUi(); }
+  }
+
+  function markAllNotificationsRead() {
+    var changed = false;
+    (state.notifications || []).forEach(function (n) {
+      if (n && String(n.ownerId || 'me') === notificationOwnerId() && !n.read) { n.read = true; changed = true; }
+    });
+    if (changed) { saveState(); refreshNotificationsUi(); }
+  }
+
+  function notificationListHtml() {
+    var list = visibleNotifications();
+    if (!list.length) {
+      return '<div class="notif-empty"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Пока нет новых уведомлений</strong><p>Здесь появятся подтверждения пополнений, статусы заказов и результаты проверки.</p></div>';
+    }
+    return list.slice(0, 30).map(function (n) {
+      return '<button type="button" class="notif-item' + (n.read ? '' : ' is-unread') + '" data-action="notif-open" data-id="' + esc(n.id) + '">' +
+        '<span class="notif-item-icon is-' + esc(n.type || 'system') + '">' + icon(notificationIcon(n.type), 16) + '</span>' +
+        '<span class="notif-item-copy"><strong>' + esc(n.title) + '</strong><span>' + esc(n.text) + '</span><time>' + esc(notificationTime(n.ts)) + '</time></span>' +
+        (n.read ? '' : '<span class="notif-item-dot" aria-label="Непрочитанное"></span>') +
+      '</button>';
+    }).join('');
+  }
+
+  function refreshNotificationsUi() {
+    var btn = $('#notifButton');
+    var dot = $('#notifDot');
+    var panel = $('#notifPanel');
+    var list = $('#notifList');
+    var allBtn = $('#notifReadAll');
+    var label = $('#notifUnreadLabel');
+    var unread = unreadNotifications().length;
+    if (btn) btn.classList.toggle('has-unread', unread > 0);
+    if (dot) dot.classList.toggle('is-on', unread > 0);
+    if (label) label.textContent = unread ? (unread + ' ' + plural(unread, ['новое', 'новых', 'новых'])) : 'Новых событий нет';
+    if (list) list.innerHTML = notificationListHtml();
+    if (allBtn) {
+      allBtn.disabled = unread === 0;
+      allBtn.classList.toggle('is-disabled', unread === 0);
+    }
+    if (panel && panel.classList.contains('is-open')) {
+      panel.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function openNotificationsPanel() {
+    if (!isAuthenticated()) { guardAuth({ href: '#/profile' }, AUTH_GATE_COPY.account); return; }
+    var panel = $('#notifPanel');
+    var btn = $('#notifButton');
+    var backdrop = $('#notifBackdrop');
+    if (!panel) return;
+    panel.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if (backdrop) backdrop.classList.add('is-open');
+    document.body.classList.add('notif-open');
+    state.ui.notifOpen = true;
+    refreshNotificationsUi();
+    var first = panel.querySelector('.notif-item, .notif-empty');
+    if (first && window.innerWidth > 820) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+
+  function closeNotificationsPanel() {
+    var panel = $('#notifPanel');
+    var btn = $('#notifButton');
+    var backdrop = $('#notifBackdrop');
+    if (panel) { panel.classList.remove('is-open'); panel.setAttribute('aria-hidden', 'true'); }
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (backdrop) backdrop.classList.remove('is-open');
+    document.body.classList.remove('notif-open');
+    state.ui.notifOpen = false;
+  }
+
+  function toggleNotificationsPanel() {
+    var panel = $('#notifPanel');
+    if (panel && panel.classList.contains('is-open')) closeNotificationsPanel();
+    else openNotificationsPanel();
+  }
+
+  function openNotification(id) {
+    var n = (state.notifications || []).filter(function (x) { return x && x.id === id; })[0];
+    if (!n || String(n.ownerId || 'me') !== notificationOwnerId()) return;
+    markNotificationRead(id);
+    closeNotificationsPanel();
+    var link = String(n.link || '#/profile');
+    if (link.indexOf('#/') === 0) navigateTo(link);
+    else if (link) location.href = link;
   }
 
   function formatChatDay(ts) {
@@ -624,6 +782,52 @@
     };
     reader.onerror = function () { callback(null); };
     reader.readAsDataURL(file);
+  }
+
+  function compressImagePair(file, maxSide, quality, callback) {
+    if (!file) { callback(null); return; }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        function scaled(max) {
+          var scale = Math.min(1, max / Math.max(img.width, img.height));
+          return { w: Math.max(1, Math.round(img.width * scale)), h: Math.max(1, Math.round(img.height * scale)) };
+        }
+        function draw(size) {
+          var canvas = document.createElement('canvas');
+          canvas.width = size.w;
+          canvas.height = size.h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size.w, size.h);
+          try { return canvas.toDataURL('image/jpeg', quality || 0.86); } catch (e) { return ''; }
+        }
+        var fullSize = scaled(maxSide || 1600);
+        var thumbSize = scaled(480);
+        var full = draw(fullSize);
+        var thumb = draw(thumbSize);
+        callback(full ? { url: full, thumb: thumb || full, width: fullSize.w, height: fullSize.h, thumbWidth: thumbSize.w, thumbHeight: thumbSize.h } : null);
+      };
+      img.onerror = function () { callback(null); };
+      img.src = ev.target.result;
+    };
+    reader.onerror = function () { callback(null); };
+    reader.readAsDataURL(file);
+  }
+
+  function isHeicFile(file) {
+    if (!file) return false;
+    return /^image\/(heic|heif)$/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '');
+  }
+
+  function isSupportedPhoto(file) {
+    if (!file) return false;
+    return /^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '') || /\.(jpe?g|png|webp)$/i.test(file.name || '') || isHeicFile(file);
+  }
+
+  function isSupportedVideo(file) {
+    if (!file) return false;
+    return /^video\/(mp4|quicktime|webm|x-m4v)$/i.test(file.type || '') || /\.(mp4|mov|m4v|webm)$/i.test(file.name || '');
   }
 
   function copyText(text, successMessage) {
@@ -860,6 +1064,7 @@
       wishlist: [],
       cart: [],
       orders: [seedOrder()],
+      notifications: [],
       chats: [seedProofChat()],
       reviews: [],
       reviewPromptSeen: false,
@@ -903,7 +1108,10 @@
         withdrawNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
-        chatQuery: ''
+        chatQuery: '',
+        scentFilterOpen: true,
+        auctionNew: false,
+        notifOpen: false
       }
     };
   }
@@ -1079,6 +1287,24 @@
     });
     if (typeof s.balance !== 'number' || isNaN(s.balance)) s.balance = 45;
     if (typeof s.showDemo !== 'boolean') s.showDemo = false;
+    s.ui = Object.assign({}, base.ui, s.ui || {});
+    s.ui.view = 'grid';
+    s.ui.filters = Object.assign({}, base.ui.filters, s.ui.filters || {});
+    if (typeof s.ui.scentFilterOpen !== 'boolean') s.ui.scentFilterOpen = true;
+    if (typeof s.ui.auctionNew !== 'boolean') s.ui.auctionNew = false;
+    if (typeof s.ui.notifOpen !== 'boolean') s.ui.notifOpen = false;
+    if (!Array.isArray(s.notifications)) s.notifications = [];
+    s.notifications = s.notifications.filter(function (n) { return n && typeof n === 'object'; }).map(function (n) {
+      n.id = String(n.id || ('ntf-' + Math.random().toString(36).slice(2, 9)));
+      n.type = String(n.type || 'system');
+      n.title = String(n.title || 'Уведомление');
+      n.text = String(n.text || '');
+      n.ts = Number(n.ts) || Date.now();
+      n.read = !!n.read;
+      n.ownerId = String(n.ownerId || 'me');
+      n.link = String(n.link || '');
+      return n;
+    }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 60);
     s.chats.forEach(function (c) {
       if (!Array.isArray(c.messages)) c.messages = [];
       c.unread = Number(c.unread) || 0;
@@ -1251,15 +1477,65 @@
     return lot.sellerId === 'me' || (lot.seller && lot.seller.id === 'me') || lot.owner === true;
   }
 
-  function isBoostedLot(lot) {
-    if (!lot) return false;
-    if (lot.boosted === true) return true;
-    var promo = lot.promotion || lot.promo;
+  function promoIsActive(promo) {
     if (!promo) return false;
-    if (promo.boost === true || promo.boosted === true) {
-      return !promo.until || Number(promo.until) > Date.now();
+    if (promo.active === false) return false;
+    return !promo.until || Number(promo.until) > Date.now();
+  }
+
+  function isPremiumLot(lot) {
+    if (!lot) return false;
+    if (lot.premium === true) return true;
+    if (lot.premiumUntil && Number(lot.premiumUntil) > Date.now()) return true;
+    return promoIsActive(lot.premium && lot.premium.active !== undefined ? lot.premium : (lot.promotion && lot.promotion.premium));
+  }
+
+  function isPromotedLot(lot) {
+    if (!lot) return false;
+    var promo = lot.promotion || lot.promo;
+    if (promo && (promo.pin || promo.boost === true || promo.boosted === true)) {
+      var pin = promo.pin;
+      if (pin) return promoIsActive(pin);
+      return promoIsActive(promo);
     }
-    return false;
+    /* Legacy demo flag: it is a pin, never the old HOT badge. */
+    return lot.boosted === true;
+  }
+
+  function isBoostedLot(lot) { return isPromotedLot(lot); }
+
+  var PREMIUM_PRICE_RUB = 149;
+  var PREMIUM_DAYS = 7;
+  var PIN_PRICES_RUB = { '12': 99, '24': 169 };
+
+  function rubToUsdt(valueRub) { return round2(Number(valueRub || 0) / RUB_RATE); }
+  function promotionCostRub(d) {
+    if (!d) return 0;
+    var total = 0;
+    if (d.premium) total += PREMIUM_PRICE_RUB;
+    if (d.pin && PIN_PRICES_RUB[String(d.pin)]) total += PIN_PRICES_RUB[String(d.pin)];
+    return total;
+  }
+  function promotionCostUsdt(d) { return rubToUsdt(promotionCostRub(d)); }
+
+  function premiumLimitInfo(category) {
+    if (editingPublishLotId) {
+      return { available: false, reason: 'Продвижение выбирается при публикации нового лота' };
+    }
+    var ownPremium = state.lots.filter(function (l) {
+      return l && isPremiumLot(l) && (l.status || 'active') === 'active';
+    }).length;
+    if (ownPremium >= 1) {
+      return { available: false, reason: 'У вас уже есть Premium-лот. Лимит — 1 на продавца.' };
+    }
+    var categoryLots = allLots().filter(function (l) { return l && l.category === category && (l.status || 'active') === 'active'; });
+    var premiumLots = categoryLots.filter(isPremiumLot).length;
+    /* 10% of active lots in the category, with one test slot for tiny categories. */
+    var slots = Math.max(1, Math.floor(categoryLots.length * 0.1));
+    if (premiumLots >= slots) {
+      return { available: false, reason: 'Лимит Premium в категории занят — не более 10% активных лотов.' };
+    }
+    return { available: true, reason: '' };
   }
 
   function lotVideoSrc(lot) {
@@ -1298,6 +1574,21 @@
     var list = (lot.images || []).map(function (u) { return safeImage(u); }).filter(Boolean);
     if (!list.length) return [placeholderImage()];
     return list;
+  }
+
+  function lotGalleryCount(lot) {
+    return lotImages(lot).length + (lotHasVideo(lot) ? 1 : 0);
+  }
+
+  function lotThumbImages(lot) {
+    if (!lot) return [placeholderImage()];
+    var list = (lot.thumbs || []).map(function (u) { return safeImage(u); }).filter(Boolean);
+    if (list.length) return list;
+    return lotImages(lot);
+  }
+
+  function productMediaSrc(lot) {
+    return lotThumbImages(lot)[0] || lotImages(lot)[0];
   }
 
   function totalUnread() {
@@ -1496,29 +1787,43 @@
     var authed = isAuthenticated();
     var loginBtn = $('#headerLoginButton');
     if (loginBtn) loginBtn.classList.toggle('hidden', authed);
-    var balanceBtn = $('#balanceButton');
-    if (balanceBtn) balanceBtn.classList.toggle('hidden', !authed);
     var avatarBtn = $('#avatarButton');
     if (avatarBtn) avatarBtn.classList.toggle('hidden', !authed);
-
-    var bal = $('#headerBalance');
-    if (bal) bal.textContent = usdt(state.balance);
+    var notifWrap = $('#notifWrap');
+    if (notifWrap) notifWrap.classList.toggle('hidden', !authed);
+    if (!authed) closeNotificationsPanel();
 
     var unread = authed ? totalUnread() : 0;
     var navBadge = $('#navMessagesBadge');
     if (navBadge) {
       navBadge.textContent = unread;
-      navBadge.classList.toggle('hidden', unread === 0);
+      navBadge.classList.remove('hidden');
+      navBadge.classList.toggle('is-on', unread > 0);
     }
     var mobBadge = $('#mobileMessagesBadge');
     if (mobBadge) {
       mobBadge.textContent = unread;
-      mobBadge.classList.toggle('hidden', unread === 0);
+      mobBadge.classList.remove('hidden');
+      mobBadge.classList.toggle('is-on', unread > 0);
     }
     var cartBadge = $('#cartBadge');
     if (cartBadge) {
       cartBadge.textContent = cartCount();
       cartBadge.classList.toggle('hidden', cartCount() === 0);
+    }
+
+    /* The red auctions dot is an event marker, not permanent decoration. */
+    var liveAuctions = (state.auctions || []).filter(function (a) { return auctionStatus(a) === 'live'; }).length;
+    var auctionDot = $('.nav-live-dot');
+    if (auctionDot) auctionDot.classList.toggle('is-on', !!state.ui.auctionNew && liveAuctions > 0);
+    var auctionNav = $('.nav-link[data-nav="auctions"]');
+    if (auctionNav) auctionNav.classList.toggle('has-new-auction', !!state.ui.auctionNew && liveAuctions > 0);
+
+    refreshNotificationsUi();
+    var notifLabel = $('#notifUnreadLabel');
+    if (notifLabel) {
+      var nUnread = unreadNotifications().length;
+      notifLabel.textContent = nUnread ? (nUnread + ' ' + plural(nUnread, ['новое', 'новых', 'новых'])) : 'Новых событий нет';
     }
 
     var blocked = verificationStatus() === 'blocked';
@@ -2036,8 +2341,9 @@
   }
 
   function authGateMarkup() {
-    if (!authUi.gateText) return '';
-    return '<div class="auth-gate-note">' + icon('lock', 14) + '<span>' + esc(authUi.gateText) + '</span></div>';
+    /* The login screen opens directly; the old "login to open this section"
+       notice box is intentionally gone. */
+    return '';
   }
 
   function renderAuthSignupSingleForm() {
@@ -2953,6 +3259,11 @@
     var route = parseRoute();
     currentRoute = route;
     setPage(route.name);
+    if (route.name === 'auctions' && state.ui.auctionNew) {
+      state.ui.auctionNew = false;
+      saveState();
+      updateHeader();
+    }
 
     var root = $('#viewRoot');
     var forceKey = !!(state.auth.pendingKey && state.auth.recoveryKey && !isAuthenticated());
@@ -3222,9 +3533,13 @@
           '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
           '<div class="check-list">' + catHtml + '</div>' +
         '</div>' +
-        '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('perfume', 15) + 'Аромат</div>' +
-          '<div class="check-list">' + scentHtml + '</div>' +
+        '<div class="filter-group filter-collapse' + (state.ui.scentFilterOpen ? ' is-open' : '') + '" id="scentFilterGroup">' +
+          '<button type="button" class="filter-collapse-head" data-action="toggle-scent-filter" aria-expanded="' + (state.ui.scentFilterOpen ? 'true' : 'false') + '" aria-controls="scentFilterBody">' +
+            icon('perfume', 15) + '<span>Аромат</span>' +
+            (filters.scents.length ? '<span class="filter-scent-count">' + filters.scents.length + '</span>' : '') +
+            icon('chevronDown', 14, 'filter-collapse-chevron') +
+          '</button>' +
+          '<div class="filter-collapse-body" id="scentFilterBody"><div class="filter-collapse-inner"><div class="check-list">' + scentHtml + '</div></div></div>' +
         '</div>' +
       '</aside>';
   }
@@ -3259,21 +3574,26 @@
     var wished = state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
     var videoCover = lot.videoCover || '';
+    var cardImage = productMediaSrc(lot);
     var hasVideo = lotHasVideo(lot);
     var owner = !!opts.owner;
     var own = !opts.preview && (owner || isOwnLot(lot));
-    var boosted = isBoostedLot(lot);
+    var premium = isPremiumLot(lot);
+    var promoted = isPromotedLot(lot);
     var views = owner ? lotViewCount(lot) : 0;
     var favs = owner ? Math.max(0, Number(lot.favorites) || 0) : 0;
     var media = videoCover
-      ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(images[0]) + '"></video>'
-      : '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '" loading="lazy">';
-    var cardCls = 'product-card' + (owner ? ' owner-card' : '') + (own ? ' is-own-lot' : '') + (boosted ? ' is-boosted' : '');
+      ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(cardImage) + '"></video>'
+      : '<img src="' + esc(cardImage) + '" alt="' + esc(lot.title) + '" loading="lazy">';
+    var cardCls = 'product-card' + (owner ? ' owner-card' : '') + (own ? ' is-own-lot' : '') + (premium ? ' is-premium' : '') + (promoted ? ' is-promoted' : '');
+    var cardBadges = '';
+    if (premium) cardBadges += '<span class="premium-badge">' + icon('star', 9) + 'Premium</span>';
+    if (promoted) cardBadges += '<span class="promoted-mark">' + icon('pin', 9) + 'Продвигается</span>';
     return '' +
       '<article class="' + cardCls + '" data-lot-card="' + esc(lot.id) + '">' +
         '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
           media +
-          (boosted ? '<span class="media-badges"><span class="hot-badge">' + icon('flame', 11) + 'HOT</span></span>' : '') +
+          (cardBadges ? '<span class="media-badges">' + cardBadges + '</span>' : '') +
           '<span class="media-bottom-badges">' +
             '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(wearLabel(lot.wear)) + '</span></span>' +
             (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
@@ -3289,7 +3609,7 @@
             '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
             '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
             (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') +
-            '<span class="product-rating">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
+            '<span class="product-rating rating-tone' + ratingToneClass(lot.rating) + '">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
             '<div class="product-price-wrap"><span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
@@ -3297,7 +3617,7 @@
               (own
                 ? '<span class="btn-cart is-own-lot">' + icon('user', 14) + 'Ваше объявление</span>'
                 : (inCart ? '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lot.id) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>' : '') +
-                  '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>') +
+                  '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + (premium ? ' premium-cta' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>') +
             '</div>' +
           '</div>' +
           (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
@@ -3344,12 +3664,25 @@
       default:
         results.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
     }
-    /* Платный буст всегда поднимает объявление над обычными лотами,
-       не ломая выбранную пользователем сортировку внутри каждой группы. */
-    var boosted = results.filter(isBoostedLot);
-    if (boosted.length) {
-      var regular = results.filter(function (lot) { return !isBoostedLot(lot); });
-      results = boosted.concat(regular);
+    /* A paid pin is shown above free lots only inside its own category or
+       matching search. Multiple pinned lots rotate instead of one always
+       winning the first slot. Premium never changes ranking. */
+    var hasPromotionContext = !!q || (f.categories && f.categories.length > 0);
+    if (hasPromotionContext) {
+      var promoted = results.filter(isPromotedLot);
+      if (promoted.length) {
+        var hourBucket = Math.floor(Date.now() / 3600000);
+        promoted.sort(function (a, b) {
+          function rank(lot) {
+            var seed = 0;
+            String(lot.id || '').split('').forEach(function (ch) { seed = (seed * 31 + ch.charCodeAt(0)) % 9973; });
+            return (seed + hourBucket) % 9973;
+          }
+          return rank(a) - rank(b);
+        });
+        var regular = results.filter(function (lot) { return !isPromotedLot(lot); });
+        results = promoted.concat(regular);
+      }
     }
     return results;
   }
@@ -3387,17 +3720,6 @@
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос</button></div></form>', { narrow: true });
   }
 
-  function catalogRequestBlockHtml() {
-    return '<aside class="catalog-request-card" aria-label="Индивидуальный запрос">' +
-      '<div class="catalog-request-icon">' + icon('sparkles', 20) + '</div>' +
-      '<h3>Пока мало лотов</h3>' +
-      '<p>Не нашла подходящее? Создай индивидуальный запрос — продавцы увидят, что ты ищешь.</p>' +
-      '<button type="button" class="btn btn-primary catalog-request-btn" data-action="individual-request">Создать индивидуальный запрос</button>' +
-      '<a class="catalog-request-link" href="#/escrow">Как проходит заказ ' + icon('arrowRight', 12) + '</a>' +
-      '<div class="catalog-request-note">' + icon('shieldCheck', 12) + '<span>Проверенные продавцы · Escrow для оплаченных заказов · Поддержка</span></div>' +
-    '</aside>';
-  }
-
   function renderCatalogPage() {
     var results = getCatalogResults();
     var total = results.length;
@@ -3421,7 +3743,6 @@
 
     var content;
     var filteredSingle = hasFilters && total === 1;
-    var lowCatalog = hasAnyLots && !hasFilters && total > 0 && total < 3;
     if (!hasAnyLots) {
       content = '' +
         '<div class="catalog-empty-stack">' +
@@ -3445,7 +3766,6 @@
         '</div>';
     } else {
       var cards = visible.map(productCardHtml);
-      if (lowCatalog) cards.push(catalogRequestBlockHtml());
       content = '' +
         (filteredSingle
           ? '<div class="catalog-filter-summary" role="status">' +
@@ -3453,10 +3773,13 @@
               '<button type="button" class="btn btn-secondary btn-sm" data-action="reset-filters">Сбросить фильтры</button>' +
             '</div>'
           : '') +
-        '<div class="product-grid ' + (state.ui.view === 'list' ? 'list-view' : '') + '" id="catalogGrid">' + cards.join('') + '</div>';
+        '<div class="product-grid" id="catalogGrid">' + cards.join('') + '</div>';
     }
 
     var found = total + ' ' + plural(total, ['товар', 'товара', 'товаров']);
+    var pageLabel = total > PAGE_SIZE
+      ? 'Показано ' + visible.length + ' из ' + total + ' ' + plural(total, ['товара', 'товаров', 'товаров']) + ' · страница ' + page + ' из ' + totalPages
+      : 'Найдено: ' + found;
     var demoBanner = state.showDemo ? '' +
       '<div class="demo-banner">' +
         icon('sparkles', 15) +
@@ -3482,17 +3805,15 @@
                 '<span class="catalog-demo-label">' + (state.showDemo ? 'Скрыть пример' : 'Витрина-пример') + '</span>' +
                 '<span class="catalog-demo-label-mobile">Пример</span>' +
               '</button>' +
-              '<div class="view-toggle" role="group" aria-label="Вид каталога">' +
-                '<button type="button" class="' + (state.ui.view === 'grid' ? 'active' : '') + '" data-action="view-mode" data-view="grid" title="Сетка" aria-label="Сетка">' + icon('grid', 16) + '</button>' +
-                '<button type="button" class="' + (state.ui.view === 'list' ? 'active' : '') + '" data-action="view-mode" data-view="list" title="Список" aria-label="Список">' + icon('list', 16) + '</button>' +
-              '</div>' +
             '</div>' +
           '</div>' +
           content +
-          '<div class="catalog-footer">' +
-            '<span class="found-label">Найдено: <strong>' + found + '</strong></span>' +
-            (hasAnyLots && total > 0 ? paginationHtml(totalPages, page) : '') +
-          '</div>' +
+          (hasAnyLots && total > 0
+            ? '<div class="catalog-footer">' +
+                '<span class="found-label' + (total > PAGE_SIZE ? ' found-label--page' : '') + '"><strong>' + pageLabel + '</strong></span>' +
+                (totalPages > 1 ? paginationHtml(totalPages, page) : '') +
+              '</div>'
+            : '') +
         '</section>' +
       '</div>';
   }
@@ -3514,11 +3835,13 @@
 
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
-    var index = galleryState.lotId === lot.id ? clamp(galleryState.index, 0, images.length - 1) : 0;
+    var videoSrc = lot.video || lot.videoCover || '';
+    var mediaCount = images.length + (videoSrc ? 1 : 0);
+    var index = galleryState.lotId === lot.id ? clamp(galleryState.index, 0, mediaCount - 1) : 0;
     if (galleryState.lotId !== lot.id) galleryState = { lotId: lot.id, index: 0 };
+    var videoSlide = !!videoSrc && index === images.length;
     var wished = state.wishlist.indexOf(lot.id) !== -1;
     var ownLot = isOwnLot(lot);
-    var videoSrc = lot.video || lot.videoCover || '';
     var category = CATEGORY_LABELS[lot.category] || 'Каталог';
     var sub = lot.subcategory || (CATEGORIES.filter(function (c) { return c.id === lot.category; })[0] || {}).subs[0] || 'Другое';
     var tags = lot.tags || [];
@@ -3529,7 +3852,7 @@
       return '<button type="button" class="gallery-thumb ' + (i === index ? 'active' : '') + '" data-action="gallery-thumb" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
     }).join('');
     if (videoSrc) {
-      thumbs += '<button type="button" class="gallery-thumb video-tile" data-action="open-video" data-id="' + esc(lot.id) + '" aria-label="Видео объявления"><img src="' + esc(images[0]) + '" alt=""><span class="video-tile-icon">' + icon('play', 12) + '</span><span class="video-tile-label">Видео</span></button>';
+      thumbs += '<button type="button" class="gallery-thumb video-tile ' + (videoSlide ? 'active' : '') + '" data-action="gallery-thumb" data-index="' + images.length + '" aria-label="Видео объявления"><img src="' + esc(images[0]) + '" alt=""><span class="video-tile-icon">' + icon('play', 12) + '</span><span class="video-tile-label">Видео</span></button>';
     }
 
     var optionRows = '';
@@ -3578,16 +3901,20 @@
           '<div class="gallery">' +
             '<div class="gallery-stage">' +
               '<button type="button" class="gallery-nav prev outside" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
-              '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть фото на весь экран">' +
-                '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
+              '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть медиа на весь экран">' +
+                '<img id="galleryMainImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
+                (videoSrc ? '<video id="galleryMainVideo" class="gallery-main-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline preload="metadata"' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
                 '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
-                '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
+                '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + mediaCount + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
               '</div>' +
               '<button type="button" class="gallery-nav next outside" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
             '</div>' +
-            '<div class="gallery-dots" id="galleryDots" role="tablist" aria-label="Фотографии">' +
+            '<div class="gallery-dots" id="galleryDots" role="tablist" aria-label="Фото и видео">' +
               '<span class="gallery-dot-indicator" id="galleryDotIndicator"></span>' +
-              images.map(function (_, i) { return '<button type="button" class="gallery-dot ' + (i === index ? 'active' : '') + '" data-action="gallery-dot" data-index="' + i + '" role="tab" aria-label="Фото ' + (i + 1) + '" aria-selected="' + (i === index ? 'true' : 'false') + '"></button>'; }).join('') +
+              Array.apply(null, Array(mediaCount)).map(function (_, i) {
+                var last = i === images.length;
+                return '<button type="button" class="gallery-dot ' + (i === index ? 'active' : '') + '" data-action="gallery-dot" data-index="' + i + '" role="tab" aria-label="' + (last ? 'Видео' : 'Фото ' + (i + 1)) + '" aria-selected="' + (i === index ? 'true' : 'false') + '"></button>';
+              }).join('') +
             '</div>' +
             '<div class="gallery-thumbs" style="grid-template-columns:repeat(' + (images.length + (videoSrc ? 1 : 0)) + ',minmax(0,1fr))">' + thumbs + '</div>' +
           '</div>' +
@@ -3600,7 +3927,7 @@
                 '<div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</div>' +
               '</div>' +
               '<div class="seller-card-rating">' +
-                '<div class="seller-rating-line">' + icon('star', 14) + money(seller.rating || 5) + '</div>' +
+                '<div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating || 5) + '</div>' +
                 '<div class="seller-rating-count">(' + (seller.reviews || 0) + ')</div>' +
               '</div>' +
             '</div>' +
@@ -3755,18 +4082,27 @@
     var lot = getLotById(galleryState.lotId);
     if (!lot) return;
     var images = lotImages(lot);
-    var index = (i + images.length) % images.length;
+    var videoSrc = lot.video || lot.videoCover || '';
+    var mediaCount = images.length + (videoSrc ? 1 : 0);
+    var index = (i + mediaCount) % mediaCount;
+    var videoSlide = !!videoSrc && index === images.length;
     galleryState.index = index;
     var main = $('#galleryMainImg');
+    var video = $('#galleryMainVideo');
+    if (video && !videoSlide) { try { video.pause(); } catch (e) {} }
+    if (video) video.style.display = videoSlide ? '' : 'none';
     if (main) {
-      main.style.opacity = '0';
-      setTimeout(function () {
-        main.src = images[index];
-        main.style.opacity = '1';
-      }, 90);
+      main.style.display = videoSlide ? 'none' : '';
+      if (!videoSlide && main.getAttribute('src') !== images[index]) {
+        main.style.opacity = '0';
+        setTimeout(function () {
+          main.src = images[index];
+          main.style.opacity = '1';
+        }, 90);
+      }
     }
     var counter = $('#galleryCounter');
-    if (counter) counter.textContent = (index + 1) + '/' + images.length;
+    if (counter) counter.textContent = (index + 1) + '/' + mediaCount;
     $$('.gallery-thumb').forEach(function (thumb) {
       var idx = thumb.getAttribute('data-index');
       if (idx !== null) thumb.classList.toggle('active', Number(idx) === index);
@@ -3797,25 +4133,32 @@
     var lot = getLotById(lightboxState.lotId);
     if (!lot) return '';
     var images = lotImages(lot);
-    var index = clamp(lightboxState.index, 0, images.length - 1);
+    var videoSrc = lot.video || lot.videoCover || '';
+    var mediaCount = images.length + (videoSrc ? 1 : 0);
+    var index = clamp(lightboxState.index, 0, mediaCount - 1);
+    var videoSlide = !!videoSrc && index === images.length;
     return '<div class="lightbox-ui">' +
       '<button type="button" class="lightbox-close" data-action="lightbox-close" aria-label="Закрыть">' + icon('x', 22) + '</button>' +
       '<div class="lightbox-stage">' +
-        '<button type="button" class="lightbox-nav prev" data-action="lightbox-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 24) + '</button>' +
-        '<figure class="lightbox-figure"><img id="lightboxImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '"><figcaption><span>' + esc(lot.title) + '</span><strong id="lightboxCounter">' + (index + 1) + ' / ' + images.length + '</strong></figcaption></figure>' +
-        '<button type="button" class="lightbox-nav next" data-action="lightbox-next" aria-label="Следующее фото">' + icon('chevronRight', 24) + '</button>' +
+        '<button type="button" class="lightbox-nav prev" data-action="lightbox-prev" aria-label="Предыдущее медиа">' + icon('chevronLeft', 24) + '</button>' +
+        '<figure class="lightbox-figure">' +
+          '<img id="lightboxImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
+          (videoSrc ? '<video id="lightboxVideo" class="gallery-main-video lightbox-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
+          '<figcaption><span>' + esc(lot.title) + '</span><strong id="lightboxCounter">' + (index + 1) + ' / ' + mediaCount + '</strong></figcaption>' +
+        '</figure>' +
+        '<button type="button" class="lightbox-nav next" data-action="lightbox-next" aria-label="Следующее медиа">' + icon('chevronRight', 24) + '</button>' +
       '</div>' +
       '<div class="lightbox-dots" id="lightboxDots">' + images.map(function (src, i) {
         return '<button type="button" class="lightbox-dot ' + (i === index ? 'active' : '') + '" data-action="lightbox-dot" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
-      }).join('') + '</div>' +
+      }).join('') + (videoSrc ? '<button type="button" class="lightbox-dot is-video ' + (videoSlide ? 'active' : '') + '" data-action="lightbox-dot" data-index="' + images.length + '" aria-label="Видео"><img src="' + esc(images[0]) + '" alt=""><span>' + icon('play', 10) + '</span></button>' : '') + '</div>' +
     '</div>';
   }
 
   function openGalleryLightbox(index) {
     var lot = getLotById(galleryState.lotId);
     if (!lot) return;
-    var images = lotImages(lot);
-    lightboxState = { lotId: lot.id, index: clamp(index == null ? galleryState.index : index, 0, images.length - 1) };
+    var mediaCount = lotGalleryCount(lot);
+    lightboxState = { lotId: lot.id, index: clamp(index == null ? galleryState.index : index, 0, mediaCount - 1) };
     openModal(galleryLightboxHtml(), { className: 'gallery-lightbox-modal' });
   }
 
@@ -3823,18 +4166,27 @@
     var lot = getLotById(lightboxState.lotId);
     if (!lot) return;
     var images = lotImages(lot);
-    var index = (lightboxState.index + images.length) % images.length;
+    var videoSrc = lot.video || lot.videoCover || '';
+    var mediaCount = images.length + (videoSrc ? 1 : 0);
+    var index = (lightboxState.index + mediaCount) % mediaCount;
+    var videoSlide = !!videoSrc && index === images.length;
     lightboxState.index = index;
     var img = $('#lightboxImg');
+    var video = $('#lightboxVideo');
+    if (video && !videoSlide) { try { video.pause(); } catch (e) {} }
+    if (video) video.style.display = videoSlide ? '' : 'none';
     if (img) {
-      img.classList.add('switching');
-      setTimeout(function () {
-        img.src = images[index];
-        img.classList.remove('switching');
-      }, 110);
+      img.style.display = videoSlide ? 'none' : '';
+      if (!videoSlide) {
+        img.classList.add('switching');
+        setTimeout(function () {
+          img.src = images[index];
+          img.classList.remove('switching');
+        }, 110);
+      }
     }
     var counter = $('#lightboxCounter');
-    if (counter) counter.textContent = (index + 1) + ' / ' + images.length;
+    if (counter) counter.textContent = (index + 1) + ' / ' + mediaCount;
     $$('.lightbox-dot').forEach(function (dot) {
       dot.classList.toggle('active', Number(dot.getAttribute('data-index')) === index);
     });
@@ -4123,7 +4475,7 @@
             '<div class="checkout-summary">' +
               '<div class="checkout-line"><span>Товары</span><span>' + money(total) + ' USDT</span></div>' +
               '<div class="checkout-line"><span>Доставка</span><span>Бесплатно</span></div>' +
-              '<div class="checkout-line"><span>Комиссия сервиса</span><span>12% · удерживается с продавца</span></div>' +
+              '<div class="checkout-line"><span>Комиссия сервиса</span><span>10% · удерживается с продавца</span></div>' +
               '<div class="checkout-line total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
             '</div>' +
             '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
@@ -4184,6 +4536,16 @@
         auc.winner = 'Вы';
         auc.paidAt = now;
       }
+    }
+    var sellerOwner = order.items[0] && order.items[0].seller ? order.items[0].seller.id : '';
+    if (sellerOwner) {
+      pushNotification({
+        type: 'order',
+        ownerId: String(sellerOwner),
+        title: 'Поступил новый оплаченный заказ',
+        text: 'Заказ #' + order.id + ' · ' + money(total) + ' USDT. Детали доступны только продавцу.',
+        link: '#/order/' + order.id
+      });
     }
     saveState();
     pendingCheckout = null;
@@ -4515,10 +4877,16 @@
     order.buyerConfirmed = true;
     order.completedAt = Date.now();
     order.reviewPromptReady = true;
+    pushNotification({
+      type: 'order',
+      title: 'Заказ завершён',
+      text: 'Заказ #' + order.id + ' закрыт. Спасибо, что подтвердили получение.',
+      link: '#/order/' + order.id
+    });
     saveState();
     closeModal();
     render();
-    toast('Получение подтверждено. Средства переведены продавцу', 'success');
+    toast('Получение подтверждено. Заказ завершён', 'success');
   }
 
   function advanceOrderDemo(orderId) {
@@ -4528,11 +4896,23 @@
       order.status = 'shipped';
       order.timeline.shippedAt = Date.now();
       order.delivery.tracking = order.delivery.tracking || String(Math.floor(100000000 + Math.random() * 899999999));
+      pushNotification({
+        type: 'order',
+        title: 'Продавец отправил заказ',
+        text: 'Заказ #' + order.id + ' в пути · ' + (order.delivery.provider || 'постамат') + '.',
+        link: '#/order/' + order.id
+      });
       toast('Демо: продавец отметил заказ как отправленный', 'info');
     } else if (order.status === 'shipped') {
       order.status = 'pickup';
       order.timeline.pickupAt = Date.now();
       order.deadline = Date.now() + 48 * 3600 * 1000;
+      pushNotification({
+        type: 'order',
+        title: 'Подтверди получение',
+        text: 'Заказ #' + order.id + ' прибыл в постамат. Проверьте товар и нажмите «Всё получил».',
+        link: '#/order/' + order.id
+      });
       toast('Демо: заказ можно забирать. Таймер подтверждения запущен', 'info');
     } else if (order.status === 'pickup') {
       toast('Заказ уже можно забирать — подтвердите получение', 'info');
@@ -5133,7 +5513,7 @@
     var seller = sellerById(chat.sellerId);
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Проверенный продавец NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
-        '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
+        '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок через Escrow<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Среднее время ответа<span>В рабочее время</span></div><span class="receipt-value">~ 12 мин</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('shieldCheck', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
@@ -5338,22 +5718,13 @@
 
         '<div class="wallet-top">' +
           '<div class="wallet-card">' +
-            '<div class="wallet-card-icon"><span style="font-size:27px;font-weight:800;line-height:1">₮</span></div>' +
-            '<div class="wallet-card-main">' +
-              '<div class="wallet-card-label">Доступный баланс</div>' +
-              '<div class="wallet-card-value">' + money(state.balance) + ' <span class="cur">USDT</span></div>' +
-              '<div class="wallet-card-rub">≈ ' + rub(state.balance) + '</div>' +
-            '</div>' +
-            '<div class="wallet-card-action"><button type="button" class="btn btn-outline-pink" data-action="open-withdraw">Вывести ' + icon('arrowRight', 12) + '</button></div>' +
-          '</div>' +
-          '<div class="wallet-card">' +
             '<div class="wallet-card-icon locked">' + icon('lock', 23) + '</div>' +
             '<div class="wallet-card-main">' +
               '<div class="wallet-card-label">Заблокировано в Escrow</div>' +
               '<div class="wallet-card-value">' + money(escrowTotal()) + ' <span class="cur">USDT</span></div>' +
               '<div class="wallet-card-rub">≈ ' + rub(escrowTotal()) + '</div>' +
             '</div>' +
-            '<div class="wallet-card-action"><a class="btn btn-outline-pink" href="#/orders">Управление ' + icon('arrowRight', 12) + '</a></div>' +
+            '<div class="wallet-card-action wallet-card-actions"><button type="button" class="btn btn-outline-pink" data-action="open-withdraw">Вывести ' + icon('arrowRight', 12) + '</button><a class="btn btn-outline-pink" href="#/orders">Управление ' + icon('arrowRight', 12) + '</a></div>' +
           '</div>' +
         '</div>' +
 
@@ -5415,7 +5786,15 @@
   function checkDeposit() {
     var amount = 50;
     state.balance = round2(state.balance + amount);
-    addTransaction({ type: 'deposit', title: 'Пополнение (USDT)', amount: amount, status: 'success', network: state.ui.depositNetwork === 'TON' ? 'TON' : 'TRC-20' });
+    var tx = addTransaction({ type: 'deposit', title: 'Пополнение (USDT)', amount: amount, status: 'success', network: state.ui.depositNetwork === 'TON' ? 'TON' : 'TRC-20' });
+    /* This action is the provider callback: the notification appears only
+       after the incoming transfer is confirmed, never on a button press alone. */
+    pushNotification({
+      type: 'deposit',
+      title: 'Баланс пополнен на ' + rub(amount),
+      text: 'Провайдер подтвердил поступление ' + money(amount) + ' USDT. Операция #' + tx.id + '.',
+      link: '#/wallet'
+    });
     saveState();
     updateHeader();
     render();
@@ -5483,12 +5862,38 @@
     if (!amount || amount <= 0) return fail('Введите сумму больше нуля');
     if (amount > state.balance) return fail('Недостаточно средств на балансе');
     state.balance = round2(state.balance - amount);
-    addTransaction({ type: 'withdraw', title: 'Вывод (USDT)', amount: -amount, status: 'processing', network: network === 'TON' ? 'TON' : 'TRC-20' });
+    var tx = addTransaction({ type: 'withdraw', title: 'Вывод (USDT)', amount: -amount, status: 'processing', network: network === 'TON' ? 'TON' : 'TRC-20' });
+    pushNotification({
+      type: 'withdraw',
+      title: 'Заявка на вывод принята',
+      text: 'Вывод ' + money(amount) + ' USDT · ' + (network === 'TON' ? 'TON' : 'TRC-20') + '. Заявка #' + tx.id + ' ожидает подтверждения провайдера.',
+      link: '#/wallet'
+    });
     saveState();
     updateHeader();
     closeModal();
     render();
     toast('Заявка на вывод ' + money(amount) + ' USDT создана', 'success');
+    settleWithdrawAfterProvider(tx.id, amount);
+  }
+
+  /* A withdrawal is marked successful only by the provider callback, not by
+     the submit button. The delay below stands in for that callback. */
+  function settleWithdrawAfterProvider(txId, amount) {
+    setTimeout(function () {
+      var tx = (state.transactions || []).filter(function (t) { return t && t.id === txId; })[0];
+      if (!tx || tx.status !== 'processing') return;
+      tx.status = 'success';
+      pushNotification({
+        type: 'withdraw',
+        title: 'Выплата выполнена',
+        text: 'Провайдер подтвердил выплату ' + money(amount) + ' USDT. Заявка #' + tx.id + '.',
+        link: '#/wallet'
+      });
+      saveState();
+      updateHeader();
+      if (currentRoute.name === 'wallet') render();
+    }, 6000);
   }
 
   function txDetailModal(txId) {
@@ -5753,7 +6158,7 @@
           ? '<div class="pf-trust">' +
               '<div class="pf-trust-item"><strong>' + activeLots + '</strong><span>Активных лотов</span></div>' +
               '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
-              '<div class="pf-trust-item"><strong>' + ratingText + '</strong><span>Рейтинг</span></div>' +
+              '<div class="pf-trust-item"><strong class="rating-tone' + ratingToneClass(sellerRatingValue(seller)) + '">' + ratingText + '</strong><span>Рейтинг</span></div>' +
               '<div class="pf-trust-item"><strong>' + esc(seller.responseTime || '1–2 часа') + '</strong><span>Скорость ответа</span></div>' +
             '</div>'
           : '') +
@@ -5985,7 +6390,7 @@
             '<div class="form-section-title"><span class="step-num">3</span>Цена</div>' +
             '<div class="form-grid">' +
               '<div class="field"><label>Цена, USDT</label><input class="input" type="number" name="price" min="1" max="100000" step="0.01" placeholder="62.00" data-preview-price required></div>' +
-              '<div class="field"><label>Комиссия платформы</label><input class="input" value="12% при Escrow" readonly></div>' +
+              '<div class="field"><label>Комиссия платформы</label><input class="input" value="10% при Escrow" readonly></div>' +
             '</div>' +
             '<div class="modal-error" id="sellError"></div>' +
             '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button type="submit" class="btn btn-primary">' + icon('plus', 15) + 'Опубликовать объявление</button><a class="btn btn-secondary" href="#/catalog">Отмена</a></div>' +
@@ -6000,7 +6405,7 @@
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Оплата заказов проходит через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
             '<div class="preview-note">' + icon('lock', 14) + '<span>Покупатель не увидит ваши личные данные — доставка анонимна.</span></div>' +
-            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 12% при оплате через Escrow.</span></div>' +
+            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 10% при оплате через Escrow.</span></div>' +
           '</div>' +
         '</aside>' +
       '</div>' +
@@ -6119,7 +6524,7 @@
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
           '<div><strong>Escrow</strong><span>оплата заказа</span></div>' +
-          '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
+          '<div><strong>10%</strong><span>комиссия сервиса</span></div>' +
           '<div><strong>24 ч</strong><span>срок арбитража</span></div>' +
         '</div>' +
       '</div>' +
@@ -6363,7 +6768,7 @@
   function marketSwitchHtml(active) {
     return '<div class="market-switch" role="tablist" aria-label="Разделы маркетплейса">' +
       '<a class="market-tab ' + (active === 'catalog' ? 'active' : '') + '" href="#/catalog">' + icon('grid', 14) + 'Витрина</a>' +
-      '<a class="market-tab ' + (active === 'auctions' ? 'active' : '') + '" href="#/auctions">' + icon('gavel', 14) + 'Аукционы<span class="live-dot"></span></a>' +
+      '<a class="market-tab ' + (active === 'auctions' ? 'active' : '') + '" href="#/auctions">' + icon('gavel', 14) + 'Аукционы' + (state.auctions.some(function (a) { return auctionStatus(a) === 'live'; }) ? '<span class="live-dot"></span>' : '') + '</a>' +
     '</div>';
   }
 
@@ -6418,10 +6823,10 @@
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
         '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
-        '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
+        '<div><strong>10%</strong><span>комиссия сервиса</span></div>' +
       '</div>' +
     '</div>' +
-    (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Загляните позже — продавцы выставляют новые лоты каждую неделю.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
+    (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Продавцы регулярно выставляют новые лоты.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
     (ended.length ? '<div class="auctions-section-head ended"><h2>Завершённые торги</h2></div><div class="auction-grid">' + cardsEnded + '</div>' : '') +
     '<div class="auction-rules">' +
       '<div class="auction-rule">' + icon('shieldCheck', 17) + '<div><strong>Оплата через Escrow</strong><span>Средства замораживаются и уходят продавцу только после подтверждения получения.</span></div></div>' +
@@ -6724,6 +7129,12 @@
       state.verification.decidedAt = Date.now();
       state.verification.reapplyAt = addMonths(Date.now(), 6);
       state.user.verified = false;
+      pushNotification({
+        type: 'verification',
+        title: 'Нужны дополнительные данные',
+        text: 'Проверка возраста не пройдена. Повторная заявка будет доступна позже — статус виден только вам.',
+        link: '#/verify'
+      });
       saveState();
       updateHeader();
       render();
@@ -6745,6 +7156,12 @@
       state.verification.status = 'approved';
       state.verification.decidedAt = Date.now();
       state.user.verified = true;
+      pushNotification({
+        type: 'verification',
+        title: 'Проверка завершена',
+        text: 'Личность подтверждена. Размещение объявлений доступно — статус виден только вам.',
+        link: '#/verify'
+      });
       saveState();
       updateHeader();
       if (currentRoute.name === 'verify' || currentRoute.name === 'sell') render();
@@ -7122,7 +7539,7 @@
     var statsPanel = '<div class="sp-panel" data-panel="stats"><div class="sp-section"><div class="sp-section-head"><h2>Статистика</h2></div>' +
       '<div class="sp-stat-grid">' +
         '<div class="sp-stat-big"><span>Сделок Escrow</span><strong>' + deals + '</strong><small>успешно завершено</small></div>' +
-        '<div class="sp-stat-big"><span>Средний рейтинг</span><strong>' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
+        '<div class="sp-stat-big"><span>Средний рейтинг</span><strong class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
         '<div class="sp-stat-big"><span>Отзывов</span><strong>' + seller.reviews + '</strong><small>за всё время</small></div>' +
         '<div class="sp-stat-big"><span>Средний ответ</span><strong>~12 мин</strong><small>в рабочее время</small></div>' +
       '</div></div></div>';
@@ -7133,7 +7550,7 @@
       '<div class="sp-head">' +
         '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
         '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
-          '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
+          '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
           '<div class="seller-profile-badges"><span class="badge badge-green" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
         '</div>' +
       '</div>' +
@@ -7243,6 +7660,8 @@
       videoName: '',
       videoDuration: 0,
       optionRows: [{ id: 'review', title: 'Видео-обзор', price: '5', on: true, builtin: true, videoName: '', duration: 0 }],
+      premium: false,
+      pin: '',
       delivery: 'ready',
       packaging: state.user.packaging !== false,
       rules: false,
@@ -7256,8 +7675,15 @@
     d.mode = d.mode === 'auction' ? 'auction' : 'fixed';
     d.category = canonicalCategoryId(d.category, d.customCategory || d.subcategory || '');
     d.customCategory = String(d.customCategory || (d.category === 'other' && d.subcategory && d.subcategory !== 'Другое' ? d.subcategory : '') || '').slice(0, 40);
-    d.photos = Array.isArray(d.photos) ? d.photos.slice(0, 10) : [];
+    d.photos = Array.isArray(d.photos) ? d.photos.slice(0, 8).map(function (item) {
+      if (typeof item === 'string') return { type: 'image', url: item };
+      if (!item || !item.url) return null;
+      return item;
+    }).filter(Boolean) : [];
+    if (Number(d.cover) >= d.photos.length) d.cover = 0;
     d.cover = clamp(Number(d.cover) || 0, 0, Math.max(0, d.photos.length - 1));
+    d.premium = d.premium === true;
+    d.pin = PIN_PRICES_RUB[String(d.pin)] ? String(d.pin) : '';
     d.optionRows = Array.isArray(d.optionRows) && d.optionRows.length ? d.optionRows.slice(0, 5) : defaultPublishDraft().optionRows;
     d.optionRows.forEach(function (o, i) {
       o.id = o.id || 'opt-' + i;
@@ -7299,15 +7725,26 @@
 
   function publishMediaTileHtml(item, index) {
     var isVideo = item.type === 'video';
-    return '<div class="publish-media-tile' + (isVideo ? ' is-video' : '') + (publishDraftState.cover === index && !publishDraftState.coverVideo ? ' is-cover' : '') + '" draggable="true" data-publish-photo-index="' + index + '">' +
+    var status = isVideo ? (item.status || 'ready') : 'ready';
+    var poster = isVideo ? (item.poster || item.preview || '') : '';
+    var statusHtml = '';
+    if (isVideo && status === 'processing') {
+      statusHtml = '<span class="publish-media-status">Видео загружено — готовим для каталога</span>';
+    } else if (isVideo && status === 'error') {
+      statusHtml = '<span class="publish-media-status is-error">' + esc(item.error || 'Не удалось обработать видео') + '</span><span class="publish-video-actions"><button type="button" data-action="publish-video-retry">Повторить</button><button type="button" class="primary" data-action="publish-video-skip">Без видео</button></span>';
+    } else if (isVideo) {
+      statusHtml = '<span class="publish-media-status is-ready">' + (item.compressed === false ? 'Готово · оригинал' : 'Готово') + '</span>';
+    }
+    return '<div class="publish-media-tile' + (isVideo ? ' is-video' : '') + (isVideo && status === 'processing' ? ' is-processing' : '') + (publishDraftState.cover === index && !publishDraftState.coverVideo ? ' is-cover' : '') + '" draggable="true" data-publish-photo-index="' + index + '">' +
       (isVideo
-        ? '<video src="' + esc(item.url) + '" muted playsinline preload="metadata"></video><span class="publish-media-play">' + icon('play', 15) + '</span>'
-        : '<img src="' + esc(item.url) + '" alt="Фото ' + (index + 1) + '">') +
+        ? '<video src="' + esc(item.url || '') + '" poster="' + esc(poster) + '" muted playsinline preload="metadata"></video><span class="publish-media-play">' + icon('play', 15) + '</span>'
+        : '<img src="' + esc(item.thumb || item.url) + '" alt="Фото ' + (index + 1) + '">') +
       ((publishDraftState.cover === index && !publishDraftState.coverVideo) || (isVideo && publishDraftState.coverVideo) ? '<span class="publish-media-cover">Обложка</span>' : '') +
       (isVideo ? '<span class="publish-media-duration">' + formatVideoDuration(item.duration) + '</span>' : '') +
       '<button type="button" class="publish-media-remove" data-action="' + (isVideo ? 'publish-video-clear' : 'publish-media-remove') + '"' + (!isVideo ? ' data-index="' + index + '"' : '') + ' aria-label="Удалить">' + icon('x', 11) + '</button>' +
       (!isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-set-cover" data-index="' + index + '">Сделать обложкой</button>' : '') +
-      (isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-video-cover">' + (publishDraftState.coverVideo ? 'Вернуть фото' : 'Сделать обложкой') + '</button>' : '') +
+      (isVideo && status === 'ready' ? '<button type="button" class="publish-media-cover-btn" data-action="publish-video-cover">' + (publishDraftState.coverVideo ? 'Вернуть фото' : 'Сделать обложкой') + '</button>' : '') +
+      statusHtml +
     '</div>';
   }
 
@@ -7320,14 +7757,16 @@
     var items = publishDraftState.photos || [];
     var tiles = items.map(publishMediaTileHtml).join('');
     if (publishVideo) {
-      var videoTile = publishMediaTileHtml({ type: 'video', url: publishVideo.url, duration: publishVideo.duration }, items.length);
+      var videoTile = publishMediaTileHtml(Object.assign({ type: 'video' }, publishVideo), items.length);
       tiles = publishDraftState.coverVideo ? videoTile + tiles : tiles + videoTile;
     } else if (publishDraftState.videoName) {
       var lostTile = '<div class="publish-media-tile publish-video-lost"><span class="publish-video-lost-icon">' + icon('video', 22) + '</span><b>' + esc(publishDraftState.videoName) + '</b><small>Видео нужно добавить заново</small><button type="button" class="publish-media-remove" data-action="publish-video-clear" aria-label="Убрать">' + icon('x', 11) + '</button></div>';
       tiles = publishDraftState.coverVideo ? lostTile + tiles : tiles + lostTile;
     }
-    if (items.length + (publishVideo || publishDraftState.videoName ? 1 : 0) < 10) {
-      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 18) + '<b>' + (items.length ? 'Ещё фото' : 'Добавить фото') + '</b><span>или видео</span></button>';
+    if (items.length < 8 || !publishVideo) {
+      var addTitle = items.length >= 8 ? 'Видео' : (items.length ? 'Ещё фото' : 'Добавить фото');
+      var addSub = items.length >= 8 ? 'до 30 сек' : (publishVideo ? 'до 8 фото' : 'или видео');
+      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 18) + '<b>' + addTitle + '</b><span>' + addSub + '</span></button>';
     }
     return tiles;
   }
@@ -7361,6 +7800,47 @@
       }).join('') + '</div>';
   }
 
+  function publishPromoPanelHtml() {
+    var d = publishDraftState;
+    if (!d) return '';
+    var premiumInfo = premiumLimitInfo(d.category);
+    var editable = !editingPublishLotId;
+    var costRub = promotionCostRub(d);
+    var costUsdt = rubToUsdt(costRub);
+    var canPay = state.balance >= costUsdt;
+    return '<div class="publish-promo-panel" id="publishPromoPanel">' +
+      '<div class="publish-promo-title">' + icon('sparkles', 14) + 'Продвижение лота</div>' +
+      '<div class="publish-promo-note">Необязательно. Списывается с баланса продавца, без автопродления. Premium не меняет место в общей выдаче.</div>' +
+      '<div class="publish-promo-list">' +
+        '<button type="button" class="publish-promo-option' + (d.premium ? ' is-active' : '') + (!editable || !premiumInfo.available ? ' is-disabled' : '') + '" data-action="publish-promo-premium"' + (!editable || !premiumInfo.available ? ' disabled' : '') + '>' +
+          '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
+          '<span class="publish-promo-copy"><strong>Premium-карточка</strong><span>' + (editable ? (premiumInfo.available ? 'Аккуратный премиальный стиль, шиммер и бейдж Premium. Лимит: 1 лот на продавца и не более 10% активных лотов категории.' : premiumInfo.reason) : 'Доступно при публикации нового лота') + '</span></span>' +
+          '<span class="publish-promo-price">' + PREMIUM_PRICE_RUB + ' ₽<small> / ' + PREMIUM_DAYS + ' дней</small></span>' +
+        '</button>' +
+        '<button type="button" class="publish-promo-option' + (d.pin === '12' ? ' is-active' : '') + (!editable ? ' is-disabled' : '') + '" data-action="publish-promo-pin" data-pin="12"' + (!editable ? ' disabled' : '') + '>' +
+          '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
+          '<span class="publish-promo-copy"><strong>Закрепить в каталоге · 12 ч</strong><span>Выше бесплатных лотов только в этой категории и в поиске. Среди платных — ротация.</span></span>' +
+          '<span class="publish-promo-price">' + PIN_PRICES_RUB['12'] + ' ₽</span>' +
+        '</button>' +
+        '<button type="button" class="publish-promo-option' + (d.pin === '24' ? ' is-active' : '') + (!editable ? ' is-disabled' : '') + '" data-action="publish-promo-pin" data-pin="24"' + (!editable ? ' disabled' : '') + '>' +
+          '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
+          '<span class="publish-promo-copy"><strong>Закрепить в каталоге · 24 ч</strong><span>Тот же приоритет на сутки, с меткой «Продвигается» и таймером после одобрения.</span></span>' +
+          '<span class="publish-promo-price">' + PIN_PRICES_RUB['24'] + ' ₽</span>' +
+        '</button>' +
+      '</div>' +
+      '<div class="publish-balance-note"><span>К оплате за продвижение</span><b>' + (costRub ? costRub + ' ₽ · ' + money(costUsdt) + ' USDT' : '0 ₽') + '</b></div>' +
+      '<div class="publish-balance-note"><span>Баланс продавца</span><b class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</b></div>' +
+      '<div class="insufficient-funds" id="publishFundsError">На балансе недостаточно средств</div>' +
+    '</div>';
+  }
+
+  function refreshPublishPromoPanel() {
+    var box = $('#publishPromoPanel');
+    if (box) box.outerHTML = publishPromoPanelHtml();
+    updatePublishInlinePreview();
+    syncPublishSubmitState();
+  }
+
   function publishFormHtml(draft) {
     var d = draft;
     var cat = publishCategoryById(d.category);
@@ -7368,7 +7848,8 @@
     var titleCount = String(d.title || '').length;
     var descCount = String(d.description || '').length;
     var priceValue = isAuction ? d.startBid : d.price;
-    var rubValue = priceValue ? rub(Number(priceValue)) : '—';
+    var priceIsReal = isFinite(priceValue) && priceValue > 0;
+    var rubValue = priceIsReal ? rub(Number(priceValue)) : '';
     var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
 
     var sectionFormat = '<section class="publish-section">' +
@@ -7396,17 +7877,17 @@
     '</section>';
 
     var sectionPrice = '<section class="publish-section publish-price-section">' +
-      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
+      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $' + MAX_LOT_PRICE + '.</p></div></div>' +
       '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
         '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-        '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="62"><em>USD</em></div>' +
+        '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"><em>USD</em></div>' +
       '</div>' +
       '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="30"></div>' +
-        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="86"></div>' +
+        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"></div>' +
+        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"></div>' +
         '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
       '</div>' +
-      '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
+      '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
       '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
       '<div class="publish-inline-error" id="publishPriceError"></div>' +
     '</section>';
@@ -7428,9 +7909,9 @@
 
     var sectionMedia = '<section class="publish-section" id="publishMediaSection">' +
       '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
-      '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
+      '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/x-m4v,video/webm" multiple class="hidden">' +
       '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
-      '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Нажми на плитку, чтобы загрузить фото или видео. Первое фото станет обложкой. Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
+      '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>До 8 фото (JPG, PNG, WebP, HEIC/HEIF, каждое до 20 МБ) и одно видео до 30 сек / 100 МБ. Длинная сторона фото уменьшается до 1600 px, видео — до 720p; геолокация и EXIF стираются.</span></div>' +
     '</section>';
 
     var sectionOptions = '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
@@ -7470,7 +7951,7 @@
           '<div class="publish-main">' +
             sectionFormat + sectionTitle + sectionDescription + sectionPrice + sectionParams + sectionMedia + sectionOptions + sectionReady + rules +
           '</div>' +
-          '<aside class="publish-side">' + preview + '</aside>' +
+          '<aside class="publish-side">' + preview + publishPromoPanelHtml() + '</aside>' +
         '</div>' +
         '<footer class="publish-foot">' +
           '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
@@ -7499,7 +7980,7 @@
     var restored = !!state.publishDraft;
     var draftSnapshot = state.publishDraft || null;
     publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
-    if (!keepVideo) publishVideo = null;
+    if (!keepVideo && !restored) publishVideo = null;
     openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
     lockPublishModalHeight();
     startPublishAutosave();
@@ -7564,7 +8045,7 @@
     if (!publishDraftState) return;
     collectPublishForm();
     var snapshot = Object.assign({}, publishDraftState, {
-      photos: (publishDraftState.photos || []).slice(0, 10),
+      photos: (publishDraftState.photos || []).slice(0, 8),
       videoName: publishVideo ? publishVideo.name : (publishDraftState.videoName || ''),
       videoDuration: publishVideo ? publishVideo.duration : (publishDraftState.videoDuration || 0),
       editingId: editingPublishLotId || '',
@@ -7648,9 +8129,23 @@
     var val = Number(raw);
     var rubEl = $('#publishRub');
     var payoutEl = $('#publishPayout');
-    if (rubEl) rubEl.textContent = isFinite(val) && val > 0 ? rub(val) : '—';
-    if (payoutEl) payoutEl.textContent = (isFinite(val) && val > 0 ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
+    var real = isFinite(val) && val > 0;
+    if (rubEl) rubEl.textContent = real ? rub(val) : '';
+    var convert = document.querySelector('.publish-convert');
+    if (convert) convert.classList.toggle('is-visible', real);
+    var section = document.querySelector('.publish-price-section');
+    if (section) section.classList.toggle('has-real-price', real);
+    if (payoutEl) payoutEl.textContent = (real ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
     updatePublishFillIndicators();
+  }
+
+  function flashPublishFunds() {
+    var el = $('#publishFundsError');
+    if (!el) return;
+    el.classList.remove('is-show');
+    void el.offsetWidth;
+    el.classList.add('is-show');
+    setTimeout(function () { el.classList.remove('is-show'); }, 2850);
   }
 
   function checkPublishContactLive() {
@@ -7729,8 +8224,7 @@
       }
     }
     $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
+    refreshPublishPromoPanel();
   }
 
   function videoMeta(file, callback) {
@@ -7746,54 +8240,224 @@
     video.src = url;
   }
 
+  function videoPosterData(video) {
+    var vw = Number(video.videoWidth) || 480;
+    var vh = Number(video.videoHeight) || 270;
+    var scale = Math.min(1, 480 / Math.max(vw, vh));
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(vw * scale));
+    canvas.height = Math.max(1, Math.round(vh * scale));
+    var ctx = canvas.getContext('2d');
+    try {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return { poster: canvas.toDataURL('image/jpeg', 0.8), width: canvas.width, height: canvas.height };
+    } catch (e) { return null; }
+  }
+
+  function transcodeVideoTo720(video, duration, callback) {
+    var done = false;
+    function finish(blob) {
+      if (done) return;
+      done = true;
+      try { video.pause(); } catch (e) {}
+      callback(blob || null);
+    }
+    if (!window.MediaRecorder || !video.captureStream) { finish(null); return; }
+    var vw = Number(video.videoWidth) || 0;
+    var vh = Number(video.videoHeight) || 0;
+    if (!vw || !vh) { finish(null); return; }
+    var scale = Math.min(1, 720 / vh);
+    var cw = Math.max(2, Math.round(vw * scale / 2) * 2);
+    var ch = Math.max(2, Math.round(vh * scale / 2) * 2);
+    var canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    var ctx = canvas.getContext('2d');
+    var stream;
+    try { stream = canvas.captureStream(30); } catch (e) { finish(null); return; }
+    try {
+      var source = video.captureStream ? video.captureStream() : null;
+      if (source) source.getAudioTracks().forEach(function (track) { try { stream.addTrack(track); } catch (e) {} });
+    } catch (e) {}
+    var mime = '';
+    ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].forEach(function (candidate) {
+      if (!mime && window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(candidate)) mime = candidate;
+    });
+    if (!mime) { finish(null); return; }
+    var chunks = [];
+    var recorder;
+    var raf = 0;
+    var timeout = 0;
+    function stop() {
+      if (done) return;
+      try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) { finish(null); }
+    }
+    try {
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2200000 });
+    } catch (e) { finish(null); return; }
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onerror = function () { finish(null); };
+    recorder.onstop = function () {
+      if (raf) cancelAnimationFrame(raf);
+      if (timeout) clearTimeout(timeout);
+      var blob = chunks.length ? new Blob(chunks, { type: mime.split(';')[0] }) : null;
+      finish(blob && blob.size > 1200 ? blob : null);
+    };
+    function draw() {
+      if (done || video.paused || video.ended) return;
+      try { ctx.drawImage(video, 0, 0, cw, ch); } catch (e) {}
+      raf = requestAnimationFrame(draw);
+    }
+    video.loop = false;
+    video.muted = true;
+    try { video.currentTime = 0; } catch (e) {}
+    var playPromise = video.play();
+    if (playPromise && playPromise.catch) playPromise.catch(function () { finish(null); });
+    recorder.start(250);
+    draw();
+    timeout = setTimeout(stop, Math.max(1200, (Number(duration) || 1) * 1000 + 5000));
+    video.addEventListener('ended', stop, { once: true });
+  }
+
+  function processPublishVideo(file) {
+    if (!isSupportedVideo(file)) { toast('Видео: MP4, MOV, M4V или WebM', 'error'); return; }
+    if (file.size > 100 * 1024 * 1024) { toast('Видео больше 100 МБ', 'error'); return; }
+    if (publishVideo && publishVideo.status === 'processing') { toast('Видео уже обрабатывается', 'info'); return; }
+    var sourceUrl = URL.createObjectURL(file);
+    var probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.style.position = 'fixed';
+    probe.style.left = '-9999px';
+    probe.style.width = '2px';
+    probe.style.height = '2px';
+    probe.onloadedmetadata = function () {
+      var duration = Number(probe.duration) || 0;
+      var vw = Number(probe.videoWidth) || 0;
+      var vh = Number(probe.videoHeight) || 0;
+      if (!isFinite(duration) || duration <= 0) {
+        URL.revokeObjectURL(sourceUrl);
+        publishVideo = null;
+        toast('Не удалось прочитать видео. Попробуйте другой файл.', 'error');
+        refreshPublishMedia();
+        return;
+      }
+      if (duration > 30.5) {
+        URL.revokeObjectURL(sourceUrl);
+        publishVideo = null;
+        toast('Видео длиннее 30 секунд', 'error');
+        refreshPublishMedia();
+        return;
+      }
+      publishVideo = {
+        sourceFile: file,
+        sourceUrl: sourceUrl,
+        url: sourceUrl,
+        name: file.name,
+        duration: duration,
+        width: vw,
+        height: vh,
+        status: 'processing',
+        compressed: false,
+        poster: '',
+        preview: ''
+      };
+      publishDraftState.videoName = file.name;
+      publishDraftState.videoDuration = duration;
+      document.body.appendChild(probe);
+      refreshPublishMedia();
+      savePublishDraft(false);
+      toast('Видео загружено — готовим его для каталога', 'info');
+      function afterPoster() {
+        transcodeVideoTo720(probe, duration, function (blob) {
+          if (!publishVideo) { try { probe.remove(); } catch (e) {} return; }
+          if (blob) {
+            publishVideo.url = URL.createObjectURL(blob);
+            publishVideo.compressed = true;
+            try { URL.revokeObjectURL(sourceUrl); } catch (e) {}
+            publishVideo.sourceUrl = '';
+          }
+          publishVideo.status = 'ready';
+          publishVideo.poster = publishVideo.poster || '';
+          try { probe.remove(); } catch (e) {}
+          refreshPublishMedia();
+          savePublishDraft(false);
+          toast('Видео готово для каталога', 'success');
+        });
+      }
+      var posterStarted = false;
+      function capturePoster() {
+        if (posterStarted || !publishVideo) return;
+        posterStarted = true;
+        var shot = videoPosterData(probe);
+        if (shot) {
+          publishVideo.poster = shot.poster;
+          publishVideo.preview = shot.poster;
+          publishVideo.previewWidth = shot.width;
+          publishVideo.previewHeight = shot.height;
+        }
+        afterPoster();
+      }
+      if (duration > 0.25) {
+        try { probe.currentTime = Math.min(0.2, duration / 3); } catch (e) {}
+        probe.addEventListener('seeked', capturePoster, { once: true });
+        setTimeout(function () {
+          if (publishVideo && publishVideo.status === 'processing' && !publishVideo.poster) capturePoster();
+        }, 1200);
+      } else {
+        setTimeout(capturePoster, 120);
+      }
+    };
+    probe.onerror = function () {
+      URL.revokeObjectURL(sourceUrl);
+      publishVideo = null;
+      toast('Не удалось прочитать видео. Повторите или опубликуйте без видео.', 'error');
+      refreshPublishMedia();
+    };
+    probe.src = sourceUrl;
+  }
+
   function handlePublishMediaFiles(files) {
     if (!files || !files.length) return;
     var list = Array.prototype.slice.call(files);
     var photos = publishDraftState.photos || [];
-    var free = 10 - photos.length - (publishVideo ? 1 : 0);
-    if (free <= 0) { toast('Можно загрузить не более 10 файлов', 'error'); return; }
-    if (list.length > free) toast('Добавлено только ' + free + ' файлов (максимум 10)', 'info');
     var pendingImages = 0;
-    var finished = 0;
-    var accepted = [];
-    list.slice(0, free).forEach(function (file) {
-      if (/^video\//.test(file.type)) {
-        if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) { toast('Видео: MP4, MOV или WebM', 'error'); return; }
-        if (publishVideo) { toast('Видео-обложка уже добавлена', 'info'); return; }
-        if (file.size > 50 * 1024 * 1024) { toast('Видео больше 50 МБ', 'error'); return; }
-        videoMeta(file, function (duration) {
-          if (duration < 5 || duration > 60) { toast('Видео должно быть от 5 до 60 секунд', 'error'); return; }
-          publishVideo = { url: URL.createObjectURL(file), name: file.name, duration: duration };
-          publishDraftState.videoName = file.name;
-          publishDraftState.videoDuration = duration;
-          refreshPublishMedia();
-          savePublishDraft(false);
-        });
+    var videoSeen = !!publishVideo;
+    list.forEach(function (file) {
+      if (isSupportedVideo(file)) {
+        if (videoSeen) { toast('Можно добавить только одно видео', 'info'); return; }
+        videoSeen = true;
+        processPublishVideo(file);
         return;
       }
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Формат фото: JPG, PNG или WEBP', 'error'); return; }
-      if (file.size > 10 * 1024 * 1024) { toast('Фото больше 10 МБ', 'error'); return; }
+      if (!isSupportedPhoto(file)) {
+        toast(isHeicFile(file) ? 'HEIC/HEIF не поддерживается этим браузером — сохраните как JPG' : 'Фото: JPG, PNG, WebP, HEIC или HEIF', 'error');
+        return;
+      }
+      if ((publishDraftState.photos || []).length + pendingImages >= 8) { toast('Можно загрузить не более 8 фото', 'error'); return; }
+      if (file.size > 20 * 1024 * 1024) { toast('Фото больше 20 МБ', 'error'); return; }
       pendingImages++;
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        compressImage(file, 1600, 1600, 0.82, function (data) {
-          if (data) accepted.push({ type: 'image', url: data });
-          finished++;
-          if (finished === pendingImages + (publishVideo ? 0 : 0)) {
-            if (accepted.length) {
-              publishDraftState.photos = photos.concat(accepted).slice(0, 10);
-              if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
-              refreshPublishMedia();
-              savePublishDraft(false);
-            }
-          }
+      compressImagePair(file, 1600, 0.86, function (data) {
+        pendingImages = Math.max(0, pendingImages - 1);
+        if (!data) {
+          toast(isHeicFile(file) ? 'HEIC/HEIF не удалось прочитать. В iPhone включите «Совместимость» или сохраните фото как JPG.' : 'Не удалось прочитать ' + file.name, 'error');
+          return;
+        }
+        if (!publishDraftState || (publishDraftState.photos || []).length >= 8) return;
+        publishDraftState.photos.push({
+          type: 'image',
+          url: data.url,
+          thumb: data.thumb,
+          width: data.width,
+          height: data.height,
+          thumbWidth: data.thumbWidth,
+          thumbHeight: data.thumbHeight
         });
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); finished++; toast('Не удалось прочитать ' + file.name, 'error'); };
-      img.src = url;
-      return;
+        if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
+        refreshPublishMedia();
+        savePublishDraft(false);
+      });
     });
   }
 
@@ -7822,11 +8486,12 @@
     if ((d.category === 'stockings' || d.category === 'socks') && !String(d.footSize || '').trim()) return false;
     if (!String(d.wear || '').trim() || !String(d.scent || '').trim() || !String(d.delivery || '').trim()) return false;
     if (!(d.photos || []).length) return false;
+    if (publishVideo && publishVideo.status !== 'ready') return false;
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > 500) return false;
+    if (!isFinite(price) || price < 5 || price > MAX_LOT_PRICE) return false;
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > 500) return false;
+      if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE) return false;
     }
     var enabledOptions = (d.optionRows || []).filter(function (o) { return o.on; });
     return enabledOptions.every(function (o) {
@@ -7959,14 +8624,19 @@
         message: (publishVideo || d.videoName) ? 'Добавь хотя бы одно фото — одного видео недостаточно' : 'Добавь хотя бы одно фото'
       });
     }
+    if (publishVideo && publishVideo.status === 'processing') {
+      problems.push({ selector: '#publishMediaSection', message: 'Видео ещё обрабатывается — публикация станет доступна после статуса «Готово»' });
+    } else if (publishVideo && publishVideo.status === 'error') {
+      problems.push({ selector: '#publishMediaSection', message: 'Видео не обработалось. Повторите загрузку или опубликуйте без видео' });
+    }
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > 500) {
-      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от $5 до $500' });
+    if (!isFinite(price) || price < 5 || price > MAX_LOT_PRICE) {
+      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от $5 до $' + MAX_LOT_PRICE });
     }
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > 500) {
-        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше $500' });
+      if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE) {
+        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше $' + MAX_LOT_PRICE });
       }
     }
     (d.optionRows || []).forEach(function (o, i) {
@@ -7979,6 +8649,19 @@
     if (!d.rules) {
       problems.push({ selector: '#publishRulesCheck', message: 'Подтверди, что медиа и текст соответствуют правилам' });
     }
+    if (d.premium && !premiumLimitInfo(d.category).available && !editingPublishLotId) {
+      problems.push({ selector: '#publishPromoPanel', message: premiumLimitInfo(d.category).reason || 'Лимит Premium в категории занят' });
+    }
+    var promoUsdt = editingPublishLotId ? 0 : promotionCostUsdt(d);
+    if (promoUsdt > state.balance) {
+      flashPublishFunds();
+      var promoPanel = $('#publishPromoPanel');
+      if (promoPanel) {
+        try { promoPanel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+      toast('На балансе недостаточно средств', 'error');
+      return;
+    }
     if (problems.length) return showPublishValidation(problems);
 
     publishSubmitting = true;
@@ -7989,8 +8672,10 @@
     setTimeout(function () {
       try {
         var cat = publishCategoryById(d.category);
-        var photoUrls = (d.photos || []).slice(0, 10).map(function (p) { return p.url; });
+        var photoUrls = (d.photos || []).slice(0, 8).map(function (p) { return p.url; });
+        var photoThumbs = (d.photos || []).slice(0, 8).map(function (p) { return p.thumb || p.url; });
         var videoUrl = publishVideo ? publishVideo.url : '';
+        var videoPoster = publishVideo && publishVideo.poster ? publishVideo.poster : '';
         var wear = publishWearById(d.wear);
         var scent = publishScentById(d.scent);
         var hideSize = cat.id === 'other';
@@ -8011,13 +8696,17 @@
           rating: Number(state.user.rating) || 5,
           reviews: 0,
           images: photoUrls,
+          thumbs: photoThumbs,
           video: videoUrl || '',
           videoCover: (d.coverVideo ? videoUrl : '') || '',
+          videoPoster: videoPoster,
           tags: lotTags,
           description: description,
           descriptionHtml: sanitizeRichTextHtml(d.descriptionHtml || ''),
           options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on) },
           paidOptions: (d.optionRows || []).map(function (o) { return { title: o.title, price: Number(o.price), on: o.on, duration: Number(o.duration) || 0 }; }),
+          premium: d.premium ? { active: true, paidAt: Date.now(), approvedAt: Date.now(), until: Date.now() + PREMIUM_DAYS * 86400000, priceRub: PREMIUM_PRICE_RUB } : null,
+          promotion: { pin: d.pin ? { active: true, paidAt: Date.now(), approvedAt: Date.now(), until: Date.now() + Number(d.pin) * 3600000, hours: Number(d.pin), priceRub: PIN_PRICES_RUB[String(d.pin)] } : null },
           status: 'active',
           stock: 1,
           views: 0,
@@ -8038,6 +8727,10 @@
             lot.favorites = existing.favorites || 0;
             lot.video = videoUrl || existing.video || '';
             lot.videoCover = d.coverVideo ? (videoUrl || existing.videoCover || '') : '';
+            lot.thumbs = photoThumbs.length ? photoThumbs : (existing.thumbs || []);
+            lot.videoPoster = videoPoster || existing.videoPoster || '';
+            lot.premium = existing.premium || null;
+            lot.promotion = existing.promotion || null;
             state.lots = state.lots.map(function (l) { return l.id === existing.id ? lot : l; });
             destination = '#/product/' + encodeURIComponent(existing.id);
           } else {
@@ -8066,7 +8759,24 @@
           };
           state.auctions.unshift(auc);
           lot.auctionId = auc.id;
+          state.ui.auctionNew = true;
           destination = '#/auction/' + encodeURIComponent(auc.id);
+        }
+        if (promoUsdt > 0) {
+          state.balance = round2(state.balance - promoUsdt);
+          addTransaction({
+            type: 'purchase',
+            title: 'Продвижение лота',
+            amount: -promoUsdt,
+            status: 'success',
+            ref: lot.id
+          });
+          pushNotification({
+            type: 'order',
+            title: 'Продвижение оплачено',
+            text: 'Premium и закрепление активированы на ' + (d.premium ? PREMIUM_DAYS + ' дней' : '') + (d.premium && d.pin ? ' и ' : '') + (d.pin ? d.pin + ' ч' : '') + '. Автопродления нет.',
+            link: '#/product/' + lot.id
+          });
         }
         state.publishDraft = null;
         publishDraftState = null;
@@ -8123,10 +8833,12 @@
     var buyout = auction && d.buyout ? '<div class="publish-inline-buyout">Блиц-выкуп: <b>' + money(Number(d.buyout) || 0) + ' USDT</b></div>' : '';
     var opted = (d.optionRows || []).filter(function (o) { return o.on; });
     var options = opted.length ? '<div class="publish-inline-options">' + opted.map(function (o) { return '<span>+' + esc(o.title) + '</span>'; }).join('') + '</div>' : '';
+    var premium = d.premium ? '<div class="publish-inline-premium"><span class="premium-badge">' + icon('star', 9) + 'Premium</span><span>Премиальное оформление карточки</span></div>' : '';
     return '<div class="publish-inline-title">' + esc(String(d.title || '').trim() || 'Название объявления') + '</div>' +
       '<div class="publish-inline-price"><b>' + priceLine + '</b>' + (chips ? '<span class="publish-inline-chips">' + chips + '</span>' : '') + '</div>' +
-      buyout + options +
-      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim() || 'Описание появится здесь по мере заполнения формы.') + '</div>';
+      buyout + options + premium +
+      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim() || 'Описание появится здесь по мере заполнения формы.') + '</div>' +
+      '<div class="publish-inline-buy"><span class="publish-inline-buy-btn' + (d.premium ? ' premium-cta' : '') + '">Купить сейчас</span></div>';
   }
 
   function publishInlinePreviewHtml() {
@@ -8158,6 +8870,8 @@
     } else {
       copy.innerHTML = publishInlinePreviewCopyHtml();
     }
+    var preview = $('#publishInlinePreview');
+    if (preview) preview.classList.toggle('is-premium', !!publishDraftState.premium);
     syncPublishInlinePreviewHeight();
   }
 
@@ -8360,7 +9074,9 @@
     var removeLabel = hasDeal || hasBid ? 'Переместить в архив' : ((lot.status || 'active') === 'draft' ? 'Удалить черновик' : 'Удалить объявление');
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + money(lot.price) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body profile-lot-menu">' +
+        '<a class="profile-lot-menu-row" href="#/product/' + encodeURIComponent(lot.id) + '" data-action="close-modal">' + icon('eye', 16) + '<span>Открыть объявление</span>' + icon('chevronRight', 14) + '</a>' +
         '<button type="button" class="profile-lot-menu-row" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">' + icon('edit', 16) + '<span>Редактировать</span>' + icon('chevronRight', 14) + '</button>' +
+        '<button type="button" class="profile-lot-menu-row" data-action="share-product" data-id="' + esc(lot.id) + '">' + icon('share', 16) + '<span>Поделиться</span>' + icon('chevronRight', 14) + '</button>' +
         '<button type="button" class="profile-lot-menu-row danger" data-action="' + removeAction + '" data-id="' + esc(lot.id) + '">' + icon(hasDeal || hasBid ? 'archive' : 'trash', 16) + '<span>' + removeLabel + '</span>' + icon('chevronRight', 14) + '</button>' +
       '</div>', { narrow: true });
   }
@@ -8418,6 +9134,18 @@
     var handled = true;
 
     switch (action) {
+      case 'notif-toggle':
+        toggleNotificationsPanel();
+        break;
+      case 'notif-close':
+        closeNotificationsPanel();
+        break;
+      case 'notif-read-all':
+        markAllNotificationsRead();
+        break;
+      case 'notif-open':
+        openNotification(id);
+        break;
       case 'age-gate-confirm':
         setAgeGateStatus('adult');
         render();
@@ -8433,6 +9161,18 @@
       case 'close-filters':
         document.body.classList.remove('filters-open');
         break;
+      case 'toggle-scent-filter': {
+        var scentGroup = $('#scentFilterGroup');
+        var scentOpen = scentGroup ? !scentGroup.classList.contains('is-open') : false;
+        if (scentGroup) {
+          scentGroup.classList.toggle('is-open', scentOpen);
+          var scentHead = scentGroup.querySelector('.filter-collapse-head');
+          if (scentHead) scentHead.setAttribute('aria-expanded', scentOpen ? 'true' : 'false');
+        }
+        state.ui.scentFilterOpen = scentOpen;
+        saveState();
+        break;
+      }
       case 'auth-mode':
         authUi.mode = el.getAttribute('data-mode') === 'login' ? 'login' : 'signup';
         authUi.step = 'form';
@@ -8668,20 +9408,29 @@
       case 'gallery-dot':
         setGalleryIndex(Number(el.getAttribute('data-index')));
         break;
-      case 'gallery-open':
-        openGalleryLightbox(galleryState.index);
+      case 'gallery-open': {
+        var openLot = getLotById(galleryState.lotId);
+        var openImages = openLot ? lotImages(openLot) : [];
+        var openVideo = openLot ? (openLot.video || openLot.videoCover || '') : '';
+        if (openVideo && openImages.length && galleryState.index === openImages.length) videoModal(openLot.id);
+        else openGalleryLightbox(galleryState.index);
         break;
+      }
       case 'lightbox-close':
         closeModal();
         break;
-      case 'lightbox-prev':
-        lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length;
+      case 'lightbox-prev': {
+        var prevCount = lotGalleryCount(getLotById(lightboxState.lotId));
+        lightboxState.index = (lightboxState.index - 1 + prevCount) % prevCount;
         updateLightbox();
         break;
-      case 'lightbox-next':
-        lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length;
+      }
+      case 'lightbox-next': {
+        var nextCount = lotGalleryCount(getLotById(lightboxState.lotId));
+        lightboxState.index = (lightboxState.index + 1) % nextCount;
         updateLightbox();
         break;
+      }
       case 'lightbox-dot':
         lightboxState.index = Number(el.getAttribute('data-index'));
         updateLightbox();
@@ -9066,6 +9815,34 @@
       case 'publish-video-clear':
         publishVideo = null;
         if (publishDraftState) { publishDraftState.videoName = ''; publishDraftState.videoDuration = 0; publishDraftState.coverVideo = false; refreshPublishMedia(); savePublishDraft(false); }
+        break;
+      case 'publish-video-retry':
+        if (publishVideo && publishVideo.sourceFile) processPublishVideo(publishVideo.sourceFile);
+        break;
+      case 'publish-video-skip':
+        publishVideo = null;
+        if (publishDraftState) { publishDraftState.videoName = ''; publishDraftState.videoDuration = 0; publishDraftState.coverVideo = false; refreshPublishMedia(); savePublishDraft(false); }
+        toast('Публикация продолжится без видео', 'info');
+        break;
+      case 'publish-promo-premium':
+        if (publishDraftState && !editingPublishLotId) {
+          var premiumInfo = premiumLimitInfo(publishDraftState.category);
+          if (!premiumInfo.available && !publishDraftState.premium) break;
+          publishDraftState.premium = !publishDraftState.premium;
+          refreshPublishPromoPanel();
+          if (publishDraftState.premium && promotionCostUsdt(publishDraftState) > state.balance) flashPublishFunds();
+          savePublishDraft(false);
+        }
+        break;
+      case 'publish-promo-pin':
+        if (publishDraftState && !editingPublishLotId) {
+          var pinValue = String(el.getAttribute('data-pin') || '');
+          if (!PIN_PRICES_RUB[pinValue]) break;
+          publishDraftState.pin = publishDraftState.pin === pinValue ? '' : pinValue;
+          refreshPublishPromoPanel();
+          if (promotionCostUsdt(publishDraftState) > state.balance) flashPublishFunds();
+          savePublishDraft(false);
+        }
         break;
       case 'publish-category':
         if (publishDraftState) { publishDraftState.category = el.getAttribute('data-value'); refreshPublishCategory(); savePublishDraft(false); }
@@ -9761,8 +10538,10 @@
 
     if (t.closest && t.closest('.publish-modal')) {
       if (t.id === 'publishPrice' || t.id === 'publishStartBid' || t.id === 'publishBuyout') {
-        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, 3);
+        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+        if (digitsOnly && Number(digitsOnly) > MAX_LOT_PRICE) digitsOnly = String(MAX_LOT_PRICE);
         if (digitsOnly !== t.value) t.value = digitsOnly;
+        updatePublishPricing();
       }
       if (t.id === 'publishCustomCategory') {
         var customValue = String(t.value || '').slice(0, 40);
@@ -10149,8 +10928,9 @@
 
   document.addEventListener('keydown', function (e) {
     if ($('.gallery-lightbox-modal')) {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
+      var lbCount = lotGalleryCount(getLotById(lightboxState.lotId));
+      if (e.key === 'ArrowLeft') { e.preventDefault(); lightboxState.index = (lightboxState.index - 1 + lbCount) % lbCount; updateLightbox(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); lightboxState.index = (lightboxState.index + 1) % lbCount; updateLightbox(); return; }
     }
     if (e.key === 'Enter' && !e.shiftKey && document.activeElement && document.activeElement.id === 'supportInput') {
       e.preventDefault();
@@ -10159,6 +10939,8 @@
       return;
     }
     if (e.key === 'Escape') {
+      var notifPanel = $('#notifPanel');
+      if (notifPanel && notifPanel.classList.contains('is-open')) { closeNotificationsPanel(); return; }
       closeModal();
       document.body.classList.remove('filters-open');
       var pop = $('.emoji-pop');
@@ -10171,6 +10953,12 @@
      ============================================================ */
 
   function bindEvents() {
+    document.addEventListener('click', function (e) {
+      var panel = $('#notifPanel');
+      if (!panel || !panel.classList.contains('is-open')) return;
+      if (e.target.closest && (e.target.closest('#notifWrap') || e.target.closest('#notifBackdrop'))) return;
+      closeNotificationsPanel();
+    });
     var balanceBtn = $('#balanceButton');
     if (balanceBtn) balanceBtn.addEventListener('click', function () { navigateTo('#/wallet'); });
     var avatarBtn = $('#avatarButton');
@@ -10199,6 +10987,7 @@
 
     window.addEventListener('hashchange', function () {
       closeAllModals();
+      closeNotificationsPanel();
       var rootEl = $('#viewRoot');
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!rootEl || reduced || !rootEl.innerHTML) {
