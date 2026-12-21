@@ -7,43 +7,8 @@
 
   var STORAGE_KEY = 'nosheno_market_v1';
   var RUB_RATE = 86.04;
-  var PAGE_SIZE = 50;
+  var PAGE_SIZE = 9;
   var EXTRA_PRICES = { perfume: 5, video: 3, vacuum: 2 };
-  var PLATFORM_FEE = 0.12;
-  var stateNeedsSave = false;
-
-  var PUBLISH_CATEGORY_OPTIONS = [
-    { id: 'panties', label: 'Трусики', category: 'lingerie', subcategory: 'Трусики' },
-    { id: 'thongs', label: 'Стринги', category: 'lingerie', subcategory: 'Стринги' },
-    { id: 'stockings', label: 'Чулки', category: 'stockings', subcategory: 'Чулки' },
-    { id: 'socks', label: 'Носки', category: 'stockings', subcategory: 'Носки' },
-    { id: 'bra', label: 'Бюстгальтер', category: 'bras', subcategory: 'Кружевные' },
-    { id: 'set', label: 'Комплект', category: 'lingerie', subcategory: 'Комплекты' },
-    { id: 'other', label: 'Другое', category: 'other', subcategory: 'Другое' }
-  ];
-  var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
-  var PUBLISH_WEAR = [
-    { id: '1-2', label: '1–2 дня' },
-    { id: '3-4', label: '3–4 дня' },
-    { id: '5+', label: '5+ дней' }
-  ];
-  var PUBLISH_SCENTS = [
-    { id: 'natural', label: 'Естественный' },
-    { id: 'sport', label: 'Спорт' },
-    { id: 'perfume', label: 'Парфюм' },
-    { id: 'home', label: 'Домашний уют' },
-    { id: 'other', label: 'Другое' },
-    { id: 'none', label: 'Не указывать' }
-  ];
-  var PUBLISH_AUCTION_DURATIONS = [24, 48, 72];
-  var PUBLISH_DELIVERY = [
-    { id: 'ready', label: 'Уже готова, отправлю за 1–2 дня' },
-    { id: 'after', label: 'Надену после оплаты +3–5 дней' }
-  ];
-  var PROFILE_BANNER_FALLBACK = 'assets/products/black2.jpg';
-  var AGE_GATE_KEY = 'nosheno_age_gate_v1';
-  var TELEGRAM_SUPPORT_URL = 'https://t.me/nosheno_help_bot';
 
   var CATEGORIES = [
     { id: 'lingerie', label: 'Нижнее бельё', subs: ['Комплекты', 'Трусики', 'Боди'] },
@@ -52,6 +17,7 @@
     { id: 'stockings', label: 'Чулки и колготки', subs: ['Чулки', 'Колготки', 'Носки'] },
     { id: 'swim', label: 'Купальники', subs: ['Раздельные', 'Слитные'] },
     { id: 'erotic', label: 'Эротическое бельё', subs: ['Боди', 'Костюмы', 'Комплекты'] },
+    { id: 'accessories', label: 'Аксессуары', subs: ['Украшения', 'Маски', 'Прочее'] },
     { id: 'other', label: 'Другое', subs: ['Другое'] }
   ];
 
@@ -79,17 +45,8 @@
     { id: '7+', label: '7+ дн' }
   ];
   var ORDER_WEAR_LABELS = { '1-2': '1–2 дня', '3-4': '3–4 дня', '5-6': '5–6 дней', '7+': '7+ дней' };
-  WEAR_LABELS['1-2'] = '1–2 дня';
-  WEAR_LABELS['3-4'] = '3–4 дня';
-  WEAR_LABELS['5+'] = '5+ дней';
   var SCENT_LABELS = {};
   SCENTS.forEach(function (s) { SCENT_LABELS[s.id] = s.label; });
-  SCENT_LABELS.natural = 'Естественный';
-  SCENT_LABELS.sport = 'Спорт';
-  SCENT_LABELS.perfume = 'Парфюм';
-  SCENT_LABELS.home = 'Домашний уют';
-  SCENT_LABELS.other = 'Другое';
-  SCENT_LABELS.none = 'Не указывать';
   var CATEGORY_LABELS = {};
   CATEGORIES.forEach(function (c) { CATEGORY_LABELS[c.id] = c.label; });
 
@@ -99,8 +56,7 @@
     kitty: { id: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: false },
     sweet: { id: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false },
     roses: { id: 'roses', name: 'RosesShop', avatar: 'assets/avatars/roses.jpg', verified: true, rating: 4.9, reviews: 41, online: true },
-    ardor: { id: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false },
-    mira: { id: 'mira', name: 'MiraLace', avatar: 'assets/avatars/violet.jpg', verified: true, rating: 5.0, reviews: 4, online: true }
+    ardor: { id: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false }
   };
 
   var DEMO_LOTS = [
@@ -298,7 +254,6 @@
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
-    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
     share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/>',
     more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
@@ -306,10 +261,6 @@
     truck: '<path d="M14 17V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/><path d="M14 9h4l4 4v3a1 1 0 0 1-1 1h-1"/><circle cx="6.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/><path d="M8.7 17.5H15"/>',
     package: '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
     mapPin: '<path d="M20 10c0 5.5-8 12-8 12S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>',
-    pin: '<path d="M9 3h6l-1 7 4 4H6l4-4-1-7Z"/><path d="M12 14v7"/>',
-    cat: '<path d="M6 13 4.5 5.5 10 9a11 11 0 0 1 4 0l5.5-3.5L18 13a7 7 0 0 1-12 0Z"/><path d="M9 14h.01M15 14h.01"/><path d="M9 18c2 2.4 4 2.4 6 0"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
     expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
     alert: '<path d="M10.3 3.6 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5M12 17.2h.01"/>',
@@ -351,10 +302,7 @@
     idCard: '<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5 16c.8-1.7 2-2.5 3.5-2.5S11.2 14.3 12 16M14.5 9h4M14.5 12h4M14.5 15h2.5"/>',
     reply: '<path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>',
-    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>',
-    ton: '<path d="M12 2.6 21 6.7 12 21.4 3 6.7 12 2.6Z"/><path d="M3 6.7h18M7.2 6.7 12 14.8l4.8-8.1"/>',
-    qr: '<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 18v3"/>',
-    logout: '<path d="M9 4H5a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 5 20h4"/><path d="M15 8l4 4-4 4M19 12H9"/>'
+    users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>'
   };
 
   function icon(name, size, cls, strokeWidth) {
@@ -688,23 +636,6 @@
     ];
   }
 
-  /* A fresh seller with an unopened PPV proof — made for testing the paid-proof flow. */
-  function seedProofChat() {
-    var now = Date.now();
-    return {
-      id: 'mira',
-      sellerId: 'mira',
-      unread: 1,
-      updatedAt: now - 4 * 60 * 1000,
-      bannerDismissed: false,
-      messages: [
-        { id: 'm-p-1', type: 'text', from: 'seller', text: 'Привет! Я Mira, новенькая на NOSHENO ♡ Сделала для тебя свежий пруф — открой, если интересно.', ts: now - 9 * 60 * 1000 },
-        { id: 'm-p-2', type: 'text', from: 'seller', text: 'Фото без лица, всё анонимно. Если понравится — подскажу по размеру и доставке.', ts: now - 7 * 60 * 1000 },
-        { id: 'm-p-3', type: 'ppv', from: 'seller', image: 'assets/products/lilac1.jpg', price: 4, unlocked: false, ts: now - 4 * 60 * 1000 }
-      ]
-    };
-  }
-
   function seedTransactions() {
     return [
       {
@@ -730,26 +661,20 @@
     return {
       v: 1,
       user: {
-        nickname: 'anon48273',
+        nickname: 'anon_48273',
         avatar: null,
-        banner: null,
-        bio: 'Красивое бельё, быстрая доставка',
-        verified: true,
+        verified: false,
         premium: false,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
-        reviews: 7,
-        deals: 0,
-        responseTime: '1–2 часа',
-        delivery: { '5post': true, yandex: true, cdek: true, ozon: true },
-        packaging: true
+        reviews: 7
       },
       balance: 45,
-      showDemo: true,
+      showDemo: false,
       lots: [],
       auctions: seedAuctions(),
       verification: {
-        status: 'approved',
+        status: 'none',
         photo: null,
         address: '',
         birthDate: '',
@@ -757,37 +682,15 @@
         decidedAt: null,
         reapplyAt: null
       },
-      publishDraft: null,
       supportChat: { messages: [], greeted: false },
       wishlist: [],
       cart: [],
       orders: [seedOrder()],
-      chats: [seedProofChat()],
-      reviews: [],
-      reviewPromptSeen: false,
+      chats: seedChats(),
       transactions: seedTransactions(),
       disputes: [],
       tickets: [],
-      auth: {
-        authenticated: false,
-        hasAccount: false,
-        nickname: '',
-        email: '',
-        passwordHash: '',
-        salt: '',
-        recoveryKey: '',
-        method: null,
-        pendingKey: false,
-        attempts: 0,
-        lockUntil: 0,
-        ephemeral: false,
-        ephemeralExpired: false,
-        createdAt: null,
-        migrated: false,
-        purchaseAgeConfirmed: false
-      },
       settings: {
-        theme: 'dark',
         notifyMessages: true,
         notifyOrders: true,
         ageConfirmed: true,
@@ -800,9 +703,8 @@
         sort: 'all',
         view: 'grid',
         page: 1,
-        filters: { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' },
+        filters: { wear: 'all', categories: [], scents: [] },
         depositNetwork: 'TRC20',
-        withdrawNetwork: 'TRC20',
         orderFilter: 'all',
         txFilter: 'all',
         chatQuery: ''
@@ -816,60 +718,13 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
-    s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
-    if (typeof s.user.bio !== 'string') s.user.bio = base.user.bio;
-    if (s.user.banner === undefined) s.user.banner = base.user.banner;
-    if (s.user.banner === PROFILE_BANNER_FALLBACK) { s.user.banner = null; stateNeedsSave = true; }
-    if (s.user.nickname) {
-      var legacyNickname = String(s.user.nickname);
-      var cleanNickname = legacyNickname.replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '');
-      if (cleanNickname && cleanNickname !== legacyNickname) {
-        s.user.nickname = cleanNickname;
-        if (s.auth && String(s.auth.nickname || '') === legacyNickname) s.auth.nickname = cleanNickname;
-        if (s.auth && String(s.auth.login || '') === legacyNickname) s.auth.login = cleanNickname;
-        stateNeedsSave = true;
-      }
-    }
-    var hadAuth = !!(s.auth && typeof s.auth === 'object');
-    s.auth = Object.assign({}, base.auth, s.auth || {});
-    if (!hadAuth && s.user && s.user.nickname) {
-      /* Existing demo accounts created before the auth screen existed stay signed in. */
-      s.auth.authenticated = true;
-      s.auth.hasAccount = true;
-      s.auth.nickname = s.user.nickname;
-      s.auth.method = 'demo';
-      s.auth.migrated = true;
-    }
-    if (s.auth.hasAccount && !s.auth.nickname) s.auth.nickname = s.user.nickname || '';
-    if (s.auth.ephemeral && s.auth.authenticated) {
-      /* "Чужой компьютер": a reload always ends the session and asks for login again. */
-      s.auth.authenticated = false;
-      s.auth.pendingKey = false;
-      s.auth.ephemeralExpired = true;
-    }
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
-    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
+    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
-    if (typeof s.reviewPromptSeen !== 'boolean') s.reviewPromptSeen = false;
-    /* The proof-test chat is shipped once; a cleared history is never resurrected. */
-    if (!s.chats.some(function (c) { return c && c.id === 'mira'; })) {
-      s.chats.unshift(seedProofChat());
-      stateNeedsSave = true;
-    }
     s.verification = Object.assign({}, base.verification, s.verification || {});
-    /* Publication restrictions on this account are lifted; keep buying access untouched. */
-    if (s.verification.status === 'blocked') {
-      s.verification.status = 'approved';
-      s.verification.reapplyAt = null;
-      s.user.verified = true;
-      stateNeedsSave = true;
-    }
-    if (s.verification.status === 'approved' && !s.user.verified) { s.user.verified = true; stateNeedsSave = true; }
-    if (!s.publishDraft || typeof s.publishDraft !== 'object') s.publishDraft = null;
-    if (s.settings.twoFactor) { s.settings.twoFactor = false; stateNeedsSave = true; }
     s.supportChat = Object.assign({}, base.supportChat, s.supportChat || {});
     if (!Array.isArray(s.supportChat.messages)) s.supportChat.messages = [];
     s.auctions.forEach(function (a) {
@@ -903,105 +758,7 @@
     }
   }
 
-  var ageGateMemory = '';
-
-  function ageGateStatus() {
-    if (ageGateMemory) return ageGateMemory;
-    try {
-      var v = localStorage.getItem(AGE_GATE_KEY);
-      if (v === 'adult' || v === 'blocked') return v;
-    } catch (e) {}
-    return 'unknown';
-  }
-
-  function setAgeGateStatus(value) {
-    ageGateMemory = value;
-    try { localStorage.setItem(AGE_GATE_KEY, value); } catch (e) {}
-  }
-
-  function renderAgeGatePage(blocked) {
-    var root = $('#viewRoot');
-    if (!root) return;
-    document.body.classList.remove('auth-mode', 'auth-input-focus', 'filters-open');
-    document.body.classList.add('age-gate-mode');
-    document.body.classList.toggle('age-gate-blocked', !!blocked);
-    document.documentElement.setAttribute('data-age-gate', blocked ? 'blocked' : 'ask');
-    document.documentElement.removeAttribute('data-auth-boot');
-    document.title = blocked ? 'Доступ закрыт — NOSHENO' : 'Подтверждение возраста — NOSHENO';
-    root.className = '';
-    root.setAttribute('data-route', 'age-gate');
-    if (blocked) {
-      root.innerHTML = '<main class="age-gate-screen" role="main">' +
-        '<div class="age-gate-glow"></div>' +
-        '<section class="age-gate-card age-gate-card--blocked" role="alert">' +
-          '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
-          '<div class="age-gate-icon">' + icon('lock', 28) + '</div>' +
-          '<h1>Доступ закрыт</h1>' +
-          '<p class="age-gate-lead">Доступ закрыт. Сервис предназначен для совершеннолетних</p>' +
-          '<div class="age-gate-foot">' + icon('shieldCheck', 13) + 'Это ограничение сохраняется на этом устройстве</div>' +
-        '</section>' +
-      '</main>';
-      return;
-    }
-    root.innerHTML = '<main class="age-gate-screen" role="main">' +
-      '<div class="age-gate-glow"></div>' +
-      '<section class="age-gate-card">' +
-        '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
-        '<div class="age-gate-icon">' + icon('shieldCheck', 30) + '</div>' +
-        '<div class="age-gate-kicker">Анонимный P2P-маркетплейс</div>' +
-        '<h1>Площадка предназначена только для совершеннолетних</h1>' +
-        '<p class="age-gate-lead">Подтверди, что тебе уже исполнилось 18 лет, чтобы продолжить.</p>' +
-        '<div class="age-gate-actions">' +
-          '<button type="button" class="age-gate-btn age-gate-btn--yes" data-action="age-gate-confirm">Мне есть 18 лет</button>' +
-          '<button type="button" class="age-gate-btn age-gate-btn--no" data-action="age-gate-deny">Мне нет 18 лет</button>' +
-        '</div>' +
-        '<div class="age-gate-foot">' + icon('lock', 12) + 'Вход только для лиц старше 18 лет</div>' +
-      '</section>' +
-    '</main>';
-  }
-
   var state = loadState();
-  if (state.auth && state.auth.ephemeralExpired) stateNeedsSave = true;
-  if (stateNeedsSave) saveState();
-
-  var themeTimer = null;
-  function applyTheme(theme, animate) {
-    var next = theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    document.documentElement.style.colorScheme = next === 'light' ? 'light' : 'dark';
-    document.body.setAttribute('data-theme', next);
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', next === 'light' ? '#f6f4f8' : '#08060a');
-    var sun = $('#themeIconSun');
-    var moon = $('#themeIconMoon');
-    if (sun && moon) {
-      sun.style.display = next === 'light' ? 'none' : '';
-      moon.style.display = next === 'light' ? '' : 'none';
-    }
-    $$('.theme-toggle').forEach(function (btn) {
-      btn.classList.toggle('is-light', next === 'light');
-      btn.setAttribute('aria-checked', next === 'light' ? 'true' : 'false');
-      var lbl = btn.querySelector('.theme-toggle-label');
-      if (lbl) lbl.textContent = next === 'light' ? 'Светлая' : 'Тёмная';
-    });
-    if (animate) {
-      document.documentElement.classList.add('theme-anim');
-      if (themeTimer) clearTimeout(themeTimer);
-      themeTimer = setTimeout(function () {
-        document.documentElement.classList.remove('theme-anim');
-        themeTimer = null;
-      }, 680);
-    }
-  }
-
-  function setTheme(theme) {
-    state.settings.theme = theme === 'light' ? 'light' : 'dark';
-    saveState();
-    applyTheme(state.settings.theme, true);
-    updateHeader();
-  }
-
-  applyTheme(state.settings.theme || 'dark');
 
   /* ============================================================
      Data helpers
@@ -1155,37 +912,8 @@
 
   var currentRoute = { name: 'catalog', id: null };
   var galleryState = { lotId: null, index: 0 };
-  var priceFilterTimer = null;
-  var productTotalsAnim = { lotId: null, total: null, extras: null };
-  var lightboxState = { lotId: null, index: 0 };
   var lastRouteKey = null;
   var lastAnimTick = -1;
-  var authSlideTimer = null;
-  var authSlideIndex = 0;
-  var authUi = {
-    mode: 'signup',
-    step: 'form',
-    signupStep: 'form',
-    open: false,
-    gateText: '',
-    forceLogin: false,
-    returnHash: '',
-    openEmail: false,
-    error: '',
-    loading: false,
-    emailSent: false,
-    emailTarget: '',
-    demoCode: '482731',
-    ageOk: false,
-    fieldErrors: {},
-    showPassword: false,
-    lockUntil: 0,
-    values: {}
-  };
-  var pendingAuthAction = null;
-  var authResizeTimer = null;
-  var authCopyTimer = null;
-  var authConsentTimer = null;
   var sellPhotos = [];
   var sellInitialized = false;
   var replyTimers = {};
@@ -1195,7 +923,7 @@
     var parts = hash.split('/').filter(Boolean);
     var name = parts[0] || 'catalog';
     var id = parts[1] || null;
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -1229,18 +957,10 @@
       a.classList.toggle('active', a.getAttribute('data-nav') === group || (group === 'catalog' && a.getAttribute('data-nav') === 'catalog'));
     });
 
-    var authed = isAuthenticated();
-    var loginBtn = $('#headerLoginButton');
-    if (loginBtn) loginBtn.classList.toggle('hidden', authed);
-    var balanceBtn = $('#balanceButton');
-    if (balanceBtn) balanceBtn.classList.toggle('hidden', !authed);
-    var avatarBtn = $('#avatarButton');
-    if (avatarBtn) avatarBtn.classList.toggle('hidden', !authed);
-
     var bal = $('#headerBalance');
     if (bal) bal.textContent = usdt(state.balance);
 
-    var unread = authed ? totalUnread() : 0;
+    var unread = totalUnread();
     var navBadge = $('#navMessagesBadge');
     if (navBadge) {
       navBadge.textContent = unread;
@@ -1280,15 +1000,12 @@
   }
 
   function closeAllModals() {
-    stopPublishAutosave();
     var root = $('#modalRoot');
     if (root) root.innerHTML = '';
     document.body.classList.remove('modal-open');
     document.body.classList.remove('cart-drawer-open');
     document.body.classList.remove('support-chat-open');
     supportReplyTo = null;
-    profileSettingsDirty = false;
-    profileSettingsSaving = false;
   }
 
   function openModal(innerHtml, opts) {
@@ -1301,7 +1018,7 @@
     if (opts.drawer) {
       wrap.innerHTML = innerHtml;
     } else {
-      wrap.innerHTML = '<div class="modal ' + (opts.wide ? 'wide' : '') + ' ' + (opts.narrow ? 'narrow' : '') + (opts.className ? ' ' + opts.className : '') + '" role="dialog" aria-modal="true">' + innerHtml + '</div>';
+      wrap.innerHTML = '<div class="modal ' + (opts.wide ? 'wide' : '') + ' ' + (opts.narrow ? 'narrow' : '') + '" role="dialog" aria-modal="true">' + innerHtml + '</div>';
     }
     root.appendChild(wrap);
     document.body.classList.add('modal-open');
@@ -1312,34 +1029,7 @@
   }
 
   function closeModal() {
-    var settingsModal = document.querySelector('.profile-settings-modal');
-    if (settingsModal && !profileSettingsSaving) {
-      var settingsForm = settingsModal.querySelector('form[data-form="profile-settings"]');
-      if (profileSettingsDirty && settingsForm) {
-        saveProfileSettings(settingsForm, { auto: true });
-        return;
-      }
-      closeProfileSettingsAnimated();
-      return;
-    }
-    if (document.querySelector('.publish-modal') && publishDraftState) savePublishDraft(true);
-    var publishBackdrop = document.querySelector('.modal-backdrop .publish-modal') ? document.querySelector('#modalRoot .modal-backdrop') : null;
-    if (publishBackdrop) {
-      if (publishBackdrop.classList.contains('publish-closing')) return;
-      publishBackdrop.classList.add('publish-closing');
-      setTimeout(function () { closeAllModals(); }, 180);
-      document.body.classList.remove('auth-input-focus');
-      return;
-    }
     closeAllModals();
-    document.body.classList.remove('auth-input-focus');
-  }
-
-  function closeProfileSettingsAnimated() {
-    var backdrop = document.querySelector('#modalRoot .modal-backdrop');
-    if (!backdrop) { closeAllModals(); return; }
-    backdrop.classList.add('settings-closing');
-    setTimeout(function () { closeAllModals(); }, 180);
   }
 
   function setPage(viewName) {
@@ -1347,1366 +1037,10 @@
     document.body.classList.remove('filters-open');
   }
 
-  /* ============================================================
-     Authentication & onboarding
-     ============================================================ */
-
-  var AUTH_MEDIA = [
-    { src: 'assets/1.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/2.webp', type: 'image', pos: 'center 42%' },
-    { src: 'assets/3.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/4.jpg', type: 'image', pos: 'center 45%' },
-    { src: 'assets/5.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/6.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/7.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/8.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/9.webm', type: 'video', duration: 3.966 },
-    { src: 'assets/10.webm', type: 'video', duration: 15 },
-    { src: 'assets/11.webm', type: 'video', duration: 4.866 },
-    { src: 'assets/12.webm', type: 'video', duration: 9.166 },
-    { src: 'assets/13.mp4', type: 'video', duration: 11.567 },
-    { src: 'assets/14.jpg', type: 'image', pos: 'center 42%' }
-  ];
-  var authMediaOrder = null;
-  var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon48273', 'anon_48273', 'admin', 'nosheno', 'moderator', 'support', 'escrow'];
-  var AUTH_DOC_TITLES = {
-    terms: 'Условия использования',
-    privacy: 'Политика конфиденциальности',
-    rules: 'Правила площадки',
-    anonymity: 'Политика анонимности'
-  };
-
-  function isAuthenticated() {
-    return !!(state.auth && state.auth.authenticated);
-  }
-
-  var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
-  var AUTH_GATE_COPY = {
-    checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ через Escrow.',
-    bid: 'Войдите, чтобы сделать ставку на аукционе.',
-    sell: 'Войдите, чтобы разместить объявление.',
-    chat: 'Войдите, чтобы открыть чат с продавцом.',
-    ppv: 'Войдите, чтобы открыть платный контент.',
-    account: 'Войдите, чтобы открыть этот раздел.',
-    complaint: 'Войдите, чтобы отправить жалобу.',
-    premium: 'Войдите, чтобы подключить Premium.',
-    support: 'Войдите, чтобы написать в поддержку.',
-    general: 'Войдите в аккаунт или создайте новый — это займёт минуту.'
-  };
-
-  function routeRequiresAuth(route) {
-    return AUTH_ROUTE_GUARDS.indexOf(route && route.name) !== -1;
-  }
-
-  function primeAuthGate(pending, text) {
-    closeAllModals();
-    pendingAuthAction = pending || null;
-    authUi.open = true;
-    authUi.started = true;
-    authUi.mode = state.auth.hasAccount ? 'login' : 'signup';
-    authUi.step = 'form';
-    authUi.signupStep = 'form';
-    authUi.error = '';
-    authUi.loading = false;
-    authUi.fieldErrors = {};
-    authUi.ageOk = false;
-    authUi.openEmail = false;
-    authUi.values = {};
-    authUi.gateText = text || AUTH_GATE_COPY.general;
-    authUi.forceLogin = !!(pending && pending.forceLogin);
-    authUi.returnHash = (location.hash || '#/catalog');
-  }
-
-  function openAuthGate(pending, text) {
-    if (ageGateStatus() !== 'adult') { render(); return false; }
-    if (isAuthenticated()) return false;
-    authMediaOrder = null;
-    primeAuthGate(pending, text);
-    render();
-    return true;
-  }
-
-  function guardAuth(pending, text) {
-    if (isAuthenticated()) return false;
-    openAuthGate(pending || { href: location.hash || '#/catalog' }, text || AUTH_GATE_COPY.general);
-    return true;
-  }
-
-  function closeAuthGate() {
-    if (authUi.forceLogin || (state.auth.pendingKey && state.auth.recoveryKey)) return;
-    authUi.open = false;
-    authUi.gateText = '';
-    authUi.forceLogin = false;
-    pendingAuthAction = null;
-    if (routeRequiresAuth(parseRoute())) {
-      navigateTo('#/catalog');
-    } else {
-      render();
-    }
-  }
-
-  function runPendingAuthAction(pending) {
-    if (!pending) return;
-    if (pending.href && location.hash !== pending.href) {
-      try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
-    }
-    if (pending.type === 'checkout-lot' && pending.lotId) {
-      openCheckoutForLot(pending.lotId);
-    } else if (pending.type === 'checkout-cart') {
-      openCheckoutForCart();
-    } else if (pending.type === 'bid' && pending.id) {
-      var route = parseRoute();
-      if (route.name !== 'auction' || route.id !== pending.id) {
-        navigateTo('#/auction/' + encodeURIComponent(pending.id));
-        setTimeout(function () { openAuctionBidModal(pending.id); }, 180);
-      } else {
-        openAuctionBidModal(pending.id);
-      }
-    } else if (pending.type === 'auction-checkout' && pending.id) {
-      openAuctionCheckout(pending.id, pending.mode || 'win');
-    } else if (pending.type === 'chat' && pending.sellerId) {
-      openChatWithSeller(pending.sellerId);
-    } else if (pending.type === 'ppv' && pending.chatId) {
-      buyPpvModal(pending.chatId, pending.msgId);
-    } else if (pending.type === 'complaint') {
-      openComplaintModal(pending.sellerId, pending.chatId);
-    } else if (pending.type === 'premium') {
-      openPremiumModal();
-    } else if (pending.type === 'support') {
-      openSupportTelegram();
-    } else if (pending.type === 'publish') {
-      openPublishModal();
-    } else if (pending.type === 'profile') {
-      openProfileSettings();
-    }
-  }
-
-  function authMediaShuffled() {
-    if (!authMediaOrder) {
-      authMediaOrder = AUTH_MEDIA.slice();
-      for (var i = authMediaOrder.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = authMediaOrder[i];
-        authMediaOrder[i] = authMediaOrder[j];
-        authMediaOrder[j] = tmp;
-      }
-    }
-    return authMediaOrder;
-  }
-
-  function stopAuthSlider() {
-    if (authSlideTimer) {
-      clearTimeout(authSlideTimer);
-      authSlideTimer = null;
-    }
-  }
-
-  function scheduleAuthSlide(index) {
-    stopAuthSlider();
-    var slide = document.querySelectorAll('.auth-slide')[index];
-    if (!slide) return;
-    var video = slide.querySelector('video');
-    var duration = Number(slide.getAttribute('data-duration')) || (video ? Number(video.duration) : 0) || 0;
-    var delay = video
-      ? Math.max(1800, duration * 1000 + 5000)
-      : 6500;
-    authSlideTimer = setTimeout(function () {
-      setAuthSlide(authSlideIndex + 1);
-    }, delay);
-  }
-
-  function setAuthSlide(index) {
-    var slides = document.querySelectorAll('.auth-slide');
-    var bars = document.querySelectorAll('.auth-slide-bar');
-    if (!slides.length) return;
-    stopAuthSlider();
-    var next = ((index % slides.length) + slides.length) % slides.length;
-    authSlideIndex = next;
-    for (var i = 0; i < slides.length; i++) {
-      var slideVideo = slides[i].querySelector('video');
-      if (slideVideo) {
-        slideVideo.pause();
-        slideVideo.onended = null;
-      }
-      slides[i].classList.toggle('is-active', i === next);
-      if (i === next) { void slides[i].offsetWidth; }
-    }
-    for (var b = 0; b < bars.length; b++) {
-      bars[b].classList.toggle('is-active', b === next);
-      bars[b].setAttribute('aria-current', b === next ? 'true' : 'false');
-    }
-    var active = slides[next];
-    var activeVideo = active.querySelector('video');
-    if (activeVideo) {
-      activeVideo.muted = true;
-      try { activeVideo.currentTime = 0; } catch (e) {}
-      activeVideo.onended = function () {
-        if (authSlideIndex === next) setAuthSlide(next + 1);
-      };
-      var playPromise = activeVideo.play();
-      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(function () {});
-    }
-    scheduleAuthSlide(next);
-  }
-
-  function startAuthSlider() {
-    stopAuthSlider();
-    if (!document.querySelector('.auth-slide')) return;
-    setAuthSlide(0);
-  }
-
-  function restartAuthSliderFrom(index) {
-    setAuthSlide(index);
-  }
-
-  function resetAuthUi() {
-    authUi = {
-      mode: 'signup',
-      step: 'form',
-      signupStep: 'form',
-      open: false,
-      gateText: '',
-      forceLogin: false,
-      returnHash: '',
-      openEmail: false,
-      error: '',
-      loading: false,
-      emailSent: false,
-      emailTarget: '',
-      demoCode: '482731',
-      ageOk: false,
-      fieldErrors: {},
-      showPassword: false,
-      lockUntil: 0,
-      values: {}
-    };
-  }
-
-  function authNicknameStatus(value) {
-    var nick = String(value || '').trim().toLowerCase();
-    if (nick.length < 3) return null;
-    return AUTH_TAKEN.indexOf(nick) >= 0 ? 'taken' : 'free';
-  }
-
-  function authNicknameValid(value) {
-    return /^[a-zA-Zа-яА-ЯЁё0-9]{3,24}$/.test(String(value || '').trim());
-  }
-
-  function authPasswordScore(value) {
-    var pw = String(value || '');
-    var score = 0;
-    if (pw.length >= 8) score++;
-    if (/[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw)) score++;
-    if (pw.length >= 10) score++;
-    if (/[^A-Za-zА-Яа-я0-9]/.test(pw) || (/[A-Z]/.test(pw) && /[a-z]/.test(pw))) score++;
-    return Math.min(4, score);
-  }
-
-  function authPasswordValid(value) {
-    var pw = String(value || '');
-    return pw.length >= 8 && /[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw);
-  }
-
-  function authEmailValid(value) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim());
-  }
-
-  function authStrengthMarkup(value) {
-    var score = authPasswordScore(value);
-    var labels = ['Минимум 8 символов, буквы и цифры', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'];
-    var cls = score ? ' score-' + score : '';
-    return '<div class="auth-strength' + cls + '" id="authStrength">' +
-      '<div class="auth-strength-bars">' +
-        [0, 1, 2, 3].map(function (i) { return '<span class="' + (i < score ? 'is-on' : '') + '"></span>'; }).join('') +
-      '</div>' +
-      '<div class="auth-strength-label" id="authStrengthLabel">' + labels[score] + '</div>' +
-    '</div>';
-  }
-
-  function authFieldClass(name) {
-    return 'auth-field' + ((authUi.fieldErrors && authUi.fieldErrors[name]) ? ' is-error' : '');
-  }
-
-  function clearAuthFieldError(field) {
-    if (!field) return;
-    field.classList.remove('is-error');
-    var msg = field.querySelector('.auth-field-error');
-    if (msg) msg.remove();
-  }
-
-  function authErrorMarkup() {
-    var msg = authUi.error || '';
-    return '<div class="auth-error' + (msg ? ' is-show' : '') + '" role="alert">' + (msg ? icon('alert', 15) + '<span>' + esc(msg) + '</span>' : '') + '</div>';
-  }
-
-  function authAgeMarkup(id, checked, compact) {
-    return '<div class="auth-agree-row' + (compact ? ' is-compact' : '') + '">' +
-      '<label class="auth-check" aria-label="Мне исполнилось 18 лет">' +
-        '<input type="checkbox" id="' + id + '" data-auth-age="' + id + '" aria-label="Мне исполнилось 18 лет" ' + (checked ? 'checked' : '') + '>' +
-        '<span class="auth-check-box">' + icon('check', 12, '', 2.4) + '</span>' +
-      '</label>' +
-      '<div class="auth-agree-text"><label class="auth-age-label" for="' + id + '">Мне исполнилось 18 лет, и я принимаю</label> ' +
-        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="rules">Правила площадки</button> и ' +
-        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="anonymity">Политику анонимности</button>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function authConsentMarkup(id, checked, compact) {
-    return '<div class="auth-consent' + (compact ? ' is-compact' : '') + '">' +
-      '<label class="auth-consent-check" for="' + id + '">' +
-        '<input type="checkbox" id="' + id + '" data-auth-consent="' + id + '" aria-label="Согласие с условиями и подтверждение 18 лет" ' + (checked ? 'checked' : '') + '>' +
-        '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
-      '</label>' +
-      '<div class="auth-consent-text">Продолжая, вы подтверждаете, что вам есть 18 лет, и принимаете ' +
-        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="terms">Условия использования</button> и ' +
-        '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="privacy">Политику конфиденциальности</button>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function authConsentChecked(scope) {
-    var input = (scope || document).querySelector('[data-auth-consent]');
-    return !!(input && input.checked);
-  }
-
-  function authConsentError(scope) {
-    var root = scope || document;
-    var row = root.querySelector('.auth-consent');
-    if (!row) return false;
-    row.classList.remove('is-error', 'is-shake');
-    void row.offsetWidth;
-    row.classList.add('is-error', 'is-shake');
-    if (authConsentTimer) clearTimeout(authConsentTimer);
-    authConsentTimer = setTimeout(function () {
-      var live = document.querySelector('.auth-consent.is-shake');
-      if (live) live.classList.remove('is-shake');
-    }, 1250);
-    var input = row.querySelector('[data-auth-consent]');
-    if (input) {
-      try { input.focus({ preventScroll: true }); } catch (e) {}
-    }
-    try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
-    return true;
-  }
-
-  function authLegalNoteMarkup() {
-    return '<p class="auth-legal-note">Продолжая, вы подтверждаете, что вам есть 18 лет, и принимаете ' +
-      '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="terms">Условия использования</button> и ' +
-      '<button type="button" class="auth-legal" data-action="auth-legal" data-doc="privacy">Политику конфиденциальности</button>.</p>';
-  }
-
-  function authLogoMarkup(modifier) {
-    return '<div class="auth-logo ' + (modifier || '') + '">' +
-      '<span class="auth-logo-mark">N</span>' +
-      '<span class="auth-logo-text">NOSHENO</span>' +
-    '</div>';
-  }
-
-  function renderAuthVisual() {
-    var media = authMediaShuffled();
-    var slides = media.map(function (shot, i) {
-      var active = i === 0 ? ' is-active' : '';
-      if (shot.type === 'video') {
-        return '<div class="auth-slide auth-slide--video' + active + '" data-duration="' + (shot.duration || '') + '">' +
-          '<video class="auth-slide-video" src="' + shot.src + '" muted playsinline preload="metadata" aria-hidden="true"></video>' +
-        '</div>';
-      }
-      return '<div class="auth-slide auth-slide--image' + active + '">' +
-        '<div class="auth-slide-image" style="background-image:url(\'' + shot.src + '\');background-position:' + (shot.pos || 'center 42%') + '"></div>' +
-      '</div>';
-    }).join('');
-    var bars = media.map(function (_, i) {
-      return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
-    }).join('');
-    return '<section class="auth-visual" aria-label="О площадке">' +
-      '<div class="auth-slides">' + slides + '</div>' +
-      '<div class="auth-visual-shade"></div>' +
-      '<div class="auth-brand">' + authLogoMarkup() +
-        '<span class="auth-brand-tag">P2P • ESCROW • 18 лет</span>' +
-      '</div>' +
-      '<div class="auth-mobile-slogan">Анонимный P2P-маркетплейс • Escrow • 18 лет</div>' +
-      '<div class="auth-promo">' +
-        '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
-        '<h1>Приватный маркетплейс<br>под защитой <em>Escrow</em></h1>' +
-        '<div class="auth-benefits">' +
-          '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
-          '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
-          '<div class="auth-benefit">' + icon('truck', 17) + '<span>Доставка<br><b>по всей России</b></span></div>' +
-        '</div>' +
-        '<div class="auth-slide-bars">' + bars + '</div>' +
-      '</div>' +
-    '</section>';
-  }
-
-  function renderAuthTabs() {
-    return '<div class="auth-tabs" role="tablist" aria-label="Регистрация или вход">' +
-      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'signup' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'signup' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="signup">Регистрация</button>' +
-      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'login' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'login' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="login">Вход</button>' +
-    '</div>';
-  }
-
-  function renderAuthQuickButtons() {
-    var reg = authUi.mode === 'signup';
-    return '<div class="auth-quick">' +
-      '<button type="button" class="auth-quick-btn" data-action="auth-quick" data-method="telegram">' +
-        '<span class="auth-quick-icon is-telegram">' + icon('telegram', 17) + '</span>' +
-        '<span class="auth-quick-copy"><b>' + (reg ? 'Продолжить через Telegram' : 'Войти через Telegram') + '</b><small>Бот пришлёт код подтверждения</small></span>' +
-        '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
-      '</button>' +
-      '<button type="button" class="auth-quick-btn" data-action="auth-quick" data-method="ton">' +
-        '<span class="auth-quick-icon is-ton">' + icon('ton', 17) + '</span>' +
-        '<span class="auth-quick-copy"><b>' + (reg ? 'Подключить TON-кошелёк' : 'Войти через TON-кошелёк') + '</b><small>Tonkeeper · Telegram Wallet · QR</small></span>' +
-        '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
-      '</button>' +
-    '</div>';
-  }
-
-  function renderAuthSocialButtons() {
-    return '<div class="auth-social-row">' +
-      '<button type="button" class="auth-social-btn" data-action="auth-quick" data-method="telegram">' +
-        '<span class="auth-social-icon is-telegram">' + icon('telegram', 18) + '</span><span>Telegram</span>' +
-      '</button>' +
-      '<button type="button" class="auth-social-btn" data-action="auth-quick" data-method="ton">' +
-        '<span class="auth-social-icon is-ton">' + icon('ton', 18) + '</span><span>TON Wallet</span>' +
-      '</button>' +
-    '</div>';
-  }
-
-  function authGateMarkup() {
-    if (!authUi.gateText) return '';
-    return '<div class="auth-gate-note">' + icon('lock', 14) + '<span>' + esc(authUi.gateText) + '</span></div>';
-  }
-
-  function renderAuthSignupSingleForm() {
-    var v = authUi.values || {};
-    var nick = v.signupNickname || '';
-    var email = v.signupEmail || '';
-    var nicStatus = authNicknameStatus(nick);
-    return '<form class="auth-form auth-signup-single" data-form="auth-signup" data-step="single" novalidate>' +
-      '<div class="' + authFieldClass('nickname') + '">' +
-        '<label class="sr-only" for="authNickname">Никнейм</label>' +
-        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authNickname" name="nickname" maxlength="24" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм" aria-label="Никнейм" value="' + esc(nick) + '" data-auth-autofocus>' +
-          '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '') +
-      '</div>' +
-      '<div class="' + authFieldClass('email') + '">' +
-        '<label class="sr-only" for="authSignupEmail">Электронная почта</label>' +
-        '<div class="auth-input-wrap">' + icon('mail', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authSignupEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Ваша электронная почта" aria-label="Ваша электронная почта" value="' + esc(email) + '">' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.email ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.email) + '</div>' : '') +
-      '</div>' +
-      '<div class="' + authFieldClass('password') + '">' +
-        '<label class="sr-only" for="authPassword">Пароль</label>' +
-        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Придумайте пароль" aria-label="Придумайте пароль">' +
-          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
-        authStrengthMarkup('') +
-      '</div>' +
-      '<div class="' + authFieldClass('confirmPassword') + '">' +
-        '<label class="sr-only" for="authPasswordConfirm">Подтвердите пароль</label>' +
-        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authPasswordConfirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Подтвердите пароль" aria-label="Подтвердите пароль">' +
-          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPasswordConfirm" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.confirmPassword ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.confirmPassword) + '</div>' : '') +
-      '</div>' +
-      authConsentMarkup('authConsent', false, false) +
-      authErrorMarkup() +
-      '<button type="submit" class="auth-submit auth-submit--arrow' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
-        (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Зарегистрироваться ' + icon('arrowRight', 15)) +
-      '</button>' +
-    '</form>';
-  }
-
-  function renderAuthSignupForm() {
-    var v = authUi.values || {};
-    var nick = v.signupNickname || '';
-    if (authUi.signupStep === 'password') {
-      return '<form class="auth-form auth-step-form" data-form="auth-signup" data-step="password" novalidate>' +
-        '<div class="auth-chosen-user"><span>Ваш никнейм</span><b>' + esc(nick) + '</b><button type="button" data-action="auth-signup-back">Изменить</button></div>' +
-        '<div class="' + authFieldClass('password') + '">' +
-          '<label class="auth-label" for="authPassword">Пароль</label>' +
-          '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
-            '<input class="auth-input" id="authPassword" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов" data-auth-autofocus>' +
-            '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
-          '</div>' +
-          (authUi.fieldErrors && authUi.fieldErrors.password ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.password) + '</div>' : '') +
-          authStrengthMarkup('') +
-        '</div>' +
-        authAgeMarkup('authAge', authUi.ageOk, false) +
-        authErrorMarkup() +
-        '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
-          (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Создать аккаунт') +
-        '</button>' +
-        authLegalNoteMarkup() +
-      '</form>';
-    }
-    var nicStatus = authNicknameStatus(nick);
-    return '<form class="auth-form auth-step-form" data-form="auth-signup" data-step="nickname" novalidate>' +
-      '<div class="' + authFieldClass('nickname') + '">' +
-        '<label class="auth-label" for="authNickname">Никнейм</label>' +
-        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authNickname" name="nickname" maxlength="24" autocomplete="username" spellcheck="false" placeholder="например, nightflower" value="' + esc(nick) + '" data-auth-autofocus>' +
-          '<span class="auth-nick-status' + (nicStatus ? ' is-' + nicStatus : '') + '" id="authNickStatus" aria-live="polite">' + (nicStatus === 'free' ? icon('checkCircle', 15) + 'Свободен' : nicStatus === 'taken' ? icon('alert', 15) + 'Занят' : '') + '</span>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.nickname ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.nickname) + '</div>' : '<div class="auth-hint">Только буквы и цифры, 3–24 символов. Не используйте настоящее имя.</div>') +
-      '</div>' +
-      authErrorMarkup() +
-      '<button type="submit" class="auth-submit">Продолжить ' + icon('arrowRight', 15) + '</button>' +
-      '<p class="auth-step-note">Пароль придумаем на следующем шаге.</p>' +
-    '</form>';
-  }
-
-  function renderAuthAnonChoice() {
-    return '<button type="button" class="auth-method-card" data-action="auth-signup-anon">' +
-      '<span class="auth-method-icon">' + icon('user', 19) + '</span>' +
-      '<span class="auth-method-copy"><b>Анонимная регистрация</b><small>Только никнейм и пароль. Без Email, телефона и паспорта.</small></span>' +
-      '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
-    '</button>' +
-    '<p class="auth-method-note">' + icon('shieldCheck', 12) + 'Резервный ключ выдадим после создания аккаунта.</p>';
-  }
-
-  function renderAuthLoginForm() {
-    var v = authUi.values || {};
-    return '<form class="auth-form" data-form="auth-login" novalidate>' +
-      (state.auth.hasAccount && !state.auth.passwordHash ? '<div class="auth-demo-account">' + icon('info', 13) + '<span>В этом аккаунте нет пароля. Войдите через Telegram или TON либо создайте новый аккаунт.</span></div>' : '') +
-      '<div class="' + authFieldClass('login') + '">' +
-        '<label class="auth-label" for="authLoginId">Никнейм</label>' +
-        '<div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authLoginId" name="login" autocomplete="username" spellcheck="false" placeholder="Ваш никнейм" value="' + esc(v.loginId || '') + '" data-auth-autofocus>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.login ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.login) + '</div>' : '') +
-      '</div>' +
-      '<div class="' + authFieldClass('loginPassword') + '">' +
-        '<label class="auth-label" for="authLoginPassword">Пароль</label>' +
-        '<div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') +
-          '<input class="auth-input" id="authLoginPassword" name="password" type="password" autocomplete="current-password" placeholder="Ваш пароль">' +
-          '<button type="button" class="auth-eye" data-action="auth-toggle-password" data-target="authLoginPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button>' +
-        '</div>' +
-        (authUi.fieldErrors && authUi.fieldErrors.loginPassword ? '<div class="auth-field-error">' + esc(authUi.fieldErrors.loginPassword) + '</div>' : '') +
-      '</div>' +
-      '<div class="auth-login-row">' +
-        '<label class="auth-remember" title="Потребуется войти снова после перезагрузки"><input type="checkbox" name="ephemeral" ' + ((authUi.values && typeof authUi.values.ephemeral === 'boolean') ? (authUi.values.ephemeral ? 'checked' : '') : (state.auth.ephemeral ? 'checked' : '')) + '><span class="auth-check-box">' + icon('check', 11, '', 2.4) + '</span><span>Чужой компьютер</span></label>' +
-        '<button type="button" class="auth-forgot-link" data-action="auth-forgot">Забыли пароль?</button>' +
-      '</div>' +
-      authConsentMarkup('loginConsent', false, true) +
-      authErrorMarkup() +
-      '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
-        (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти ' + icon('arrowRight', 15)) +
-      '</button>' +
-    '</form>';
-  }
-
-  function renderAuthRecoveryScreen() {
-    var key = state.auth.recoveryKey || 'NSN-XXXX-XXXX-XXXX';
-    return '<div class="auth-key-screen">' +
-      '<div class="auth-key-badge">' + icon('key', 25) + '</div>' +
-      '<div class="auth-kicker">Аккаунт создан</div>' +
-      '<h2>Сохраните секретный ключ</h2>' +
-      '<p class="auth-key-lead">Резервный способ восстановить доступ, если вы забудете пароль. Ключ не показывается в профиле.</p>' +
-      '<div class="auth-key-box"><span id="authRecoveryKey">' + esc(key) + '</span><span class="auth-key-shine"></span></div>' +
-      '<div class="auth-key-actions">' +
-        '<button type="button" class="auth-key-btn" data-action="auth-copy-key">' + icon('copy', 15) + 'Копировать код</button>' +
-        '<button type="button" class="auth-key-btn" data-action="auth-download-key">' + icon('download', 15) + 'Скачать .txt</button>' +
-      '</div>' +
-      '<div class="auth-key-warning">' + icon('alert', 15) + '<span>Никому не передавайте ключ. При потере ключа и пароля доступ восстановить нельзя.</span></div>' +
-      '<div class="auth-key-confirm">' +
-        '<label class="auth-check" aria-label="Я сохранил ключ">' +
-          '<input type="checkbox" id="authKeySaved" data-key-saved aria-label="Я сохранил(а) ключ в надёжном месте">' +
-          '<span class="auth-check-box">' + icon('check', 12, '', 2.4) + '</span>' +
-        '</label>' +
-        '<label class="auth-key-saved-text" for="authKeySaved">Я сохранил(а) ключ в надёжном месте</label>' +
-      '</div>' +
-      '<button type="button" class="auth-submit" id="authKeyEnter" data-action="auth-enter" disabled>Войти на маркетплейс</button>' +
-      '<p class="auth-legal-note">Ключ понадобится для входа на новом устройстве и смены пароля.</p>' +
-    '</div>';
-  }
-
-  function renderAuthForgot() {
-    return '<div class="auth-forgot-head"><button type="button" class="auth-back-link" data-action="auth-back">' + icon('arrowLeft', 15) + 'Назад</button><div class="auth-kicker">Восстановление доступа</div><h2>Вернитесь в аккаунт</h2><p>Без звонков и писем. Только секретный ключ, который выдали при регистрации.</p></div>' +
-      '<form class="auth-form" data-form="auth-forgot-key" novalidate>' +
-        '<div class="auth-field"><label class="auth-label" for="authForgotNick">Никнейм</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNick" name="nickname" autocomplete="username" placeholder="Ваш никнейм" data-auth-autofocus></div></div>' +
-        '<div class="auth-field"><label class="auth-label" for="authForgotKey">Секретный ключ</label><div class="auth-input-wrap">' + icon('key', 16, 'auth-input-icon') + '<input class="auth-input auth-mono" id="authForgotKey" name="key" placeholder="NSN-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"></div><div class="auth-hint">Формат: NSN-8K4M-9P2V-7Q1X</div></div>' +
-        '<div class="auth-field"><label class="auth-label" for="authForgotNew">Новый пароль</label><div class="auth-input-wrap">' + icon('lock', 16, 'auth-input-icon') + '<input class="auth-input" id="authForgotNew" name="password" type="password" autocomplete="new-password" placeholder="Минимум 8 символов"></div>' + authStrengthMarkup('') + '</div>' +
-        authErrorMarkup() +
-        '<button type="submit" class="auth-submit">Сбросить пароль</button>' +
-      '</form>';
-  }
-
-  function renderAuthPage() {
-    if (!authUi.started) {
-      authUi.started = true;
-      if (state.auth.hasAccount && !state.auth.authenticated && !state.auth.pendingKey) authUi.mode = 'login';
-    }
-    var isRecovery = !!(state.auth.pendingKey && state.auth.recoveryKey);
-    if (isRecovery) authUi.step = 'recovery';
-    if (authUi.step === 'recovery' && !isRecovery) authUi.step = 'form';
-    var card = '';
-    var canClose = authUi.open && !authUi.forceLogin && !isRecovery;
-    if (authUi.step === 'recovery') {
-      card = '<div class="auth-card auth-card-key">' + renderAuthRecoveryScreen() + '</div>';
-    } else if (authUi.step === 'forgot') {
-      card = '<div class="auth-card auth-card-forgot">' + renderAuthForgot() + '</div>';
-    } else if (authUi.mode === 'login') {
-      card = '<div class="auth-card">' +
-        renderAuthTabs() +
-        authGateMarkup() +
-        '<div class="auth-heading"><h2>С возвращением <span class="auth-heart">' + icon('heart', 21) + '</span></h2><p>Войдите по никнейму и паролю.</p></div>' +
-        renderAuthQuickButtons() +
-        '<div class="auth-divider"><span>или по логину</span></div>' +
-        renderAuthLoginForm() +
-        '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button></div>' +
-      '</div>';
-    } else if (authUi.signupStep === 'form' || !authUi.signupStep) {
-      card = '<div class="auth-card auth-card-signup">' +
-        renderAuthTabs() +
-        authGateMarkup() +
-        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать анонимно.</p></div>' +
-        renderAuthSignupSingleForm() +
-        '<div class="auth-divider"><span>или зарегистрируйтесь через</span></div>' +
-        renderAuthSocialButtons() +
-        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
-      '</div>';
-    } else if (authUi.signupStep === 'nickname' || authUi.signupStep === 'password') {
-      var isPasswordStep = authUi.signupStep === 'password';
-      card = '<div class="auth-card auth-card-step">' +
-        renderAuthTabs() +
-        authGateMarkup() +
-        '<div class="auth-step-top"><button type="button" class="auth-back-link" data-action="auth-signup-back">' + icon('arrowLeft', 14) + (isPasswordStep ? 'Назад к никнейму' : 'Способы регистрации') + '</button><span class="auth-step-count">Шаг ' + (isPasswordStep ? '2' : '1') + ' из 2</span></div>' +
-        '<div class="auth-heading"><h2>' + (isPasswordStep ? 'Придумайте пароль' : 'Придумайте никнейм') + '</h2><p>' + (isPasswordStep ? 'Минимум 8 символов, буквы и цифры.' : 'Под этим именем вас увидят покупатели.') + '</p></div>' +
-        renderAuthSignupForm() +
-      '</div>';
-    } else {
-      card = '<div class="auth-card auth-card-choose">' +
-        renderAuthTabs() +
-        authGateMarkup() +
-        '<div class="auth-heading"><h2>Создать анонимный аккаунт</h2><p>Выберите способ — без паспорта и лишних вопросов.</p></div>' +
-        renderAuthQuickButtons() +
-        '<div class="auth-divider"><span>или анонимно</span></div>' +
-        renderAuthAnonChoice() +
-        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
-      '</div>';
-    }
-    return '<main class="auth-screen">' +
-      (canClose ? '<button type="button" class="auth-close" data-action="auth-close" aria-label="Закрыть и вернуться на сайт">' + icon('x', 18) + '</button>' : '') +
-      renderAuthVisual() +
-      '<section class="auth-panel">' +
-        card +
-        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Escrow · USDT · 18 лет</span></div>' +
-      '</section>' +
-    '</main>';
-  }
-
-  function updateAuthStrengthDom(value, scope) {
-    var wrap = (scope || document).querySelector('#authStrength');
-    if (!wrap) return;
-    var score = authPasswordScore(value);
-    var labels = ['Минимум 8 символов, буквы и цифры', 'Слабый пароль', 'Средний пароль', 'Хороший пароль', 'Надёжный пароль'];
-    wrap.className = 'auth-strength' + (score ? ' score-' + score : '');
-    var bars = wrap.querySelectorAll('.auth-strength-bars span');
-    for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('is-on', i < score);
-    var label = wrap.querySelector('#authStrengthLabel');
-    if (label) label.textContent = labels[score];
-  }
-
-  function lockAuthWhileLoading(root) {
-    if (!authUi.loading || !root) return;
-    var controls = root.querySelectorAll('.auth-card button, .auth-card input');
-    for (var i = 0; i < controls.length; i++) controls[i].disabled = true;
-  }
-
-  function renderAuthNow() {
-    var root = $('#viewRoot');
-    if (!root || isAuthenticated()) return;
-    var oldCard = root.querySelector('.auth-card');
-    var oldHeight = oldCard ? oldCard.getBoundingClientRect().height : 0;
-    document.body.classList.remove('auth-input-focus');
-    document.body.classList.add('auth-mode');
-    document.documentElement.setAttribute('data-auth-boot', '');
-    document.title = 'Вход и регистрация — NOSHENO';
-    currentRoute = { name: 'auth', id: null };
-    setPage('auth');
-    root.innerHTML = renderAuthPage();
-    root.classList.remove('route-enter', 'anim-cards');
-    root.setAttribute('data-route', 'auth');
-    var newCard = root.querySelector('.auth-card');
-    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (oldHeight && newCard && !reduceMotion) {
-      var newHeight = newCard.getBoundingClientRect().height;
-      if (Math.abs(newHeight - oldHeight) > 2) {
-        newCard.style.height = oldHeight + 'px';
-        newCard.style.overflow = 'hidden';
-        newCard.style.transition = 'none';
-        void newCard.offsetHeight;
-        newCard.style.transition = 'height .34s cubic-bezier(.22, .9, .3, 1)';
-        newCard.style.height = newHeight + 'px';
-        if (authResizeTimer) clearTimeout(authResizeTimer);
-        authResizeTimer = setTimeout(function () {
-          newCard.style.height = '';
-          newCard.style.overflow = '';
-          newCard.style.transition = '';
-        }, 380);
-      }
-    }
-    startAuthSlider();
-    lockAuthWhileLoading(root);
-    var focusEl = root.querySelector('[data-auth-autofocus]');
-    if (focusEl && window.innerWidth > 900 && !authUi.loading) {
-      setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }, 80);
-    }
-  }
-
-  function generateRecoveryKey() {
-    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var parts = [];
-    for (var p = 0; p < 3; p++) {
-      var chunk = '';
-      for (var i = 0; i < 4; i++) {
-        var n;
-        if (window.crypto && window.crypto.getRandomValues) {
-          n = window.crypto.getRandomValues(new Uint8Array(1))[0] % alphabet.length;
-        } else {
-          n = Math.floor(Math.random() * alphabet.length);
-        }
-        chunk += alphabet.charAt(n);
-      }
-      parts.push(chunk);
-    }
-    return 'NSN-' + parts.join('-');
-  }
-
-  function makeAuthSalt() {
-    return String(Date.now().toString(36)) + Math.random().toString(36).slice(2, 10);
-  }
-
-  function hashAuthPassword(password, salt) {
-    var str = String(salt) + '|' + String(password) + '|nosheno-auth-v1';
-    var h1 = 2166136261;
-    var h2 = 5381;
-    for (var i = 0; i < str.length; i++) {
-      var c = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
-      h2 = (Math.imul(h2, 33) + c) >>> 0;
-    }
-    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
-  }
-
-  function normalizeAuthKey(value) {
-    return String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  }
-
-  function authNicknameTaken(nickname) {
-    var n = String(nickname || '').toLowerCase();
-    if (AUTH_TAKEN.indexOf(n) >= 0) return true;
-    if (state.auth.hasAccount && String(state.auth.nickname).toLowerCase() === n) return true;
-    return false;
-  }
-
-  function generatedAnonNickname() {
-    var n = 'anon' + String(Math.floor(10000 + Math.random() * 89999));
-    return authNicknameTaken(n) ? 'anon' + String(Date.now()).slice(-5) : n;
-  }
-
-  function completeAuthEntry(message) {
-    var pending = pendingAuthAction;
-    pendingAuthAction = null;
-    state.auth.authenticated = true;
-    state.auth.hasAccount = true;
-    state.auth.method = state.auth.method || 'nickname';
-    state.auth.pendingKey = false;
-    state.auth.attempts = 0;
-    state.auth.lockUntil = 0;
-    state.auth.ephemeralExpired = false;
-    if (!state.auth.nickname) state.auth.nickname = state.user.nickname || generatedAnonNickname();
-    state.user.nickname = state.auth.nickname;
-    if (state.settings) state.settings.ageConfirmed = true;
-    saveState();
-    resetAuthUi();
-    document.body.classList.remove('auth-mode');
-    document.body.classList.remove('auth-input-focus');
-    stopAuthSlider();
-    if (pending && pending.href) {
-      try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
-    } else if (!location.hash || location.hash.indexOf('#/auth') === 0) {
-      try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
-    }
-    render();
-    if (message) toast(message, 'success');
-    if (pending) setTimeout(function () { runPendingAuthAction(pending); }, 160);
-  }
-
-  function authError(message) {
-    authUi.error = message;
-    authUi.loading = false;
-    renderAuthNow();
-  }
-
-  function authInlineError(form, field, message) {
-    if (field) {
-      field.classList.add('is-error');
-      var fieldWrap = field.closest('.auth-field') || field.closest('.auth-email-field');
-      if (fieldWrap) fieldWrap.classList.add('is-error');
-      try {
-        field.focus({ preventScroll: true });
-        field.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      } catch (e) {}
-    }
-    var box = form.querySelector('.auth-error');
-    if (box) {
-      box.innerHTML = icon('alert', 15) + '<span>' + esc(message) + '</span>';
-      box.classList.add('is-show');
-    }
-  }
-
-  function setAuthFormLoading(form) {
-    authUi.loading = true;
-    authUi.error = '';
-    var card = form.closest('.auth-card') || form;
-    var controls = card.querySelectorAll('button, input');
-    for (var i = 0; i < controls.length; i++) controls[i].disabled = true;
-    var btn = form.querySelector('.auth-submit');
-    if (btn) {
-      var isLogin = form.getAttribute('data-form') === 'auth-login';
-      btn.classList.add('is-loading');
-      btn.innerHTML = '<span class="auth-spinner"></span>' + (isLogin ? 'Проверяем…' : 'Создаём аккаунт…');
-    }
-    form.setAttribute('aria-busy', 'true');
-  }
-
-  function finishNicknameSignup(form, nickname, password, email) {
-    setAuthFormLoading(form);
-    setTimeout(function () {
-      var salt = makeAuthSalt();
-      state.auth = {
-        authenticated: false,
-        hasAccount: true,
-        nickname: nickname,
-        email: email || '',
-        passwordHash: hashAuthPassword(password, salt),
-        salt: salt,
-        recoveryKey: generateRecoveryKey(),
-        method: 'nickname',
-        pendingKey: true,
-        attempts: 0,
-        lockUntil: 0,
-        ephemeral: false,
-        ephemeralExpired: false,
-        createdAt: Date.now(),
-        migrated: false,
-        session30: true,
-        purchaseAgeConfirmed: false
-      };
-      state.user.nickname = nickname;
-      state.showDemo = true;
-      authUi.loading = false;
-      authUi.signupStep = 'form';
-      document.body.classList.remove('auth-input-focus');
-      authUi.ageOk = false;
-      authUi.values = {};
-      saveState();
-      render();
-    }, 900);
-  }
-
-  function handleAuthSignup(form) {
-    var step = form.getAttribute('data-step') || 'nickname';
-    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || (authUi.values && authUi.values.signupNickname) || '').trim();
-    var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    authUi.error = '';
-    authUi.fieldErrors = {};
-
-    if (step === 'single') {
-      var email = String((form.querySelector('[name="email"]') || {}).value || '').trim();
-      var confirm = String((form.querySelector('[name="confirmPassword"]') || {}).value || '');
-      authUi.values = { signupNickname: nickname, signupEmail: email };
-      if (!nickname) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Введите никнейм.');
-        return;
-      }
-      if (!authNicknameValid(nickname)) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–24 символов, только буквы и цифры. Без пробелов, подчёркиваний и спецсимволов.');
-        return;
-      }
-      if (authNicknameTaken(nickname)) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
-        return;
-      }
-      if (email && !authEmailValid(email)) {
-        authInlineError(form, form.querySelector('[name="email"]'), 'Проверьте электронную почту: похоже, в адресе ошибка.');
-        return;
-      }
-      if (!authPasswordValid(password)) {
-        authInlineError(form, form.querySelector('[name="password"]'), 'Слишком простой пароль. Нужно минимум 8 символов, буква и цифра.');
-        return;
-      }
-      if (!confirm) {
-        authInlineError(form, form.querySelector('[name="confirmPassword"]'), 'Подтвердите пароль.');
-        return;
-      }
-      if (password !== confirm) {
-        authInlineError(form, form.querySelector('[name="confirmPassword"]'), 'Пароли не совпадают.');
-        return;
-      }
-      if (!authConsentChecked(form)) {
-        authConsentError(form);
-        return;
-      }
-      finishNicknameSignup(form, nickname, password, email);
-      return;
-    }
-
-    if (step === 'nickname') {
-      if (!authNicknameValid(nickname)) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм: 3–24 символов, только буквы и цифры. Без пробелов, подчёркиваний и спецсимволов.');
-        return;
-      }
-      if (authNicknameTaken(nickname)) {
-        authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм «' + nickname + '» уже занят. Придумайте другой.');
-        return;
-      }
-      authUi.values = Object.assign({}, authUi.values, { signupNickname: nickname });
-      authUi.signupStep = 'password';
-      authUi.ageOk = false;
-      renderAuthNow();
-      return;
-    }
-
-    if (!authNicknameValid(nickname)) {
-      authUi.signupStep = 'nickname';
-      authUi.fieldErrors = { nickname: 'Вернитесь к первому шагу и проверьте никнейм.' };
-      renderAuthNow();
-      return;
-    }
-    if (!authPasswordValid(password)) {
-      authInlineError(form, form.querySelector('[name="password"]'), 'Слишком простой пароль. Нужно минимум 8 символов, буква и цифра.');
-      return;
-    }
-    if (!authUi.ageOk) {
-      var ageRow = form.querySelector('.auth-agree-row');
-      var ageError = form.querySelector('.auth-error');
-      if (ageRow) ageRow.classList.add('is-error');
-      if (ageError) {
-        ageError.innerHTML = icon('alert', 15) + '<span>Подтвердите, что вам исполнилось 18 лет, и примите правила площадки.</span>';
-        ageError.classList.add('is-show');
-      }
-      return;
-    }
-    finishNicknameSignup(form, nickname, password, '');
-  }
-
-  function handleAuthLogin(form) {
-    var login = String((form.querySelector('[name="login"]') || {}).value || '').trim();
-    var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    var ephemeral = !!(form.querySelector('[name="ephemeral"]') || {}).checked;
-    authUi.values = { loginId: login, ephemeral: ephemeral };
-    authUi.fieldErrors = {};
-    authUi.error = '';
-    if (!authConsentChecked(form)) {
-      authConsentError(form);
-      return;
-    }
-    if (!login) {
-      authUi.fieldErrors.login = 'Введите никнейм.';
-      authError('Заполните поле входа.');
-      return;
-    }
-    if (state.auth.lockUntil && Date.now() >= Number(state.auth.lockUntil)) {
-      state.auth.attempts = 0;
-      state.auth.lockUntil = 0;
-    }
-    if (authUi.lockUntil && Date.now() >= Number(authUi.lockUntil)) authUi.lockUntil = 0;
-    var loginLockUntil = Math.max(Number(state.auth.lockUntil) || 0, Number(authUi.lockUntil) || 0);
-    if (loginLockUntil && Date.now() < loginLockUntil) {
-      authError('Слишком много попыток. Подождите 30 секунд и попробуйте снова.');
-      return;
-    }
-    if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден. Создайте анонимный аккаунт — это займёт минуту.');
-      return;
-    }
-    var byNickname = String(state.auth.nickname || '').toLowerCase() === login.toLowerCase();
-    var byEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === login.toLowerCase());
-    if (!byNickname && !byEmail) {
-      authError('Неверный никнейм или пароль. Проверьте раскладку и попробуйте ещё раз.');
-      return;
-    }
-    if (!state.auth.passwordHash) {
-      authInlineError(form, form.querySelector('[name="password"]'), 'В этом аккаунте нет пароля. Войдите через Telegram или TON.');
-      return;
-    }
-    if (!password) {
-      authUi.fieldErrors.loginPassword = 'Введите пароль.';
-      authError('Введите пароль от аккаунта.');
-      return;
-    }
-    setAuthFormLoading(form);
-    setTimeout(function () {
-      if (hashAuthPassword(password, state.auth.salt) !== state.auth.passwordHash) {
-        state.auth.attempts = (Number(state.auth.attempts) || 0) + 1;
-        if (state.auth.attempts >= 5) {
-          state.auth.lockUntil = Date.now() + 30000;
-          authUi.lockUntil = state.auth.lockUntil;
-        }
-        authUi.loading = false;
-        authUi.error = state.auth.attempts >= 5
-          ? 'Слишком много попыток. Вход заблокирован на 30 секунд.'
-          : 'Неверный пароль. Осталось попыток: ' + (5 - state.auth.attempts) + '.';
-        authUi.fieldErrors = { loginPassword: 'Неверный пароль.' };
-        saveState();
-        renderAuthNow();
-        return;
-      }
-      state.auth.attempts = 0;
-      state.auth.lockUntil = 0;
-      authUi.lockUntil = 0;
-      state.auth.method = 'nickname';
-      state.auth.ephemeral = ephemeral;
-      state.auth.ephemeralExpired = false;
-      state.auth.session30 = !ephemeral;
-      completeAuthEntry('С возвращением, ' + state.auth.nickname);
-    }, 950);
-  }
-
-  function handleAuthForgotKey(form) {
-    var nickname = String((form.querySelector('[name="nickname"]') || {}).value || '').trim();
-    var key = normalizeAuthKey((form.querySelector('[name="key"]') || {}).value || '');
-    var password = String((form.querySelector('[name="password"]') || {}).value || '');
-    authUi.error = '';
-    if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден. Сначала зарегистрируйтесь.');
-      return;
-    }
-    if (!state.auth.recoveryKey) {
-      authError('У этого аккаунта нет секретного ключа. Войдите через Telegram или TON.');
-      return;
-    }
-    if (!key) {
-      authInlineError(form, form.querySelector('[name="key"]'), 'Введите секретный ключ NSN-… из сохранённого файла.');
-      return;
-    }
-    if (nickname.toLowerCase() !== String(state.auth.nickname || '').toLowerCase()) {
-      authInlineError(form, form.querySelector('[name="nickname"]'), 'Никнейм не совпадает с аккаунтом. Проверьте написание.');
-      return;
-    }
-    if (key !== normalizeAuthKey(state.auth.recoveryKey)) {
-      authInlineError(form, form.querySelector('[name="key"]'), 'Ключ не подошёл. Проверьте секретный ключ NSN-…');
-      return;
-    }
-    if (!authPasswordValid(password)) {
-      authInlineError(form, form.querySelector('[name="password"]'), 'Новый пароль: минимум 8 символов, буквы и цифры.');
-      return;
-    }
-    var salt = makeAuthSalt();
-    state.auth.salt = salt;
-    state.auth.passwordHash = hashAuthPassword(password, salt);
-    state.auth.attempts = 0;
-    state.auth.ephemeral = false;
-    state.auth.ephemeralExpired = false;
-    state.auth.session30 = true;
-    authUi.step = 'form';
-    completeAuthEntry('Пароль изменён. Вы вошли в аккаунт');
-  }
-
-  function openLegalSheet(doc) {
-    doc = AUTH_DOC_TITLES[doc] ? doc : 'rules';
-    var tabs = ['terms', 'privacy', 'rules', 'anonymity'].map(function (id) {
-      return '<button type="button" class="auth-legal-tab' + (id === doc ? ' is-active' : '') + '" data-action="auth-legal" data-doc="' + id + '">' + AUTH_DOC_TITLES[id] + '</button>';
-    }).join('');
-    var content = {
-      terms: [
-        'Сервис доступен только пользователям 18 лет и старше. Регистрируясь, вы подтверждаете свой возраст.',
-        'NOSHENO — площадка объявлений. Сделку заключают пользователи, а Escrow удерживает оплату до подтверждения получения.',
-        'Запрещены товары и услуги, ограниченные законом, а также любые действия, раскрывающие личность участников без их согласия.',
-        'Спор рассматривается по видео вскрытия посылки и переписке в чате площадки. Решение арбитра обязательно для сторон.',
-        'Аккаунт можно удалить в любой момент в настройках. Удаление необратимо: профиль, переписка и платёжные данные стираются.'
-      ],
-      privacy: [
-        'Мы собираем минимум данных: никнейм, пароль в виде хеша, секретный ключ восстановления и историю сделок.',
-        'Телефон, настоящее имя и адрес не запрашиваются. Для доставки используются обезличенный получатель и постамат.',
-        'Данные верификации продавца хранятся отдельно, в зашифрованном виде, и доступны только модерации. Их можно удалить.',
-        'Платёжные адреса и суммы видны только вам и участникам конкретной сделки. Мы не продаём данные третьим лицам.',
-        'Удаление аккаунта стирает профиль, переписку и платёжные идентификаторы. Обезличенная статистика может сохраняться.'
-      ],
-      rules: [
-        'Не публикуйте настоящие имя, телефон, адрес, ссылки на мессенджеры и социальные сети. Для связи используйте чат NOSHENO.',
-        'Один человек — один аккаунт. Передача аккаунта и обход блокировок запрещены.',
-        'Оплата проходит только через Escrow. Не переводите деньги напрямую — такие сделки не защищены.',
-        'Продавец обязан отправить товар в вакуумной непрозрачной упаковке и передать трек-номер в течение 72 часов.',
-        'За попытку вывести сделку за пределы площадки чат блокируется, а повторное нарушение ведёт к блокировке аккаунта.'
-      ],
-      anonymity: [
-        'В профиле нет настоящих имени и фамилии. Отображается только никнейм и статистика сделок.',
-        'Доставка идёт в постамат. Получатель в накладной — обезличенный код, без вашего телефона и адреса.',
-        'Фотографии товара публикуются без EXIF-данных и геолокации. Мы удаляем метаданные автоматически.',
-        'Верификация продавца нужна для доступа к продажам, но документы не показываются покупателям и удаляются по запросу.',
-        'Секретный ключ восстановления виден только вам и не отображается в профиле.'
-      ]
-    }[doc];
-    var bullets = content.map(function (t) { return '<li>' + icon('check', 13) + '<span>' + t + '</span></li>'; }).join('');
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + AUTH_DOC_TITLES[doc] + '</div><div class="modal-sub">Коротко и по делу · полная редакция появится позже</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body auth-legal-sheet"><div class="auth-legal-tabs">' + tabs + '</div>' +
-      '<ul class="auth-legal-list">' + bullets + '</ul>' +
-      '<p class="auth-legal-foot">Это сокращённая демонстрационная версия документа. Она не заменяет полные Условия, Политику конфиденциальности и Правила площадки.</p></div>', { narrow: true, className: 'auth-legal-modal' });
-  }
-
-  function openQuickAuth(method) {
-    var cardConsent = document.querySelector('.auth-card .auth-consent');
-    if (cardConsent && !authConsentChecked(document)) {
-      authConsentError(document);
-      return;
-    }
-    var isSignup = authUi.mode === 'signup';
-    var title = isSignup
-      ? (method === 'ton' ? 'Регистрация через TON' : 'Регистрация через Telegram')
-      : (method === 'ton' ? 'Вход через TON' : 'Вход через Telegram');
-    var sub = method === 'ton' ? 'Tonkeeper, Telegram Wallet или QR-код' : 'Код из официального бота NOSHENO';
-    var visual = method === 'ton'
-      ? '<div class="auth-ton-visual"><img src="assets/qr-ton.svg" alt="QR для подключения TON-кошелька" width="156" height="156"><div class="auth-ton-copy"><span class="auth-quick-icon is-ton">' + icon('ton', 18) + '</span><b>Подключите кошелёк</b><small>Отсканируйте QR в Tonkeeper или нажмите кнопку ниже. Подпись не требует перевода средств.</small></div></div>'
-      : '<div class="auth-telegram-visual"><span class="auth-quick-icon is-telegram">' + icon('telegram', 24) + '</span><div><b>Откройте @nosheno_bot</b><small>Отправьте команду /login, введите код из ответа бота и вернитесь на сайт.</small></div></div>';
-    var codeField = method === 'telegram'
-      ? '<div class="auth-field"><label class="auth-label" for="authQuickCode">Код из Telegram</label><div class="auth-input-wrap">' + icon('shieldCheck', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authQuickCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></div><div class="auth-hint">Демо-режим: подойдёт любой 6-значный код.</div></div>'
-      : '';
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + title + '</div><div class="modal-sub">' + sub + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<form data-form="auth-quick" data-method="' + method + '" novalidate><div class="modal-body auth-quick-modal-body">' +
-        visual + codeField +
-        authConsentMarkup('quickConsent', true, true) +
-        '<div class="auth-quick-error" id="quickAuthError" role="alert"></div>' +
-        '<button type="submit" class="auth-submit">' + (method === 'ton' ? 'Подключить кошелёк' : 'Подтвердить код') + '</button>' +
-        '<div class="auth-demo-note">' + icon('info', 12) + 'Демо-режим: подключение имитируется, реальные средства не списываются.</div>' +
-      '</div></form>', { narrow: true, className: 'auth-quick-modal' });
-  }
-
-  function showQuickAuthError(message, field) {
-    var el = $('#quickAuthError');
-    if (el) {
-      el.textContent = message;
-      el.classList.add('is-show');
-    }
-    if (field) {
-      field.classList.add('is-error');
-      try { field.focus(); } catch (e) {}
-    }
-  }
-
-  function handleQuickAuth(form) {
-    var method = form.getAttribute('data-method') || 'telegram';
-    var isSignup = authUi.mode === 'signup';
-    var consent = form.querySelector('[data-auth-consent]');
-    if (!consent || !consent.checked) {
-      authConsentError(form);
-      showQuickAuthError('Отметьте галочку согласия с условиями.');
-      return;
-    }
-    if (method === 'telegram') {
-      var codeInput = form.querySelector('[name="code"]');
-      var code = String((codeInput || {}).value || '').replace(/\s/g, '');
-      if (!/^\d{6}$/.test(code)) {
-        showQuickAuthError('Введите 6-значный код из бота.', codeInput);
-        return;
-      }
-    }
-    if (!state.auth.hasAccount) {
-      if (!isSignup) {
-        showQuickAuthError('Аккаунт не найден. Сначала зарегистрируйтесь.');
-        return;
-      }
-      state.auth = {
-        authenticated: false,
-        hasAccount: true,
-        nickname: generatedAnonNickname(),
-        email: '',
-        passwordHash: '',
-        salt: '',
-        recoveryKey: '',
-        method: method,
-        pendingKey: false,
-        attempts: 0,
-        lockUntil: 0,
-        ephemeral: false,
-        ephemeralExpired: false,
-        createdAt: Date.now(),
-        migrated: false,
-        session30: true,
-        purchaseAgeConfirmed: false
-      };
-      state.user.nickname = state.auth.nickname;
-      state.showDemo = true;
-    }
-    state.auth.method = method;
-    state.auth.pendingKey = false;
-    state.auth.ephemeral = false;
-    state.auth.ephemeralExpired = false;
-    state.auth.session30 = true;
-    closeModal();
-    completeAuthEntry((isSignup ? 'Аккаунт создан. Добро пожаловать' : 'С возвращением') + ', ' + state.auth.nickname);
-  }
-
-  function downloadRecoveryKeyFile() {
-    var key = state.auth.recoveryKey || '';
-    if (!key) return;
-    var text = 'NOSHENO — секретный ключ восстановления\n\n' +
-      key + '\n\nНикому не передавайте этот ключ.\nОн понадобится для входа на новом устройстве и смены пароля.\n';
-    try {
-      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'nosheno-recovery-key.txt';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-      toast('Файл с ключом скачан', 'success');
-    } catch (e) {
-      copyText(key, 'Ключ скопирован');
-    }
-  }
-
-  function openLogoutModal() {
-    var returnNote = state.auth.passwordHash
-      ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ.'
-      : 'В этом аккаунте нет пароля. Вернуться можно через Telegram или TON.';
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Выйти из аккаунта?</div><div class="modal-sub">Корзина и сохранённые лоты останутся на этом устройстве</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div>' +
-      '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Остаться</button><button type="button" class="btn btn-primary" data-action="confirm-logout">' + icon('logout', 14) + 'Выйти</button></div></div>', { narrow: true });
-  }
-
-  function authLogout() {
-    state.auth.authenticated = false;
-    state.auth.pendingKey = false;
-    state.auth.ephemeralExpired = false;
-    state.auth.ephemeral = false;
-    saveState();
-    resetAuthUi();
-    pendingAuthAction = null;
-    closeAllModals();
-    document.body.classList.remove('auth-mode');
-    document.body.classList.remove('auth-input-focus');
-    document.documentElement.removeAttribute('data-auth-boot');
-    if (routeRequiresAuth(parseRoute())) {
-      navigateTo('#/catalog');
-    } else {
-      render();
-    }
-    toast('Вы вышли из аккаунта', 'info');
-  }
-
-  function openDeleteAccountModal() {
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Удалить аккаунт?</div><div class="modal-sub">Профиль, чаты и платёжные данные будут стёрты</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<form data-form="delete-account"><div class="modal-body">' +
-        '<div class="auth-empty-note is-danger">' + icon('alert', 20) + '<span>Это необратимо. Профиль, чаты, корзина и платёжные данные будут стёрты. Секретный ключ перестанет работать.</span></div>' +
-        '<div class="auth-field"><label class="auth-label" for="deleteAccountConfirm">Введите <b>' + esc(state.user.nickname) + '</b>, чтобы подтвердить</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="deleteAccountConfirm" name="confirm" autocomplete="off" placeholder="' + esc(state.user.nickname) + '"></div></div>' +
-        '<div class="auth-quick-error" id="deleteAccountError" role="alert"></div>' +
-        '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">' + icon('trash', 14) + 'Удалить аккаунт</button></div>' +
-      '</div></form>', { narrow: true, className: 'auth-delete-modal' });
-  }
-
-  function cleanAccountState() {
-    var clean = defaultState();
-    clean.orders = [];
-    clean.chats = [];
-    clean.transactions = [];
-    clean.disputes = [];
-    clean.tickets = [];
-    clean.wishlist = [];
-    clean.done = [];
-    clean.cart = [];
-    clean.lots = [];
-    clean.balance = 0;
-    clean.showDemo = false;
-    clean.supportChat = { messages: [], greeted: false };
-    return normalizeState(clean);
-  }
-
-  function deleteAccount() {
-    closeAllModals();
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-    state = cleanAccountState();
-    state.showDemo = true;
-    saveState();
-    applyTheme(state.settings.theme || 'dark');
-    resetAuthUi();
-    pendingAuthAction = null;
-    stopAuthSlider();
-    document.body.classList.remove('auth-mode');
-    document.body.classList.remove('auth-input-focus');
-    document.documentElement.removeAttribute('data-auth-boot');
-    lastRouteKey = null;
-    if (location.hash && location.hash !== '#/catalog') {
-      try { history.replaceState(null, '', '#/catalog'); } catch (e) {}
-    }
-    render();
-    toast('Аккаунт удалён. Данные стёрты с этого устройства', 'info');
-  }
-
   function render() {
-    var ageStatus = ageGateStatus();
-    if (ageStatus !== 'adult') {
-      renderAgeGatePage(ageStatus === 'blocked');
-      return;
-    }
-    document.documentElement.removeAttribute('data-age-gate');
-    document.body.classList.remove('age-gate-mode', 'age-gate-blocked');
-
     var route = parseRoute();
     currentRoute = route;
     setPage(route.name);
-
-    var root = $('#viewRoot');
-    var forceKey = !!(state.auth.pendingKey && state.auth.recoveryKey && !isAuthenticated());
-    var ephemeralEnded = !!(state.auth.ephemeralExpired && state.auth.hasAccount && !isAuthenticated());
-
-    if (ephemeralEnded && !authUi.open && !forceKey) {
-      primeAuthGate({ type: 'route', href: location.hash || '#/catalog', forceLogin: true }, 'Режим «Чужой компьютер»: после перезагрузки нужно войти снова.');
-      authUi.mode = 'login';
-      authUi.forceLogin = true;
-    }
-
-    if (forceKey) {
-      authUi.open = true;
-      authUi.step = 'recovery';
-      authUi.forceLogin = true;
-      authUi.gateText = '';
-    }
-
-    if (!isAuthenticated() && !authUi.open && routeRequiresAuth(route)) {
-      primeAuthGate({ type: 'route', href: location.hash || '#/catalog' }, route.name === 'sell' ? AUTH_GATE_COPY.sell : AUTH_GATE_COPY.account);
-    }
-
-    if (!isAuthenticated() && (authUi.open || forceKey)) {
-      currentRoute = { name: 'auth', id: null };
-      setPage('auth');
-      lastRouteKey = 'auth/' + (state.auth.pendingKey ? 'key' : authUi.mode + '/' + authUi.signupStep);
-      lastAnimTick = Number(state.ui.animTick) || 0;
-      document.body.classList.add('auth-mode');
-      document.documentElement.setAttribute('data-auth-boot', '');
-      document.title = 'Вход и регистрация — NOSHENO';
-      if (root) {
-        root.innerHTML = renderAuthPage();
-        root.classList.remove('route-enter', 'anim-cards');
-        root.setAttribute('data-route', 'auth');
-        startAuthSlider();
-        lockAuthWhileLoading(root);
-        var authFocus = root.querySelector('[data-auth-autofocus]');
-        if (authFocus && window.innerWidth > 900 && !authUi.loading) {
-          setTimeout(function () { try { authFocus.focus({ preventScroll: true }); } catch (e) {} }, 90);
-        }
-      }
-      return;
-    }
-
-    authUi.open = false;
-    document.body.classList.remove('auth-mode');
-    document.body.classList.remove('auth-input-focus');
-    document.documentElement.removeAttribute('data-auth-boot');
-    stopAuthSlider();
-    document.title = 'NOSHENO — анонимный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -2715,6 +1049,7 @@
     lastRouteKey = routeKey;
     lastAnimTick = animTick;
 
+    var root = $('#viewRoot');
     var html = '';
 
     switch (route.name) {
@@ -2728,7 +1063,6 @@
       case 'disputes': html = renderDisputesPage(); break;
       case 'dispute': html = renderDisputeDetailPage(route.id); break;
       case 'profile': html = renderProfilePage(); break;
-      case 'seller': html = renderSellerPage(route.id); break;
       case 'settings': html = renderSettingsPage(); break;
       case 'support': html = renderSupportPage(); break;
       case 'sell': html = renderSellGate(); break;
@@ -2753,26 +1087,17 @@
 
   function afterRender(route) {
     if (route.name === 'product') {
-      var viewedLot = getLotById(route.id);
-      if (viewedLot) recordLotView(viewedLot);
       if (galleryState.lotId !== route.id) {
         galleryState = { lotId: route.id, index: 0 };
-        productTotalsAnim = { lotId: route.id, total: null, extras: null };
         var galleryMain = $('#galleryMainImg');
         if (galleryMain) {
           var lot = getLotById(route.id);
           if (lot) galleryMain.src = lotImages(lot)[0];
         }
       }
-      bindGalleryZoom();
-      requestAnimationFrame(syncGalleryDots);
-      /* Seed the counter with the price already rendered on the page so the
-         very first paid-option toggle rolls the numbers instead of snapping. */
-      updateProductTotals(false);
     }
 
     if (route.name === 'messages') {
-      if (chatReplyTo && (!route.id || chatReplyTo.chatId !== route.id)) chatReplyTo = null;
       var chat = route.id ? chatById(route.id) : null;
       if (chat && chat.unread) {
         chat.unread = 0;
@@ -2781,10 +1106,6 @@
       }
       var scroller = $('.chat-scroll');
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
-      if (route.id === 'support') {
-        var supStream = $('#supportChatStream');
-        if (supStream) supStream.scrollTop = supStream.scrollHeight;
-      }
       var chatInput = $('#chatInput');
       if (chatInput && window.innerWidth > 920) {
         setTimeout(function () { try { chatInput.focus({ preventScroll: true }); } catch (e) {} }, 80);
@@ -2849,7 +1170,6 @@
     return '' +
       '<aside class="account-sidebar">' +
         '<nav class="account-nav">' +
-          '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
           '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('scale', 18) + '<span>Споры и арбитраж</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
@@ -2915,14 +1235,6 @@
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, USDT</div>' +
-          '<div class="price-range">' +
-            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-filter-price="min" value="' + esc(filters.priceMin || '') + '"></label>' +
-            '<span class="price-range-sep">—</span>' +
-            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="10 000" data-filter-price="max" value="' + esc(filters.priceMax || '') + '"></label>' +
-          '</div>' +
-        '</div>' +
-        '<div class="filter-group">' +
           '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
           '<div class="check-list">' + catHtml + '</div>' +
         '</div>' +
@@ -2934,55 +1246,41 @@
           '<span class="promo-crown">' + icon('crown', 26) + '</span>' +
           '<div class="promo-diamond">' + icon('diamond', 17) + '</div>' +
           '<div class="promo-title">' + (state.user.premium ? 'Премиум активен' : 'Премиум-доступ') + '</div>' +
-          '<p class="promo-text">' + (state.user.premium ? 'Эксклюзивные лоты, прозрачная комиссия 12% и приоритетная поддержка уже доступны.' : 'Больше эксклюзивных лотов и привилегий') + '</p>' +
+          '<p class="promo-text">' + (state.user.premium ? 'Эксклюзивные лоты, 0% комиссии и приоритетная поддержка уже доступны.' : 'Больше эксклюзивных лотов и привилегий') + '</p>' +
           '<button type="button" class="promo-btn" data-action="open-premium">' + (state.user.premium ? 'Управлять' : 'Узнать больше') + ' ' + icon('arrowRight', 13) + '</button>' +
         '</div>' +
       '</aside>';
   }
 
-  function productCardHtml(lot, opts) {
-    opts = opts || {};
+  function productCardHtml(lot) {
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
     var wished = state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
-    var videoCover = lot.videoCover || lot.video || '';
-    var owner = !!opts.owner;
-    var views = owner ? lotViewCount(lot) : 0;
-    var favs = owner ? Math.max(0, Number(lot.favorites) || 0) : 0;
-    var media = videoCover
-      ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(images[0]) + '"></video>'
-      : '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '" loading="lazy">';
     return '' +
-      '<article class="product-card' + (owner ? ' owner-card' : '') + '" data-lot-card="' + esc(lot.id) + '">' +
+      '<article class="product-card" data-lot-card="' + esc(lot.id) + '">' +
         '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
-          media +
+          '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '" loading="lazy">' +
           '<span class="media-badges">' +
             '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(WEAR_LABELS[lot.wear] || lot.wear) + '</span></span>' +
-            '<span class="badge badge-age">' + icon('shield', 10) + '18 лет</span>' +
+            '<span class="badge badge-age">' + icon('shield', 10) + '18+</span>' +
           '</span>' +
-          (videoCover ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
         '</a>' +
-        '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>' +
-        (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
+        '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 16) + '</button>' +
         '<div class="product-body">' +
           '<div class="product-title-row">' +
             '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>' +
           '</div>' +
           '<div class="product-seller">' +
-            '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
-            '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
+            '<img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
+            '<a class="seller-name" href="#/messages" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
             (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') +
-            '<span class="product-rating">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
+            '<span class="product-rating">' + icon('star', 11) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
-            '<div class="product-price-wrap"><span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
-            '<div class="cart-btn-wrap">' +
-              '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
-              (inCart ? '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lot.id) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>' : '') +
-            '</div>' +
+            '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' +
+            '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 14) + (inCart ? 'В корзине' : 'В корзину') + '</button>' +
           '</div>' +
-          (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
         '</div>' +
       '</article>';
   }
@@ -2998,10 +1296,6 @@
       if (f.wear !== 'all' && lot.wear !== f.wear) return false;
       if (f.categories.length && f.categories.indexOf(lot.category) === -1) return false;
       if (f.scents.length && f.scents.indexOf(lot.scent) === -1) return false;
-      var pMin = f.priceMin === '' || f.priceMin == null ? null : Number(f.priceMin);
-      var pMax = f.priceMax === '' || f.priceMax == null ? null : Number(f.priceMax);
-      if (pMin != null && !isNaN(pMin) && lot.price < pMin) return false;
-      if (pMax != null && !isNaN(pMax) && lot.price > pMax) return false;
       if (q) {
         var seller = sellerForLot(lot);
         var haystack = [lot.title, lot.description, lot.subcategory, CATEGORY_LABELS[lot.category], SCENT_LABELS[lot.scent], seller && seller.name, (lot.tags || []).join(' ')].join(' ').toLowerCase();
@@ -3060,7 +1354,7 @@
     var page = state.ui.page;
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     var hasAnyLots = allLots().length > 0;
-    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
+    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length;
 
     var sortItems = [
       { id: 'all', label: 'Все товары', icon: 'grid' },
@@ -3081,16 +1375,17 @@
           '<h2 class="empty-title">Витрина пока пуста</h2>' +
           '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
           '<div class="empty-actions">' +
-            '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
+            '<a class="btn btn-primary" href="#/sell">' + icon('plus', 16) + 'Разместить объявление</a>' +
             '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
           '</div>' +
-          '<div class="empty-note">' + icon('shieldCheck', 13) + '18 лет · Все сделки защищены Escrow · Анонимная доставка</div>' +
+          '<div class="empty-note">' + icon('shieldCheck', 13) + '18+ · Все сделки защищены Escrow · Анонимная доставка</div>' +
         '</div>';
     } else if (!visible.length) {
       content = '' +
-        '<div class="search-empty" role="status">' +
-          '<div class="search-empty-write"><h2 class="search-empty-title">Ничего не найдено</h2></div>' +
-          '<p class="search-empty-text">Попробуйте изменить фильтры или поисковый запрос.</p>' +
+        '<div class="empty-state compact">' +
+          '<div class="empty-orbit">' + icon('search', 24) + '</div>' +
+          '<h2 class="empty-title">Ничего не найдено</h2>' +
+          '<p class="empty-text">Попробуйте изменить фильтры или поисковый запрос.</p>' +
           '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="reset-filters">Сбросить фильтры</button></div>' +
         '</div>';
     } else {
@@ -3111,7 +1406,7 @@
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar() +
         '<section class="catalog-main">' +
-          '<div class="catalog-topline">' + marketSwitchHtml('catalog') + '</div>' +
+          '<div class="catalog-topline">' + marketSwitchHtml('catalog') + '<span class="catalog-live-note"><span class="live-dot"></span>' + state.auctions.filter(function (a) { return auctionStatus(a) === 'live'; }).length + ' лота на аукционах</span></div>' +
           demoBanner +
           '<div class="catalog-toolbar">' +
             '<div class="toolbar-left">' +
@@ -3158,7 +1453,6 @@
     var sub = lot.subcategory || (CATEGORIES.filter(function (c) { return c.id === lot.category; })[0] || {}).subs[0] || 'Другое';
     var tags = lot.tags || [];
     var descParas = String(lot.description || '').split(/\n+/).filter(Boolean);
-    var descRichHtml = lot.descriptionHtml ? sanitizeRichTextHtml(lot.descriptionHtml) : '';
 
     var thumbs = images.map(function (src, i) {
       return '<button type="button" class="gallery-thumb ' + (i === index ? 'active' : '') + '" data-action="gallery-thumb" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
@@ -3219,24 +1513,18 @@
 
         '<div class="product-layout">' +
           '<div class="gallery">' +
-            '<div class="gallery-stage">' +
-              '<button type="button" class="gallery-nav prev outside" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
-              '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть фото на весь экран">' +
-                '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
-                '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18 лет</span></div>' +
-                '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
-              '</div>' +
-              '<button type="button" class="gallery-nav next outside" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
-            '</div>' +
-            '<div class="gallery-dots" id="galleryDots" role="tablist" aria-label="Фотографии">' +
-              '<span class="gallery-dot-indicator" id="galleryDotIndicator"></span>' +
-              images.map(function (_, i) { return '<button type="button" class="gallery-dot ' + (i === index ? 'active' : '') + '" data-action="gallery-dot" data-index="' + i + '" role="tab" aria-label="Фото ' + (i + 1) + '" aria-selected="' + (i === index ? 'true' : 'false') + '"></button>'; }).join('') +
+            '<div class="gallery-main">' +
+              '<img id="galleryMainImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '">' +
+              '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
+              '<span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + images.length + '</span>' +
+              '<button type="button" class="gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
+              '<button type="button" class="gallery-nav next" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
             '</div>' +
             '<div class="gallery-thumbs" style="grid-template-columns:repeat(' + (images.length + 1) + ',minmax(0,1fr))">' + thumbs + '</div>' +
           '</div>' +
 
           '<div class="product-info">' +
-            '<div class="seller-card" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' +
+            '<div class="seller-card" data-action="chat-seller" data-seller="' + esc(seller.id) + '">' +
               '<img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
               '<div>' +
                 '<div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
@@ -3249,16 +1537,16 @@
             '</div>' +
 
             '<h1 class="product-h1"><span>' + esc(lot.title) + '</span>' +
+              '<button type="button" class="' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 20) + '</button>' +
             '</h1>' +
 
             (tags.length ? '<div class="tag-list">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
 
             '<div class="product-price-big">' + money(lot.price) + ' <small>USDT</small></div>' +
-            '<div class="product-price-big-rub">≈ ' + rub(lot.price) + '</div>' +
             '<div class="escrow-note">' + icon('shieldCheck', 13) + 'Безопасная сделка через Escrow</div>' +
 
             '<hr class="product-hr">' +
-            '<div class="product-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
+            '<div class="product-desc">' + descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
             '<div class="product-details-list">' + details + '</div>' +
 
             '<div class="product-features">' +
@@ -3292,53 +1580,7 @@
       '</div>';
   }
 
-  function bindGalleryZoom() {
-    var box = $('.gallery-main');
-    if (!box || box.getAttribute('data-zoom-bound')) return;
-    box.setAttribute('data-zoom-bound', '1');
-    var move = function (ev) {
-      if (ev.pointerType === 'touch') return;
-      var r = box.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      var x = Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100));
-      var y = Math.max(0, Math.min(100, ((ev.clientY - r.top) / r.height) * 100));
-      box.style.setProperty('--zoom-x', x + '%');
-      box.style.setProperty('--zoom-y', y + '%');
-      if (!box.classList.contains('is-zooming')) box.classList.add('is-zooming');
-    };
-    box.addEventListener('pointermove', move);
-    box.addEventListener('pointerenter', move);
-    box.addEventListener('pointerleave', function () {
-      box.classList.remove('is-zooming');
-    });
-  }
-
-  function animateNumber(el, from, to, render, duration) {
-    if (!el) return;
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || from == null || Math.abs(to - from) < 0.005) {
-      el.textContent = render(to);
-      return;
-    }
-    if (el._moneyRaf) cancelAnimationFrame(el._moneyRaf);
-    var start = performance.now();
-    el.classList.add('is-counting');
-    function frame(now) {
-      var p = Math.min(1, (now - start) / (duration || 480));
-      var eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      el.textContent = render(from + (to - from) * eased);
-      if (p < 1) {
-        el._moneyRaf = requestAnimationFrame(frame);
-      } else {
-        el._moneyRaf = null;
-        el.textContent = render(to);
-        el.classList.remove('is-counting');
-      }
-    }
-    el._moneyRaf = requestAnimationFrame(frame);
-  }
-
-  function updateProductTotals(animate) {
+  function updateProductTotals() {
     var lotId = galleryState.lotId;
     var lot = getLotById(lotId);
     if (!lot) return;
@@ -3351,22 +1593,9 @@
     var base = round2(lot.price);
     var sumOptions = $('#sumOptions');
     var total = $('#sumTotal');
-    var prev = productTotalsAnim.lotId === lotId ? productTotalsAnim : null;
     baseEl.textContent = money(base) + ' USDT';
-    if (animate && prev) {
-      animateNumber(sumOptions, prev.extras, extras, function (v) {
-        return (v > 0.004 ? '+ ' : '') + money(v) + ' USDT';
-      }, 430);
-      animateNumber(total, prev.total, base + extras, function (v) { return money(v); }, 520);
-      total.classList.remove('burst');
-      void total.offsetWidth;
-      total.classList.add('burst');
-      setTimeout(function () { total.classList.remove('burst'); }, 620);
-    } else {
-      sumOptions.textContent = (extras > 0 ? '+ ' : '') + money(extras) + ' USDT';
-      total.textContent = money(base + extras);
-    }
-    productTotalsAnim = { lotId: lotId, total: base + extras, extras: extras };
+    sumOptions.textContent = (extras > 0 ? '+ ' : '') + money(extras) + ' USDT';
+    total.textContent = money(base + extras);
   }
 
   function readProductOptions() {
@@ -3399,112 +1628,20 @@
       var idx = thumb.getAttribute('data-index');
       if (idx !== null) thumb.classList.toggle('active', Number(idx) === index);
     });
-    $$('.gallery-dot').forEach(function (dot) {
-      var d = Number(dot.getAttribute('data-index'));
-      dot.classList.toggle('active', d === index);
-      dot.setAttribute('aria-selected', d === index ? 'true' : 'false');
-    });
-    syncGalleryDots();
-    if (lightboxState.lotId === lot.id && $('#lightboxImg')) {
-      lightboxState.index = index;
-      updateLightbox();
-    }
-  }
-
-  function syncGalleryDots() {
-    var wrap = $('#galleryDots');
-    var indicator = $('#galleryDotIndicator');
-    if (!wrap || !indicator) return;
-    var active = wrap.querySelector('.gallery-dot.active');
-    if (!active) return;
-    var target = active.offsetLeft + active.offsetWidth / 2 - 9;
-    indicator.style.transform = 'translateX(' + Math.max(0, target) + 'px)';
-  }
-
-  function galleryLightboxHtml() {
-    var lot = getLotById(lightboxState.lotId);
-    if (!lot) return '';
-    var images = lotImages(lot);
-    var index = clamp(lightboxState.index, 0, images.length - 1);
-    return '<div class="lightbox-ui">' +
-      '<button type="button" class="lightbox-close" data-action="lightbox-close" aria-label="Закрыть">' + icon('x', 22) + '</button>' +
-      '<div class="lightbox-stage">' +
-        '<button type="button" class="lightbox-nav prev" data-action="lightbox-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 24) + '</button>' +
-        '<figure class="lightbox-figure"><img id="lightboxImg" src="' + esc(images[index]) + '" alt="' + esc(lot.title) + '"><figcaption><span>' + esc(lot.title) + '</span><strong id="lightboxCounter">' + (index + 1) + ' / ' + images.length + '</strong></figcaption></figure>' +
-        '<button type="button" class="lightbox-nav next" data-action="lightbox-next" aria-label="Следующее фото">' + icon('chevronRight', 24) + '</button>' +
-      '</div>' +
-      '<div class="lightbox-dots" id="lightboxDots">' + images.map(function (src, i) {
-        return '<button type="button" class="lightbox-dot ' + (i === index ? 'active' : '') + '" data-action="lightbox-dot" data-index="' + i + '" aria-label="Фото ' + (i + 1) + '"><img src="' + esc(src) + '" alt=""></button>';
-      }).join('') + '</div>' +
-    '</div>';
-  }
-
-  function openGalleryLightbox(index) {
-    var lot = getLotById(galleryState.lotId);
-    if (!lot) return;
-    var images = lotImages(lot);
-    lightboxState = { lotId: lot.id, index: clamp(index == null ? galleryState.index : index, 0, images.length - 1) };
-    openModal(galleryLightboxHtml(), { className: 'gallery-lightbox-modal' });
-  }
-
-  function updateLightbox() {
-    var lot = getLotById(lightboxState.lotId);
-    if (!lot) return;
-    var images = lotImages(lot);
-    var index = (lightboxState.index + images.length) % images.length;
-    lightboxState.index = index;
-    var img = $('#lightboxImg');
-    if (img) {
-      img.classList.add('switching');
-      setTimeout(function () {
-        img.src = images[index];
-        img.classList.remove('switching');
-      }, 110);
-    }
-    var counter = $('#lightboxCounter');
-    if (counter) counter.textContent = (index + 1) + ' / ' + images.length;
-    $$('.lightbox-dot').forEach(function (dot) {
-      dot.classList.toggle('active', Number(dot.getAttribute('data-index')) === index);
-    });
   }
 
   /* ============================================================
      Favorites & cart
      ============================================================ */
 
-  function sadCatIllustration() {
-    return '<svg class="sad-cat-illustration" viewBox="0 0 180 172" fill="none" aria-hidden="true">' +
-      '<defs><linearGradient id="sadCatFur" x1="90" y1="30" x2="90" y2="154" gradientUnits="userSpaceOnUse"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".055"/></linearGradient></defs>' +
-      '<ellipse cx="90" cy="157" rx="55" ry="9" fill="currentColor" opacity=".09"/>' +
-      '<path d="M126 147c21 1 31-11 29-27-2-13-12-19-20-12-8 6-3 17 6 16 6-1 9 8 3 12-5 4-12 4-18 2" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" opacity=".68"/>' +
-      '<path d="M53 44 46 14l28 18M127 44l7-30-28 18" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/>' +
-      '<path d="M54 36 50 22l14 10M126 36l4-14-14 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".48"/>' +
-      '<path d="M62 148c-13-3-21-17-19-34 2-18 17-27 47-27s45 9 47 27c2 17-6 31-19 34-14 4-42 4-56 0Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3"/>' +
-      '<path d="M76 115c-7 12 0 27 14 33 14-6 21-21 14-33-6-9-22-9-28 0Z" fill="currentColor" opacity=".055"/>' +
-      '<path d="M65 115c-4 4-5 10-3 15M115 115c4 4 5 10 3 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M90 28c-25 0-41 16-41 40 0 23 16 38 41 38s41-15 41-38c0-24-16-40-41-40Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.4"/>' +
-      '<path d="M90 32v10M82 34l-3 9M98 34l3 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M66 70c5 4 11 4 16 0M98 70c5 4 11 4 16 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M64 61c4-4 9-5 14-2M116 61c-4-4-9-5-14-2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".6"/>' +
-      '<path d="M87 83h6l-3 4-3-4Z" fill="currentColor" opacity=".72"/>' +
-      '<path d="M90 87v4M83 96c2-3 5-3 7 0 2-3 5-3 7 0" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>' +
-      '<path d="M116 77c3 5 4 8 2 11-2 3-6 2-6-1 0-2 2-5 4-10Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width="1.2"/>' +
-      '<path d="M118 91c0 4-1 7-3 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".36"/>' +
-      '<path d="M58 82c7 1 12 4 16 8M58 91c7 0 12 2 16 5M122 82c-7 1-12 4-16 8M122 91c-7 0-12 2-16 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M64 142c-7 1-11 6-9 10 2 4 8 4 13 1M116 142c7 1 11 6 9 10-2 4-8 4-13 1" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>' +
-      '<path d="M63 149v3M74 149v3M106 149v3M117 149v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>' +
-      '<path d="M84 127c4 2 8 2 12 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".28"/>' +
-    '</svg>';
-  }
-
   function renderFavoritesPage() {
     var lots = state.wishlist.map(getLotById).filter(Boolean);
     var content = lots.length
       ? '<div class="product-grid">' + lots.map(productCardHtml).join('') + '</div>'
       : '<div class="empty-state">' +
-          '<div class="empty-cat">' + sadCatIllustration() + '</div>' +
-          '<h2 class="empty-title">Тут пока пусто…</h2>' +
-          '<p class="empty-text">Нажимай на сердечко у товара, чтобы сохранить его здесь.</p>' +
+          '<div class="empty-orbit">' + icon('heart', 30) + '</div>' +
+          '<h2 class="empty-title">В избранном пока пусто</h2>' +
+          '<p class="empty-text">Нажимайте на сердечко у товара, чтобы сохранить его здесь. Избранное хранится на этом устройстве.</p>' +
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
 
@@ -3533,10 +1670,6 @@
     if (btn) {
       btn.classList.add('added');
       btn.innerHTML = icon('check', 14) + 'В корзине';
-      var cartWrap = btn.closest('.cart-btn-wrap');
-      if (cartWrap && !cartWrap.querySelector('.cart-btn-remove')) {
-        cartWrap.insertAdjacentHTML('beforeend', '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lotId) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>');
-      }
     }
   }
 
@@ -3580,20 +1713,18 @@
     document.body.classList.add('cart-drawer-open');
   }
 
-  function removeCartItem(id, opts) {
-    opts = opts || {};
+  function removeCartItem(id) {
     state.cart = state.cart.filter(function (c) { return c.lotId !== id; });
     saveState();
     updateHeader();
-    if (opts.drawer !== false) openCartDrawer();
-    if (opts.toast !== false) toast('Товар удалён из корзины', 'info');
+    openCartDrawer();
+    toast('Товар удалён из корзины', 'info');
     if (currentRoute.name === 'catalog' || currentRoute.name === 'product') {
       var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
       if (btn) {
         btn.classList.remove('added');
         btn.innerHTML = icon('cart', 14) + 'В корзину';
       }
-      $$('.cart-btn-remove[data-id="' + id + '"]').forEach(function (b) { b.remove(); });
     }
   }
 
@@ -3602,46 +1733,6 @@
      ============================================================ */
 
   var pendingCheckout = null;
-  var pendingPurchaseAge = null;
-
-  function ensurePurchaseAge(callback) {
-    if (state.auth && state.auth.purchaseAgeConfirmed) return true;
-    pendingPurchaseAge = callback || null;
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Подтвердите возраст</div><div class="modal-sub">Один раз на аккаунт — перед первой покупкой</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<form data-form="purchase-age" novalidate><div class="modal-body purchase-age-body">' +
-        '<div class="purchase-age-icon">' + icon('shieldCheck', 24) + '</div>' +
-        '<div class="auth-consent purchase-age-consent">' +
-          '<label class="auth-consent-check" for="purchaseAgeConsent">' +
-            '<input type="checkbox" id="purchaseAgeConsent" data-auth-consent="purchaseAgeConsent" aria-label="Подтверждаю, что мне исполнилось 18 лет">' +
-            '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
-          '</label>' +
-          '<div class="auth-consent-text">Подтверждаю, что мне исполнилось 18 лет и я оформляю заказ самостоятельно.</div>' +
-        '</div>' +
-        '<p class="purchase-age-note">Совершать покупки на НОШЕНО могут только совершеннолетние.</p>' +
-        '<div class="auth-error" role="alert"></div>' +
-        '<button type="submit" class="auth-submit">Продолжить к оплате</button>' +
-      '</div></form>', { narrow: true, className: 'purchase-age-modal' });
-    return false;
-  }
-
-  function confirmPurchaseAge(form) {
-    var checkbox = form.querySelector('[data-auth-consent]');
-    if (!checkbox || !checkbox.checked) {
-      authConsentError(form);
-      var box = form.querySelector('.auth-error');
-      if (box) {
-        box.innerHTML = icon('alert', 15) + '<span>Отметьте подтверждение возраста.</span>';
-        box.classList.add('is-show');
-      }
-      return;
-    }
-    state.auth.purchaseAgeConfirmed = true;
-    saveState();
-    closeModal();
-    var callback = pendingPurchaseAge;
-    pendingPurchaseAge = null;
-    if (callback) setTimeout(callback, 190);
-  }
 
   function buildSnapshotItem(lot, options, qty) {
     var price = calcItemPrice(lot, options);
@@ -3661,7 +1752,6 @@
   function openCheckoutForLot(lotId) {
     var lot = getLotById(lotId);
     if (!lot) return;
-    if (!ensurePurchaseAge(function () { openCheckoutForLot(lotId); })) return;
     var options = readProductOptions();
     var item = buildSnapshotItem(lot, options, 1);
     openCheckout({
@@ -3672,7 +1762,6 @@
   }
 
   function openCheckoutForCart() {
-    if (!ensurePurchaseAge(function () { openCheckoutForCart(); })) return;
     var items = cartItems().map(function (it) {
       return buildSnapshotItem(it.lot, it.options, it.qty);
     });
@@ -3697,7 +1786,7 @@
         '<img src="' + esc(it.image) + '" alt="">' +
         '<div><div class="checkout-item-title">' + esc(it.title) + '</div>' +
         '<div class="checkout-item-sub">' + esc(it.seller.name) + (optionsText(it.options) ? ' · ' + esc(optionsText(it.options)) : '') + ' · ' + it.qty + ' шт.</div></div>' +
-        '<div class="checkout-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
+        '<div style="margin-left:auto;color:#eee5f2;font-size:12px;font-weight:600;white-space:nowrap">' + money(it.price * it.qty) + ' USDT</div>' +
       '</div>';
     }).join('');
 
@@ -3723,7 +1812,7 @@
             '<div class="checkout-summary">' +
               '<div class="checkout-line"><span>Товары</span><span>' + money(total) + ' USDT</span></div>' +
               '<div class="checkout-line"><span>Доставка</span><span>Бесплатно</span></div>' +
-              '<div class="checkout-line"><span>Комиссия сервиса</span><span>12% · удерживается с продавца</span></div>' +
+              '<div class="checkout-line"><span>Комиссия Escrow</span><span>0%</span></div>' +
               '<div class="checkout-line total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
             '</div>' +
             '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
@@ -3790,25 +1879,7 @@
     closeModal();
     updateHeader();
     toast('Заказ #' + order.id + ' оплачен. Средства заморожены в Escrow', 'success');
-    /* The buyer lands in the seller chat right away: proof, size and delivery questions. */
-    var orderSeller = order.items[0] && order.items[0].seller ? order.items[0].seller.id : null;
-    var orderChat = orderSeller && SELLERS[orderSeller] ? ensureChat(orderSeller) : null;
-    if (orderChat) {
-      var orderMsgTs = nextChatTs(orderChat);
-      orderChat.messages.push({
-        id: uid('msg'),
-        type: 'system',
-        from: 'system',
-        text: 'Заказ №' + order.id + ' оплачен и защищён Escrow. Можно согласовать детали отправки.',
-        ts: orderMsgTs
-      });
-      orderChat.updatedAt = orderMsgTs;
-      orderChat.unread = 0;
-      saveState();
-      navigateTo('#/messages/' + orderChat.id);
-    } else {
-      navigateTo('#/order/' + order.id);
-    }
+    navigateTo('#/order/' + order.id);
     return order;
   }
 
@@ -3820,7 +1891,7 @@
     switch (status) {
       case 'escrow': return { label: 'Деньги в Escrow', cls: 'badge-violet' };
       case 'shipped': return { label: 'В пути', cls: 'badge-pink' };
-      case 'pickup': return { label: 'Можно забирать', cls: 'badge-green' };
+      case 'pickup': return { label: 'В постамате', cls: 'badge-gold' };
       case 'completed': return { label: 'Завершён', cls: 'badge-green' };
       case 'dispute': return { label: 'Спор', cls: 'badge-red' };
       default: return { label: 'В обработке', cls: 'badge-muted' };
@@ -4032,7 +2103,7 @@
         var optText = optionsText(it.options);
         return '<div class="order-item-row">' +
           '<img class="order-item-thumb" src="' + esc(safeImage(it.image)) + '" alt="">' +
-          '<div><div class="order-item-title">' + esc(it.title) + '</div><div class="order-item-sub">' + (it.seller && it.seller.id ? '<a href="#/seller/' + encodeURIComponent(it.seller.id) + '" data-action="seller-profile" data-seller="' + esc(it.seller.id) + '" class="order-seller-link">' + esc(it.seller.name) + '</a>' : esc(it.seller ? it.seller.name : 'Продавец')) + (optText ? ' · ' + esc(optText) : '') + ' · ' + it.qty + ' шт.</div></div>' +
+          '<div><div class="order-item-title">' + esc(it.title) + '</div><div class="order-item-sub">' + esc(it.seller ? it.seller.name : 'Продавец') + (optText ? ' · ' + esc(optText) : '') + ' · ' + it.qty + ' шт.</div></div>' +
           '<div class="order-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
         '</div>';
       }).join('') +
@@ -4055,7 +2126,7 @@
               '<span class="order-price">' + icon('box', 14) + money(order.total) + ' USDT</span>' +
             '</div>' +
           '</div>' +
-          '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + '">' + icon('lock', 14) + (isCompleted ? 'Сделка завершена' : (isDispute ? 'Сделка в арбитраже' : 'Сделка под защитой Escrow')) + (isCompleted ? '' : ' <span class="info-dot" title="Средства хранятся на защищённом счёте до подтверждения">?</span>') + '</div>' +
+          '<div class="escrow-pill">' + icon('lock', 14) + (isCompleted ? 'Сделка завершена' : (isDispute ? 'Сделка в арбитраже' : 'Сделка под защитой Escrow')) + ' <span class="info-dot" title="Средства хранятся на защищённом счёте до подтверждения">?</span></div>' +
         '</div>' +
 
         timeline +
@@ -4112,7 +2183,6 @@
     order.status = 'completed';
     order.buyerConfirmed = true;
     order.completedAt = Date.now();
-    order.reviewPromptReady = true;
     saveState();
     closeModal();
     render();
@@ -4131,9 +2201,9 @@
       order.status = 'pickup';
       order.timeline.pickupAt = Date.now();
       order.deadline = Date.now() + 48 * 3600 * 1000;
-      toast('Демо: заказ можно забирать. Таймер подтверждения запущен', 'info');
+      toast('Демо: товар прибыл в постамат. Таймер подтверждения запущен', 'info');
     } else if (order.status === 'pickup') {
-      toast('Заказ уже можно забирать — подтвердите получение', 'info');
+      toast('Заказ уже в постамате — подтвердите получение', 'info');
       return;
     } else {
       return;
@@ -4182,7 +2252,6 @@
      ============================================================ */
 
   function chatPreview(chat) {
-    if (chat.blockedByMe || chat.blockedBySeller) return { icon: 'lock', text: 'Отправка сообщений ограничена' };
     for (var pi = chat.messages.length - 1; pi >= 0; pi--) {
       var pm = chat.messages[pi];
       if (pm.type === 'text' && pm.from === 'seller') return { icon: 'message', text: pm.text };
@@ -4195,31 +2264,7 @@
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
   }
 
-  function supportPreviewText() {
-    var msgs = state.supportChat.messages || [];
-    var last = msgs[msgs.length - 1];
-    if (!last) return 'Поддержка NOSHENO · отвечаем 24/7';
-    return String(last.text || '').replace(/\s+/g, ' ').slice(0, 90);
-  }
-
-  function supportChatListItem(active) {
-    var msgs = state.supportChat.messages || [];
-    var last = msgs[msgs.length - 1];
-    return '<a class="chat-item support-chat-item ' + (active ? 'active' : '') + '" href="#/messages/support">' +
-      '<span class="chat-avatar-wrap"><img class="chat-avatar" src="assets/support-avatar.jpg" alt="Ассистент Аня"><span class="online-dot"></span></span>' +
-      '<div class="chat-item-main">' +
-        '<div class="chat-item-top">' +
-          '<span class="chat-item-name">Ассистент Аня<span class="support-pin" title="Закреплённый чат" aria-label="Закреплённый чат">' + icon('pin', 9, 'support-pin-svg', 1.6) + 'закреплён</span></span>' +
-          '<span class="chat-item-time">' + (last ? formatChatTime(last.ts) : 'сейчас') + '</span>' +
-        '</div>' +
-        '<div class="chat-item-preview">' + icon('headset', 12) + '<span class="txt">' + esc(supportPreviewText()) + '</span></div>' +
-      '</div>' +
-    '</a>';
-  }
-
   function renderMessagesPage(chatId) {
-    if (chatId === 'support') return renderSupportPage();
-    var supportActive = false;
     var chats = state.chats.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
     var activeChat = chatId ? chatById(chatId) : null;
     if (activeChat && activeChat.unread) { activeChat.unread = 0; saveState(); }
@@ -4230,7 +2275,7 @@
       if (!seller) return '';
       var preview = chatPreview(chat);
       var hidden = q && (seller.name + ' ' + preview.text).toLowerCase().indexOf(q) === -1;
-      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + ' ' + (hidden ? 'hidden' : '') + '" draggable="false" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
+      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + ' ' + (hidden ? 'hidden' : '') + '" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
         '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
         '<div class="chat-item-main">' +
           '<div class="chat-item-top">' +
@@ -4243,37 +2288,21 @@
         '</div>' +
       '</a>';
     }).join('');
-    var listPanel = '<div class="chat-list-panel ' + (supportActive || activeChat ? 'hide-mobile' : '') + '">' +
+
+    var listPanel = '<div class="chat-list-panel ' + (activeChat ? 'hide-mobile' : '') + '">' +
       '<div class="chat-list-head"><h1>Сообщения</h1><button type="button" class="compose-btn" data-action="new-chat" aria-label="Новое сообщение">' + icon('edit', 21) + '</button></div>' +
       '<div class="chat-search-wrap"><div class="chat-search">' + icon('search', 14) +
         '<input type="text" id="chatSearch" placeholder="Поиск по диалогам..." value="' + esc(state.ui.chatQuery || '') + '" autocomplete="off">' +
       '</div></div>' +
       '<div class="chat-list" id="chatList">' + chatListHtml + '</div>' +
+      '<div class="chat-security">' + icon('shieldCheck', 19, 'shield') +
+        '<div class="chat-security-text">Ваши сообщения защищены<br>системой Escrow</div>' +
+        '<span class="lock-mini">' + icon('lock', 17) + '</span>' +
+      '</div>' +
     '</div>';
 
     var chatPanel = '';
-    if (supportActive) {
-      var supMsgs = state.supportChat.messages || [];
-      var supReply = supportReplyTo ? supMsgs.filter(function (m) { return m.id === supportReplyTo; })[0] : null;
-      chatPanel = '<div class="chat-panel active support-inline">' +
-        '<div class="chat-head support-inline-head">' +
-          '<a class="chat-back icon-btn" href="#/messages" aria-label="К списку чатов">' + icon('chevronLeft', 17) + '</a>' +
-          '<div class="chat-head-person support-head-person">' +
-            '<span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span>' +
-            '<span class="chat-head-text"><span class="chat-head-name">Ассистент Аня</span><span class="chat-head-sub"><span class="status-dot"></span>Поддержка NOSHENO · онлайн</span></span>' +
-          '</div>' +
-          '<div class="chat-head-actions"><span class="badge badge-green">' + icon('clock', 10) + '24/7</span></div>' +
-        '</div>' +
-        '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем круглосуточно. В пиковые часы задержка может достигать нескольких часов.</div>' +
-        '<div class="support-chat-stream" id="supportChatStream">' + supMsgs.map(supportMessageHtml).join('') + '</div>' +
-        '<div class="support-reply-strip ' + (supReply ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (supReply ? 'Ответ на: ' + esc(String(supReply.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
-        '<form class="support-composer" data-form="support-chat">' +
-          '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
-          '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
-        '</form>' +
-        '<div class="support-chat-foot">' + icon('shieldCheck', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
-      '</div>';
-    } else if (!activeChat) {
+    if (!activeChat) {
       chatPanel = '<div class="chat-panel empty">' +
         icon('message', 36) +
         '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
@@ -4281,7 +2310,6 @@
       '</div>';
     } else {
       var seller = sellerById(activeChat.sellerId);
-      var sellerReviewsCount = sellerReviewTotal(seller, sellerReviewsFor(seller));
       var messagesHtml = '';
       activeChat.messages.forEach(function (msg) {
         messagesHtml += messageHtml(msg, seller, activeChat);
@@ -4291,37 +2319,6 @@
           '<span><strong>Anti-Leak Protection:</strong> Exchanging external contacts is prohibited</span>' +
           '<button type="button" data-action="dismiss-anti-leak" data-id="' + esc(activeChat.id) + '" aria-label="Скрыть">' + icon('x', 15) + '</button>' +
         '</div>';
-      var chatBlocked = !!(activeChat.blockedByMe || activeChat.blockedBySeller);
-      var chatBlockNote = activeChat.blockedByMe
-        ? 'Вы заблокировали этот чат. Разблокировать можно в меню «Ещё».'
-        : 'Продавец ограничил переписку с вами.';
-      var reviewOrder = null;
-      state.orders.forEach(function (o) {
-        if (o.status !== 'completed') return;
-        if (!(o.items || []).some(function (it) { return it.seller && String(it.seller.id) === String(activeChat.sellerId); })) return;
-        var reviewed = (state.reviews || []).some(function (r) { return r.orderId === o.id; });
-        if (!reviewed && !reviewOrder) reviewOrder = o;
-      });
-      var reviewCta = reviewOrder ? '<div class="chat-review-cta">' +
-          '<span class="chat-review-cta-icon">' + icon('star', 15) + '</span>' +
-          '<span class="chat-review-cta-text"><strong>Заказ получен</strong><span>Расскажите, как прошла покупка</span></span>' +
-          '<button type="button" class="btn btn-primary btn-sm" data-action="open-review" data-from="chat" data-order="' + esc(reviewOrder.id) + '" data-seller="' + esc(activeChat.sellerId) + '">Оставить отзыв</button>' +
-        '</div>' : '';
-      var composerHtml = chatBlocked
-        ? '<div class="composer composer-restricted"><span class="composer-restricted-icon">!</span><span class="composer-restricted-text">Отправка сообщений ограничена.</span><span class="composer-restricted-note">' + esc(chatBlockNote) + '</span></div>'
-        : '<form class="composer" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
-            '<div class="chat-reply-strip hidden" id="chatReplyStrip"><span class="chat-reply-icon">' + icon('reply', 12) + '</span><span class="chat-reply-text"></span><button type="button" data-action="chat-cancel-reply" aria-label="Отменить ответ">' + icon('x', 13) + '</button></div>' +
-            '<div class="composer-inner">' +
-              '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото">' + icon('paperclip', 18) + '</button>' +
-              '<input type="text" id="chatInput" name="message" placeholder="Написать сообщение..." autocomplete="off" maxlength="800">' +
-              '<span class="composer-emoji">' +
-                '<button type="button" data-action="toggle-emoji" aria-label="Эмодзи">' + icon('smile', 18) + '</button>' +
-              '</span>' +
-              '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
-            '</div>' +
-            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Переписка защищена Escrow · Anti-Leak фильтр включён</div>' +
-            '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
-          '</form>';
 
       chatPanel = '<div class="chat-panel active">' +
         '<div class="chat-head">' +
@@ -4330,31 +2327,36 @@
             '<img class="chat-head-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
             '<span class="chat-head-text">' +
               '<span class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark">' + icon('check', 9, '', 3) + '</span>' : '') + '</span>' +
-              '<span class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + sellerReviewsCount + ' ' + plural(sellerReviewsCount, ['отзыв', 'отзыва', 'отзывов']) + ' · профиль</span>' +
+              '<span class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + ' · профиль</span>' +
             '</span>' +
           '</button>' +
           '<div class="chat-head-actions">' +
+            '<button type="button" data-action="chat-search" data-id="' + esc(activeChat.id) + '" aria-label="Поиск">' + icon('search', 19) + '</button>' +
             '<button type="button" data-action="chat-info" data-id="' + esc(activeChat.id) + '" aria-label="Информация о продавце">' + icon('info', 19) + '</button>' +
             '<button type="button" data-action="chat-menu" data-id="' + esc(activeChat.id) + '" aria-label="Ещё">' + icon('more', 19) + '</button>' +
           '</div>' +
         '</div>' +
         banner +
-        reviewCta +
         '<div class="chat-scroll" id="chatScroll">' +
           '<div class="system-row" style="margin-top:0"><span class="badge badge-muted">' + formatChatDay(activeChat.messages[0] ? activeChat.messages[0].ts : Date.now()) + '</span></div>' +
           messagesHtml +
         '</div>' +
-        composerHtml +
+        '<form class="composer" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
+          '<div class="composer-inner">' +
+            '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото">' + icon('paperclip', 18) + '</button>' +
+            '<input type="text" id="chatInput" name="message" placeholder="Написать сообщение..." autocomplete="off" maxlength="800">' +
+            '<span class="composer-emoji">' +
+              '<button type="button" data-action="toggle-emoji" aria-label="Эмодзи">' + icon('smile', 18) + '</button>' +
+            '</span>' +
+            '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
+          '</div>' +
+          '<div class="composer-note">' + icon('shieldCheck', 10) + 'Переписка защищена Escrow · Anti-Leak фильтр включён</div>' +
+          '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
+        '</form>' +
       '</div>';
     }
 
     return '<div class="messages-layout">' + listPanel + chatPanel + '</div>';
-  }
-
-  function chatReplyPreview(msg) {
-    if (!msg) return '';
-    if (msg.type === 'image' || msg.type === 'ppv') return 'Фото';
-    return String(msg.text || '').slice(0, 90);
   }
 
   function messageHtml(msg, seller, chat) {
@@ -4370,95 +2372,28 @@
     if (msg.type === 'ppv') {
       var unlocked = !!msg.unlocked;
       return '<div class="ppv-wrap"><div class="ppv-card ' + (unlocked ? 'unlocked' : '') + '">' +
-        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото-пруф" draggable="false">' +
+        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото-пруф">' +
         (unlocked
           ? '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован</div>'
           : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + money(msg.price) + ' USDT</button></div>') +
         '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
       '</div></div>';
     }
-
-    var mine = msg.from === 'me';
-    var reply = msg.replyTo ? chat.messages.filter(function (m) { return m.id === msg.replyTo; })[0] : null;
-    var reactions = msg.reactions || {};
-    var reactionKeys = Object.keys(reactions).filter(function (k) { return reactions[k]; });
-    var actions = '<div class="msg-actions">' +
-      '<div class="msg-emojis">' + CHAT_REACTIONS.map(function (em) {
-        return '<button type="button" class="reaction-btn" data-action="chat-react" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" data-emoji="' + em + '" aria-label="Реакция ' + em + '">' + em + '</button>';
-      }).join('') + '</div>' +
-      '<button type="button" class="msg-action" data-action="chat-reply" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Ответить">' + icon('reply', 12) + '</button>' +
-      '<button type="button" class="msg-action" data-action="chat-copy" data-id="' + esc(msg.id) + '" aria-label="Скопировать">' + icon('copy', 12) + '</button>' +
-    '</div>';
-    var reactionsHtml = reactionKeys.length ? '<div class="bubble-reactions">' + reactionKeys.map(function (em) {
-      return '<span class="chat-reaction-pill">' + em + '</span>';
-    }).join('') + '</div>' : '';
-    var quote = reply ? '<div class="bubble-quote"><span>' + (reply.from === 'me' ? 'Вы' : esc(seller.name)) + '</span><p>' + esc(chatReplyPreview(reply)) + '</p></div>' : '';
-
-    var bubble = '';
     if (msg.type === 'image') {
-      bubble = '<div class="bubble bubble-image ' + (mine ? 'out' : 'in') + '">' +
-        '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото">' +
-        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) : '') + '</span>' +
-      '</div>';
-    } else {
-      bubble = '<div class="bubble ' + (mine ? 'out' : 'in') + '">' + esc(msg.text || '') +
-        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) + icon('check', 9) : '') + '</span>' +
+      return '<div class="message-row ' + (msg.from === 'me' ? 'out' : '') + '">' +
+        (msg.from !== 'me' ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
+        '<div class="bubble bubble-image ' + (msg.from === 'me' ? 'out' : 'in') + '">' +
+          '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото">' +
+          '<span class="bubble-time">' + formatTimeHM(msg.ts) + (msg.from === 'me' ? ' ' + icon('check', 9) : '') + '</span>' +
+        '</div>' +
       '</div>';
     }
-
-    return '<div class="message-row ' + (mine ? 'out' : '') + '" data-msg-id="' + esc(msg.id) + '">' +
-      (!mine ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
-      '<div class="message-stack">' + quote + bubble + reactionsHtml + actions + '</div>' +
+    return '<div class="message-row ' + (msg.from === 'me' ? 'out' : '') + '">' +
+      (msg.from !== 'me' ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
+      '<div class="bubble ' + (msg.from === 'me' ? 'out' : 'in') + '">' + esc(msg.text) +
+        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (msg.from === 'me' ? ' ' + icon('check', 9) + icon('check', 9) : '') + '</span>' +
+      '</div>' +
     '</div>';
-  }
-
-  function toggleChatReaction(chatId, msgId, emoji) {
-    var chat = chatById(chatId);
-    if (!chat || !emoji) return;
-    var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
-    if (!msg) return;
-    if (!msg.reactions) msg.reactions = {};
-    var active = !!msg.reactions[emoji];
-    msg.reactions = {};
-    if (!active) msg.reactions[emoji] = 1;
-    saveState();
-    var seller = sellerById(chat.sellerId);
-    var row = document.querySelector('.message-row[data-msg-id="' + msgId + '"]');
-    if (row && seller) {
-      var wrap = document.createElement('div');
-      wrap.innerHTML = messageHtml(msg, seller, chat);
-      var fresh = wrap.firstChild;
-      row.parentNode.replaceChild(fresh, row);
-      if (!active) {
-        var burst = document.createElement('span');
-        burst.className = 'reaction-burst';
-        burst.textContent = emoji;
-        fresh.querySelector('.message-stack').appendChild(burst);
-        setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 900);
-      }
-    }
-  }
-
-  function setChatReply(chatId, msgId) {
-    var chat = chatById(chatId);
-    if (!chat) return;
-    var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
-    if (!msg) return;
-    chatReplyTo = { chatId: chatId, msgId: msgId };
-    var strip = $('#chatReplyStrip');
-    if (strip) {
-      strip.classList.remove('hidden');
-      var txt = strip.querySelector('.chat-reply-text');
-      if (txt) txt.textContent = 'Ответ на: ' + chatReplyPreview(msg);
-    }
-    var input = $('#chatInput');
-    if (input && window.innerWidth > 820) input.focus();
-  }
-
-  function clearChatReply() {
-    chatReplyTo = null;
-    var strip = $('#chatReplyStrip');
-    if (strip) strip.classList.add('hidden');
   }
 
   function ensureChat(sellerId) {
@@ -4499,10 +2434,9 @@
     render();
   }
 
-  function sendChatMessage(chatId, text, replyTo) {
+  function sendChatMessage(chatId, text) {
     var chat = chatById(chatId);
     if (!chat) return { ok: false };
-    if (chat.blockedByMe || chat.blockedBySeller) return { ok: false, blocked: true };
     text = String(text || '').trim();
     if (!text) return { ok: false };
 
@@ -4527,10 +2461,9 @@
     }
 
     var msgTs = nextChatTs(chat);
-    chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false, replyTo: replyTo || null });
+    chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false });
     chat.updatedAt = msgTs;
     saveState();
-    clearChatReply();
     render();
     scheduleSellerReply(chatId, text);
     return { ok: true };
@@ -4539,7 +2472,6 @@
   function scheduleSellerReply(chatId, lastText) {
     var chat = chatById(chatId);
     if (!chat) return;
-    if (chat.blockedByMe || chat.blockedBySeller) return;
     if (replyTimers[chatId]) clearTimeout(replyTimers[chatId]);
 
     var typing = document.createElement('div');
@@ -4555,7 +2487,6 @@
     replyTimers[chatId] = setTimeout(function () {
       var c = chatById(chatId);
       if (!c) return;
-      if (c.blockedByMe || c.blockedBySeller) { replyTimers[chatId] = null; return; }
       var text = 'Хорошо ♡';
       var lower = String(lastText || '').toLowerCase();
       if (lower.indexOf('фото') !== -1 || lower.indexOf('пруф') !== -1) {
@@ -4595,7 +2526,7 @@
         '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
       '<div class="modal-body">' +
-        '<div class="ppv-card" style="width:100%;margin-bottom:14px"><img src="' + esc(safeImage(msg.image)) + '" alt="" draggable="false"><div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 30) + '</span><span class="ppv-modal-lock-note">Откроется после оплаты</span></div><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
+        '<div class="ppv-card" style="width:100%;margin-bottom:14px"><img src="' + esc(safeImage(msg.image)) + '" alt=""><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
         '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + money(msg.price) + ' USDT</strong></div>' +
         '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
         (enough ? '' : '<div class="insufficient-note show">Недостаточно средств. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>') +
@@ -4660,138 +2591,35 @@
   function chatMenuModal(chatId) {
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Действия с чатом</div><div class="modal-sub">Управление диалогом и безопасностью</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="settings-group" style="margin:0">' +
+        '<button type="button" class="account-link" style="width:100%" data-action="chat-search" data-id="' + esc(chatId) + '">' + icon('search', 17) + '<span>Поиск по сообщениям</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="clear-chat" data-id="' + esc(chatId) + '">' + icon('trash', 17) + '<span>Очистить переписку</span></button>' +
-        '<button type="button" class="account-link' + (chatById(chatId) && chatById(chatId).blockedByMe ? ' is-danger' : '') + '" style="width:100%" data-action="toggle-chat-block" data-id="' + esc(chatId) + '">' + icon(chatById(chatId) && chatById(chatId).blockedByMe ? 'unlock' : 'lock', 17) + '<span>' + (chatById(chatId) && chatById(chatId).blockedByMe ? 'Разблокировать чат' : 'Заблокировать чат') + '</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="report-user" data-id="' + esc(chatId) + '">' + icon('alert', 17) + '<span>Пожаловаться на продавца</span></button>' +
       '</div></div>';
     openModal(html);
   }
 
-  var complaintPhotos = [];
-  var complaintSellerId = null;
-
-  function complaintSellerInfo(sellerId) {
-    var seller = SELLERS[sellerId] || sellerById(sellerId);
-    if (seller) return seller;
-    return { id: sellerId || 'seller', name: 'Продавец', avatar: null, rating: 0, reviews: 0, verified: false, online: false };
-  }
-
-  function renderComplaintPhotoGrid() {
-    var grid = $('#complaintPhotoGrid');
-    var count = $('#complaintPhotoCount');
-    var addBtn = $('[data-action="complaint-add-photo"]');
-    if (count) count.textContent = complaintPhotos.length + ' / 10';
-    if (addBtn) {
-      addBtn.disabled = complaintPhotos.length >= 10;
-      addBtn.classList.toggle('is-full', complaintPhotos.length >= 10);
-    }
-    if (!grid) return;
-    grid.innerHTML = complaintPhotos.map(function (src, index) {
-      return '<div class="complaint-photo"><img src="' + src + '" alt="Фото ' + (index + 1) + '"><button type="button" data-action="complaint-remove-photo" data-index="' + index + '" aria-label="Удалить фото">' + icon('x', 12) + '</button></div>';
-    }).join('');
-  }
-
-  function readComplaintPhotos(files) {
-    var list = Array.prototype.slice.call(files || []).filter(function (f) {
-      return f && /^image\//.test(f.type || '');
-    }).slice(0, Math.max(0, 10 - complaintPhotos.length));
-    if (!list.length) return;
-    list.forEach(function (file) {
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = new Image();
-        img.onload = function () {
-          try {
-            var max = 1000;
-            var scale = Math.min(1, max / Math.max(img.width, img.height));
-            var canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            var ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            complaintPhotos.push(canvas.toDataURL('image/jpeg', .72));
-          } catch (err) {
-            complaintPhotos.push(String(reader.result));
-          }
-          renderComplaintPhotoGrid();
-        };
-        img.onerror = function () {
-          complaintPhotos.push(String(reader.result));
-          renderComplaintPhotoGrid();
-        };
-        img.src = String(reader.result);
-      };
-      reader.readAsDataURL(file);
-    });
-    setTimeout(renderComplaintPhotoGrid, 80);
-  }
-
-  function openComplaintModal(sellerId, chatId) {
-    var seller = complaintSellerInfo(sellerId);
-    complaintPhotos = [];
-    complaintSellerId = sellerId || null;
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Безопасность площадки</div><div class="modal-title">Жалоба на продавца</div><div class="modal-sub">Опишите ситуацию — модератор проверит в течение 24 часов</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body complaint-body">' +
-        '<div class="complaint-target">' +
-          '<span class="complaint-target-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : esc(String(seller.name).charAt(0).toUpperCase())) + '</span>' +
-          '<span class="complaint-target-copy"><b>' + esc(seller.name) + '</b><small>Продавец · ' + money(seller.rating) + ' ' + icon('star', 11) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</small></span>' +
-          (seller.verified ? '<span class="complaint-target-verified">' + icon('shieldCheck', 12) + 'Verified</span>' : '') +
-        '</div>' +
-        '<label class="complaint-label" for="complaintReason">Причина жалобы</label>' +
-        '<textarea class="complaint-textarea" id="complaintReason" name="reason" maxlength="2000" rows="5" placeholder="Что случилось? Опишите нарушение, приложите детали заказа или переписки."></textarea>' +
-        '<div class="complaint-hint">Минимум 10 символов. Не указывайте настоящие имена, адреса и контакты.</div>' +
-        '<div class="complaint-drop-head"><span>Фото или скриншоты <em>до 10</em></span><span id="complaintPhotoCount">0 / 10</span></div>' +
-        '<div class="complaint-photo-grid" id="complaintPhotoGrid"></div>' +
-        '<button type="button" class="complaint-add-photo" data-action="complaint-add-photo">' + icon('plus', 14) + 'Добавить фото</button>' +
-        '<input type="file" id="complaintPhotoInput" accept="image/*" multiple class="complaint-file-input">' +
-        '<div class="complaint-warning">' + icon('alert', 14) + '<span>Ложная жалоба может ограничить доступ к площадке. Все материалы проверяются вручную.</span></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="complaint-submit">Отправить жалобу</button></div>';
-    openModal(html, { className: 'complaint-modal' });
-    renderComplaintPhotoGrid();
-    var input = $('#complaintPhotoInput');
-    if (input) input.value = '';
-    setTimeout(function () { var ta = $('#complaintReason'); if (ta) ta.focus(); }, 80);
-  }
-
-  function submitComplaint() {
-    var ta = $('#complaintReason');
-    var reason = ta ? String(ta.value || '').trim() : '';
-    if (reason.length < 10) {
-      if (ta) {
-        ta.classList.add('is-error');
-        try { ta.focus(); } catch (e) {}
-      }
-      var hint = $('.complaint-hint');
-      if (hint) { hint.classList.add('is-error'); hint.textContent = 'Опишите причину подробнее — минимум 10 символов.'; }
-      return;
-    }
-    var seller = complaintSellerInfo(complaintSellerId);
-    var ticket = {
-      id: uid('ticket'),
-      subject: 'Жалоба на продавца ' + seller.name,
-      message: reason,
-      photos: complaintPhotos.length,
-      sellerId: complaintSellerId,
-      createdAt: Date.now(),
-      status: 'open'
-    };
-    state.tickets.unshift(ticket);
-    saveState();
-    complaintPhotos = [];
-    complaintSellerId = null;
-    closeModal();
-    render();
-    toast('Жалоба №' + ticket.id.slice(-5).toUpperCase() + ' отправлена. Модератор ответит в течение 24 часов', 'success');
-  }
-
-  function sellerMenuModal(sellerId) {
-    var seller = complaintSellerInfo(sellerId);
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Действия с профилем</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="settings-group" style="margin:0">' +
-        '<button type="button" class="account-link" style="width:100%" data-action="seller-complaint" data-seller="' + esc(sellerId) + '">' + icon('alert', 17) + '<span>Пожаловаться на продавца</span></button>' +
-      '</div></div>';
+  function chatSearchModal(chatId) {
+    var chat = chatById(chatId);
+    if (!chat) return;
+    chatSearchChatId = chatId;
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Поиск в диалоге</div><div class="modal-sub">Все текстовые сообщения</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="header-search" style="width:100%;margin:0 0 12px"><span class="search-icon">' + icon('search', 15) + '</span><input type="text" id="inChatSearch" placeholder="Введите слово..." autocomplete="off"></div>' +
+      '<div id="inChatResults">' + chatSearchResultsHtml(chat, '') + '</div></div>';
     openModal(html);
+    setTimeout(function () { var el = $('#inChatSearch'); if (el) el.focus(); }, 80);
+  }
+
+  var chatSearchChatId = null;
+
+  function chatSearchResultsHtml(chat, query) {
+    var q = String(query || '').toLowerCase();
+    var list = chat.messages.filter(function (m) {
+      return (m.type === 'text' || m.type === 'image') && (!q || String(m.text || '').toLowerCase().indexOf(q) !== -1);
+    });
+    if (!list.length) return '<div class="empty-state compact" style="min-height:150px;padding:20px"><div class="empty-text" style="margin:0">Ничего не найдено</div></div>';
+    return list.map(function (m) {
+      return '<div class="system-card" style="max-width:none;margin-bottom:6px"><span class="system-icon" style="border-color:#3b3046;color:#a99db3">' + icon(m.from === 'me' ? 'user' : 'message', 11) + '</span><div>' + esc(m.type === 'image' ? '[Фото]' : m.text) + '<span class="system-time">' + formatTimeHM(m.ts) + '</span></div></div>';
+    }).join('');
   }
 
   /* ============================================================
@@ -4938,52 +2766,22 @@
   }
 
   function withdrawModal() {
-    var net = state.ui.withdrawNetwork === 'TON' ? 'TON' : 'TRC20';
-    var isTon = net === 'TON';
-    var addr = isTon ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
-    var html = '<div class="withdraw-sheet">' +
-      '<div class="withdraw-sheet-grab"><span></span></div>' +
-      '<div class="withdraw-sheet-head">' +
-        '<div class="withdraw-sheet-title">Вывод USDT <span class="withdraw-usdt-coin">₮</span></div>' +
-        '<button type="button" class="withdraw-sheet-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+    var html = '' +
+      '<div class="modal-head">' +
+        '<div class="modal-head-text"><div class="modal-title">Вывод USDT</div><div class="modal-sub">Доступно: ' + money(state.balance) + ' USDT · без комиссии</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button>' +
       '</div>' +
-      '<div class="withdraw-available-pill">Доступно: <b>' + money(state.balance) + ' USDT</b> · без комиссии</div>' +
-      '<form data-form="withdraw" class="withdraw-sheet-form">' +
-        '<div class="withdraw-sheet-body">' +
-          '<div class="withdraw-sheet-label">Сеть вывода</div>' +
-          '<div class="withdraw-network-wrap">' +
-            '<button type="button" class="withdraw-network-row" data-action="withdraw-network-toggle" aria-expanded="false">' +
-              '<span class="withdraw-network-icon" id="withdrawNetworkIcon">' + icon(isTon ? 'ton' : 'globe', 18) + '</span>' +
-              '<span class="withdraw-network-copy"><b id="withdrawNetworkLabel">' + (isTon ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)') + '</b><small id="withdrawNetworkSub">' + (isTon ? '1–5 минут' : '1–5 минут · TRC-20') + '</small></span>' +
-              '<span class="withdraw-network-chevron">' + icon('chevronRight', 17) + '</span>' +
-            '</button>' +
-            '<div class="withdraw-network-options" id="withdrawNetworkOptions">' +
-              '<button type="button" class="withdraw-network-option' + (!isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TRC20"><span class="withdraw-network-icon">' + icon('globe', 16) + '</span><span><b>TRC-20 (Tron)</b><small>USDT в сети Tron</small></span>' + icon('check', 14) + '</button>' +
-              '<button type="button" class="withdraw-network-option' + (isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TON"><span class="withdraw-network-icon is-ton">' + icon('ton', 16) + '</span><span><b>TON (Telegram Wallet)</b><small>USDT в сети TON</small></span>' + icon('check', 14) + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<input type="hidden" name="network" value="' + net + '">' +
-          '<label class="withdraw-sheet-label" for="withdrawAddress">Адрес кошелька</label>' +
-          '<div class="withdraw-sheet-input">' +
-            '<input id="withdrawAddress" name="address" placeholder="' + addr + '" required autocomplete="off" spellcheck="false">' +
-            '<button type="button" class="withdraw-sheet-paste" data-action="withdraw-paste" aria-label="Вставить из буфера">' + icon('copy', 15) + '</button>' +
-          '</div>' +
-          '<label class="withdraw-sheet-label" for="withdrawAmount">Сумма</label>' +
-          '<div class="withdraw-sheet-amount">' +
-            '<input id="withdrawAmount" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required>' +
-            '<span class="withdraw-sheet-unit">USDT</span>' +
-            '<button type="button" class="withdraw-sheet-max" data-action="withdraw-max">Макс</button>' +
-          '</div>' +
-          '<div class="withdraw-sheet-note">' + icon('clock', 14) + 'Вывод обрабатывается в течение 15 минут. Проверьте адрес и сеть.</div>' +
+      '<form data-form="withdraw">' +
+        '<div class="modal-body">' +
+          '<div class="field"><label>Сеть вывода</label><select class="select" name="network"><option value="TRC20">TRC-20 (Tron)</option><option value="TON">TON</option></select></div>' +
+          '<div class="field" style="margin-top:12px"><label>Адрес кошелька</label><input class="input" name="address" placeholder="Вставьте адрес USDT-кошелька" required></div>' +
+          '<div class="field" style="margin-top:12px"><label>Сумма</label><div style="display:flex;gap:8px"><input class="input" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required><button type="button" class="btn btn-secondary" data-action="withdraw-max" style="flex-shrink:0;height:41px">Макс.</button></div></div>' +
           '<div class="modal-error" id="withdrawError"></div>' +
+          '<div class="deposit-note" style="margin-top:12px">' + icon('info', 12) + 'Вывод обрабатывается в течение 15 минут. Проверьте адрес и сеть.</div>' +
         '</div>' +
-        '<div class="withdraw-sheet-foot">' +
-          '<button type="button" class="withdraw-sheet-cancel" data-action="close-modal">Отмена</button>' +
-          '<button type="submit" class="withdraw-sheet-submit">' + icon('upload', 15) + 'Вывести</button>' +
-        '</div>' +
-      '</form>' +
-    '</div>';
-    openModal(html, { className: 'withdraw-modal', noFocus: true });
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('upload', 14) + 'Вывести</button></div>' +
+      '</form>';
+    openModal(html);
   }
 
   function submitWithdraw(form) {
@@ -5111,246 +2909,91 @@
      Profile
      ============================================================ */
 
-  var profileTab = 'listings';
-  var profileLotFilter = 'all';
-
-  function defaultDeliveryMap() {
-    return { '5post': true, yandex: true, cdek: true, ozon: true };
-  }
-
-  function sellerDeliveryMap(user) {
-    var source = (user && user.delivery) || {};
-    var result = {};
-    ['5post', 'yandex', 'cdek', 'ozon'].forEach(function (key) {
-      result[key] = source[key] !== false;
-    });
-    return result;
-  }
-
-  function profileSellerFromUser() {
-    return {
-      id: 'me',
-      name: state.user.nickname,
-      avatar: state.user.avatar,
-      banner: state.user.banner || '',
-      bannerPosition: Number(state.user.bannerPosition) || 50,
-      bio: state.user.bio || '',
-      verified: !!state.user.verified || verificationStatus() === 'approved',
-      premium: !!state.user.premium,
-      rating: Number(state.user.rating) || 5,
-      reviews: Number(state.user.reviews) || 0,
-      deals: Number(state.user.deals) || 0,
-      online: !state.settings.hideOnline,
-      responseTime: state.user.responseTime || '1–2 часа',
-      joinedAt: state.user.joinedAt,
-      delivery: sellerDeliveryMap(state.user),
-      online: true
-    };
-  }
-
-  function sellerPageProfile(seller) {
-    return Object.assign({}, seller, {
-      banner: seller.banner || '',
-      bio: seller.bio || 'Красивое бельё, быстрая доставка',
-      deals: Number(seller.deals) || Number(seller.reviews || 0) + 14,
-      responseTime: seller.responseTime || '1–2 часа',
-      joinedAt: seller.joinedAt || new Date(2024, 5, 1).getTime(),
-      delivery: Object.assign(defaultDeliveryMap(), seller.delivery || {})
-    });
-  }
-
-  function profileStatusLabel(lot) {
-    var st = lot.status || 'active';
-    return st === 'paused' ? 'На паузе' : st === 'moderation' ? 'На модерации' : st === 'sold' ? 'Продан' : st === 'draft' ? 'Черновик' : st === 'archived' ? 'В архиве' : 'Активно';
-  }
-  function lotStatusLabel(lot) { return profileStatusLabel(lot); }
-
-  function lotViewCount(lot) {
-    if (!lot) return 0;
-    if (typeof lot.views === 'number') return lot.views;
-    var hash = 0;
-    var str = String(lot.id || '');
-    for (var i = 0; i < str.length; i++) hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
-    return 42 + Math.abs(hash % 850);
-  }
-
-  function recordLotView(lot) {
-    if (!lot || lot.sellerId === 'me') return;
-    var key = 'nosheno_lot_views_v1';
-    var seen = {};
-    try { seen = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { seen = {}; }
-    var id = String(lot.id || '');
-    if (seen[id] && Date.now() - Number(seen[id]) < 24 * 3600 * 1000) return;
-    seen[id] = Date.now();
-    try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) {}
-    lot.views = lotViewCount(lot) + 1;
-    var own = state.lots.filter(function (l) { return l.id === lot.id; })[0];
-    if (own) { own.views = lot.views; saveState(); }
-  }
-
-  function ownProfileReviews() {
-    return sellerReviewsFor(profileSellerFromUser());
-  }
-
-  function profileReviewsHtml(reviews) {
-    if (!reviews.length) {
-      return '<div class="pf-empty"><div class="pf-empty-icon">' + icon('star', 24) + '</div><h3>Пока нет отзывов</h3><p>Отзывы появляются после завершённых Escrow-сделок.</p></div>';
-    }
-    return '<div class="pf-reviews-list">' + reviews.map(function (r) {
-      return '<article class="pf-review">' +
-        '<span class="pf-review-avatar">' + esc(String(r.author || 'N').charAt(0).toUpperCase()) + '</span>' +
-        '<div class="pf-review-main"><div class="pf-review-top"><strong>' + esc(r.author) + '</strong><span class="pf-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 12); }).join('') + '</span><span class="pf-review-date">' + formatDateShort(r.ts) + '</span></div>' +
-        '<p>' + esc(r.text) + '</p><span class="pf-review-cat">' + icon('hanger', 11) + 'Комплект · Escrow-сделка</span></div>' +
-      '</article>';
-    }).join('') + '</div>';
-  }
-
-  function profileFiltersHtml(lots) {
-    var counts = { all: lots.length, active: 0, moderation: 0, paused: 0, draft: 0, sold: 0 };
-    lots.forEach(function (l) { var st = l.status || 'active'; if (counts[st] != null) counts[st]++; });
-    var items = [
-      { id: 'all', label: 'Все', count: counts.all },
-      { id: 'active', label: 'Активные', count: counts.active },
-      { id: 'moderation', label: 'На модерации', count: counts.moderation },
-      { id: 'paused', label: 'На паузе', count: counts.paused },
-      { id: 'draft', label: 'Черновики', count: counts.draft },
-      { id: 'sold', label: 'Проданные', count: counts.sold }
-    ];
-    return '<div class="pf-filter-pills">' + items.map(function (it) {
-      return '<button type="button" class="pf-filter-pill' + (profileLotFilter === it.id ? ' active' : '') + '" data-action="profile-lot-filter" data-filter="' + it.id + '">' + it.label + (it.count ? '<span>' + it.count + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
-  }
-
-  function profileTabsHtml(reviewsCount) {
-    return '<div class="pf-tabs" role="tablist">' +
-      '<button type="button" class="pf-tab' + (profileTab === 'listings' ? ' active' : '') + '" data-action="profile-tab" data-tab="listings">Объявления</button>' +
-      '<button type="button" class="pf-tab' + (profileTab === 'reviews' ? ' active' : '') + '" data-action="profile-tab" data-tab="reviews">Отзывы' + (reviewsCount ? ' (' + reviewsCount + ')' : '') + '</button>' +
-    '</div>';
-  }
-
-  function profileHeroHtml(seller, isOwner, lots, reviewsCount, isSeller) {
-    var activeLots = lots.filter(function (l) { return (l.status || 'active') === 'active'; }).length;
-    var banner = seller.banner ? ' style="background-image:linear-gradient(180deg, rgba(10,8,12,.05), rgba(20,19,26,.82)),url(' + "'" + esc(safeImage(seller.banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + (Number(seller.bannerPosition) || 50) + '%"' : '';
-    var role = isSeller ? '<span class="pf-role seller">Продавец</span>' : '<span class="pf-role">Покупатель</span>';
-    var actions = '';
-    if (isOwner) {
-      actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="open-publish">' + icon('plus', 15) + (isSeller ? 'Создать объявление' : 'Стать продавцом') + '</button>' +
-        '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('settings', 14) + 'Редактировать профиль</button>';
-    } else {
-      actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="start-chat" data-seller="' + esc(seller.id) + '">' + icon('message', 15) + 'Написать продавцу</button>';
-    }
-    var avatar = seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name || 'N').charAt(0).toUpperCase()) + '</span>';
-    var deliveryMap = seller.delivery || defaultDeliveryMap();
-    var deliveryLabels = [['5post', '5Post'], ['yandex', 'Яндекс'], ['cdek', 'CDEK'], ['ozon', 'Ozon']].filter(function (pair) { return deliveryMap[pair[0]] !== false; });
-    var deliveryHtml = '<div class="pf-delivery"><span class="pf-delivery-label">' + icon('truck', 12) + 'Доставка</span><div class="pf-delivery-chips">' +
-      (deliveryLabels.length ? deliveryLabels.map(function (pair) { return '<span class="pf-delivery-chip">' + pair[1] + '</span>'; }).join('') : '<span class="pf-delivery-empty">Не указаны</span>') +
-      '</div></div>';
-    var deals = Number(seller.deals) || 0;
-    var ratingText = reviewsCount ? money(sellerRatingValue(seller)) + ' <span>(' + reviewsCount + ')</span>' : '<span>Пока нет отзывов</span>';
-    return '<section class="pf-hero">' +
-      '<div class="pf-banner' + (seller.banner ? '' : ' no-image') + '"' + banner + '>' +
-        '<div class="pf-banner-fallback"></div>' +
-        (isOwner
-          ? '<button type="button" class="pf-corner-btn" data-action="open-profile-settings">' + icon('settings', 16) + '<span>Настройки</span></button>'
-          : '') +
-        (seller.premium ? '<span class="pf-vip">' + icon('crown', 12) + 'VIP Club</span>' : '') +
-      '</div>' +
-      '<div class="pf-head">' +
-        '<div class="pf-avatar">' + avatar + (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') + (seller.verified ? '<span class="pf-verified-badge" title="Продавец прошёл проверку НОШЕНО">' + icon('check', 12, '', 3) + '</span>' : '') + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
-        '<div class="pf-identity">' +
-          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
-          '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
-          '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
-          (isSeller ? deliveryHtml : '') +
-        '</div>' +
-        '<div class="pf-actions">' + actions + '</div>' +
-        (isSeller
-          ? '<div class="pf-trust">' +
-              '<div class="pf-trust-item"><strong>' + activeLots + '</strong><span>Активных лотов</span></div>' +
-              '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
-              '<div class="pf-trust-item"><strong>' + ratingText + '</strong><span>Рейтинг</span></div>' +
-              '<div class="pf-trust-item"><strong>' + esc(seller.responseTime || '1–2 часа') + '</strong><span>Скорость ответа</span></div>' +
-            '</div>'
-          : '') +
-      '</div>' +
-    '</section>';
-  }
-
-  function profileLiveAuctionsHtml(sellerId) {
-    var live = state.auctions.filter(function (a) { return String(a.sellerId) === String(sellerId) && auctionStatus(a) === 'live'; });
-    if (!live.length) return '';
-    return '<div class="pf-live-auctions"><div class="pf-section-label">' + icon('gavel', 14) + 'Живые аукционы</div><div class="product-grid">' + live.map(auctionCardHtml).join('') + '</div></div>';
-  }
-
-  function profilePageHtml(seller, opts) {
-    opts = opts || {};
-    var isOwner = !!opts.isOwner;
-    var isSeller = !!opts.isSeller;
-    var lots = opts.lots || [];
-    var reviews = opts.reviews || [];
-    var filterLots = profileLotFilter === 'all' ? lots : lots.filter(function (l) { return (l.status || 'active') === profileLotFilter; });
-    var content = '';
-    if (!isSeller) {
-      if (isOwner) {
-        content = '<div class="pf-invite">' +
-          '<span class="pf-invite-icon">' + icon('sparkles', 28) + '</span>' +
-          '<div><h2>Начни продавать на НОШЕНО</h2><p>Выставляй лоты и авторский контент, проводи аукционы и получай оплату в USDT под защитой Escrow-сделки.</p></div>' +
-          '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 15) + 'Стать продавцом</button>' +
-        '</div>';
-      } else {
-        content = '<div class="pf-empty"><div class="pf-empty-icon">' + icon('user', 24) + '</div><h3>Пользователь не размещает объявления</h3><p>Пока здесь нет витрины — загляни позже.</p></div>';
-      }
-    } else {
-      var reviewTotal = sellerReviewTotal(seller, reviews);
-      var tabBody = profileTab === 'reviews'
-          ? profileReviewsHtml(reviews)
-          : ((isOwner ? profileFiltersHtml(lots) : profileLiveAuctionsHtml(seller.id)) +
-             (filterLots.length
-               ? '<div class="product-grid pf-product-grid">' + filterLots.map(function (lot) { return productCardHtml(lot, { owner: isOwner }); }).join('') + '</div>'
-               : '<div class="pf-empty"><div class="pf-empty-icon">' + icon('hanger', 26) + '</div><h3>' + (isOwner && !lots.length ? 'Объявлений ещё нет' : (!lots.length ? 'Объявлений пока нет' : 'Ничего не найдено')) + '</h3><p>' + (isOwner && !lots.length ? 'Опубликуй свой первый лот — покупатели смогут найти его через фильтры каталога.' : (isOwner ? 'В этом статусе пока нет объявлений.' : (!lots.length ? 'Продавец пока не размещает лоты. Загляни позже.' : 'В этом фильтре пока нет активных объявлений.'))) + '</p>' +
-                   (isOwner && !lots.length ? '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Разместить первое объявление</button>' : '') +
-                 '</div>'));
-      content = profileTabsHtml(reviewTotal) +
-        '<div class="pf-content" data-profile-content>' + tabBody + '</div>';
-    }
-    return '<div class="' + (isOwner ? 'account-layout profile-account-layout' : 'profile-public-layout') + '">' +
-      (isOwner ? accountSidebar('profile') : '') +
-      '<div class="account-main pf-page">' + profileHeroHtml(seller, isOwner, lots, isSeller ? sellerReviewTotal(seller, reviews) : Number(seller.reviews) || reviews.length, isSeller) + content + '</div>' +
-    '</div>';
-  }
-
-  function renderProfileWithFade() {
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var content = $('[data-profile-content]');
-    if (reduced || !content) { render(); return; }
-    content.classList.add('is-leaving');
-    setTimeout(function () {
-      render();
-      var next = $('[data-profile-content]');
-      if (next) {
-        next.classList.add('is-entering');
-        setTimeout(function () { next.classList.remove('is-entering'); }, 280);
-      }
-    }, 130);
-  }
-
   function renderProfilePage() {
-    var seller = profileSellerFromUser();
-    var lots = state.lots.map(function (l) { l.status = l.status || 'active'; return l; });
-    var isSeller = !!(seller.verified || lots.length || state.user.deals);
-    return profilePageHtml(seller, { isOwner: true, isSeller: isSeller, lots: lots, reviews: ownProfileReviews() });
-  }
+    var user = state.user;
+    var ownLots = state.lots;
+    var lotsHtml = ownLots.length ? ownLots.map(function (lot) {
+      return '<div class="my-lot-row">' +
+        '<img class="my-lot-thumb" src="' + esc(lotImages(lot)[0]) + '" alt="">' +
+        '<div><div class="my-lot-title">' + esc(lot.title) + '</div><div class="my-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || '') + ' · ' + money(lot.price) + ' USDT · активно</div></div>' +
+        '<span class="my-lot-price">' + money(lot.price) + ' USDT</span>' +
+        '<div class="my-lot-actions">' +
+          '<a class="mini-btn" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="Открыть">' + icon('eye', 14) + '</a>' +
+          '<button type="button" class="mini-btn danger" data-action="delete-lot" data-id="' + esc(lot.id) + '" aria-label="Удалить">' + icon('trash', 14) + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="empty-state compact" style="border:0;background:transparent;min-height:170px;padding:14px">' +
+      '<div class="empty-orbit" style="width:46px;height:46px">' + icon('package', 20) + '</div>' +
+      '<div class="empty-text" style="margin-bottom:12px">' + (isSellBlocked() ? 'Публикация лотов недоступна по возрастному ограничению. Покупки и заказы остаются доступны.' : 'У вас пока нет объявлений. Разместите первый лот — он появится в каталоге.') + '</div>' +
+      (isSellBlocked()
+        ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 14) + 'Размещение недоступно</button>'
+        : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 14) + 'Разместить объявление</a>') +
+    '</div>';
 
-  function renderSellerPage(sellerId) {
-    if (!sellerId || sellerId === 'me') return renderProfilePage();
-    var seller = SELLERS[sellerId] || null;
-    if (!seller) {
-      return '<div class="full-layout" style="padding-top:28px"><div class="empty-state"><div class="empty-orbit">' + icon('user', 26) + '</div><h2 class="empty-title">Профиль не найден</h2><p class="empty-text">Возможно, пользователь сменил никнейм или удалил аккаунт.</p><div class="empty-actions"><a class="btn btn-primary" href="#/catalog">В каталог</a></div></div></div>';
-    }
-    seller = sellerPageProfile(seller);
-    var lots = allLots().filter(function (l) { return String(l.sellerId) === String(sellerId) && (l.status || 'active') === 'active'; });
-    var reviews = sellerReviewsFor(seller);
-    return profilePageHtml(seller, { isOwner: false, isSeller: !!seller.verified || lots.length > 0, lots: lots, reviews: reviews });
+    return '<div class="full-layout" style="padding-top:28px">' +
+      '<div class="profile-hero">' +
+        '<div class="profile-avatar">' + (user.avatar ? '<img src="' + esc(safeImage(user.avatar, initialAvatar(user.nickname))) + '" alt="">' : esc(String(user.nickname).charAt(0).toUpperCase())) + '</div>' +
+        '<div class="profile-main">' +
+          '<div class="profile-name">' + esc(user.nickname) +
+            (user.verified ? '<span class="verified-mark" style="width:19px;height:19px">' + icon('check', 11, '', 3) + '</span>' : '') +
+            (user.premium ? '<span class="badge badge-gold">' + icon('crown', 11) + 'Premium</span>' : '') +
+          '</div>' +
+          '<div class="profile-sub"><span class="status-dot dim"></span><span>На платформе с ' + formatDateShort(user.joinedAt) + ' · ' + (isSellBlocked() ? 'Покупатель' : 'Покупатель и продавец') + '</span></div>' +
+        '</div>' +
+        '<div class="profile-actions">' +
+          '<a class="btn btn-secondary" href="#/settings">' + icon('settings', 15) + 'Настройки</a>' +
+          (isSellBlocked()
+            ? '<button type="button" class="btn btn-disabled" disabled title="Размещение объявлений недоступно">' + icon('lock', 14) + 'Разместить объявление</button>'
+            : '<a class="btn btn-primary" href="#/sell">' + icon('plus', 15) + 'Разместить объявление</a>') +
+        '</div>' +
+      '</div>' +
+
+      profileVerificationBlock() +
+
+      '<div class="profile-stats">' +
+        '<div class="profile-stat"><strong>' + state.orders.length + '</strong><span>' + plural(state.orders.length, ['заказ', 'заказа', 'заказов']) + '</span></div>' +
+        '<div class="profile-stat"><strong>' + activeOrders().length + '</strong><span>' + plural(activeOrders().length, ['активная сделка', 'активные сделки', 'активных сделок']) + '</span></div>' +
+        '<div class="profile-stat"><strong>' + ownLots.length + '</strong><span>объявлений</span></div>' +
+        '<div class="profile-stat"><strong>' + state.wishlist.length + '</strong><span>в избранном</span></div>' +
+      '</div>' +
+
+      '<div class="profile-grid">' +
+        '<div>' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Мои объявления</h2><span class="badge badge-pink" style="margin-left:2px">' + ownLots.length + '</span>' + (isSellBlocked() ? '<span class="right-action link-arrow is-disabled" style="font-size:11px">' + icon('lock', 12) + 'Недоступно</span>' : '<a class="right-action link-arrow" href="#/sell" style="font-size:11px">' + icon('plus', 12) + 'Добавить</a>') + '</div>' +
+            lotsHtml +
+          '</div>' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Покупки и сделки</h2></div>' +
+            '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Мои заказы<span>Трекинг и подтверждение получения</span></div><a class="link-arrow" href="#/orders" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
+            '<div class="receipt-row"><span class="receipt-icon">' + icon('wallet', 16) + '</span><div class="receipt-text">Кошелёк<span>Баланс USDT и Escrow</span></div><a class="link-arrow" href="#/wallet" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
+            '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Сообщения<span>Диалоги с продавцами</span></div><a class="link-arrow" href="#/messages" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
+            '<div class="receipt-row"><span class="receipt-icon">' + icon('heart', 16) + '</span><div class="receipt-text">Избранное<span>Сохранённые товары</span></div><a class="link-arrow" href="#/favorites" style="font-size:11px">Открыть ' + icon('arrowRight', 12) + '</a></div>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Статус продавца</h2></div>' +
+            (isSellBlocked()
+              ? '<div class="verify-box" style="border-color:rgba(255,77,106,.25);background:rgba(255,77,106,.05)"><span class="verify-icon" style="color:#ff8da2;border-color:rgba(255,77,106,.3);background:rgba(255,77,106,.1)">' + icon('lock', 19) + '</span><div><div class="verify-title">Размещение ограничено</div><div class="verify-text">Публикация лотов недоступна по возрастному ограничению. Покупки и заказы работают как обычно.</div></div><span class="badge badge-red">18+</span></div>'
+              : (user.verified
+                ? '<div class="verify-box" style="border-color:rgba(47,214,123,.25);background:rgba(47,214,123,.05)"><span class="verify-icon" style="color:#59dc98;border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.1)">' + icon('shieldCheck', 19) + '</span><div><div class="verify-title">Верифицированный продавец</div><div class="verify-text">Личность и товары проверены. Бейдж отображается в каталоге.</div></div></div>'
+                : '<div class="verify-box"><span class="verify-icon">' + icon('shield', 19) + '</span><div><div class="verify-title">Получите бейдж Verified</div><div class="verify-text">Подтвердите возраст и адрес прописки, чтобы публиковать лоты.</div></div><button type="button" class="btn btn-primary" data-action="verify-seller">Пройти</button></div>')) +
+          '</div>' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Приватность</h2></div>' +
+            '<div class="info-callout">' + icon('lock', 16) + '<span>Мы не запрашиваем паспортные данные. Покупки, чаты и доставка защищены системой Escrow и Anti-Leak фильтром.</span></div>' +
+            '<div class="receipt-row"><span class="receipt-icon">' + icon('settings', 16) + '</span><div class="receipt-text">Настройки приватности<span>Скрыть онлайн-статус, уведомления</span></div><a class="link-arrow" href="#/settings" style="font-size:11px">Изменить</a></div>' +
+          '</div>' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Premium</h2></div>' +
+            (user.premium
+              ? '<div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium активен</div><div class="verify-text">0% комиссии Escrow, скидки на PPV и приоритетная поддержка.</div></div></div>'
+              : '<div class="info-callout">' + icon('diamond', 16) + '<span>Эксклюзивные лоты, 0% комиссии Escrow и скидка 50% на скрытые фотосеты.</span></div><button type="button" class="btn btn-primary btn-block" style="margin-top:10px" data-action="open-premium">Подключить Premium</button>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
   }
 
   /* ============================================================
@@ -5359,12 +3002,10 @@
 
   function renderSettingsPage() {
     var s = state.settings;
-    var isLight = (s.theme || 'dark') === 'light';
-    return '<div class="settings-page">' +
-      '<div class="settings-page-head"><h1>Настройки</h1><p class="page-subtitle">Профиль, приватность и уведомления</p></div>' +
-      '<div class="account-layout settings-account-layout">' +
+    return '<div class="account-layout">' +
       accountSidebar('settings') +
       '<div class="account-main">' +
+        '<div class="account-head"><div><h1>Настройки</h1><p class="page-subtitle">Профиль, приватность и уведомления.</p></div></div>' +
         '<form data-form="settings" class="settings-panel panel">' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('user', 16) + 'Профиль</div>' +
@@ -5380,15 +3021,6 @@
               '<div class="field full"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(state.user.nickname) + '" placeholder="Ваш никнейм"><div class="hint">Отображается в каталоге и чатах. Не используйте настоящие имя и фамилию.</div></div>' +
             '</div>' +
           '</div>' +
-          '<div class="settings-group theme-settings-group">' +
-            '<div class="theme-setting-row">' +
-              '<div class="theme-setting-text"><div class="settings-group-title">' + icon('sun', 16) + 'Тема интерфейса</div><div class="setting-row-sub">Светлая тема для дневного времени. Переключение без перезагрузки.</div></div>' +
-              '<button type="button" class="theme-toggle ' + (isLight ? 'is-light' : '') + '" data-action="theme-toggle" role="switch" aria-checked="' + (isLight ? 'true' : 'false') + '" aria-label="Переключить тему">' +
-                '<span class="theme-toggle-track"><span class="theme-toggle-thumb"><span class="theme-icon-sun" id="themeIconSun">' + icon('sun', 13) + '</span><span class="theme-icon-moon" id="themeIconMoon">' + icon('moon', 13) + '</span></span></span>' +
-                '<span class="theme-toggle-label">' + (isLight ? 'Светлая' : 'Тёмная') + '</span>' +
-              '</button>' +
-            '</div>' +
-          '</div>' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('bell', 16) + 'Уведомления</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Сообщения в чатах</div><div class="setting-row-sub">Push-уведомления о новых сообщениях продавцов</div></div><label class="switch"><input type="checkbox" name="notifyMessages" ' + (s.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
@@ -5397,14 +3029,16 @@
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('lock', 16) + 'Приватность и безопасность</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Скрывать онлайн-статус</div><div class="setting-row-sub">Продавцы и покупатели не увидят, когда вы в сети</div></div><label class="switch"><input type="checkbox" name="hideOnline" ' + (s.hideOnline ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
+            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Двухфакторная защита</div><div class="setting-row-sub">Подтверждение вывода средств по коду</div></div><label class="switch"><input type="checkbox" name="twoFactor" ' + (s.twoFactor ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
           '</div>' +
           '<div class="settings-group">' +
-            '<div class="settings-group-title">' + icon('user', 16) + 'Аккаунт и сессия</div>' +
-            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Вы вошли как <b>' + esc(state.user.nickname) + '</b></div><div class="setting-row-sub">' + (state.auth.method === 'ton' ? 'Вход через TON-кошелёк' : state.auth.method === 'telegram' ? 'Вход через Telegram' : state.auth.method === 'demo' ? 'Демо-сессия без пароля' : 'Вход по никнейму и паролю') + ' · сессия на этом устройстве</div></div><button type="button" class="btn btn-secondary" data-action="logout">' + icon('logout', 14) + 'Выйти</button></div>' +
-            '<div class="settings-danger-block">' +
-              '<div class="settings-danger-head">' + icon('alert', 16) + '<div><b>Удаление аккаунта</b><small>Профиль, чаты, корзина и платёжные данные будут стёрты без возможности восстановления. Это действие нельзя отменить.</small></div></div>' +
-              '<button type="button" class="btn btn-danger-outline" data-action="delete-account">' + icon('trash', 14) + 'Удалить аккаунт</button>' +
+            '<div class="settings-group-title">' + icon('gavel', 16) + 'Размещение объявлений</div>' +
+            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Публикация лотов' + (isSellBlocked() ? ' недоступна' : '') + '</div><div class="setting-row-sub">' + (isSellBlocked() ? 'После проверки документов размещение недоступно. Повторная заявка — через 6 месяцев.' : (verificationStatus() === 'approved' ? 'Верификация пройдена. Вы можете публиковать неограниченное количество лотов.' : 'Для публикации лотов нужно подтвердить возраст и адрес прописки.')) + '</div></div>' +
+              (isSellBlocked()
+                ? '<button type="button" class="btn btn-disabled" disabled>' + icon('lock', 13) + 'Недоступно</button>'
+                : '<a class="btn btn-secondary" href="#/sell">' + (verificationStatus() === 'approved' ? icon('plus', 13) + 'Разместить' : icon('shieldCheck', 13) + 'Пройти проверку') + '</a>') +
             '</div>' +
+            (isSellBlocked() ? '<div class="settings-lock-note">' + icon('info', 13) + '<span>Ограничение действует 6 месяцев с момента предыдущей заявки. Если вы считаете решение ошибочным, напишите в поддержку.</span></div>' : '') +
           '</div>' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('alert', 16) + 'Данные и безопасность</div>' +
@@ -5412,7 +3046,6 @@
           '</div>' +
           '<div style="display:flex;justify-content:flex-end;margin-top:18px"><button type="submit" class="btn btn-primary">' + icon('check', 15) + 'Сохранить изменения</button></div>' +
         '</form>' +
-      '</div>' +
       '</div>' +
     '</div>';
   }
@@ -5422,6 +3055,17 @@
      ============================================================ */
 
   function renderSupportPage() {
+    var faq = [
+      { q: 'Как защищены мои деньги?', a: 'Оплата замораживается на счёте Escrow. Продавец получает USDT только после того, как вы подтвердите получение товара. При проблеме средства остаются в Escrow до решения арбитра.' },
+      { q: 'Узнает ли продавец мой адрес?', a: 'Нет. Отправка идёт в анонимный постамат. В накладной указывается только номер ячейки и обезличенный получатель. Ваши имя, телефон и адрес не передаются продавцу.' },
+      { q: 'Что делать, если продавец не отправил товар?', a: 'Откройте спор на странице заказа. Если продавец не прикрепит трек-код в течение 72 часов, арбитраж вернёт 100% суммы на ваш баланс.' },
+      { q: 'Почему в чате блокируются контакты?', a: 'Anti-Leak Protection запрещает обмен телефонами, ссылками и аккаунтами в мессенджерах. Это защищает от фишинга и вывода сделки за пределы Escrow.' },
+      { q: 'Как пополнить баланс USDT?', a: 'В разделе «Кошелёк» выберите сеть TRC-20 или TON, отсканируйте QR-код и переведите USDT. Зачисление занимает 1–5 минут. Также доступна оплата картой РФ через Telegram @Wallet.' },
+      { q: 'Что такое PPV-пруф?', a: 'Это дополнительное приватное фото или видео от продавца. Доступ открывается после разовой оплаты в чате и остаётся навсегда. Стоимость устанавливает продавец.' }
+    ].map(function (f, i) {
+      return '<div class="faq-item ' + (i === 0 ? 'open' : '') + '"><button type="button" class="faq-q" data-action="faq-toggle"><span>' + esc(f.q) + '</span>' + icon('chevronDown', 15) + '</button><div class="faq-a">' + esc(f.a) + '</div></div>';
+    }).join('');
+
     var tickets = state.tickets.length ? '<div class="section-panel panel" style="margin-top:16px"><div class="section-title-row"><h2>Мои обращения</h2></div>' +
       state.tickets.map(function (t) {
         return '<div class="receipt-row"><span class="receipt-icon">' + icon('mail', 15) + '</span><div class="receipt-text">' + esc(t.subject) + '<span>' + formatDate(t.createdAt) + ' · ' + esc(t.message.slice(0, 60)) + (t.message.length > 60 ? '…' : '') + '</span></div><span class="badge badge-gold">В работе</span></div>';
@@ -5429,30 +3073,41 @@
 
     return '<div class="account-layout">' +
       accountSidebar('support') +
-      '<div class="account-main support-page-main">' +
+      '<div class="account-main">' +
         '<div class="account-head"><div><h1>Поддержка</h1><p class="page-subtitle">Помощь по Escrow, доставке и безопасности.</p></div></div>' +
-        '<section class="support-telegram-card panel">' +
-          '<div class="support-telegram-icon">' + icon('telegram', 30) + '</div>' +
-          '<div class="support-telegram-copy">' +
-            '<span class="support-telegram-kicker">Официальная поддержка</span>' +
-            '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
-            '<p>Все обращения, споры и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>. Это единственный канал поддержки НОШЕНО.</p>' +
-            '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть @nosheno_help_bot</a>' +
+        '<div class="support-grid">' +
+          '<div class="section-panel panel">' +
+            '<div class="section-title-row"><h2>Частые вопросы</h2></div>' + faq +
           '</div>' +
-        '</section>' +
-        '<div class="support-telegram-note">' + icon('shieldCheck', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
+          '<div>' +
+            '<div class="support-card panel support-chat-promo">' +
+              '<div class="support-promo-person"><span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span><div><strong>Аня · поддержка NOSHENO</strong><span>Онлайн · отвечаем круглосуточно</span></div></div>' +
+              '<p>Задайте вопрос в чате — поможем с заказом, оплатой, верификацией или спором. В пиковые часы ответ может занять несколько часов.</p>' +
+              '<button type="button" class="btn btn-primary btn-block" data-action="open-support-chat">' + icon('message', 14) + 'Открыть чат поддержки</button>' +
+              '<div class="support-promo-note">' + icon('clock', 11) + 'Среднее время ответа ~ 12 минут</div>' +
+            '</div>' +
+            '<div class="support-card panel" style="margin-top:14px">' +
+              '<h2>Оставить обращение</h2>' +
+              '<p>Для сложных случаев — тикет с историей. Отвечаем в течение 24 часов.</p>' +
+              '<form data-form="support">' +
+                '<div class="field"><label>Тема</label><select class="select" name="subject"><option>Вопрос по заказу</option><option>Проблема с оплатой</option><option>Безопасность и споры</option><option>Другое</option></select></div>' +
+                '<div class="field" style="margin-top:10px"><label>Сообщение</label><textarea class="textarea" name="message" placeholder="Опишите ситуацию..." required minlength="10" style="min-height:110px"></textarea></div>' +
+                '<button type="submit" class="btn btn-primary btn-block" style="margin-top:12px">' + icon('send', 14) + 'Отправить обращение</button>' +
+              '</form>' +
+            '</div>' +
+            '<div class="support-card panel" style="margin-top:14px">' +
+              '<h2>Быстрая связь</h2>' +
+              '<div class="support-contact">' +
+                '<div class="support-contact-row">' + icon('message', 15) + 'Telegram-поддержка<a href="https://t.me" target="_blank" rel="noopener noreferrer">@nosheno_support</a></div>' +
+                '<div class="support-contact-row">' + icon('mail', 15) + 'E-mail<a href="mailto:help@nosheno.market">help@nosheno.market</a></div>' +
+                '<div class="support-contact-row">' + icon('clock', 15) + 'Режим работы<span style="margin-left:auto;color:#a99db3">24/7</span></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
         tickets +
       '</div>' +
     '</div>';
-  }
-
-  function openSupportTelegram() {
-    try {
-      window.open(TELEGRAM_SUPPORT_URL, '_blank', 'noopener,noreferrer');
-    } catch (e) {
-      location.href = TELEGRAM_SUPPORT_URL;
-    }
-    toast('Поддержка доступна в Telegram-боте @nosheno_help_bot', 'info');
   }
 
   /* ============================================================
@@ -5472,7 +3127,7 @@
   function renderSellPage() {
     if (!sellInitialized) { sellPhotos = []; sellInitialized = true; }
     var catOptions = CATEGORIES.map(function (c) { return '<option value="' + c.id + '">' + esc(c.label) + '</option>'; }).join('');
-    var scentOptions = PUBLISH_SCENTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('');
+    var scentOptions = SCENTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('');
     var wearOptions = Object.keys(WEAR_LABELS).map(function (id) { return '<option value="' + id + '">' + esc(WEAR_LABELS[id]) + '</option>'; }).join('');
 
     return '<div class="full-layout" style="padding-top:24px">' +
@@ -5502,7 +3157,7 @@
             '<div class="form-section-title"><span class="step-num">3</span>Цена</div>' +
             '<div class="form-grid">' +
               '<div class="field"><label>Цена, USDT</label><input class="input" type="number" name="price" min="1" max="100000" step="0.01" placeholder="62.00" data-preview-price required></div>' +
-              '<div class="field"><label>Комиссия платформы</label><input class="input" value="12% при Escrow" readonly></div>' +
+              '<div class="field"><label>Комиссия платформы</label><input class="input" value="0% при Escrow" readonly style="color:#59dc98"></div>' +
             '</div>' +
             '<div class="modal-error" id="sellError"></div>' +
             '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button type="submit" class="btn btn-primary">' + icon('plus', 15) + 'Опубликовать объявление</button><a class="btn btn-secondary" href="#/catalog">Отмена</a></div>' +
@@ -5517,7 +3172,7 @@
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Все сделки проходят через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
             '<div class="preview-note">' + icon('lock', 14) + '<span>Покупатель не увидит ваши личные данные — доставка анонимна.</span></div>' +
-            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 12% при оплате через Escrow.</span></div>' +
+            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия платформы 0% при оплате через Escrow.</span></div>' +
           '</div>' +
         '</aside>' +
       '</div>' +
@@ -5634,7 +3289,7 @@
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
           '<div><strong>100%</strong><span>средств под защитой</span></div>' +
-          '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
+          '<div><strong>0%</strong><span>комиссия Escrow</span></div>' +
           '<div><strong>24 ч</strong><span>срок арбитража</span></div>' +
         '</div>' +
       '</div>' +
@@ -5659,13 +3314,13 @@
   function openPremiumModal() {
     if (state.user.premium) {
       var active = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Premium активен</div><div class="modal-sub">Спасибо, что поддерживаете NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-        '<div class="modal-body"><div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium-доступ</div><div class="verify-text">Прозрачная комиссия 12%, скидка 50% на PPV, приоритетная поддержка и золотая корона в профиле.</div></div></div></div>' +
+        '<div class="modal-body"><div class="verify-box" style="border-color:rgba(255,194,71,.25);background:rgba(255,194,71,.05)"><span class="verify-icon" style="color:#ffc247;border-color:rgba(255,194,71,.3);background:rgba(255,194,71,.1)">' + icon('crown', 19) + '</span><div><div class="verify-title">Premium-доступ</div><div class="verify-text">0% комиссии Escrow, скидка 50% на PPV, приоритетная поддержка и золотая корона в профиле.</div></div></div></div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>';
       openModal(active);
       return;
     }
     var features = [
-      ['diamond', 'Прозрачная комиссия 12%'],
+      ['diamond', '0% комиссии на Escrow'],
       ['image', 'Скидка 50% на скрытые PPV-фотосеты'],
       ['headset', 'Приоритетная поддержка 24/7'],
       ['crown', 'Золотая корона и бейдж в профиле'],
@@ -5742,7 +3397,7 @@
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Поделиться товаром</div><div class="modal-sub">' + esc(lot.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="address-row" style="margin-top:0"><code title="' + esc(url) + '">' + esc(url) + '</code><button type="button" class="copy-btn" data-action="copy-link" data-link="' + esc(url) + '">' + icon('copy', 11) + 'Копировать</button></div>' +
-        '<div class="deposit-note" style="margin-top:12px">' + icon('shield', 12) + 'Ссылка ведёт на защищённую страницу товара NOSHENO · 18 лет</div>' +
+        '<div class="deposit-note" style="margin-top:12px">' + icon('shield', 12) + 'Ссылка ведёт на защищённую страницу товара NOSHENO · 18+</div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(lot.title) + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'В Telegram</a></div>';
     openModal(html);
@@ -5750,13 +3405,10 @@
 
   function productMenuModal(lotId) {
     var lot = getLotById(lotId);
-    var ownLot = !!(lot && lot.sellerId === 'me');
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Ещё</div><div class="modal-sub">' + esc(lot ? lot.title : '') + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="settings-group" style="margin:0">' +
         '<button type="button" class="account-link" style="width:100%" data-action="share-product" data-id="' + esc(lotId) + '">' + icon('share', 17) + '<span>Поделиться товаром</span></button>' +
-        (ownLot
-          ? '<button type="button" class="account-link danger" style="width:100%" data-action="delete-lot" data-id="' + esc(lotId) + '">' + icon('trash', 17) + '<span>Удалить объявление</span></button>'
-          : '<button type="button" class="account-link" style="width:100%" data-action="report-product" data-id="' + esc(lotId) + '">' + icon('alert', 17) + '<span>Пожаловаться на объявление</span></button>') +
+        '<button type="button" class="account-link" style="width:100%" data-action="report-product" data-id="' + esc(lotId) + '">' + icon('alert', 17) + '<span>Пожаловаться на объявление</span></button>' +
       '</div></div>';
     openModal(html);
   }
@@ -5801,7 +3453,7 @@
     var chat = chatById(chatId);
     if (!chat) return;
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Очистить переписку?</div><div class="modal-sub">Сообщения будут удалены только у вас.</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="warning-box" style="margin:0">' + icon('alert', 15) + 'История диалога и PPV-пруфы будут удалены только у вас. У собеседника переписка останется. Восстановить удалённое нельзя.</div></div>' +
+      '<div class="modal-body"><div class="warning-box" style="margin:0">' + icon('alert', 15) + 'История диалога и PPV-пруфы будут удалены. Восстановить их нельзя.</div></div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-danger-outline" data-action="confirm-clear-chat" data-id="' + esc(chatId) + '">Очистить</button></div>';
     openModal(html);
   }
@@ -5929,30 +3581,22 @@
     var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
     var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
     var isMine = !!(top && top.me);
-    var openable = st === 'live';
-    var mediaOpen = openable ? '<a class="auction-media" href="#/auction/' + encodeURIComponent(a.id) + '">' : '<div class="auction-media is-archived">';
-    var mediaClose = openable ? '</a>' : '</div>';
-    var titleHtml = openable
-      ? '<a class="auction-title" href="#/auction/' + encodeURIComponent(a.id) + '">' + esc(a.title) + '</a>'
-      : '<span class="auction-title">' + esc(a.title) + '</span>';
     return '<article class="auction-card ' + (st === 'ended' ? 'is-ended' : '') + '">' +
-      mediaOpen +
+      '<a class="auction-media" href="#/auction/' + encodeURIComponent(a.id) + '">' +
         '<img src="' + esc(safeImage((a.images || [])[0])) + '" alt="' + esc(a.title) + '" loading="lazy" decoding="async">' +
         '<span class="auction-media-top">' + auctionStatusPill(a) + '<span class="auction-bids-badge">' + icon('users', 11) + a.bids.length + '</span></span>' +
         '<span class="auction-media-gradient"></span>' +
         '<span class="auction-media-timer">' + (st === 'live' ? countdownHtml(a.endsAt, false) : '<span class="auction-ended-lbl">Торги завершены</span>') + '</span>' +
-      mediaClose +
+      '</a>' +
       '<div class="auction-body">' +
         '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
-        titleHtml +
+        '<a class="auction-title" href="#/auction/' + encodeURIComponent(a.id) + '">' + esc(a.title) + '</a>' +
         '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong></div><div class="auction-step">шаг ' + money(a.minStep) + '</div></div>' +
         '<div class="auction-card-foot">' +
           '<span class="auction-buyout">Выкуп ' + money(a.buyout) + ' USDT</span>' +
           (st === 'live'
             ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 13) + 'Ставка</button>'
-            : (st === 'paid' && a.orderId
-              ? '<a class="btn btn-secondary auction-bid-btn" href="#/order/' + esc(a.orderId) + '">Заказ</a>'
-              : (auctionIsWinner(a) ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">Оплатить</button>' : '<span class="btn btn-secondary auction-bid-btn is-disabled" aria-disabled="true">Завершён</span>'))) +
+            : (auctionIsWinner(a) ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">Оплатить</button>' : '<a class="btn btn-secondary auction-bid-btn" href="#/auction/' + encodeURIComponent(a.id) + '">Итоги</a>')) +
         '</div>' +
       '</div>' +
     '</article>';
@@ -5975,7 +3619,7 @@
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
         '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
-        '<div><strong>12%</strong><span>комиссия сервиса</span></div>' +
+        '<div><strong>0%</strong><span>комиссия Escrow</span></div>' +
       '</div>' +
     '</div>' +
     (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Загляните позже — продавцы выставляют новые лоты каждую неделю.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
@@ -5994,9 +3638,6 @@
       return '<div class="full-layout"><div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Аукцион не найден</h2><div class="empty-actions"><a class="btn btn-primary" href="#/auctions">К аукционам</a></div></div></div>';
     }
     var st = auctionStatus(a);
-    if (st !== 'live') {
-      return '<div class="full-layout"><div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Торги завершены</h2><p class="empty-text">Завершённые лоты закрыты для просмотра. Итоги и оплата доступны в разделе аукционов.</p><div class="empty-actions"><a class="btn btn-primary" href="#/auctions">К аукционам</a></div></div></div>';
-    }
     var top = auctionTopBid(a);
     var seller = sellerById(a.sellerId) || { name: 'NOSHENO' };
     var price = round2(a.currentBid || (top ? top.amount : a.startPrice));
@@ -6050,7 +3691,7 @@
         '</div>' +
       '</div>' +
       '<div class="auction-info-grid">' +
-        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18 лет</span><span>Анонимная доставка</span><span>Вакуумная упаковка</span><span>Escrow</span></div></div>' +
+        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Вакуумная упаковка</span><span>Escrow</span></div></div>' +
         '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
           '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + money(a.minStep) + ' USDT. Ставка ниже шага не принимается.</span></div></div>' +
           '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
@@ -6107,7 +3748,6 @@
   function openAuctionCheckout(id, mode) {
     var a = auctionById(id);
     if (!a) return;
-    if (!ensurePurchaseAge(function () { openAuctionCheckout(id, mode); })) return;
     var st = auctionStatus(a);
     if (mode === 'buyout' && st !== 'live') { toast('Выкуп недоступен: торги завершены', 'info'); return; }
     if (mode !== 'buyout' && !auctionIsWinner(a)) { toast('Оплата доступна только победителю аукциона', 'info'); return; }
@@ -6154,7 +3794,7 @@
         '<p>Проверка документов показала, что на момент подачи заявки вам не исполнилось 18 лет. По правилам NOSHENO публиковать лоты могут только совершеннолетние пользователи. Покупки, заказы и чаты остаются полностью доступны.</p>' +
         '<div class="blocked-meta"><span>' + icon('calendar', 13) + 'Повторная заявка: ' + (reapply ? 'после ' + reapply : 'через 6 месяцев') + '</span><span>' + icon('shieldCheck', 13) + 'Покупки не ограничены</span></div>' +
         '<div class="blocked-actions">' +
-          '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Написать в поддержку</button>' +
+          '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('headset', 15) + 'Написать в поддержку</button>' +
           '<button type="button" class="btn btn-secondary" data-action="retry-verification">' + icon('refresh', 15) + 'Подать заново</button>' +
         '</div>' +
       '</div>' +
@@ -6164,16 +3804,6 @@
         '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Общаться с продавцами<span>Anti-Leak Protection включён</span></div><a class="link-arrow" href="#/messages">Открыть чаты ' + icon('arrowRight', 12) + '</a></div>' +
       '</div>' +
     '</div>';
-  }
-
-  var VERIFY_DOCS = [
-    { id: 'passport', label: 'Паспорт РФ', hint: 'Фото главной страницы паспорта', upload: 'Загрузить фото паспорта' },
-    { id: 'foreign', label: 'Загранпаспорт', hint: 'Фото страницы с фотографией', upload: 'Загрузить фото загранпаспорта' },
-    { id: 'military', label: 'Военный билет', hint: 'Фото страницы с фотографией', upload: 'Загрузить фото военного билета' }
-  ];
-
-  function verifyDocById(id) {
-    return VERIFY_DOCS.filter(function (d) { return d.id === id; })[0] || VERIFY_DOCS[0];
   }
 
   function renderVerificationPage() {
@@ -6188,54 +3818,43 @@
           '<h1>Заявка на проверке</h1>' +
           '<p>Мы проверяем документы и адрес прописки. Обычно это занимает несколько минут, в пиковые часы — до 15 минут. Результат появится в этом разделе и в профиле.</p>' +
           '<div class="verify-timeline"><div class="verify-step done">' + icon('check', 11) + '<span>Документы загружены</span></div><div class="verify-step active"><span class="verify-spinner small"></span><span>Проверка модератором</span></div><div class="verify-step"><span>Доступ к публикации</span></div></div>' +
-          '<div class="blocked-actions"><a class="btn btn-secondary" href="#/catalog">В каталог</a><button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Поддержка</button></div>' +
+          '<div class="blocked-actions"><a class="btn btn-secondary" href="#/catalog">В каталог</a><button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('headset', 15) + 'Поддержка</button></div>' +
         '</div>' +
       '</div>';
     }
 
-    var savedPhoto = verificationPhoto || state.verification.photo || '';
-    var hasPhoto = !!savedPhoto;
-    var docId = state.verification.documentType || 'passport';
-    var doc = verifyDocById(docId);
-    var preview = hasPhoto
-      ? '<img src="' + esc(savedPhoto) + '" alt="Фото документа"><span class="passport-replace">Заменить фото</span>'
-      : '<span class="passport-icon">' + icon('idCard', 30) + '</span><span class="passport-title" id="passportTitle">' + esc(doc.upload) + '</span><span class="passport-hint">JPG или PNG · до 10 МБ</span>';
-    var docButtons = VERIFY_DOCS.map(function (d) {
-      return '<button type="button" class="verify-doc-pill ' + (d.id === docId ? 'active' : '') + '" data-action="verify-doc-type" data-doc="' + d.id + '">' + esc(d.label) + '</button>';
-    }).join('');
-
+    var preview = verificationPhoto
+      ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта">'
+      : '<span class="passport-icon">' + icon('idCard', 30) + '</span><span class="passport-title">Загрузить фото паспорта</span><span class="passport-hint">JPG или PNG · до 10 МБ</span>';
     return '<div class="full-layout verify-page">' +
-      '<a class="back-link verify-back" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
+      '<a class="back-link" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
       '<div class="verify-layout">' +
         '<div class="verify-intro">' +
-          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
-          '<h1 class="verify-seq" style="--i:1">Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
-          '<p class="verify-seq" style="--i:2">Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
+          '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
+          '<h1>Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
+          '<p>Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
           '<div class="verify-benefits">' +
-            '<div class="verify-benefit verify-seq" style="--i:3">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото документа видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
-            '<div class="verify-benefit verify-seq" style="--i:4">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
-            '<div class="verify-benefit verify-seq" style="--i:5">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
+            '<div class="verify-benefit">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото паспорта видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
+            '<div class="verify-benefit">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
+            '<div class="verify-benefit">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
           '</div>' +
-          '<div class="verify-legal verify-seq" style="--i:6">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
+          '<div class="verify-legal">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
         '</div>' +
-        '<form class="verify-card panel ' + (hasPhoto ? 'doc-ready' : '') + '" data-form="seller-verification">' +
-          '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span id="verifyDocHint">' + esc(doc.hint) + '</span></div></div>' +
-          '<div class="verify-doc-select"><span class="verify-doc-label">Что отправляем на проверку?</span><div class="verify-doc-options" role="group" aria-label="Тип документа">' + docButtons + '</div></div>' +
-          '<label class="passport-upload ' + (hasPhoto ? 'has-image' : '') + '" id="passportUpload">' +
+        '<form class="verify-card panel" data-form="seller-verification">' +
+          '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span>Фото главной страницы паспорта</span></div></div>' +
+          '<label class="passport-upload ' + (verificationPhoto ? 'has-image' : '') + '" id="passportUpload">' +
             '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp">' +
-            preview +
+            (verificationPhoto ? '<img src="' + esc(verificationPhoto) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>' : preview) +
           '</label>' +
           '<div class="passport-note">' + icon('lock', 11) + 'Фото передаётся по защищённому каналу и хранится 6 месяцев.</div>' +
-          '<div class="verify-extra" id="verifyExtra">' +
-            '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в документе</span></div></div>' +
-            '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
-            '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
-              '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
-            '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
-            '<div class="modal-error" id="verifyError"></div>' +
-            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
-            '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
-          '</div>' +
+          '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в паспорте</span></div></div>' +
+          '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
+          '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
+            '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
+          '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
+          '<div class="modal-error" id="verifyError"></div>' +
+          '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
+          '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
         '</form>' +
       '</div>' +
     '</div>';
@@ -6263,7 +3882,7 @@
   function submitSellerVerification(form) {
     var err = $('#verifyError');
     function fail(msg) { if (err) { err.textContent = msg; err.classList.add('show'); } toast(msg, 'error'); }
-    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото документа');
+    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото паспорта');
     var address = String(form.address.value || '').trim();
     var birthDate = String(form.birthDate.value || '');
     var age = ageFromDate(birthDate);
@@ -6329,7 +3948,7 @@
       '<div class="modal-body"><div class="warning-box" style="margin:0 0 12px">' + icon('clock', 15) + 'Повторное рассмотрение станет доступно' + (dateLabel ? ' после ' + dateLabel : ' через 6 месяцев') + '.</div>' +
         '<p style="color:#a99db3;font-size:12px;line-height:1.65">Согласно правилам платформы, после отказа по возрастному ограничению повторная заявка принимается не ранее чем через 6 месяцев с момента предыдущего решения. Это обеспечивает прозрачность проверки и защищает несовершеннолетних пользователей. Если вы считаете, что решение было ошибочным, обратитесь в поддержку — мы рассмотрим обращение в индивидуальном порядке.</p>' +
       '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-support-chat">' + icon('telegram', 14) + 'Написать в поддержку</button></div>';
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-support-chat">' + icon('headset', 14) + 'Написать в поддержку</button></div>';
     openModal(html);
   }
 
@@ -6341,7 +3960,7 @@
         '<span class="profile-lock-icon">' + icon('lock', 19) + '</span>' +
         '<div class="profile-lock-text"><strong>Публикация объявлений ограничена</strong><span>По правилам платформы размещать лоты могут только совершеннолетние пользователи. Покупки и чаты остаются доступны. Повторная заявка' + (reapply ? ' — после ' + reapply : ' — через 6 месяцев') + '.</span></div>' +
         '<div class="profile-lock-actions">' +
-          '<button type="button" class="icon-circle" data-action="open-support-chat" title="Поддержка в Telegram" aria-label="Поддержка в Telegram">' + icon('telegram', 17) + '</button>' +
+          '<button type="button" class="icon-circle" data-action="open-support-chat" title="Чат с поддержкой" aria-label="Чат с поддержкой">' + icon('headset', 17) + '</button>' +
           '<button type="button" class="icon-circle" data-action="retry-verification" title="Подать заявку заново" aria-label="Подать заявку заново">' + icon('refresh', 17) + '</button>' +
         '</div>' +
       '</div>';
@@ -6362,8 +3981,6 @@
 
   var SUPPORT_EMOJIS = ['❤️', '👍', '🔥', '😮', '🙏'];
   var supportReplyTo = null;
-  var chatReplyTo = null;
-  var CHAT_REACTIONS = ['❤️', '🔥', '😍', '👍'];
   var supportReplyTimer = null;
 
   function ensureSupportGreeting() {
@@ -6421,15 +4038,24 @@
   function openSupportChat() {
     ensureSupportGreeting();
     supportReplyTo = null;
-    closeModal();
-    navigateTo('#/messages/support');
+    openModal(supportChatHtml(), { drawer: true });
+    document.body.classList.add('support-chat-open');
+    setTimeout(function () {
+      var box = $('#supportChatStream');
+      if (box) box.scrollTop = box.scrollHeight;
+      var input = $('#supportInput');
+      if (input && window.innerWidth > 820) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+    }, 80);
   }
 
   function refreshSupportChat() {
+    var panel = $('.support-chat-panel');
+    if (!panel) return;
     var stream = $('#supportChatStream');
-    if (!stream) return;
-    stream.innerHTML = (state.supportChat.messages || []).map(supportMessageHtml).join('');
-    stream.scrollTop = stream.scrollHeight;
+    if (stream) {
+      stream.innerHTML = (state.supportChat.messages || []).map(supportMessageHtml).join('');
+      stream.scrollTop = stream.scrollHeight;
+    }
     var replyMsg = supportReplyTo ? (state.supportChat.messages || []).filter(function (m) { return m.id === supportReplyTo; })[0] : null;
     var strip = $('#supportReplyStrip');
     if (strip) {
@@ -6437,8 +4063,6 @@
       var t = strip.querySelector('.support-reply-text');
       if (t && replyMsg) t.textContent = 'Ответ на: ' + String(replyMsg.text).slice(0, 70);
     }
-    var preview = document.querySelector('.support-chat-item .chat-item-preview .txt');
-    if (preview) preview.textContent = supportPreviewText();
   }
 
   function setSupportReply(msgId) {
@@ -6470,7 +4094,7 @@
         ts: Date.now()
       });
       saveState();
-      if ($('#supportChatStream')) refreshSupportChat();
+      if ($('.support-chat-panel')) refreshSupportChat();
       else toast('Поддержка ответила в чате', 'info');
     }, 1600);
   }
@@ -6479,9 +4103,7 @@
     var msg = (state.supportChat.messages || []).filter(function (m) { return m.id === msgId; })[0];
     if (!msg || !emoji) return;
     if (!msg.reactions) msg.reactions = {};
-    var wasActive = !!msg.reactions[emoji];
-    msg.reactions = {};
-    if (!wasActive) msg.reactions[emoji] = 1;
+    msg.reactions[emoji] = msg.reactions[emoji] ? 0 : 1;
     saveState();
     refreshSupportChat();
   }
@@ -6491,139 +4113,14 @@
      ============================================================ */
 
   function sellerReviewsFor(seller) {
-    var dynamic = (state.reviews || []).filter(function (r) {
-      return String(r.sellerId) === String(seller.id);
-    }).map(function (r) {
-      return { author: r.author, rating: Number(r.rating) || 5, text: r.text, ts: r.ts, dynamic: true };
-    });
     var base = [
       { author: 'n***7', rating: 5, text: 'Лот пришёл точно как на фото, упаковка полностью анонимная. Продавец на связи, отправка в день оплаты.', days: 2 },
       { author: 'm***4', rating: 5, text: 'Очень аккуратно всё сложено, аромат сохранился. Escrow сработал без задержек, рекомендую.', days: 9 },
       { author: 'k***2', rating: 4, text: 'Всё хорошо, доставка заняла на день дольше. Продавец предупредил заранее и держал в курсе.', days: 21 }
     ];
-    var seeded = base.map(function (r) {
+    return base.map(function (r) {
       return Object.assign({}, r, { seller: seller.name, ts: Date.now() - r.days * 86400000 });
     });
-    return dynamic.concat(seeded).sort(function (a, b) { return Number(b.ts) - Number(a.ts); });
-  }
-
-  function sellerReviewTotal(seller, reviews) {
-    var dynamic = (state.reviews || []).filter(function (r) { return String(r.sellerId) === String(seller.id); }).length;
-    return (Number(seller.reviews) || 0) + dynamic || (reviews || []).length;
-  }
-
-  function sellerRatingValue(seller) {
-    var dynamic = (state.reviews || []).filter(function (r) { return String(r.sellerId) === String(seller.id); });
-    if (!dynamic.length) return Number(seller.rating) || 0;
-    var baseCount = Number(seller.reviews) || 0;
-    var sum = (Number(seller.rating) || 0) * baseCount;
-    dynamic.forEach(function (r) { sum += Number(r.rating) || 5; });
-    return round2(sum / (baseCount + dynamic.length));
-  }
-
-  function orderSellerId(order) {
-    var item = ((order && order.items) || []).filter(function (it) { return it.seller && it.seller.id; })[0];
-    return item ? item.seller.id : null;
-  }
-
-  function orderReviewExists(orderId) {
-    return (state.reviews || []).some(function (r) { return r.orderId === orderId; });
-  }
-
-  function reviewStarsHtml(rating) {
-    var html = '';
-    for (var i = 1; i <= 5; i++) {
-      html += '<button type="button" class="review-star' + (i <= rating ? ' is-active' : '') + '" data-action="review-star" data-value="' + i + '" aria-label="Оценка ' + i + ' из 5">' + icon('star', 32) + '</button>';
-    }
-    return '<div class="review-stars" data-review-stars>' + html + '</div>';
-  }
-
-  function openReviewModal(orderId, sellerId, mode) {
-    var order = orderId ? orderById(orderId) : null;
-    if (orderId && orderReviewExists(orderId)) {
-      toast('Вы уже оставили отзыв по этому заказу', 'info');
-      return;
-    }
-    sellerId = sellerId || orderSellerId(order);
-    var seller = sellerId ? (SELLERS[sellerId] || sellerById(sellerId)) : null;
-    var sellerName = seller ? seller.name : 'продавцу';
-    var chatMode = mode === 'chat';
-    var rating = 5;
-    var html = '<div class="modal-head review-modal-head">' +
-        '<div class="modal-head-text"><div class="modal-title">' + (chatMode ? 'Оставить отзыв' : 'Как прошла покупка?') + '</div>' +
-        '<div class="modal-sub">' + (chatMode ? 'Отзыв о ' + esc(sellerName) + ' сразу появится в профиле продавца.' : 'Пара слов о ' + esc(sellerName) + ' поможет другим покупателям.') + '</div></div>' +
-        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
-      '</div>' +
-      '<form data-form="review" data-id="' + esc(orderId || '') + '" data-seller="' + esc(sellerId || '') + '" novalidate>' +
-        '<div class="modal-body review-modal-body">' +
-          '<div class="review-stars-label">Оцените покупку</div>' +
-          reviewStarsHtml(rating) +
-          '<input type="hidden" name="rating" value="' + rating + '">' +
-          '<label class="review-field"><span>Что понравилось</span><textarea name="liked" rows="3" maxlength="400" placeholder="Упаковка, состояние, скорость отправки…"></textarea></label>' +
-          '<label class="review-field"><span>' + (chatMode ? 'Что можно улучшить' : 'Что нет') + '</span><textarea name="improve" rows="3" maxlength="400" placeholder="' + (chatMode ? 'Если всё отлично — можно пропустить' : 'Можно оставить пустым') + '"></textarea></label>' +
-          '<div class="review-modal-note">' + icon('shieldCheck', 12) + 'Отзыв публикуется в профиле продавца и защищён Escrow-сделкой.</div>' +
-        '</div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Позже</button><button type="submit" class="btn btn-primary">' + icon('star', 14) + 'Опубликовать отзыв</button></div>' +
-      '</form>';
-    if (!state.reviewPromptSeen) {
-      state.reviewPromptSeen = true;
-      saveState();
-    }
-    openModal(html, { className: 'review-modal' });
-  }
-
-  function submitReview(form) {
-    var rating = clamp(Number(form.querySelector('[name="rating"]').value) || 0, 0, 5);
-    if (!rating) {
-      toast('Поставьте оценку от 1 до 5', 'error');
-      return;
-    }
-    var orderId = form.getAttribute('data-id') || null;
-    var sellerId = form.getAttribute('data-seller') || (orderId ? orderSellerId(orderById(orderId)) : null);
-    if (orderId && orderReviewExists(orderId)) {
-      toast('Вы уже оставили отзыв по этому заказу', 'info');
-      closeModal();
-      return;
-    }
-    var liked = String((form.querySelector('[name="liked"]') || {}).value || '').trim();
-    var improve = String((form.querySelector('[name="improve"]') || {}).value || '').trim();
-    var textParts = [];
-    if (liked) textParts.push(liked);
-    if (improve) textParts.push('Можно улучшить: ' + improve);
-    var review = {
-      id: uid('review'),
-      sellerId: sellerId || 'unknown',
-      orderId: orderId,
-      author: state.user.nickname || 'Покупатель',
-      rating: rating,
-      liked: liked,
-      improve: improve,
-      text: textParts.join(' · ') || ('Оценка ' + rating + ' из 5'),
-      ts: Date.now()
-    };
-    state.reviews.unshift(review);
-    state.reviewPromptSeen = true;
-    var order = orderId ? orderById(orderId) : null;
-    if (order) {
-      order.reviewPromptSeen = true;
-      order.reviewedAt = review.ts;
-    }
-    saveState();
-    closeModal();
-    render();
-    toast('Спасибо! Отзыв опубликован в профиле продавца', 'success');
-  }
-
-  function maybeShowReviewPrompt() {
-    if (state.reviewPromptSeen) return;
-    if (ageGateStatus() !== 'adult' || !isAuthenticated()) return;
-    var pending = state.orders.filter(function (o) {
-      return o.status === 'completed' && o.reviewPromptReady && !o.reviewPromptSeen && !orderReviewExists(o.id);
-    })[0];
-    if (!pending) return;
-    state.reviewPromptSeen = true;
-    saveState();
-    setTimeout(function () { openReviewModal(pending.id, orderSellerId(pending), 'purchase'); }, 450);
   }
 
   function openSellerProfile(sellerId) {
@@ -6636,78 +4133,30 @@
       : DEMO_LOTS.filter(function (l) { return l.sellerId === sellerId; });
     var reviews = sellerReviewsFor(seller);
     var deals = Number(seller.reviews || 0) + 14;
-    var isSelf = sellerId === 'me';
-
-    var lotsHtml = lots.length ? '<div class="sp-lot-grid">' + lots.slice(0, 6).map(function (lot) {
-      return '<button type="button" class="sp-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
-        '<span class="sp-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="sp-lot-price">' + money(lot.price) + ' USDT</span><span class="sp-lot-heart">' + icon('heart', 15) + '</span></span>' +
-        '<span class="sp-lot-body"><span class="sp-lot-title">' + esc(lot.title) + '</span><span class="sp-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || 'Каталог') + ' · ' + (lot.createdAt ? formatDateShort(lot.createdAt) : 'недавно') + '</span></span>' +
-        '<span class="sp-lot-arrow">' + icon('arrowRight', 15) + '</span>' +
+    var lotsHtml = lots.length ? '<div class="seller-lot-grid">' + lots.slice(0, 6).map(function (lot) {
+      return '<button type="button" class="seller-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
+        '<span class="seller-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="seller-lot-price">' + money(lot.price) + ' USDT</span></span>' +
+        '<span class="seller-lot-title">' + esc(lot.title) + '</span>' +
       '</button>';
     }).join('') + '</div>' : '<div class="empty-state compact" style="min-height:130px;padding:16px"><div class="empty-text" style="margin:0">У продавца пока нет активных объявлений.</div></div>';
 
-    var reviewRows = reviews.map(function (r) {
-      return '<div class="sp-review"><span class="sp-review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><div class="sp-review-main"><div class="sp-review-top"><strong>' + esc(r.author) + '</strong><span class="sp-review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 11); }).join('') + '</span><span class="sp-review-date">' + formatDateShort(r.ts) + '</span></div><p>' + esc(r.text) + '</p></div></div>';
+    var reviewsHtml = reviews.map(function (r) {
+      return '<div class="review-row"><div class="review-top"><span class="review-avatar">' + esc(r.author.charAt(0).toUpperCase()) + '</span><strong>' + esc(r.author) + '</strong><span class="review-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 10); }).join('') + '</span><span class="review-date">' + formatDateShort(r.ts) + '</span></div><p>' + esc(r.text) + '</p></div>';
     }).join('');
 
-    var tabs = [
-      { id: 'listings', label: 'Объявления' },
-      { id: 'reviews', label: 'Отзывы', count: seller.reviews },
-      { id: 'info', label: 'Информация' },
-      { id: 'stats', label: 'Статистика' }
-    ].map(function (t, i) {
-      return '<button type="button" class="sp-tab ' + (i === 0 ? 'active' : '') + '" data-action="seller-tab" data-tab="' + t.id + '">' + t.label + (t.count ? '<span class="sp-tab-count">' + t.count + '</span>' : '') + '</button>';
-    }).join('');
-
-    var listingsPanel = '<div class="sp-panel active" data-panel="listings">' +
-      '<div class="sp-section"><div class="sp-section-head"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
-      '<div class="sp-section"><div class="sp-section-head"><h2>Отзывы</h2><span class="sp-rating-chip">' + icon('star', 11) + money(seller.rating) + '</span><button type="button" class="link-arrow" data-action="seller-tab" data-tab="reviews">Все отзывы ' + icon('arrowRight', 12) + '</button></div>' + reviewRows + '</div>' +
-    '</div>';
-
-    var reviewsPanel = '<div class="sp-panel" data-panel="reviews"><div class="sp-section"><div class="sp-section-head"><h2>Отзывы покупателей</h2><span class="sp-rating-chip">' + icon('star', 11) + money(seller.rating) + ' · ' + seller.reviews + '</span></div>' + reviewRows + '</div></div>';
-
-    var infoPanel = '<div class="sp-panel" data-panel="info"><div class="sp-section"><div class="sp-section-head"><h2>О продавце</h2></div>' +
-      '<div class="sp-info-grid">' +
-        '<div class="sp-info-row">' + icon('user', 15) + '<span>Продавец</span><strong>' + esc(seller.name) + '</strong></div>' +
-        '<div class="sp-info-row">' + icon('package', 15) + '<span>Специализация</span><strong>Женское бельё и аксессуары</strong></div>' +
-        '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · анонимно</strong></div>' +
-        '<div class="sp-info-row">' + icon('clock', 15) + '<span>Ответ</span><strong>~ 12 минут</strong></div>' +
-        '<div class="sp-info-row">' + icon('calendar', 15) + '<span>На платформе</span><strong>с 2024 года</strong></div>' +
-        '<div class="sp-info-row">' + icon('shieldCheck', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
-      '</div></div></div>';
-
-    var statsPanel = '<div class="sp-panel" data-panel="stats"><div class="sp-section"><div class="sp-section-head"><h2>Статистика</h2></div>' +
-      '<div class="sp-stat-grid">' +
-        '<div class="sp-stat-big"><span>Сделок Escrow</span><strong>' + deals + '</strong><small>успешно завершено</small></div>' +
-        '<div class="sp-stat-big"><span>Средний рейтинг</span><strong>' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
-        '<div class="sp-stat-big"><span>Отзывов</span><strong>' + seller.reviews + '</strong><small>за всё время</small></div>' +
-        '<div class="sp-stat-big"><span>Средний ответ</span><strong>~12 мин</strong><small>в рабочее время</small></div>' +
-      '</div></div></div>';
-
-    var html = '<div class="seller-profile-modal sp-profile">' +
+    var html = '<div class="seller-profile-modal">' +
       '<button type="button" class="modal-close seller-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
-      '<div class="sp-cover"><span class="sp-cover-glow one"></span><span class="sp-cover-glow two"></span><button type="button" class="sp-more" data-action="seller-menu" data-seller="' + esc(sellerId) + '" aria-label="Ещё">' + icon('more', 18) + '</button></div>' +
-      '<div class="sp-head">' +
-        '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
-        '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
-          '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
-          '<div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
-        '</div>' +
+      '<div class="seller-cover"><span class="seller-cover-glow"></span></div>' +
+      '<div class="seller-profile-main">' +
+        '<div class="seller-profile-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
+        '<div class="seller-profile-info"><h2>' + esc(seller.name) + '</h2><div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span>' + money(seller.rating) + ' ' + icon('star', 10) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div><div class="seller-profile-badges"><span class="badge badge-green">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + deals + ' сделок</span><span class="badge badge-muted">~ 12 мин ответ</span></div></div>' +
       '</div>' +
-      '<div class="sp-stats">' +
-        '<div><span class="sp-stat-icon">' + icon('message', 18) + '</span><strong>' + lots.length + '</strong><span>Объявлений</span></div>' +
-        '<div><span class="sp-stat-icon">' + icon('package', 18) + '</span><strong>' + deals + '</strong><span>Сделок Escrow</span></div>' +
-        '<div><span class="sp-stat-icon">' + icon('star', 18) + '</span><strong>' + money(seller.rating) + '</strong><span>Рейтинг</span></div>' +
-      '</div>' +
-      '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
-      listingsPanel + reviewsPanel + infoPanel + statsPanel +
-      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Надёжный продавец с высоким рейтингом</small></span><span>' + icon('bolt', 16) + '<strong>Escrow</strong><small>Безопасная сделка</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
-      '<div class="sp-foot">' +
-        (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
-        (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
-      '</div>' +
+      '<div class="seller-stats"><div><strong>' + lots.length + '</strong><span>объявлений</span></div><div><strong>' + deals + '</strong><span>сделок Escrow</span></div><div><strong>' + money(seller.rating) + '</strong><span>рейтинг</span></div></div>' +
+      '<div class="seller-section"><div class="section-title-row"><h2>Объявления продавца</h2><button type="button" class="link-arrow" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все ' + icon('arrowRight', 12) + '</button></div>' + lotsHtml + '</div>' +
+      '<div class="seller-section"><div class="section-title-row"><h2>Отзывы</h2><span class="badge badge-gold">' + icon('star', 10) + money(seller.rating) + '</span></div>' + reviewsHtml + '</div>' +
+      '<div class="seller-profile-foot"><button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button><button type="button" class="btn btn-primary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать сообщение</button></div>' +
     '</div>';
-    openModal(html, { wide: true, className: 'seller-modal-wide' });
+    openModal(html, { wide: true });
   }
 
   function openSellerLot(lotId) {
@@ -6728,976 +4177,6 @@
     closeModal();
     navigateTo('#/catalog');
     render();
-  }
-
-
-  /* ============================================================
-     Publish modal (round 6)
-     ============================================================ */
-
-  var publishDraftState = null;
-  var publishVideo = null;
-  var publishDraftTimer = null;
-  var publishSubmitting = false;
-  var profileSettingsDirty = false;
-  var editingPublishLotId = null;
-  var profileSettingsSaving = false;
-  var profileSettingsTab = 'appearance';
-  var profileBannerTemp = undefined;
-  var profileBannerPosTemp = undefined;
-  var profileAvatarTemp = undefined;
-
-  function sanitizeRichTextHtml(html) {
-    var root = document.createElement('div');
-    root.innerHTML = String(html || '');
-    var allowed = { B: 'b', STRONG: 'strong', I: 'i', EM: 'em', U: 'u' };
-    function clean(parent) {
-      var frag = document.createDocumentFragment();
-      Array.prototype.forEach.call(parent.childNodes, function (node) {
-        if (node.nodeType === 3) { frag.appendChild(document.createTextNode(node.nodeValue)); return; }
-        if (node.nodeType !== 1) return;
-        var tag = String(node.tagName || '').toUpperCase();
-        if (tag === 'BR') { frag.appendChild(document.createElement('br')); return; }
-        if (tag === 'DIV' || tag === 'P') {
-          if (frag.childNodes.length) frag.appendChild(document.createElement('br'));
-          frag.appendChild(clean(node));
-          return;
-        }
-        if (allowed[tag]) {
-          var el = document.createElement(allowed[tag]);
-          el.appendChild(clean(node));
-          frag.appendChild(el);
-          return;
-        }
-        frag.appendChild(clean(node));
-      });
-      return frag;
-    }
-    var out = document.createElement('div');
-    out.appendChild(clean(root));
-    return out.innerHTML.trim();
-  }
-
-  function defaultPublishDraft() {
-    return {
-      mode: 'fixed',
-      title: '',
-      description: '',
-      descriptionHtml: '',
-      price: '',
-      startBid: '',
-      buyout: '',
-      duration: 24,
-      category: 'set',
-      size: 'M',
-      footSize: '38',
-      wear: '1-2',
-      scent: 'natural',
-      photos: [],
-      cover: 0,
-      coverVideo: false,
-      videoName: '',
-      videoDuration: 0,
-      optionRows: [{ id: 'review', title: 'Видео-обзор', price: '5', on: true, builtin: true, videoName: '', duration: 0 }],
-      delivery: 'ready',
-      packaging: state.user.packaging !== false,
-      rules: false,
-      tags: '',
-      savedAt: 0
-    };
-  }
-
-  function normalizePublishDraft(raw) {
-    var d = Object.assign(defaultPublishDraft(), raw || {});
-    d.mode = d.mode === 'auction' ? 'auction' : 'fixed';
-    d.photos = Array.isArray(d.photos) ? d.photos.slice(0, 10) : [];
-    d.cover = clamp(Number(d.cover) || 0, 0, Math.max(0, d.photos.length - 1));
-    d.optionRows = Array.isArray(d.optionRows) && d.optionRows.length ? d.optionRows.slice(0, 5) : defaultPublishDraft().optionRows;
-    d.optionRows.forEach(function (o, i) {
-      o.id = o.id || 'opt-' + i;
-      o.title = String(o.title || (i === 0 ? 'Видео-обзор' : 'Своя опция')).slice(0, 30);
-      o.price = o.price === '' || o.price == null ? (i === 0 ? '5' : '3') : String(o.price);
-      o.on = o.on !== false;
-      o.builtin = i === 0;
-    });
-    if (!d.optionRows[0].builtin) d.optionRows[0].builtin = true;
-    d.duration = [24, 48, 72].indexOf(Number(d.duration)) !== -1 ? Number(d.duration) : 24;
-    return d;
-  }
-
-  function publishCategoryById(id) {
-    return PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.id === id; })[0] || PUBLISH_CATEGORY_OPTIONS[5];
-  }
-  function publishWearById(id) {
-    return PUBLISH_WEAR.filter(function (w) { return w.id === id; })[0] || PUBLISH_WEAR[0];
-  }
-  function publishScentById(id) {
-    return PUBLISH_SCENTS.filter(function (s) { return s.id === id; })[0] || PUBLISH_SCENTS[0];
-  }
-
-  function publishPillGroup(action, items, value, name) {
-    return '<div class="publish-pills">' + items.map(function (it) {
-      var active = String(value) === String(it.id);
-      return '<button type="button" class="publish-pill' + (active ? ' active' : '') + '" data-action="' + action + '" data-value="' + esc(it.id) + '"' + (name ? ' data-group="' + esc(name) + '"' : '') + '>' + esc(it.label) + '</button>';
-    }).join('') + '</div>';
-  }
-
-  function publishMediaTileHtml(item, index) {
-    var isVideo = item.type === 'video';
-    return '<div class="publish-media-tile' + (isVideo ? ' is-video' : '') + (publishDraftState.cover === index && !publishDraftState.coverVideo ? ' is-cover' : '') + '" draggable="true" data-publish-photo-index="' + index + '">' +
-      (isVideo
-        ? '<video src="' + esc(item.url) + '" muted playsinline preload="metadata"></video><span class="publish-media-play">' + icon('play', 15) + '</span>'
-        : '<img src="' + esc(item.url) + '" alt="Фото ' + (index + 1) + '">') +
-      ((publishDraftState.cover === index && !publishDraftState.coverVideo) || (isVideo && publishDraftState.coverVideo) ? '<span class="publish-media-cover">Обложка</span>' : '') +
-      (isVideo ? '<span class="publish-media-duration">' + formatVideoDuration(item.duration) + '</span>' : '') +
-      '<button type="button" class="publish-media-remove" data-action="' + (isVideo ? 'publish-video-clear' : 'publish-media-remove') + '"' + (!isVideo ? ' data-index="' + index + '"' : '') + ' aria-label="Удалить">' + icon('x', 11) + '</button>' +
-      (!isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-set-cover" data-index="' + index + '">Сделать обложкой</button>' : '') +
-      (isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-video-cover">' + (publishDraftState.coverVideo ? 'Вернуть фото' : 'Сделать обложкой') + '</button>' : '') +
-    '</div>';
-  }
-
-  function formatVideoDuration(sec) {
-    sec = Math.max(0, Math.round(Number(sec) || 0));
-    return Math.floor(sec / 60) + ':' + pad(sec % 60);
-  }
-
-  function publishMediaGridHtml() {
-    var items = publishDraftState.photos || [];
-    var tiles = items.map(publishMediaTileHtml).join('');
-    if (publishVideo) {
-      var videoTile = publishMediaTileHtml({ type: 'video', url: publishVideo.url, duration: publishVideo.duration }, items.length);
-      tiles = publishDraftState.coverVideo ? videoTile + tiles : tiles + videoTile;
-    } else if (publishDraftState.videoName) {
-      var lostTile = '<div class="publish-media-tile publish-video-lost"><span class="publish-video-lost-icon">' + icon('video', 22) + '</span><b>' + esc(publishDraftState.videoName) + '</b><small>Видео нужно добавить заново</small><button type="button" class="publish-media-remove" data-action="publish-video-clear" aria-label="Убрать">' + icon('x', 11) + '</button></div>';
-      tiles = publishDraftState.coverVideo ? lostTile + tiles : tiles + lostTile;
-    }
-    if (items.length + (publishVideo || publishDraftState.videoName ? 1 : 0) < 10) {
-      tiles += '<button type="button" class="publish-media-add-tile" data-action="publish-media-add">' + icon('plus', 18) + '<b>' + (items.length ? 'Ещё фото' : 'Добавить фото') + '</b><span>или видео</span></button>';
-    }
-    return tiles;
-  }
-
-  function publishOptionRowsHtml() {
-    var rows = publishDraftState.optionRows || [];
-    return rows.map(function (o, i) {
-      return '<div class="publish-option-row" data-option-index="' + i + '">' +
-        '<span class="publish-option-icon">' + icon(i === 0 ? 'video' : 'diamond', 15) + '</span>' +
-        '<input class="publish-option-title" data-publish-option-title="' + i + '" maxlength="30" value="' + esc(o.title) + '" aria-label="Название опции">' +
-        '<label class="publish-option-price"><span>$</span><input type="number" min="3" max="50" step="0.5" data-publish-option-price="' + i + '" value="' + esc(o.price) + '" aria-label="Цена опции"></label>' +
-        '<label class="switch publish-option-switch"><input type="checkbox" data-publish-option-on="' + i + '" ' + (o.on ? 'checked' : '') + '><span class="switch-track"></span></label>' +
-        (i > 0 ? '<button type="button" class="publish-option-remove" data-action="publish-remove-option" data-index="' + i + '" aria-label="Удалить опцию">' + icon('x', 12) + '</button>' : '') +
-      '</div>';
-    }).join('');
-  }
-
-  function publishFormHtml(draft) {
-    var d = draft;
-    var cat = publishCategoryById(d.category);
-    var isAuction = d.mode === 'auction';
-    var photos = d.photos || [];
-    var titleCount = String(d.title || '').length;
-    var descCount = String(d.description || '').length;
-    var priceValue = isAuction ? d.startBid : d.price;
-    var rubValue = priceValue ? rub(Number(priceValue)) : '—';
-    var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
-    return '<div class="publish-shell">' +
-      '<header class="publish-head">' +
-        '<div class="publish-head-main"><div class="publish-kicker">Новый лот <span>·</span> <span id="publishStepLabel">Шаг 1 из 3</span></div><h2>Публикация объявления</h2><div class="publish-progress"><i class="done"></i><i class="active"></i><i></i></div></div>' +
-        '<button type="button" class="publish-close" data-action="close-publish" aria-label="Закрыть">' + icon('x', 19) + '</button>' +
-      '</header>' +
-      '<form class="publish-form" data-form="publish-lot" novalidate>' +
-        '<div class="publish-body">' +
-          '<div class="publish-main">' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
-              '<div class="publish-mode">' +
-                '<button type="button" class="publish-mode-btn' + (!isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="fixed">' + icon('bolt', 15) + 'Обычная продажа</button>' +
-                '<button type="button" class="publish-mode-btn' + (isAuction ? ' active' : '') + '" data-action="publish-mode" data-mode="auction">' + icon('gavel', 15) + 'Аукцион</button>' +
-              '</div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>70 символов — ровно две строки в карточке ленты.</p></div></div>' +
-              '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="70" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 3 дня для тебя" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/70</span></div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
-              '<div class="publish-editor">' +
-                '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
-                '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Расскажи о вещи, сроке носки, аромате и комплектации..." data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
-                '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
-                '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
-              '</div>' +
-              '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
-              '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
-              '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
-              '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>Нажми на плитку, чтобы загрузить фото или видео. Первое фото станет обложкой. Геолокация и модель телефона стираются автоматически. Фото до 10 МБ, видео до 50 МБ и 60 сек.</span></div>' +
-            '</section>' +
-            '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
-              '<div class="publish-section-head"><span class="publish-step">7</span><div><h3>Платные опции</h3><p>Допродажи, которые покупатель увидит в карточке.</p></div><button type="button" class="publish-options-toggle" id="publishOptionsToggle" data-action="publish-toggle-options" aria-expanded="false">Показать' + icon('chevronDown', 13) + '</button></div>' +
-              '<div class="publish-options-body" id="publishOptionsBody">' +
-                '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
-                '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 5 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
-                '<div class="publish-hint">До 5 платных опций. Видео-обзор включён по умолчанию, остальные добавляются выключенными.</div>' +
-              '</div>' +
-            '</section>' +
-          '</div>' +
-          '<aside class="publish-side">' +
-            '<section class="publish-inline-preview" id="publishInlinePreview">' +
-              '<div class="publish-inline-head"><span>' + icon('eye', 13) + 'Предпросмотр</span><button type="button" class="publish-inline-toggle" data-action="publish-inline-toggle" aria-expanded="true" aria-label="Свернуть предпросмотр">' + icon('minus', 14) + '</button></div>' +
-              '<div class="publish-inline-body" id="publishInlinePreviewBody"></div>' +
-            '</section>' +
-            '<section class="publish-section publish-price-section">' +
-              '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
-              '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
-                '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-                '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="number" min="5" max="500" step="0.01" value="' + esc(d.price) + '" placeholder="62.00"><em>USD</em></div>' +
-              '</div>' +
-              '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-                '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="number" min="5" max="500" step="0.01" value="' + esc(d.startBid) + '" placeholder="30.00"></div>' +
-                '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="number" min="5" max="500" step="0.01" value="' + esc(d.buyout) + '" placeholder="86.00"></div>' +
-                '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
-              '</div>' +
-              '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
-              '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
-              '<div class="publish-inline-error" id="publishPriceError"></div>' +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">5</span><div><h3>Параметры</h3><p>Без них лот не найдут в фильтрах.</p></div></div>' +
-              '<div class="publish-label">Категория</div>' + publishPillGroup('publish-category', PUBLISH_CATEGORY_OPTIONS.map(function (c) { return { id: c.id, label: c.label }; }), d.category) +
-              '<div id="publishSizeGroup" class="' + (cat.id === 'other' ? 'hidden' : '') + '"><div class="publish-label">Размер</div>' + publishPillGroup('publish-size', PUBLISH_SIZES.map(function (x) { return { id: x, label: x }; }), d.size) + '</div>' +
-              '<div id="publishFootGroup" class="' + (cat.id === 'stockings' || cat.id === 'socks' ? '' : 'hidden') + '"><div class="publish-label">Размер ноги</div>' + publishPillGroup('publish-foot-size', PUBLISH_FOOT_SIZES.map(function (x) { return { id: x, label: x }; }), d.footSize) + '</div>' +
-              '<div class="publish-label">Срок носки</div>' + publishPillGroup('publish-wear', PUBLISH_WEAR, d.wear) +
-              '<div class="publish-label">Аромат-сценарий</div>' + publishPillGroup('publish-scent', PUBLISH_SCENTS, d.scent) +
-            '</section>' +
-            '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">8</span><div><h3>Готовность</h3><p>Покупатель увидит срок отправки.</p></div></div>' +
-              '<div class="publish-delivery">' + PUBLISH_DELIVERY.map(function (x) {
-                return '<label class="publish-radio' + (d.delivery === x.id ? ' active' : '') + '"><input type="radio" name="delivery" value="' + x.id + '" ' + (d.delivery === x.id ? 'checked' : '') + '><span class="publish-radio-dot"></span><span>' + esc(x.label) + '</span></label>';
-              }).join('') + '</div>' +
-            '</section>' +
-            '<section class="publish-rules">' +
-              '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
-              '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
-              '<label class="publish-check publish-rules-check"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
-            '</section>' +
-          '</aside>' +
-        '</div>' +
-        '<footer class="publish-foot">' +
-          '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
-          '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
-          '<div class="publish-foot-actions"><button type="submit" class="publish-submit" id="publishSubmit" disabled>Опубликовать ' + icon('send', 15) + '</button></div>' +
-        '</footer>' +
-      '</form>' +
-    '</div>';
-  }
-
-  function openPublishModal(editId, keepVideo) {
-    if (guardAuth({ type: 'publish', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.sell)) return;
-    if (!keepVideo) editingPublishLotId = editId || null;
-    if (!keepVideo && !editId && state.publishDraft && state.publishDraft.editingId) state.publishDraft = null;
-    var restored = !!state.publishDraft;
-    var draftSnapshot = state.publishDraft || null;
-    publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
-    if (!keepVideo) publishVideo = null;
-    openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
-    startPublishAutosave();
-    updatePublishCounter();
-    updatePublishPricing();
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
-    if (restored) toast(editingPublishLotId ? 'Редактирование лота' : 'Черновик восстановлен', 'info');
-  }
-
-  function closePublishModal() {
-    savePublishDraft(true);
-    var backdrop = document.querySelector('#modalRoot .modal-backdrop');
-    if (!backdrop) {
-      closeModal();
-      toast('Черновик сохранён', 'info');
-      return;
-    }
-    backdrop.classList.add('publish-closing');
-    setTimeout(function () {
-      closeAllModals();
-      toast('Черновик сохранён', 'info');
-    }, 180);
-  }
-
-  function startPublishAutosave() {
-    if (publishDraftTimer) clearInterval(publishDraftTimer);
-    publishDraftTimer = setInterval(function () {
-      if (!document.querySelector('.publish-modal')) return;
-      savePublishDraft(false);
-    }, 1000);
-  }
-
-  function stopPublishAutosave() {
-    if (publishDraftTimer) { clearInterval(publishDraftTimer); publishDraftTimer = null; }
-  }
-
-  function collectPublishForm() {
-    var form = document.querySelector('form[data-form="publish-lot"]');
-    if (!form || !publishDraftState) return publishDraftState;
-    var d = publishDraftState;
-    var get = function (name) { var el = form.querySelector('[name="' + name + '"]'); return el ? el.value : ''; };
-    d.title = String(get('title') || '');
-    var descEl = $('#publishDesc');
-    d.description = descEl ? String(descEl.innerText || descEl.textContent || '').replace(/\u00a0/g, ' ').trim() : d.description;
-    d.descriptionHtml = descEl ? sanitizeRichTextHtml(descEl.innerHTML) : (d.descriptionHtml || '');
-    d.price = String(get('price') || '');
-    d.startBid = String(get('startBid') || '');
-    d.buyout = String(get('buyout') || '');
-    var delivery = form.querySelector('[name="delivery"]:checked');
-    if (delivery) d.delivery = delivery.value;
-    var packaging = form.querySelector('[name="packaging"]');
-    if (packaging) { d.packaging = !!packaging.checked; state.user.packaging = d.packaging; }
-    var rules = form.querySelector('[name="rules"]');
-    if (rules) d.rules = !!rules.checked;
-    return d;
-  }
-
-  function savePublishDraft(force) {
-    if (!publishDraftState) return;
-    collectPublishForm();
-    var snapshot = Object.assign({}, publishDraftState, {
-      photos: (publishDraftState.photos || []).slice(0, 10),
-      videoName: publishVideo ? publishVideo.name : (publishDraftState.videoName || ''),
-      videoDuration: publishVideo ? publishVideo.duration : (publishDraftState.videoDuration || 0),
-      editingId: editingPublishLotId || '',
-      savedAt: Date.now()
-    });
-    delete snapshot.optionUrls;
-    state.publishDraft = snapshot;
-    try {
-      saveState();
-    } catch (e) {
-      /* Quota can be tight with photos; the text draft still survives in memory. */
-    }
-  }
-
-  function updatePublishCounter() {
-    var title = $('#publishTitle');
-    var titleCount = $('#publishTitleCount');
-    if (title && titleCount) titleCount.textContent = String(title.value || '').length + '/70';
-    var desc = $('#publishDesc');
-    var descCount = $('#publishDescCount');
-    if (desc && descCount) descCount.textContent = String(desc.innerText || '').length + '/500';
-    syncPublishSubmitState();
-    var step = $('#publishStepLabel');
-    if (step) {
-      var filled = (publishDraftState.title ? 1 : 0) + (publishDraftState.description ? 1 : 0) + (publishDraftState.photos.length ? 1 : 0);
-      step.textContent = 'Шаг ' + clamp(filled, 1, 3) + ' из 3';
-      $$('.publish-progress i').forEach(function (bar, i) {
-        bar.className = filled >= 3 ? 'done' : (i < filled ? 'done' : (i === filled ? 'active' : ''));
-      });
-    }
-  }
-
-  function updatePublishPricing() {
-    if (!publishDraftState) return;
-    var form = document.querySelector('form[data-form="publish-lot"]');
-    if (!form) return;
-    var auction = publishDraftState.mode === 'auction';
-    var raw = auction ? form.querySelector('[name="startBid"]').value : form.querySelector('[name="price"]').value;
-    var val = Number(raw);
-    var rubEl = $('#publishRub');
-    var payoutEl = $('#publishPayout');
-    if (rubEl) rubEl.textContent = isFinite(val) && val > 0 ? rub(val) : '—';
-    if (payoutEl) payoutEl.textContent = (isFinite(val) && val > 0 ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
-  }
-
-  function checkPublishContactLive() {
-    if (!publishDraftState) return false;
-    var title = String((($('#publishTitle') || {}).value) || '');
-    var descEl = $('#publishDesc');
-    var desc = descEl ? String(descEl.innerText || '') : '';
-    var bad = DLP_REGEX.test(title + ' ' + desc);
-    var edge = document.querySelector('.publish-editor');
-    if (edge) edge.classList.toggle('is-error', bad);
-    var box = $('#publishDlpError');
-    if (box) box.classList.toggle('show', bad);
-    return bad;
-  }
-
-  function setPublishMode(mode) {
-    if (!publishDraftState) return;
-    publishDraftState.mode = mode === 'auction' ? 'auction' : 'fixed';
-    var fixed = $('#publishFixedPrice');
-    var auction = $('#publishAuctionPrice');
-    if (fixed) { fixed.classList.toggle('is-collapsed', publishDraftState.mode === 'auction'); fixed.classList.toggle('is-open', publishDraftState.mode !== 'auction'); }
-    if (auction) { auction.classList.toggle('is-collapsed', publishDraftState.mode !== 'auction'); auction.classList.toggle('is-open', publishDraftState.mode === 'auction'); }
-    $$('.publish-mode-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === publishDraftState.mode); });
-    updatePublishPricing();
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
-    savePublishDraft(false);
-  }
-
-  function refreshPublishMedia() {
-    var grid = $('#publishMediaGrid');
-    if (grid) grid.innerHTML = publishMediaGridHtml();
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
-  }
-
-  function reorderPublishPhotos(from, to) {
-    if (!publishDraftState) return;
-    var photos = publishDraftState.photos || [];
-    if (from == null || to == null || from === to || from < 0 || from >= photos.length || to < 0 || to >= photos.length) return;
-    var moved = photos.splice(from, 1)[0];
-    photos.splice(to, 0, moved);
-    if (publishDraftState.cover === from) publishDraftState.cover = to;
-    else if (from < publishDraftState.cover && to >= publishDraftState.cover) publishDraftState.cover--;
-    else if (from > publishDraftState.cover && to <= publishDraftState.cover) publishDraftState.cover++;
-    refreshPublishMedia();
-    savePublishDraft(false);
-  }
-
-  function refreshPublishOptions() {
-    var box = $('#publishOptions');
-    if (box) box.innerHTML = publishOptionRowsHtml();
-    var add = $('[data-action="publish-add-option"]');
-    if (add) add.disabled = (publishDraftState.optionRows || []).length >= 5;
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
-    savePublishDraft(false);
-  }
-
-  function refreshPublishCategory() {
-    var cat = publishCategoryById(publishDraftState.category);
-    var size = $('#publishSizeGroup');
-    var hideSize = cat.id === 'other';
-    if (size) size.classList.toggle('hidden', hideSize);
-    var foot = $('#publishFootGroup');
-    if (foot) foot.classList.toggle('hidden', !(cat.id === 'stockings' || cat.id === 'socks'));
-    $$('[data-action="publish-category"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.category); });
-    updatePublishInlinePreview();
-    syncPublishSubmitState();
-  }
-
-  function videoMeta(file, callback) {
-    var url = URL.createObjectURL(file);
-    var video = document.createElement('video');
-    video.preload = 'metadata';
-    video.onloadedmetadata = function () {
-      var duration = Number(video.duration) || 0;
-      URL.revokeObjectURL(url);
-      callback(duration);
-    };
-    video.onerror = function () { URL.revokeObjectURL(url); callback(0); };
-    video.src = url;
-  }
-
-  function handlePublishMediaFiles(files) {
-    if (!files || !files.length) return;
-    var list = Array.prototype.slice.call(files);
-    var photos = publishDraftState.photos || [];
-    var free = 10 - photos.length - (publishVideo ? 1 : 0);
-    if (free <= 0) { toast('Можно загрузить не более 10 файлов', 'error'); return; }
-    if (list.length > free) toast('Добавлено только ' + free + ' файлов (максимум 10)', 'info');
-    var pendingImages = 0;
-    var finished = 0;
-    var accepted = [];
-    list.slice(0, free).forEach(function (file) {
-      if (/^video\//.test(file.type)) {
-        if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) { toast('Видео: MP4, MOV или WebM', 'error'); return; }
-        if (publishVideo) { toast('Видео-обложка уже добавлена', 'info'); return; }
-        if (file.size > 50 * 1024 * 1024) { toast('Видео больше 50 МБ', 'error'); return; }
-        videoMeta(file, function (duration) {
-          if (duration < 5 || duration > 60) { toast('Видео должно быть от 5 до 60 секунд', 'error'); return; }
-          publishVideo = { url: URL.createObjectURL(file), name: file.name, duration: duration };
-          publishDraftState.videoName = file.name;
-          publishDraftState.videoDuration = duration;
-          refreshPublishMedia();
-          savePublishDraft(false);
-          toast('Видео-обложка добавлена', 'success');
-        });
-        return;
-      }
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Формат фото: JPG, PNG или WEBP', 'error'); return; }
-      if (file.size > 10 * 1024 * 1024) { toast('Фото больше 10 МБ', 'error'); return; }
-      pendingImages++;
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        compressImage(file, 1600, 1600, 0.82, function (data) {
-          if (data) accepted.push({ type: 'image', url: data });
-          finished++;
-          if (finished === pendingImages + (publishVideo ? 0 : 0)) {
-            if (accepted.length) {
-              publishDraftState.photos = photos.concat(accepted).slice(0, 10);
-              if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
-              refreshPublishMedia();
-              savePublishDraft(false);
-              toast('Фото добавлены', 'success');
-            }
-          }
-        });
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); finished++; toast('Не удалось прочитать ' + file.name, 'error'); };
-      img.src = url;
-      return;
-    });
-  }
-
-  function updatePublishRules() {
-    if (!publishDraftState) return;
-    var form = document.querySelector('form[data-form="publish-lot"]');
-    var rules = form && form.querySelector('[name="rules"]');
-    if (rules) publishDraftState.rules = !!rules.checked;
-    var rulesCheck = document.querySelector('.publish-rules-check');
-    if (rulesCheck) rulesCheck.classList.toggle('is-checked', !!(rules && rules.checked));
-    syncPublishSubmitState();
-  }
-
-  function publishIsReady() {
-    if (!publishDraftState) return false;
-    var d = collectPublishForm();
-    if (!d || !d.rules) return false;
-    var title = String(d.title || '').trim();
-    var description = String(d.description || '').trim();
-    if (title.length < 10 || title.length > 70) return false;
-    if (description.length < 30 || description.length > 500) return false;
-    if (DLP_REGEX.test(title + ' ' + description)) return false;
-    if (!(d.photos || []).length) return false;
-    var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > 500) return false;
-    if (d.mode === 'auction') {
-      var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > 500) return false;
-    }
-    return (d.optionRows || []).every(function (o) {
-      var p = Number(o.price);
-      return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
-    });
-  }
-
-  function syncPublishSubmitState() {
-    var submit = $('#publishSubmit');
-    if (!submit) return;
-    var ready = publishIsReady() && !publishSubmitting;
-    var wasDisabled = submit.disabled;
-    submit.disabled = !ready;
-    submit.classList.toggle('is-ready', !!ready);
-    if (ready && wasDisabled) {
-      submit.classList.remove('is-ready-pulse');
-      void submit.offsetWidth;
-      submit.classList.add('is-ready-pulse');
-      setTimeout(function () { submit.classList.remove('is-ready-pulse'); }, 900);
-    }
-  }
-
-  function publishFieldError(message, selector) {
-    var box = $('#publishFormError');
-    if (box) { box.innerHTML = icon('alert', 13) + '<span>' + esc(message) + '</span>'; box.classList.add('show'); }
-    if (selector) {
-      var field = $(selector);
-      if (field) {
-        field.classList.add('is-error');
-        try { field.scrollIntoView({ behavior: 'smooth', block: 'center' }); field.focus({ preventScroll: true }); } catch (e) {}
-      }
-    }
-    toast(message, 'error');
-  }
-
-  function clearPublishErrors() {
-    var box = $('#publishFormError');
-    if (box) { box.classList.remove('show'); box.innerHTML = ''; }
-    $$('.is-error', document.querySelector('.publish-modal') || document).forEach(function (el) { if (el.closest && el.closest('.publish-modal')) el.classList.remove('is-error'); });
-  }
-
-  function submitPublishLot(form) {
-    if (publishSubmitting) return;
-    clearPublishErrors();
-    collectPublishForm();
-    var d = publishDraftState;
-    var title = String(d.title || '').trim();
-    var description = String(d.description || '').trim();
-    if (title.length < 10) return publishFieldError('Заголовок: от 10 до 70 символов', '#publishTitle');
-    if (title.length > 70) return publishFieldError('Заголовок: не больше 70 символов', '#publishTitle');
-    if (description.length < 30) return publishFieldError('Описание: от 30 до 500 символов', '#publishDesc');
-    if (description.length > 500) return publishFieldError('Описание: не больше 500 символов', '#publishDesc');
-    if (DLP_REGEX.test(title + ' ' + description)) {
-      var dlp = $('#publishDlpError');
-      if (dlp) dlp.classList.add('show');
-      return publishFieldError('Упоминание контактов запрещено, публикация заблокирована', '#publishDesc');
-    }
-    if (!(d.photos || []).length) return publishFieldError('Добавь хотя бы одно фото', '#publishMediaInput');
-    var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > 500) return publishFieldError('Цена лота — от $5 до $500', d.mode === 'auction' ? '#publishStartBid' : '#publishPrice');
-    if (d.mode === 'auction') {
-      var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > 500) return publishFieldError('Блиц-цена должна быть не ниже стартовой и не выше $500', '#publishBuyout');
-    }
-    if (!d.rules) return publishFieldError('Подтверди, что медиа и текст соответствуют правилам');
-    if (!publishDraftState.optionRows.every(function (o) {
-      var p = Number(o.price);
-      return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
-    })) return publishFieldError('Платная опция: название до 30 символов, цена от $3 до $50');
-
-    publishSubmitting = true;
-    var submit = $('#publishSubmit');
-    if (submit) { submit.classList.add('is-loading'); submit.disabled = true; submit.innerHTML = '<span class="publish-spinner"></span>Публикуем…'; }
-    $$('.publish-modal input, .publish-modal button, .publish-modal [contenteditable]').forEach(function (el) { el.disabled = true; el.setAttribute('contenteditable', 'false'); });
-
-    setTimeout(function () {
-      try {
-        var cat = publishCategoryById(d.category);
-        var photoUrls = (d.photos || []).slice(0, 10).map(function (p) { return p.url; });
-        var videoUrl = publishVideo ? publishVideo.url : '';
-        var wear = publishWearById(d.wear);
-        var scent = publishScentById(d.scent);
-        var hideSize = cat.id === 'other';
-        var lotSize = hideSize ? '' : d.size;
-        var lotTags = [lotSize, wear.label, d.scent === 'none' ? '' : scent.label].filter(Boolean);
-        var lotId = uid('lot');
-        var lot = {
-          id: lotId,
-          title: title,
-          category: cat.category,
-          subcategory: cat.subcategory,
-          scent: d.scent,
-          wear: d.wear,
-          price: round2(price),
-          sellerId: 'me',
-          rating: Number(state.user.rating) || 5,
-          reviews: 0,
-          images: photoUrls,
-          videoCover: (d.coverVideo ? videoUrl : '') || '',
-          tags: lotTags,
-          description: description,
-          descriptionHtml: sanitizeRichTextHtml(d.descriptionHtml || ''),
-          options: { perfume: true, video: !!(d.optionRows[0] && d.optionRows[0].on), vacuum: !!d.packaging },
-          paidOptions: (d.optionRows || []).map(function (o) { return { title: o.title, price: Number(o.price), on: o.on, duration: Number(o.duration) || 0 }; }),
-          status: 'active',
-          stock: 1,
-          views: 0,
-          favorites: 0,
-          delivery: d.delivery,
-          packaging: !!d.packaging,
-          size: lotSize,
-          footSize: d.footSize,
-          createdAt: Date.now()
-        };
-        var destination = '#/product/' + encodeURIComponent(lotId);
-        if (editingPublishLotId) {
-          var existing = state.lots.filter(function (l) { return l.id === editingPublishLotId; })[0];
-          if (existing) {
-            lot.id = existing.id;
-            lot.createdAt = existing.createdAt || Date.now();
-            lot.views = existing.views || 0;
-            lot.favorites = existing.favorites || 0;
-            state.lots = state.lots.map(function (l) { return l.id === existing.id ? lot : l; });
-            destination = '#/product/' + encodeURIComponent(existing.id);
-          } else {
-            state.lots.unshift(lot);
-          }
-        } else {
-          state.lots.unshift(lot);
-        }
-        if (d.mode === 'auction') {
-          var auc = {
-            id: uid('auc'),
-            title: title,
-            category: cat.category,
-            subcategory: cat.subcategory,
-            sellerId: 'me',
-            images: photoUrls,
-            description: description,
-            startPrice: round2(price),
-            currentBid: round2(price),
-            minStep: Math.max(1, round2(price * 0.05)),
-            buyout: round2(Number(d.buyout)),
-            endsAt: Date.now() + Number(d.duration) * 3600 * 1000,
-            status: 'live',
-            bids: []
-          };
-          state.auctions.unshift(auc);
-          lot.auctionId = auc.id;
-          destination = '#/auction/' + encodeURIComponent(auc.id);
-        }
-        state.publishDraft = null;
-        publishDraftState = null;
-        publishVideo = null;
-        editingPublishLotId = null;
-        state.user.deals = Number(state.user.deals) || 0;
-        saveState();
-        updateHeader();
-        closeModal();
-        toast(d.mode === 'auction' ? 'Аукцион опубликован' : 'Объявление опубликовано', 'success');
-        navigateTo(destination);
-      } catch (err) {
-        publishSubmitting = false;
-        toast('Не удалось опубликовать лот', 'error');
-      }
-    }, 720);
-  }
-
-
-  function publishInlinePreviewHtml() {
-    if (!publishDraftState) return '';
-    var d = publishDraftState;
-    var auction = d.mode === 'auction';
-    var photos = d.photos || [];
-    var coverIndex = clamp(Number(d.cover) || 0, 0, Math.max(0, photos.length - 1));
-    var cover = photos[coverIndex];
-    var showVideo = !!(publishVideo && (d.coverVideo || !cover));
-    var media = '';
-    if (showVideo) {
-      media = '<video src="' + esc(publishVideo.url) + '" muted playsinline preload="metadata"></video><span class="publish-inline-badge">' + icon('play', 10) + 'Видео-обложка</span>';
-    } else if (cover) {
-      media = '<img src="' + esc(cover.url) + '" alt="">';
-    } else {
-      media = '<span class="publish-inline-placeholder">' + icon('image', 22) + '<small>Фото скоро появится</small></span>';
-    }
-    var priceValue = auction ? Number(d.startBid) : Number(d.price);
-    var priceLine = isFinite(priceValue) && priceValue > 0 ? money(priceValue) + ' USDT' : (auction ? 'Стартовая ставка' : 'Цена не указана');
-    var cat = publishCategoryById(d.category);
-    var chips = [cat ? cat.label : '', d.size].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
-    var buyout = auction && d.buyout ? '<div class="publish-inline-buyout">Блиц-выкуп: <b>' + money(Number(d.buyout) || 0) + ' USDT</b></div>' : '';
-    var opted = (d.optionRows || []).filter(function (o) { return o.on; });
-    var options = opted.length ? '<div class="publish-inline-options">' + opted.map(function (o) { return '<span>+' + esc(o.title) + '</span>'; }).join('') + '</div>' : '';
-    return '<div class="publish-inline-media">' + media + '</div>' +
-      '<div class="publish-inline-title">' + esc(String(d.title || '').trim() || 'Название объявления') + '</div>' +
-      '<div class="publish-inline-price"><b>' + priceLine + '</b>' + (chips ? '<span class="publish-inline-chips">' + chips + '</span>' : '') + '</div>' +
-      buyout + options +
-      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim().slice(0, 96) || 'Описание появится здесь по мере заполнения формы.') + '</div>';
-  }
-
-  function updatePublishInlinePreview() {
-    var body = $('#publishInlinePreviewBody');
-    if (!body || !publishDraftState) return;
-    body.innerHTML = publishInlinePreviewHtml();
-  }
-
-  function openPublishPreview() {
-    collectPublishForm();
-    var d = publishDraftState;
-    var cat = publishCategoryById(d.category);
-    var price = d.mode === 'auction' ? (Number(d.startBid) || 0) : (Number(d.price) || 0);
-    var mock = {
-      id: 'preview',
-      title: d.title || 'Название товара',
-      category: cat.category,
-      subcategory: cat.subcategory,
-      scent: d.scent,
-      wear: d.wear,
-      price: price,
-      sellerId: 'me',
-      rating: Number(state.user.rating) || 5,
-      reviews: Number(state.user.reviews) || 0,
-      images: (d.photos || []).map(function (p) { return p.url; }),
-      videoCover: d.coverVideo && publishVideo ? publishVideo.url : '',
-      description: d.description,
-      tags: []
-    };
-    var previewMedia = (mock.images || []).map(function (src, i) {
-      return '<img src="' + esc(src) + '" alt="Фото ' + (i + 1) + '">';
-    }).join('');
-    if (publishVideo) {
-      previewMedia += '<video src="' + esc(publishVideo.url) + '" controls autoplay muted loop playsinline></video>';
-    }
-    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, {}) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + (cat.id === 'other' ? '' : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
-  }
-
-  function shareProfileLink(sellerId) {
-    var path = sellerId && sellerId !== 'me' ? '#/seller/' + encodeURIComponent(sellerId) : '#/profile';
-    var url = location.origin + location.pathname + path;
-    copyText(url, 'Ссылка скопирована');
-  }
-
-
-  /* ============================================================
-     Profile settings & lot actions
-     ============================================================ */
-
-  function profileSettingsTabHtml() {
-    return '<div class="profile-settings-tabs" role="tablist">' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">Внешний вид и профиль</button>' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">Способы доставки</button>' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">Безопасность и аккаунт</button>' +
-    '</div>';
-  }
-
-  function profileSettingsPanelsHtml() {
-    var user = state.user;
-    var banner = profileBannerTemp === undefined ? (user.banner || '') : profileBannerTemp;
-    var bannerPos = profileBannerPosTemp === undefined ? (Number(user.bannerPosition) || 50) : profileBannerPosTemp;
-    var avatar = profileAvatarTemp === undefined ? (user.avatar || '') : profileAvatarTemp;
-    var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
-    var seller = profileSellerFromUser();
-    var delivery = user.delivery || {};
-    return '<div class="profile-settings-panel' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-profile-panel="appearance">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Баннер профиля</div>' +
-          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 22) + '<small>16:9 · JPG, PNG, WEBP · до 4 МБ</small></span>' +
-            '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 13) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove">Удалить баннер</button></div>' +
-          '</div>' +
-          '<input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
-        '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Аватар</div><div class="profile-avatar-edit">' +
-          '<div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div>' +
-          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 13) + 'Загрузить фото</button><button type="button" class="btn btn-secondary profile-avatar-remove" data-action="profile-avatar-reset" title="Удалить фото" aria-label="Удалить фото">' + icon('trash', 15) + '</button></div>' +
-          '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
-        '</div></div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
-          '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока открыт спор по сделке.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
-        '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">О себе <span id="profileBioCount">' + String(user.bio || '').length + '/160</span></div>' +
-          '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
-          '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Способы доставки</div>' +
-          '<p class="profile-settings-lead">Отметьте варианты доставки, которые вы используете для отправки заказов</p>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>5Post</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Яндекс</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>CDEK ID</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryOzon" ' + (delivery.ozon !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Ozon доставка</span></label>' +
-        '</div>' +
-      '</div>' +
-      '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Резервный ключ</div><div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Смена пароля</div>' +
-          (state.auth.passwordHash ? '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileCurrentPassword" name="currentPassword" placeholder="Текущий пароль" autocomplete="current-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileCurrentPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' : '<div class="profile-settings-hint">Пароль ещё не установлен — можно задать новый.</div>') +
-          '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileNewPassword" name="newPassword" placeholder="Новый пароль: минимум 8 символов, буквы и цифры" autocomplete="new-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileNewPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' +
-          '<div class="profile-settings-hint">Оставь поле пустым, если не меняешь пароль.</div>' +
-        '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Уведомления</div>' +
-          '<label class="profile-settings-toggle"><span>Сообщения в чатах</span><span class="switch"><input type="checkbox" name="notifyMessages" ' + (state.settings.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
-          '<label class="profile-settings-toggle"><span>Статусы заказов</span><span class="switch"><input type="checkbox" name="notifyOrders" ' + (state.settings.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
-        '</div>' +
-      '</div>';
-  }
-
-  function profileSettingsHtml() {
-    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">Баннер, описание, способы доставки и безопасность</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
-      '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
-      '</div>' +
-      '<div class="profile-settings-foot"><button type="submit" class="btn btn-primary" id="profileSettingsSave">Сохранить и закрыть</button></div></form>';
-  }
-
-  function openProfileSettings() {
-    if (guardAuth({ type: 'profile', href: '#/profile' }, AUTH_GATE_COPY.account)) return;
-    profileSettingsTab = 'appearance';
-    profileBannerTemp = undefined;
-    profileBannerPosTemp = undefined;
-    profileAvatarTemp = undefined;
-    profileSettingsDirty = false;
-    profileSettingsSaving = false;
-    openModal(profileSettingsHtml(), { className: 'profile-settings-modal', wide: true });
-  }
-
-  function markProfileSettingsDirty() {
-    profileSettingsDirty = true;
-  }
-
-  function profileSettingsError(message) {
-    var box = $('#profileSettingsError');
-    if (box) { box.innerHTML = icon('alert', 13) + '<span>' + esc(message) + '</span>'; box.classList.add('show'); }
-    toast(message, 'error');
-  }
-
-  function saveProfileSettings(form, opts) {
-    opts = opts || {};
-    if (profileSettingsSaving) return;
-    var nickname = String((form.nickname || {}).value || '').trim();
-    var bio = String((form.bio || {}).value || '').trim();
-    var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
-    if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) return profileSettingsError('Никнейм: 3–24 символов, только буквы и цифры');
-    if (DLP_REGEX.test(nickname + ' ' + bio)) return profileSettingsError('Убери контакты и ссылки из профиля');
-    if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока открыт спор');
-    var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
-    if (reserved.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Этот никнейм зарезервирован администрацией');
-    if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
-    if (bio.length > 160) return profileSettingsError('О себе: не больше 160 символов');
-    var newPassword = String((form.newPassword || {}).value || '');
-    if (newPassword) {
-      if (newPassword.length < 8 || !/[A-Za-zА-Яа-я]/.test(newPassword) || !/\d/.test(newPassword)) return profileSettingsError('Новый пароль: минимум 8 символов, буквы и цифры');
-      if (state.auth.passwordHash) {
-        var current = String((form.currentPassword || {}).value || '');
-        if (hashAuthPassword(current, state.auth.salt) !== state.auth.passwordHash) return profileSettingsError('Текущий пароль неверный');
-      } else {
-        state.auth.salt = uid('salt');
-        state.auth.passwordHash = hashAuthPassword(newPassword, state.auth.salt);
-      }
-      if (state.auth.passwordHash && state.auth.salt) state.auth.passwordHash = hashAuthPassword(newPassword, state.auth.salt);
-    }
-    profileSettingsSaving = true;
-    var save = $('#profileSettingsSave');
-    if (save) { save.disabled = true; save.textContent = 'Сохраняем…'; }
-    state.user.nickname = nickname;
-    if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
-    state.user.bio = bio;
-    if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
-    if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
-    if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
-    state.user.delivery = {
-      '5post': !!(form.delivery5post && form.delivery5post.checked),
-      yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
-      cdek: !!(form.deliveryCdek && form.deliveryCdek.checked),
-      ozon: !!(form.deliveryOzon && form.deliveryOzon.checked)
-    };
-    if (form.notifyMessages) state.settings.notifyMessages = !!form.notifyMessages.checked;
-    if (form.notifyOrders) state.settings.notifyOrders = !!form.notifyOrders.checked;
-    saveState();
-    updateHeader();
-    profileSettingsDirty = false;
-    closeProfileSettingsAnimated();
-    render();
-    toast('Настройки профиля сохранены', 'success');
-  }
-
-  function openProfileLotMenu(id) {
-    var lot = state.lots.filter(function (l) { return l.id === id; })[0];
-    if (!lot) return;
-    var paused = (lot.status || 'active') === 'paused';
-    var hasDeal = state.orders.some(function (o) { return (o.items || []).some(function (it) { return it.lotId === lot.id; }); });
-    var lotAuction = state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0];
-    var hasBid = !!(lotAuction && lotAuction.bids && lotAuction.bids.length);
-    var removeAction = hasDeal || hasBid ? 'profile-archive-lot' : 'profile-delete-lot';
-    var removeLabel = hasDeal || hasBid ? 'Переместить в архив' : ((lot.status || 'active') === 'draft' ? 'Удалить черновик' : 'Удалить объявление');
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + money(lot.price) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body profile-lot-menu">' +
-        '<button type="button" class="profile-lot-menu-row" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">' + icon('edit', 16) + '<span>Редактировать</span>' + icon('chevronRight', 14) + '</button>' +
-        '<button type="button" class="profile-lot-menu-row" data-action="profile-toggle-pause" data-id="' + esc(lot.id) + '">' + icon(paused ? 'play' : 'clock', 16) + '<span>' + (paused ? 'Снять с паузы' : 'Поставить на паузу') + '</span>' + icon('chevronRight', 14) + '</button>' +
-        '<button type="button" class="profile-lot-menu-row danger" data-action="' + removeAction + '" data-id="' + esc(lot.id) + '">' + icon(hasDeal || hasBid ? 'archive' : 'trash', 16) + '<span>' + removeLabel + '</span>' + icon('chevronRight', 14) + '</button>' +
-      '</div>', { narrow: true });
-  }
-
-  function editLotInPublish(id) {
-    var lot = state.lots.filter(function (l) { return l.id === id; })[0];
-    if (!lot) return;
-    var catOpt = PUBLISH_CATEGORY_OPTIONS.filter(function (c) { return c.subcategory === lot.subcategory; })[0] || publishCategoryById('set');
-    var options = lot.paidOptions && lot.paidOptions.length ? lot.paidOptions.map(function (o, i) {
-      return { id: 'opt-' + i, title: o.title, price: String(o.price), on: o.on !== false, builtin: i === 0, videoName: '', duration: o.duration || 0 };
-    }) : defaultPublishDraft().optionRows;
-    state.publishDraft = normalizePublishDraft({
-      mode: lot.auctionId ? 'auction' : 'fixed',
-      title: lot.title,
-      description: lot.description,
-      descriptionHtml: lot.descriptionHtml || '',
-      price: String(lot.price),
-      startBid: String(lot.price),
-      buyout: lot.auctionId ? String((state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0] || {}).buyout || lot.price) : '',
-      category: catOpt.id,
-      size: lot.size || 'M',
-      wear: lot.wear || '1-2',
-      scent: lot.scent || 'natural',
-      photos: (lot.images || []).map(function (url) { return { type: 'image', url: url }; }),
-      cover: 0,
-      optionRows: options,
-      delivery: lot.delivery || 'ready',
-      packaging: lot.packaging !== false,
-      rules: true
-    });
-    closeAllModals();
-    openPublishModal(lot.id);
   }
 
   /* ============================================================
@@ -7722,131 +4201,17 @@
     var handled = true;
 
     switch (action) {
-      case 'age-gate-confirm':
-        setAgeGateStatus('adult');
-        render();
-        break;
-      case 'age-gate-deny':
-        setAgeGateStatus('blocked');
-        document.body.classList.remove('auth-mode', 'auth-input-focus');
-        render();
-        break;
       case 'close-modal':
         closeModal();
         break;
       case 'close-filters':
         document.body.classList.remove('filters-open');
         break;
-      case 'auth-mode':
-        authUi.mode = el.getAttribute('data-mode') === 'login' ? 'login' : 'signup';
-        authUi.step = 'form';
-        authUi.signupStep = 'form';
-        authUi.error = '';
-        authUi.loading = false;
-        authUi.fieldErrors = {};
-        authUi.ageOk = false;
-        authUi.emailSent = false;
-        authUi.openEmail = false;
-        authUi.values = {};
-        renderAuthNow();
-        break;
-      case 'auth-close':
-        closeAuthGate();
-        break;
-      case 'auth-signup-anon':
-        authUi.signupStep = 'nickname';
-        authUi.error = '';
-        authUi.fieldErrors = {};
-        renderAuthNow();
-        break;
-      case 'auth-signup-back':
-        authUi.signupStep = authUi.signupStep === 'password' ? 'nickname' : 'choose';
-        authUi.error = '';
-        authUi.fieldErrors = {};
-        authUi.ageOk = false;
-        renderAuthNow();
-        break;
-      case 'open-auth':
-        openAuthGate(null, AUTH_GATE_COPY.general);
-        break;
-      case 'auth-slide':
-        restartAuthSliderFrom(Number(el.getAttribute('data-index')) || 0);
-        break;
-      case 'auth-toggle-password': {
-        var pwTarget = $('#' + el.getAttribute('data-target'));
-        if (pwTarget) {
-          var showPw = pwTarget.type === 'password';
-          pwTarget.type = showPw ? 'text' : 'password';
-          el.innerHTML = icon(showPw ? 'eyeOff' : 'eye', 16);
-          el.setAttribute('aria-label', showPw ? 'Скрыть пароль' : 'Показать пароль');
-          try { pwTarget.focus({ preventScroll: true }); } catch (err) {}
-        }
-        break;
-      }
-      case 'auth-forgot':
-        authUi.step = 'forgot';
-        authUi.forgotTab = 'key';
-        authUi.error = '';
-        authUi.loading = false;
-        authUi.fieldErrors = {};
-        authUi.emailSent = false;
-        renderAuthNow();
-        break;
-      case 'auth-back':
-        authUi.step = 'form';
-        authUi.error = '';
-        authUi.loading = false;
-        authUi.fieldErrors = {};
-        authUi.emailSent = false;
-        renderAuthNow();
-        break;
-      case 'auth-legal':
-        openLegalSheet(el.getAttribute('data-doc'));
-        break;
-      case 'auth-quick':
-        openQuickAuth(el.getAttribute('data-method') === 'ton' ? 'ton' : 'telegram');
-        break;
-      case 'auth-copy-key': {
-        copyText(state.auth.recoveryKey || '', 'Секретный ключ скопирован');
-        el.classList.add('is-copied');
-        el.innerHTML = icon('check', 15) + 'Скопировано';
-        if (authCopyTimer) clearTimeout(authCopyTimer);
-        authCopyTimer = setTimeout(function () {
-          if (!el || !el.isConnected) return;
-          el.classList.remove('is-copied');
-          el.innerHTML = icon('copy', 15) + 'Копировать код';
-        }, 2200);
-        break;
-      }
-      case 'auth-download-key':
-        downloadRecoveryKeyFile();
-        break;
-      case 'auth-enter': {
-        var savedBox = $('#authKeySaved');
-        if (!savedBox || !savedBox.checked) {
-          toast('Сначала подтвердите, что сохранили ключ', 'error');
-          break;
-        }
-        state.auth.authenticated = true;
-        state.auth.pendingKey = false;
-        saveState();
-        completeAuthEntry('Добро пожаловать на NOSHENO');
-        break;
-      }
-      case 'logout':
-        openLogoutModal();
-        break;
-      case 'confirm-logout':
-        authLogout();
-        break;
-      case 'delete-account':
-        openDeleteAccountModal();
-        break;
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
         break;
       case 'reset-filters':
-        state.ui.filters = { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' };
+        state.ui.filters = { wear: 'all', categories: [], scents: [] };
         bumpAnim();
         state.ui.query = '';
         state.ui.page = 1;
@@ -7875,24 +4240,12 @@
         saveState();
         render();
         break;
-      case 'catalog-page': {
-        var nextPage = Number(el.getAttribute('data-page')) || 1;
-        if (nextPage === state.ui.page) break;
-        state.ui.page = nextPage;
-        bumpAnim();
+      case 'catalog-page':
+        state.ui.page = Number(el.getAttribute('data-page')) || 1;
         saveState();
         render();
-        var catalogMain = document.querySelector('.catalog-main');
-        if (catalogMain) {
-          catalogMain.classList.add('is-page-transition');
-          setTimeout(function () {
-            var liveMain = document.querySelector('.catalog-main');
-            if (liveMain) liveMain.classList.remove('is-page-transition');
-          }, 520);
-        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         break;
-      }
       case 'load-demo':
         state.showDemo = true;
         bumpAnim();
@@ -7918,43 +4271,21 @@
         var added = idx === -1;
         if (added) state.wishlist.push(wid);
         else state.wishlist.splice(idx, 1);
-        var likedLot = getLotById(wid);
-        if (likedLot) {
-          likedLot.favorites = Math.max(0, (Number(likedLot.favorites) || 0) + (added ? 1 : -1));
-        }
         saveState();
-        /* The heart answers immediately, the page catches up after the beat. */
-        $$('[data-action="toggle-wish"][data-id="' + wid + '"]').forEach(function (heart) {
-          heart.classList.toggle('active', added);
-          heart.classList.remove('is-popping');
-          void heart.offsetWidth;
-          heart.classList.add('is-popping');
-          setTimeout(function () { heart.classList.remove('is-popping'); }, 460);
-        });
-        if (currentRoute.name === 'favorites') {
-          setTimeout(function () {
-            if (currentRoute.name === 'favorites') render();
-          }, 260);
-        }
+        render();
+        toast(added ? 'Добавлено в избранное' : 'Удалено из избранного', added ? 'success' : 'info');
         break;
       }
       case 'add-to-cart':
         addToCart(id);
         break;
       case 'remove-cart':
-        if (el.getAttribute('data-inline') === '1') {
-          removeCartItem(id, { drawer: false, toast: false });
-          render();
-        } else {
-          removeCartItem(id);
-        }
+        removeCartItem(id);
         break;
       case 'checkout-cart':
-        if (guardAuth({ type: 'checkout-cart', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openCheckoutForCart();
         break;
       case 'order-lot':
-        if (guardAuth({ type: 'checkout-lot', lotId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openCheckoutForLot(id);
         break;
       case 'gallery-prev':
@@ -7965,27 +4296,6 @@
         break;
       case 'gallery-thumb':
         setGalleryIndex(Number(el.getAttribute('data-index')));
-        break;
-      case 'gallery-dot':
-        setGalleryIndex(Number(el.getAttribute('data-index')));
-        break;
-      case 'gallery-open':
-        openGalleryLightbox(galleryState.index);
-        break;
-      case 'lightbox-close':
-        closeModal();
-        break;
-      case 'lightbox-prev':
-        lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length;
-        updateLightbox();
-        break;
-      case 'lightbox-next':
-        lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length;
-        updateLightbox();
-        break;
-      case 'lightbox-dot':
-        lightboxState.index = Number(el.getAttribute('data-index'));
-        updateLightbox();
         break;
       case 'wear-option':
         $$('#wearOptions .wear-option').forEach(function (b) { b.classList.remove('active'); });
@@ -8006,27 +4316,25 @@
         break;
       case 'chat-seller':
         if (el.tagName === 'A') e.preventDefault();
-        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
         openChatWithSeller(el.getAttribute('data-seller'));
         break;
       case 'start-chat':
-        if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
         openChatWithSeller(el.getAttribute('data-seller'));
         break;
       case 'new-chat':
-        if (guardAuth({ href: '#/messages' }, AUTH_GATE_COPY.chat)) break;
         newChatModal();
         break;
       case 'dismiss-anti-leak':
         dismissAntiLeak(id);
         break;
       case 'buy-ppv':
-        if (guardAuth({ type: 'ppv', chatId: el.getAttribute('data-chat'), msgId: el.getAttribute('data-msg'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.ppv)) break;
         buyPpvModal(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
         break;
       case 'confirm-ppv':
-        if (guardAuth({ href: location.hash || '#/catalog' }, AUTH_GATE_COPY.ppv)) break;
         unlockPpv(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'chat-search':
+        chatSearchModal(id);
         break;
       case 'chat-info':
         sellerInfoModal(id);
@@ -8034,43 +4342,9 @@
       case 'chat-menu':
         chatMenuModal(id);
         break;
-      case 'open-review':
-        openReviewModal(el.getAttribute('data-order'), el.getAttribute('data-seller'), el.getAttribute('data-from') === 'chat' ? 'chat' : 'purchase');
-        break;
-      case 'review-star': {
-        var starWrap = el.closest('[data-review-stars]');
-        var starForm = el.closest('form');
-        var starValue = Number(el.getAttribute('data-value')) || 5;
-        if (starWrap) {
-          $$('.review-star', starWrap).forEach(function (star) {
-            var active = Number(star.getAttribute('data-value')) <= starValue;
-            star.classList.toggle('is-active', active);
-            if (star === el || active) {
-              star.classList.remove('is-bouncing');
-              void star.offsetWidth;
-              star.classList.add('is-bouncing');
-              setTimeout(function () { star.classList.remove('is-bouncing'); }, 360);
-            }
-          });
-        }
-        if (starForm) starForm.querySelector('[name="rating"]').value = starValue;
-        break;
-      }
       case 'clear-chat':
         clearChatModal(id);
         break;
-      case 'toggle-chat-block': {
-        var blockChat = chatById(id);
-        if (blockChat) {
-          blockChat.blockedByMe = !blockChat.blockedByMe;
-          saveState();
-          closeModal();
-          render();
-          updateHeader();
-          toast(blockChat.blockedByMe ? 'Чат заблокирован' : 'Чат разблокирован', blockChat.blockedByMe ? 'info' : 'success');
-        }
-        break;
-      }
       case 'confirm-clear-chat': {
         var chat = chatById(id);
         if (chat) {
@@ -8084,14 +4358,10 @@
         toast('Переписка очищена', 'info');
         break;
       }
-      case 'report-user': {
-        var reportChat = chatById(id);
-        var reportSellerId = reportChat ? reportChat.sellerId : null;
-        if (guardAuth({ type: 'complaint', sellerId: reportSellerId, chatId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.complaint)) break;
+      case 'report-user':
         closeModal();
-        openComplaintModal(reportSellerId, id);
+        toast('Жалоба на продавца отправлена в поддержку', 'success');
         break;
-      }
       case 'attach-chat': {
         var chatFileInput = $('#chatFile');
         if (chatFileInput) chatFileInput.click();
@@ -8150,72 +4420,11 @@
         break;
       }
       case 'open-withdraw':
-        if (guardAuth({ href: '#/wallet' }, AUTH_GATE_COPY.account)) break;
         withdrawModal();
         break;
-      case 'withdraw-network-toggle': {
-        var netWrap = el.closest('.withdraw-network-wrap');
-        var netOpts = $('#withdrawNetworkOptions');
-        var openNet = netWrap ? netWrap.classList.toggle('is-open') : false;
-        if (netOpts) netOpts.classList.toggle('is-open', openNet);
-        el.setAttribute('aria-expanded', openNet ? 'true' : 'false');
-        break;
-      }
-      case 'withdraw-set-network': {
-        var chosenNet = el.getAttribute('data-net') === 'TON' ? 'TON' : 'TRC20';
-        state.ui.withdrawNetwork = chosenNet;
-        saveState();
-        var hiddenNet = document.querySelector('form[data-form="withdraw"] input[name="network"]');
-        if (hiddenNet) hiddenNet.value = chosenNet;
-        var netLabel = $('#withdrawNetworkLabel');
-        var netSub = $('#withdrawNetworkSub');
-        var netIcon = $('#withdrawNetworkIcon');
-        if (netLabel) netLabel.textContent = chosenNet === 'TON' ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)';
-        if (netSub) netSub.textContent = chosenNet === 'TON' ? '1–5 минут' : '1–5 минут · TRC-20';
-        if (netIcon) { netIcon.innerHTML = icon(chosenNet === 'TON' ? 'ton' : 'globe', 18); netIcon.classList.toggle('is-ton', chosenNet === 'TON'); }
-        var addrField = $('#withdrawAddress');
-        if (addrField) {
-          addrField.value = '';
-          addrField.placeholder = chosenNet === 'TON' ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
-        }
-        $$('.withdraw-network-option').forEach(function (btn) {
-          btn.classList.toggle('is-active', btn.getAttribute('data-net') === chosenNet);
-        });
-        var netWrap2 = el.closest('.withdraw-network-wrap');
-        if (netWrap2) netWrap2.classList.remove('is-open');
-        var opts = $('#withdrawNetworkOptions');
-        if (opts) opts.classList.remove('is-open');
-        var toggle = $('[data-action="withdraw-network-toggle"]');
-        if (toggle) toggle.setAttribute('aria-expanded', 'false');
-        break;
-      }
       case 'withdraw-max': {
         var amountInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
-        if (amountInput) {
-          amountInput.value = money(state.balance);
-          amountInput.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        break;
-      }
-      case 'withdraw-percent': {
-        var pctInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
-        if (pctInput) {
-          pctInput.value = money(round2(state.balance * Number(el.getAttribute('data-pct') || 0) / 100));
-          pctInput.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        break;
-      }
-      case 'withdraw-paste': {
-        var addrInput = document.querySelector('form[data-form="withdraw"] input[name="address"]');
-        if (!addrInput) break;
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          navigator.clipboard.readText().then(function (txt) {
-            if (txt) { addrInput.value = txt.trim(); addrInput.dispatchEvent(new Event('input', { bubbles: true })); toast('Адрес вставлен', 'success'); }
-          }).catch(function () { addrInput.focus(); toast('Вставьте адрес вручную', 'info'); });
-        } else {
-          addrInput.focus();
-          toast('Вставьте адрес вручную', 'info');
-        }
+        if (amountInput) amountInput.value = money(state.balance);
         break;
       }
       case 'tx-detail':
@@ -8241,7 +4450,6 @@
         break;
       }
       case 'open-premium':
-        if (guardAuth({ type: 'premium', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.premium)) break;
         openPremiumModal();
         break;
       case 'confirm-premium':
@@ -8249,7 +4457,7 @@
         break;
       case 'verify-seller':
         if (isSellBlocked()) retryVerificationModal();
-        else openPublishModal();
+        else navigateTo('#/sell');
         break;
       case 'choose-avatar': {
         var avInput = $('#settingsAvatarFile');
@@ -8280,8 +4488,7 @@
         saveState();
         closeModal();
         updateHeader();
-        if (location.hash.indexOf('#/product/') === 0) location.hash = '#/catalog';
-        else render();
+        render();
         toast('Объявление удалено', 'info');
         break;
       }
@@ -8311,255 +4518,10 @@
         toast('Спор закрыт', 'info');
         break;
       }
-      case 'open-publish':
-        if (el.tagName === 'A') e.preventDefault();
-        openPublishModal();
-        break;
-      case 'close-publish':
-        closePublishModal();
-        break;
-      case 'publish-mode':
-        setPublishMode(el.getAttribute('data-mode'));
-        break;
-      case 'publish-format': {
-        var fmt = el.getAttribute('data-format');
-        var editor = $('#publishDesc');
-        if (editor) {
-          editor.focus();
-          try { document.execCommand(fmt, false, null); } catch (err) {}
-          editor.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        break;
-      }
-      case 'publish-media-add': {
-        var mediaInput = $('#publishMediaInput');
-        if (mediaInput) mediaInput.click();
-        break;
-      }
-      case 'publish-media-remove': {
-        var mediaIndex = Number(el.getAttribute('data-index'));
-        if (!isNaN(mediaIndex) && publishDraftState) {
-          publishDraftState.photos.splice(mediaIndex, 1);
-          if (publishDraftState.cover > mediaIndex) publishDraftState.cover--;
-          if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
-          refreshPublishMedia();
-          savePublishDraft(false);
-        }
-        break;
-      }
-      case 'publish-set-cover': {
-        var coverIndex = Number(el.getAttribute('data-index'));
-        if (!isNaN(coverIndex) && publishDraftState) {
-          var coverPhoto = (publishDraftState.photos || []).splice(coverIndex, 1)[0];
-          if (coverPhoto) {
-            publishDraftState.photos.unshift(coverPhoto);
-            publishDraftState.cover = 0;
-            publishDraftState.coverVideo = false;
-            refreshPublishMedia();
-            savePublishDraft(false);
-          }
-        }
-        break;
-      }
-      case 'publish-video-cover':
-        if (publishDraftState) {
-          publishDraftState.coverVideo = !publishDraftState.coverVideo;
-          refreshPublishMedia();
-          savePublishDraft(false);
-        }
-        break;
-      case 'publish-video-clear':
-        publishVideo = null;
-        if (publishDraftState) { publishDraftState.videoName = ''; publishDraftState.videoDuration = 0; publishDraftState.coverVideo = false; refreshPublishMedia(); savePublishDraft(false); }
-        break;
-      case 'publish-category':
-        if (publishDraftState) { publishDraftState.category = el.getAttribute('data-value'); refreshPublishCategory(); savePublishDraft(false); }
-        break;
-      case 'publish-size':
-        if (publishDraftState) { publishDraftState.size = el.getAttribute('data-value'); $$('[data-action="publish-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.size); }); updatePublishInlinePreview(); savePublishDraft(false); }
-        break;
-      case 'publish-foot-size':
-        if (publishDraftState) { publishDraftState.footSize = el.getAttribute('data-value'); $$('[data-action="publish-foot-size"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.footSize); }); updatePublishInlinePreview(); savePublishDraft(false); }
-        break;
-      case 'publish-wear':
-        if (publishDraftState) { publishDraftState.wear = el.getAttribute('data-value'); $$('[data-action="publish-wear"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.wear); }); updatePublishInlinePreview(); savePublishDraft(false); }
-        break;
-      case 'publish-scent':
-        if (publishDraftState) { publishDraftState.scent = el.getAttribute('data-value'); $$('[data-action="publish-scent"]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-value') === publishDraftState.scent); }); updatePublishInlinePreview(); savePublishDraft(false); }
-        break;
-      case 'publish-duration':
-        if (publishDraftState) { publishDraftState.duration = Number(el.getAttribute('data-value')) || 24; $$('[data-action="publish-duration"]').forEach(function (b) { b.classList.toggle('active', Number(b.getAttribute('data-value')) === publishDraftState.duration); }); savePublishDraft(false); }
-        break;
-      case 'publish-toggle-options': {
-        var optionsBody = $('#publishOptionsBody');
-        var optionsToggle = $('#publishOptionsToggle');
-        var optionsSection = $('#publishOptionsSection');
-        if (optionsBody) {
-          var openOptions = !optionsBody.classList.contains('is-open');
-          optionsBody.classList.toggle('is-open', openOptions);
-          if (optionsToggle) {
-            optionsToggle.innerHTML = (openOptions ? 'Скрыть' : 'Показать') + icon('chevronDown', 13);
-            optionsToggle.setAttribute('aria-expanded', openOptions ? 'true' : 'false');
-          }
-          if (optionsSection) optionsSection.classList.toggle('is-open', openOptions);
-        }
-        break;
-      }
-      case 'publish-add-option':
-        if (publishDraftState && publishDraftState.optionRows.length < 5) {
-          publishDraftState.optionRows.push({ id: uid('opt'), title: 'Своя опция', price: '3', on: false, builtin: false, videoName: '', duration: 0 });
-          refreshPublishOptions();
-          var newRow = document.querySelector('.publish-option-row[data-option-index="' + (publishDraftState.optionRows.length - 1) + '"]');
-          if (newRow) { newRow.classList.add('is-entering'); setTimeout(function () { newRow.classList.remove('is-entering'); }, 320); }
-          var lastTitle = $('[data-publish-option-title="' + (publishDraftState.optionRows.length - 1) + '"]');
-          if (lastTitle) { lastTitle.focus(); lastTitle.select(); }
-        }
-        break;
-      case 'publish-remove-option': {
-        var optIndex = Number(el.getAttribute('data-index'));
-        if (publishDraftState && optIndex > 0) {
-          var removeRow = el.closest('.publish-option-row');
-          if (removeRow) {
-            removeRow.classList.add('is-leaving');
-            setTimeout(function () {
-              if (!publishDraftState || !publishDraftState.optionRows[optIndex]) return;
-              publishDraftState.optionRows.splice(optIndex, 1);
-              refreshPublishOptions();
-            }, 180);
-          } else {
-            publishDraftState.optionRows.splice(optIndex, 1);
-            refreshPublishOptions();
-          }
-        }
-        break;
-      }
-      case 'publish-option-video': {
-        var optVideoIndex = Number(el.getAttribute('data-index'));
-        var optFile = $('#publishOptionVideoInput');
-        if (optFile) { optFile.setAttribute('data-index', String(optVideoIndex)); optFile.click(); }
-        break;
-      }
-      case 'publish-inline-toggle': {
-        var inlinePreview = $('#publishInlinePreview');
-        if (inlinePreview) {
-          var collapsed = inlinePreview.classList.toggle('is-collapsed');
-          el.innerHTML = icon(collapsed ? 'plus' : 'minus', 14);
-          el.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-          el.setAttribute('aria-label', collapsed ? 'Развернуть предпросмотр' : 'Свернуть предпросмотр');
-        }
-        break;
-      }
-      case 'publish-preview':
-        savePublishDraft(true);
-        openPublishPreview();
-        break;
-      case 'publish-preview-back':
-        openPublishModal(null, true);
-        break;
-      case 'share-profile':
-        shareProfileLink(el.getAttribute('data-seller') || 'me');
-        break;
-      case 'profile-tab':
-        profileTab = el.getAttribute('data-tab') === 'reviews' ? 'reviews' : 'listings';
-        renderProfileWithFade();
-        break;
-      case 'profile-lot-filter':
-        profileLotFilter = el.getAttribute('data-filter') || 'all';
-        renderProfileWithFade();
-        break;
-      case 'profile-lot-menu':
-        openProfileLotMenu(el.getAttribute('data-id'));
-        break;
-      case 'open-profile-settings':
-        openProfileSettings();
-        break;
-      case 'profile-settings-tab': {
-        profileSettingsTab = el.getAttribute('data-tab') || 'appearance';
-        $$('.profile-settings-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === profileSettingsTab); });
-        $$('[data-profile-panel]').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-profile-panel') === profileSettingsTab); });
-        break;
-      }
-      case 'profile-banner-choose': {
-        var pbInput = $('#profileBannerInput');
-        if (pbInput) pbInput.click();
-        break;
-      }
-      case 'profile-banner-remove':
-        profileBannerTemp = '';
-        markProfileSettingsDirty();
-        var pbPreview = $('#profileBannerPreview');
-        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; }
-        break;
-      case 'profile-avatar-choose': {
-        var paInput = $('#profileAvatarInput');
-        if (paInput) paInput.click();
-        break;
-      }
-      case 'profile-avatar-reset':
-        profileAvatarTemp = '';
-        markProfileSettingsDirty();
-        var paPreview = $('#profileAvatarPreview');
-        if (paPreview) paPreview.innerHTML = '<span>' + esc(String(state.user.nickname).charAt(0).toUpperCase()) + '</span>';
-        break;
-      case 'profile-settings-cancel':
-        closeModal();
-        break;
-      case 'profile-toggle-password': {
-        var pwdEl = $('#' + el.getAttribute('data-target'));
-        if (pwdEl) {
-          var showProfilePwd = pwdEl.type === 'password';
-          pwdEl.type = showProfilePwd ? 'text' : 'password';
-          el.innerHTML = icon(showProfilePwd ? 'eyeOff' : 'eye', 16);
-          el.setAttribute('aria-label', showProfilePwd ? 'Скрыть пароль' : 'Показать пароль');
-        }
-        break;
-      }
-      case 'profile-copy-key':
-        copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
-        break;
-      case 'profile-connect-telegram':
-        if (state.auth.method === 'telegram') {
-          state.auth.method = 'nickname';
-          toast('Telegram-бот отключён', 'info');
-        } else {
-          state.auth.method = 'telegram';
-          toast('Telegram-бот подключён', 'success');
-        }
-        saveState();
-        break;
-      case 'profile-edit-lot':
-        editLotInPublish(el.getAttribute('data-id'));
-        break;
-      case 'profile-toggle-pause': {
-        var pauseLot = state.lots.filter(function (l) { return l.id === el.getAttribute('data-id'); })[0];
-        if (pauseLot) {
-          pauseLot.status = (pauseLot.status === 'paused') ? 'active' : 'paused';
-          saveState();
-          closeAllModals();
-          render();
-          toast(pauseLot.status === 'paused' ? 'Объявление на паузе' : 'Объявление снова активно', 'success');
-        }
-        break;
-      }
-      case 'profile-archive-lot':
-        var archiveLot = state.lots.filter(function (l) { return l.id === id; })[0];
-        if (archiveLot) {
-          archiveLot.status = 'archived';
-          saveState();
-          closeAllModals();
-          render();
-          toast('Объявление перемещено в архив', 'info');
-        }
-        break;
-      case 'profile-delete-lot':
-        closeAllModals();
-        deleteLot(el.getAttribute('data-id'));
-        break;
       case 'open-cart':
         openCartDrawer();
         break;
       case 'auction-bid':
-        if (guardAuth({ type: 'bid', id: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.bid)) break;
         openAuctionBidModal(id);
         break;
       case 'auction-quick': {
@@ -8568,59 +4530,13 @@
         break;
       }
       case 'auction-checkout':
-        if (guardAuth({ type: 'auction-checkout', id: id, mode: el.getAttribute('data-mode') || 'win', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openAuctionCheckout(id, el.getAttribute('data-mode') || 'win');
         break;
-      case 'seller-profile': {
-        if (el.tagName === 'A') e.preventDefault();
-        var sellerTarget = el.getAttribute('data-seller') || id || 'me';
-        navigateTo(sellerTarget === 'me' ? '#/profile' : '#/seller/' + encodeURIComponent(sellerTarget));
+      case 'seller-profile':
+        openSellerProfile(el.getAttribute('data-seller') || id);
         break;
-      }
-      case 'seller-tab': {
-        var tab = el.getAttribute('data-tab');
-        var modal = el.closest('.seller-profile-modal');
-        if (modal) {
-          $$('.sp-tab', modal).forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
-          $$('.sp-panel', modal).forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-panel') === tab); });
-          var body = modal.parentElement;
-          if (body) body.scrollTop = 0;
-        }
-        break;
-      }
       case 'seller-open-lot':
         openSellerLot(id);
-        break;
-      case 'seller-buy': {
-        var buyLot = getLotById(id);
-        if (buyLot) {
-          if (guardAuth({ type: 'checkout-lot', lotId: buyLot.id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
-          closeModal();
-          openCheckoutForLot(buyLot.id);
-        }
-        break;
-      }
-      case 'seller-menu':
-        sellerMenuModal(el.getAttribute('data-seller'));
-        break;
-      case 'seller-complaint':
-        if (guardAuth({ type: 'complaint', sellerId: el.getAttribute('data-seller'), href: location.hash || '#/catalog' }, AUTH_GATE_COPY.complaint)) break;
-        closeModal();
-        openComplaintModal(el.getAttribute('data-seller'));
-        break;
-      case 'complaint-add-photo': {
-        var photoInput = $('#complaintPhotoInput');
-        if (photoInput) photoInput.click();
-        break;
-      }
-      case 'complaint-remove-photo': {
-        var photoIndex = Number(el.getAttribute('data-index'));
-        if (!isNaN(photoIndex)) complaintPhotos.splice(photoIndex, 1);
-        renderComplaintPhotoGrid();
-        break;
-      }
-      case 'complaint-submit':
-        submitComplaint();
         break;
       case 'seller-all-lots':
         showSellerLots(el.getAttribute('data-seller'));
@@ -8628,24 +4544,9 @@
       case 'retry-verification':
         retryVerificationModal();
         break;
-      case 'theme-toggle':
-        setTheme((state.settings.theme || 'dark') === 'light' ? 'dark' : 'light');
-        break;
       case 'open-support-chat':
-        openSupportTelegram();
+        openSupportChat();
         break;
-      case 'verify-doc-type': {
-        var docId = el.getAttribute('data-doc');
-        state.verification.documentType = docId;
-        saveState();
-        $$('.verify-doc-pill').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-doc') === docId); });
-        var def = verifyDocById(docId);
-        var hint = $('#verifyDocHint');
-        if (hint) hint.textContent = def.hint;
-        var title = $('#passportTitle');
-        if (title) title.textContent = def.upload;
-        break;
-      }
       case 'support-reply':
         setSupportReply(id);
         break;
@@ -8653,38 +4554,12 @@
         supportReplyTo = null;
         refreshSupportChat();
         break;
-      case 'chat-react':
-        toggleChatReaction(el.getAttribute('data-chat'), el.getAttribute('data-msg'), el.getAttribute('data-emoji'));
-        break;
-      case 'chat-reply':
-        setChatReply(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
-        break;
-      case 'chat-cancel-reply':
-        clearChatReply();
-        break;
-      case 'chat-copy': {
-        var copyMsg = null;
-        state.chats.some(function (c) {
-          copyMsg = c.messages.filter(function (m) { return m.id === id; })[0];
-          return !!copyMsg;
-        });
-        if (copyMsg) {
-          copyText(copyMsg.text || 'Фото', 'Сообщение скопировано');
-          el.classList.add('copied');
-          setTimeout(function () { el.classList.remove('copied'); }, 1600);
-        }
-        break;
-      }
       case 'support-react':
         toggleSupportReaction(id, el.getAttribute('data-emoji'));
         break;
       case 'support-copy': {
         var supMsg = (state.supportChat.messages || []).filter(function (m) { return m.id === id; })[0];
-        if (supMsg) {
-          copyText(supMsg.text, 'Сообщение скопировано');
-          el.classList.add('copied');
-          setTimeout(function () { el.classList.remove('copied'); }, 1600);
-        }
+        if (supMsg) copyText(supMsg.text, 'Сообщение скопировано');
         break;
       }
       default:
@@ -8695,93 +4570,6 @@
       e.preventDefault();
     }
   }
-
-  var publishDragFrom = null;
-  var publishTouchDrag = null;
-  document.addEventListener('dragstart', function (e) {
-    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
-    if (!tile || !tile.closest('.publish-modal')) return;
-    publishDragFrom = Number(tile.getAttribute('data-publish-photo-index'));
-    tile.classList.add('is-dragging');
-    try { e.dataTransfer.setData('text/plain', String(publishDragFrom)); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
-  });
-  document.addEventListener('dragover', function (e) {
-    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
-    if (tile && tile.closest('.publish-modal')) e.preventDefault();
-  });
-  document.addEventListener('drop', function (e) {
-    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
-    if (!tile || !tile.closest('.publish-modal')) return;
-    e.preventDefault();
-    var to = Number(tile.getAttribute('data-publish-photo-index'));
-    if (publishDragFrom != null) reorderPublishPhotos(publishDragFrom, to);
-    publishDragFrom = null;
-  });
-  document.addEventListener('dragend', function () {
-    publishDragFrom = null;
-    $$('.publish-media-tile.is-dragging').forEach(function (t) { t.classList.remove('is-dragging'); });
-  });
-  document.addEventListener('pointerdown', function (e) {
-    var tile = e.target.closest && e.target.closest('.publish-media-tile[data-publish-photo-index]');
-    if (!tile || !tile.closest('.publish-modal') || e.pointerType === 'mouse') return;
-    publishTouchDrag = { from: Number(tile.getAttribute('data-publish-photo-index')), startX: e.clientX, startY: e.clientY, active: false, tile: tile, timer: null };
-    publishTouchDrag.timer = setTimeout(function () {
-      if (!publishTouchDrag) return;
-      publishTouchDrag.active = true;
-      tile.classList.add('is-dragging');
-      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
-    }, 320);
-  });
-  document.addEventListener('pointermove', function (e) {
-    if (!publishTouchDrag) return;
-    if (!publishTouchDrag.active) {
-      if (Math.abs(e.clientX - publishTouchDrag.startX) > 8 || Math.abs(e.clientY - publishTouchDrag.startY) > 8) {
-        clearTimeout(publishTouchDrag.timer);
-        publishTouchDrag = null;
-      }
-      return;
-    }
-    e.preventDefault();
-    var el = document.elementFromPoint(e.clientX, e.clientY);
-    var target = el && el.closest ? el.closest('.publish-media-tile[data-publish-photo-index]') : null;
-    $$('.publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('drag-over'); });
-    if (target) target.classList.add('drag-over');
-  }, { passive: false });
-  document.addEventListener('pointerup', function (e) {
-    if (!publishTouchDrag) return;
-    clearTimeout(publishTouchDrag.timer);
-    if (publishTouchDrag.active) {
-      var el = document.elementFromPoint(e.clientX, e.clientY);
-      var target = el && el.closest ? el.closest('.publish-media-tile[data-publish-photo-index]') : null;
-      if (target) reorderPublishPhotos(publishTouchDrag.from, Number(target.getAttribute('data-publish-photo-index')));
-    }
-    $$('.publish-media-tile.is-dragging, .publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('is-dragging', 'drag-over'); });
-    publishTouchDrag = null;
-  });
-  document.addEventListener('pointercancel', function () {
-    if (publishTouchDrag) clearTimeout(publishTouchDrag.timer);
-    publishTouchDrag = null;
-    $$('.publish-media-tile.is-dragging, .publish-media-tile.drag-over').forEach(function (t) { t.classList.remove('is-dragging', 'drag-over'); });
-  });
-
-  /* A locked proof can't be saved, dragged or copied out of the chat. */
-  function isLockedProofTarget(target) {
-    var card = target && target.closest ? target.closest('.ppv-card') : null;
-    return !!(card && !card.classList.contains('unlocked'));
-  }
-
-  document.addEventListener('contextmenu', function (e) {
-    if (isLockedProofTarget(e.target)) e.preventDefault();
-  });
-  document.addEventListener('dragstart', function (e) {
-    if (isLockedProofTarget(e.target)) e.preventDefault();
-  });
-  document.addEventListener('copy', function (e) {
-    var sel = window.getSelection && window.getSelection();
-    if (!sel || !sel.anchorNode) return;
-    var node = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-    if (isLockedProofTarget(node)) e.preventDefault();
-  });
 
   document.addEventListener('click', function (e) {
     handleActionClick(e);
@@ -8797,32 +4585,10 @@
     var type = form.getAttribute('data-form');
     var id = form.getAttribute('data-id');
 
-    if (type === 'auth-signup') {
-      handleAuthSignup(form);
-    } else if (type === 'auth-login') {
-      handleAuthLogin(form);
-    } else if (type === 'auth-forgot-key') {
-      handleAuthForgotKey(form);
-    } else if (type === 'auth-quick') {
-      handleQuickAuth(form);
-    } else if (type === 'delete-account') {
-      var confirmEl = form.querySelector('[name="confirm"]');
-      var confirmValue = String((confirmEl || {}).value || '').trim();
-      if (confirmValue.toLowerCase() !== String(state.user.nickname).toLowerCase()) {
-        var delErr = $('#deleteAccountError');
-        if (delErr) { delErr.textContent = 'Введите никнейм без ошибок, чтобы подтвердить удаление.'; delErr.classList.add('is-show'); }
-        if (confirmEl) confirmEl.classList.add('is-error');
-        return;
-      }
-      deleteAccount();
-    } else if (type === 'purchase-age') {
-      confirmPurchaseAge(form);
-    } else if (type === 'checkout') {
+    if (type === 'checkout') {
       createOrderFromCheckout();
     } else if (type === 'confirm-receipt') {
       completeOrder(id);
-    } else if (type === 'review') {
-      submitReview(form);
     } else if (type === 'open-dispute') {
       var reason = form.reason.value;
       var description = String(form.description.value || '').trim();
@@ -8859,7 +4625,7 @@
     } else if (type === 'chat') {
       var input = form.querySelector('input[name="message"]');
       if (input && input.value.trim()) {
-        sendChatMessage(id, input.value, chatReplyTo && chatReplyTo.chatId === id ? chatReplyTo.msgId : null);
+        sendChatMessage(id, input.value);
       }
     } else if (type === 'arbitration') {
       var dispute = disputeById(id);
@@ -8885,23 +4651,17 @@
       toast('Обращение №' + state.tickets[0].id.slice(-5).toUpperCase() + ' создано', 'success');
     } else if (type === 'settings') {
       var nickname = String(form.nickname.value || '').trim();
-      if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) { toast('Никнейм: 3–24 символов, только буквы и цифры', 'error'); return; }
-      if (['admin', 'support', 'escrow', 'nosheno', 'moderator'].indexOf(nickname.toLowerCase()) !== -1) { toast('Этот никнейм зарезервирован', 'error'); return; }
+      if (!nickname) { toast('Никнейм не может быть пустым', 'error'); return; }
       state.user.nickname = nickname;
-      if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
       state.settings.notifyMessages = form.notifyMessages.checked;
       state.settings.notifyOrders = form.notifyOrders.checked;
       state.settings.hideOnline = form.hideOnline.checked;
-      state.settings.twoFactor = false;
+      state.settings.twoFactor = form.twoFactor.checked;
       state.settings.ageConfirmed = true;
       saveState();
       updateHeader();
       render();
       toast('Настройки сохранены', 'success');
-    } else if (type === 'publish-lot') {
-      submitPublishLot(form);
-    } else if (type === 'profile-settings') {
-      saveProfileSettings(form);
     } else if (type === 'sell') {
       publishLot(form);
     } else if (type === 'verification') {
@@ -8920,129 +4680,8 @@
     }
   });
 
-  document.addEventListener('focusin', function (e) {
-    if (e.target && e.target.matches && e.target.matches('.auth-input')) {
-      document.body.classList.add('auth-input-focus');
-    }
-  });
-
-  document.addEventListener('focusout', function (e) {
-    if (!e.target || !e.target.matches || !e.target.matches('.auth-input')) return;
-    setTimeout(function () {
-      var active = document.activeElement;
-      var insidePanel = active && active.closest && active.closest('.auth-panel');
-      if (!authUi.loading && !insidePanel && !document.querySelector('.auth-input:focus')) {
-        document.body.classList.remove('auth-input-focus');
-      }
-    }, 120);
-  });
-
   document.addEventListener('input', function (e) {
     var t = e.target;
-
-    if (t.classList && t.classList.contains('auth-input')) {
-      var authForm = t.closest('.auth-form');
-      if (authForm) {
-        var authErrBox = authForm.querySelector('.auth-error');
-        if (authErrBox) {
-          authErrBox.classList.remove('is-show');
-          authErrBox.innerHTML = '';
-        }
-        var authAgeRow = authForm.querySelector('.auth-agree-row.is-error');
-        if (authAgeRow) authAgeRow.classList.remove('is-error');
-      }
-    }
-
-    if (t.id === 'authNickname') {
-      t.value = String(t.value || '').replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '').slice(0, 24);
-      var status = $('#authNickStatus');
-      var stateName = authNicknameStatus(t.value);
-      if (status) {
-        status.className = 'auth-nick-status' + (stateName ? ' is-' + stateName : '');
-        status.innerHTML = stateName === 'free' ? icon('checkCircle', 15) + 'Свободен' : stateName === 'taken' ? icon('alert', 15) + 'Занят' : '';
-      }
-      t.classList.remove('is-error');
-      clearAuthFieldError(t.closest('.auth-field'));
-      return;
-    }
-
-    if (t.id === 'authPassword' || t.id === 'authForgotNew' || t.id === 'authEmailNew') {
-      updateAuthStrengthDom(t.value, t.closest('form') || document);
-      t.classList.remove('is-error');
-      clearAuthFieldError(t.closest('.auth-field'));
-      return;
-    }
-
-    if (t.id === 'authEmailCode' || t.id === 'authQuickCode') {
-      t.value = String(t.value || '').replace(/\D/g, '').slice(0, 6);
-      t.classList.remove('is-error');
-      clearAuthFieldError(t.closest('.auth-field'));
-      var quickErr = $('#quickAuthError');
-      if (quickErr) { quickErr.classList.remove('is-show'); quickErr.textContent = ''; }
-      return;
-    }
-
-    if (t.id === 'deleteAccountConfirm') {
-      t.classList.remove('is-error');
-      var delError = $('#deleteAccountError');
-      if (delError) { delError.classList.remove('is-show'); delError.textContent = ''; }
-      return;
-    }
-
-    if (t.id === 'authEmailLookup' || t.id === 'authLoginId' || t.id === 'authForgotNick' || t.id === 'authForgotKey' || t.id === 'authEmail') {
-      t.classList.remove('is-error');
-      clearAuthFieldError(t.closest('.auth-field'));
-      return;
-    }
-
-    if (t.closest && t.closest('.profile-settings-modal')) {
-      markProfileSettingsDirty();
-      if (t.name === 'nickname') {
-        t.value = String(t.value || '').replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '').slice(0, 24);
-        var nickStatus = $('#profileNickStatus');
-        if (nickStatus) {
-          var nickValue = String(t.value || '').trim();
-          var nickOwn = String(state.user.nickname || '').toLowerCase() === nickValue.toLowerCase();
-          if (nickValue.length < 3) { nickStatus.textContent = 'Минимум 3 символа'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
-          else if (nickValue.length > 24) { nickStatus.textContent = 'Максимум 24 символа'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
-          else if (!nickOwn && authNicknameTaken(nickValue)) { nickStatus.textContent = 'Этот никнейм уже занят'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
-          else { nickStatus.textContent = 'Никнейм свободен'; nickStatus.className = 'profile-settings-hint profile-nick-status is-ok'; }
-        }
-      }
-      if (t.name === 'bannerPosition') {
-        profileBannerPosTemp = clamp(Number(t.value) || 50, 0, 100);
-        var bannerPreview = $('#profileBannerPreview');
-        var bannerPosLabel = $('#profileBannerPosLabel');
-        if (bannerPreview) bannerPreview.style.backgroundPosition = 'center ' + profileBannerPosTemp + '%';
-        if (bannerPosLabel) bannerPosLabel.textContent = profileBannerPosTemp + '%';
-      }
-      if (t.name === 'bio') {
-        var bioCount = $('#profileBioCount');
-        if (bioCount) bioCount.textContent = String(t.value || '').length + '/160';
-      }
-      return;
-    }
-
-    if (t.closest && t.closest('.publish-modal')) {
-      if (t.id === 'publishDesc') {
-        var hiddenDesc = $('#publishDescription');
-        if (hiddenDesc) hiddenDesc.value = String(t.innerText || '');
-      }
-      if (t.matches && t.matches('[data-publish-option-title]')) {
-        var oti = Number(t.getAttribute('data-publish-option-title'));
-        if (publishDraftState && publishDraftState.optionRows[oti]) publishDraftState.optionRows[oti].title = String(t.value || '');
-      }
-      if (t.matches && t.matches('[data-publish-option-price]')) {
-        var opi = Number(t.getAttribute('data-publish-option-price'));
-        if (publishDraftState && publishDraftState.optionRows[opi]) publishDraftState.optionRows[opi].price = String(t.value || '');
-      }
-      collectPublishForm();
-      updatePublishCounter();
-      updatePublishPricing();
-      checkPublishContactLive();
-      updatePublishInlinePreview();
-      return;
-    }
 
     if (t.id === 'globalSearch' || t.id === 'globalSearchMobile') {
       state.ui.query = t.value;
@@ -9067,36 +4706,8 @@
 
     if (t.id === 'searchClear') return;
 
-    if (t.matches && t.matches('[data-filter-price]')) {
-      var which = t.getAttribute('data-filter-price');
-      state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = t.value;
-      state.ui.page = 1;
-      bumpAnim();
-      saveState();
-      if (priceFilterTimer) clearTimeout(priceFilterTimer);
-      priceFilterTimer = setTimeout(function () {
-        rerenderKeepingFilters();
-        var again = document.querySelector('[data-filter-price="' + which + '"]');
-        if (again) {
-          again.focus({ preventScroll: true });
-          try { again.setSelectionRange(again.value.length, again.value.length); } catch (err) {}
-        }
-        priceFilterTimer = null;
-      }, 380);
-      return;
-    }
-
     if (t.matches && (t.matches('[data-preview-title]') || t.matches('[data-preview-price]') || t.matches('select[name="category"]'))) {
       updateSellPreview();
-      return;
-    }
-
-    if (t.matches && t.matches('form[data-form="withdraw"] input[name="amount"]')) {
-      var wt = $('#withdrawTotal');
-      if (wt) {
-        var wv = Number(t.value);
-        wt.textContent = (isFinite(wv) && wv > 0 ? money(wv) : '0.00') + ' USDT';
-      }
       return;
     }
 
@@ -9115,147 +4726,16 @@
       return;
     }
 
+    if (t.id === 'inChatSearch' && chatSearchChatId) {
+      var chat = chatById(chatSearchChatId);
+      var results = $('#inChatResults');
+      if (chat && results) results.innerHTML = chatSearchResultsHtml(chat, t.value);
+      return;
+    }
   });
 
   document.addEventListener('change', function (e) {
     var t = e.target;
-
-    if (t.closest && t.closest('.publish-modal')) {
-      if (t.id === 'publishMediaInput') {
-        handlePublishMediaFiles(t.files);
-        t.value = '';
-        return;
-      }
-      if (t.id === 'publishOptionVideoInput') {
-        var ovIndex = Number(t.getAttribute('data-index'));
-        var ovFile = t.files && t.files[0];
-        if (ovFile && publishDraftState && publishDraftState.optionRows[ovIndex]) {
-          if (!/^video\/(mp4|quicktime|webm)$/.test(ovFile.type)) { toast('Формат видео: MP4, MOV или WebM', 'error'); t.value = ''; return; }
-          if (ovFile.size > 100 * 1024 * 1024) { toast('Видео больше 100 МБ', 'error'); t.value = ''; return; }
-          videoMeta(ovFile, function (duration) {
-            if (duration > 120) { toast('Платное видео — до 120 секунд', 'error'); return; }
-            publishDraftState.optionRows[ovIndex].videoName = ovFile.name;
-            publishDraftState.optionRows[ovIndex].duration = duration;
-            refreshPublishOptions();
-            toast('Платное видео добавлено', 'success');
-          });
-        }
-        t.value = '';
-        return;
-      }
-      if (t.name === 'rules') {
-        updatePublishRules();
-        savePublishDraft(false);
-        return;
-      }
-      if (t.name === 'delivery') {
-        if (publishDraftState) publishDraftState.delivery = t.value;
-        $$('.publish-radio').forEach(function (r) { var inp = r.querySelector('input'); r.classList.toggle('active', !!(inp && inp.checked)); });
-        savePublishDraft(false);
-        return;
-      }
-      if (t.name === 'packaging') {
-        if (publishDraftState) { publishDraftState.packaging = !!t.checked; state.user.packaging = !!t.checked; }
-        savePublishDraft(false);
-        return;
-      }
-      if (t.matches && t.matches('[data-publish-option-on]')) {
-        var ooi = Number(t.getAttribute('data-publish-option-on'));
-        if (publishDraftState && publishDraftState.optionRows[ooi]) publishDraftState.optionRows[ooi].on = !!t.checked;
-        updatePublishInlinePreview();
-        savePublishDraft(false);
-        return;
-      }
-    }
-
-    if (t.id === 'profileBannerInput' && t.files && t.files[0]) {
-      var bannerFile = t.files[0];
-      if (bannerFile.size > 4 * 1024 * 1024) { toast('Баннер больше 4 МБ', 'error'); t.value = ''; return; }
-      var bannerUrl = URL.createObjectURL(bannerFile);
-      var bannerProbe = new Image();
-      bannerProbe.onload = function () {
-        var ratio = bannerProbe.width / bannerProbe.height;
-        URL.revokeObjectURL(bannerUrl);
-        if (bannerProbe.width < 1280 || bannerProbe.height < 720) { toast('Баннер: минимум 1280×720', 'error'); return; }
-        if (ratio < 1.6 || ratio > 1.85) { toast('Баннер: формат 16:9', 'error'); return; }
-        compressImage(bannerFile, 1600, 900, 0.84, function (data) {
-          if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
-          profileBannerTemp = data;
-          markProfileSettingsDirty();
-          var prev = $('#profileBannerPreview');
-          if (prev) { prev.classList.add('has-image'); prev.style.backgroundImage = 'url(' + JSON.stringify(data) + ')'; }
-          toast('Баннер загружен', 'success');
-        });
-      };
-      bannerProbe.onerror = function () { URL.revokeObjectURL(bannerUrl); toast('Не удалось прочитать баннер', 'error'); };
-      bannerProbe.src = bannerUrl;
-      t.value = '';
-      return;
-    }
-
-    if (t.id === 'profileAvatarInput' && t.files && t.files[0]) {
-      compressImage(t.files[0], 400, 400, 0.86, function (data) {
-        if (!data) { toast('Не удалось загрузить фото', 'error'); return; }
-        profileAvatarTemp = data;
-        markProfileSettingsDirty();
-        var prev = $('#profileAvatarPreview');
-        if (prev) prev.innerHTML = '<img src="' + esc(data) + '" alt="">';
-        toast('Аватар обновлён', 'success');
-      });
-      t.value = '';
-      return;
-    }
-
-    if (t.id === 'complaintPhotoInput') {
-      readComplaintPhotos(t.files);
-      t.value = '';
-      return;
-    }
-
-    if (t.matches('[data-auth-consent]')) {
-      var consentRow = t.closest('.auth-consent');
-      if (consentRow) {
-        consentRow.classList.toggle('is-checked', !!t.checked);
-        consentRow.classList.remove('is-error', 'is-shake');
-      }
-      if (t.checked) {
-        var consentForm = t.closest('form');
-        if (consentForm) {
-          var consentError = consentForm.querySelector('.auth-error');
-          if (consentError) { consentError.classList.remove('is-show'); consentError.innerHTML = ''; }
-        }
-        var quickConsentError = $('#quickAuthError');
-        if (quickConsentError && t.closest('.auth-quick-modal')) {
-          quickConsentError.classList.remove('is-show');
-          quickConsentError.textContent = '';
-        }
-      }
-      return;
-    }
-
-    if (t.matches('[data-auth-age]')) {
-      if (t.id === 'authAge') authUi.ageOk = !!t.checked;
-      var ageRow = t.closest('.auth-agree-row');
-      ageRow.classList.toggle('is-checked', !!t.checked);
-      ageRow.classList.remove('is-error');
-      var ageForm = t.closest('.auth-form');
-      if (ageForm) {
-        var ageBox = ageForm.querySelector('.auth-error');
-        if (ageBox) { ageBox.classList.remove('is-show'); ageBox.innerHTML = ''; }
-      } else {
-        var quickAgeBox = $('#quickAuthError');
-        if (quickAgeBox) { quickAgeBox.classList.remove('is-show'); quickAgeBox.textContent = ''; }
-      }
-      return;
-    }
-
-    if (t.matches('[data-key-saved]')) {
-      var keyBtn = $('#authKeyEnter');
-      if (keyBtn) keyBtn.disabled = !t.checked;
-      var keyRow = t.closest('.auth-key-confirm');
-      if (keyRow) keyRow.classList.toggle('is-checked', !!t.checked);
-      return;
-    }
 
     if (t.matches('[data-filter-cat]')) {
       var cat = t.getAttribute('data-filter-cat');
@@ -9284,7 +4764,7 @@
     }
 
     if (t.matches('[data-option]')) {
-      updateProductTotals(true);
+      updateProductTotals();
       return;
     }
 
@@ -9348,18 +4828,11 @@
         var label = $('#passportUpload');
         if (label) {
           label.classList.add('has-image');
-          label.innerHTML = '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp"><img src="' + esc(data) + '" alt="Фото документа"><span class="passport-replace">Заменить фото</span>';
-          var form = label.closest('form');
-          if (form) form.classList.add('doc-ready');
-          var extra = $('#verifyExtra');
-          if (extra) {
-            extra.classList.add('is-open');
-            setTimeout(function () { try { extra.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (err) {} }, 120);
-          }
+          label.innerHTML = '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp"><img src="' + esc(data) + '" alt="Фото паспорта"><span class="passport-replace">Заменить фото</span>';
         }
         var verr = $('#verifyError');
         if (verr) verr.classList.remove('show');
-        toast('Фото документа загружено', 'success');
+        toast('Фото паспорта загружено', 'success');
       });
       return;
     }
@@ -9372,27 +4845,7 @@
     }
   });
 
-  document.addEventListener('paste', function (e) {
-    var desc = e.target && e.target.closest && e.target.closest('#publishDesc');
-    if (!desc) return;
-    e.preventDefault();
-    var text = '';
-    try { text = (e.clipboardData || window.clipboardData).getData('text/plain') || ''; } catch (err) {}
-    text = text.replace(/\r/g, '');
-    document.execCommand('insertText', false, text);
-  });
-
   document.addEventListener('keydown', function (e) {
-    if ($('.gallery-lightbox-modal')) {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); lightboxState.index = (lightboxState.index - 1 + lotImages(getLotById(lightboxState.lotId)).length) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); lightboxState.index = (lightboxState.index + 1) % lotImages(getLotById(lightboxState.lotId)).length; updateLightbox(); return; }
-    }
-    if (e.key === 'Enter' && !e.shiftKey && document.activeElement && document.activeElement.id === 'supportInput') {
-      e.preventDefault();
-      var supForm = document.activeElement.closest('form');
-      if (supForm && supForm.requestSubmit) supForm.requestSubmit();
-      return;
-    }
     if (e.key === 'Escape') {
       closeModal();
       document.body.classList.remove('filters-open');
@@ -9412,6 +4865,8 @@
     if (avatarBtn) avatarBtn.addEventListener('click', function () { navigateTo('#/profile'); });
     var cartBtn = $('#cartButton');
     if (cartBtn) cartBtn.addEventListener('click', openCartDrawer);
+    var supportFab = $('#supportFab');
+    if (supportFab) supportFab.addEventListener('click', openSupportChat);
 
     var clear = $('#searchClear');
     if (clear) {
@@ -9434,19 +4889,8 @@
 
     window.addEventListener('hashchange', function () {
       closeAllModals();
-      var rootEl = $('#viewRoot');
-      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!rootEl || reduced || !rootEl.innerHTML) {
-        render();
-        window.scrollTo(0, 0);
-        return;
-      }
-      rootEl.classList.add('route-leave');
-      setTimeout(function () {
-        rootEl.classList.remove('route-leave');
-        render();
-        window.scrollTo(0, 0);
-      }, 155);
+      render();
+      window.scrollTo(0, 0);
     });
   }
 
@@ -9457,7 +4901,6 @@
     bindEvents();
     render();
     startCountdownTicker();
-    setTimeout(maybeShowReviewPrompt, 500);
   }
 
   if (document.readyState === 'loading') {
