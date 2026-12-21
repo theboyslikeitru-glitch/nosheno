@@ -9600,3 +9600,616 @@ html[data-theme="light"] .review-stars-label { color: #6a5b72; }
     opacity: 1 !important;
   }
 }
+
+/* ===== Round 12: 2026 visual refresh (dark) ===== */
+/* Catalog: airy 5-column vitrine with a compact filter rail and promo hero. */
+#viewRoot[data-route="catalog"] .catalog-layout {
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 22px;
+  padding: 22px 24px 56px;
+  max-width: 1640px;
+}
+#viewRoot[data-route="catalog"] .catalog-main .catalog-topline { display: none; }
+#viewRoot[data-route="catalog"] .catalog-sidebar { gap: 18px; top: calc(var(--header-h) + 14px); }
+#viewRoot[data-route="catalog"] .sidebar-title { font-size: 14px; gap: 7px; }
+#viewRoot[data-route="catalog"] .btn-reset { font-size: 11.5px; }
+#viewRoot[data-route="catalog"] .filter-group { gap: 7px; }
+#viewRoot[data-route="catalog"] .filter-label { font-size: 12px; gap: 7px; color: #d6ccdd; }
+#viewRoot[data-route="catalog"] .filter-label svg { width: 14px; height: 14px; }
+#viewRoot[data-route="catalog"] .wear-pills { gap: 6px; }
+#viewRoot[data-route="catalog"] .wear-pill { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 11px; }
+#viewRoot[data-route="catalog"] .check-list { gap: 0; }
+#viewRoot[data-route="catalog"] .check-row { min-height: 25px; gap: 9px; }
+#viewRoot[data-route="catalog"] .check-box { width: 15px; height: 15px; border-radius: 4px; }
+#viewRoot[data-route="catalog"] .check-label { font-size: 11.8px; }
+#viewRoot[data-route="catalog"] .check-count { font-size: 10.5px; }
+#viewRoot[data-route="catalog"] .promo-card { margin-top: 0; padding: 14px 13px 13px; border-radius: 12px; }
+#viewRoot[data-route="catalog"] .promo-diamond { width: 28px; height: 28px; margin-bottom: 8px; border-radius: 8px; }
+#viewRoot[data-route="catalog"] .promo-title { font-size: 13.5px; margin-bottom: 4px; }
+#viewRoot[data-route="catalog"] .promo-text { font-size: 10.5px; line-height: 1.45; margin-bottom: 10px; }
+#viewRoot[data-route="catalog"] .promo-btn { height: 32px; font-size: 11px; border-radius: 8px; }
+
+.catalog-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 132px;
+  padding: 20px 24px;
+  margin-bottom: 17px;
+  border: 1px solid #3b1b2d;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    linear-gradient(96deg, rgba(8, 6, 11, .96) 0%, rgba(13, 8, 15, .89) 44%, rgba(44, 11, 30, .62) 100%),
+    radial-gradient(460px 210px at 92% 36%, rgba(255, 47, 120, .30), transparent 72%),
+    #100a10;
+}
+.catalog-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("assets/products/pink1.jpg") center 42% / cover no-repeat;
+  opacity: .30;
+  filter: saturate(.85) blur(.5px);
+  pointer-events: none;
+}
+.catalog-hero::after {
+  content: '';
+  position: absolute;
+  right: -50px;
+  top: -110px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 47, 120, .28), transparent 66%);
+  pointer-events: none;
+}
+.catalog-hero-copy, .catalog-hero-benefits, .catalog-hero-actions { position: relative; z-index: 1; }
+.catalog-hero-copy { flex: 0 0 auto; min-width: 214px; }
+.catalog-hero-brand { display: flex; align-items: center; gap: 9px; color: #fff; font-size: 27px; font-weight: 800; letter-spacing: .14em; line-height: 1; }
+.catalog-hero-star { color: #ff4b8b; font-size: 20px; line-height: 1; text-shadow: 0 0 18px rgba(255, 47, 120, .65); }
+.catalog-hero-copy p { margin-top: 9px; color: #b7a8c1; font-size: 10.5px; letter-spacing: .01em; }
+.catalog-hero-benefits { display: flex; align-items: center; gap: 28px; flex: 1; justify-content: center; min-width: 0; }
+.catalog-hero-benefit { display: flex; align-items: center; gap: 9px; color: #e6dae9; }
+.catalog-hero-ico {
+  width: 31px;
+  height: 31px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 91, 145, .30);
+  background: rgba(255, 47, 120, .10);
+  color: #ff77a6;
+}
+.catalog-hero-benefit strong { font-size: 10.5px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+.catalog-hero-actions { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; flex-shrink: 0; }
+.catalog-hero-cta {
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 112, 158, .48);
+  background: linear-gradient(135deg, rgba(255, 67, 132, .94), rgba(224, 24, 94, .94));
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: 0 8px 22px rgba(255, 47, 120, .24);
+}
+.catalog-hero-cta:hover { filter: brightness(1.08); }
+.catalog-hero-demo { display: inline-flex; align-items: center; gap: 4px; color: #a390ae; font-size: 9.5px; }
+.catalog-hero-demo:hover { color: #ff8db4; }
+
+#viewRoot[data-route="catalog"] .catalog-toolbar { min-height: 32px; margin-bottom: 14px; gap: 10px; }
+#viewRoot[data-route="catalog"] .sort-tabs { gap: 1px; }
+#viewRoot[data-route="catalog"] .sort-tab { height: 31px; padding: 0 10px; border-radius: 7px; font-size: 11.5px; gap: 5px; color: #b1a6ba; }
+#viewRoot[data-route="catalog"] .sort-tab svg { width: 13px; height: 13px; color: #8d8098; }
+#viewRoot[data-route="catalog"] .sort-tab:hover { background: transparent; color: #f3ebf6; }
+#viewRoot[data-route="catalog"] .sort-tab.active {
+  background: transparent;
+  color: #ff4b89;
+  font-weight: 600;
+  box-shadow: none;
+}
+#viewRoot[data-route="catalog"] .sort-tab.active svg { color: #ff6d9f; }
+#viewRoot[data-route="catalog"] .view-toggle { padding: 2px; border-radius: 8px; }
+#viewRoot[data-route="catalog"] .view-toggle button { width: 27px; height: 25px; border-radius: 6px; }
+#viewRoot[data-route="catalog"] .view-toggle button svg { width: 13px; height: 13px; }
+
+@media (min-width: 1100px) {
+  #viewRoot[data-route="catalog"] .product-grid:not(.list-view),
+  #viewRoot[data-route="favorites"] .product-grid:not(.list-view) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  #viewRoot[data-route="catalog"] .product-grid:not(.list-view),
+  #viewRoot[data-route="favorites"] .product-grid:not(.list-view) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1100px) {
+  #viewRoot[data-route="catalog"] .product-card,
+  #viewRoot[data-route="favorites"] .product-card { border-radius: 11px; border-color: #241a2a; background: #100c15; }
+  #viewRoot[data-route="catalog"] .product-media,
+  #viewRoot[data-route="favorites"] .product-media { aspect-ratio: 1.18; }
+  #viewRoot[data-route="catalog"] .media-badges,
+  #viewRoot[data-route="favorites"] .media-badges { left: 8px; top: 8px; gap: 5px; }
+  #viewRoot[data-route="catalog"] .wear-badge,
+  #viewRoot[data-route="favorites"] .wear-badge { height: 21px; padding: 0 7px; font-size: 9px; border-radius: 6px; gap: 4px; }
+  #viewRoot[data-route="catalog"] .wear-badge svg,
+  #viewRoot[data-route="favorites"] .wear-badge svg { width: 11px; height: 11px; }
+  #viewRoot[data-route="catalog"] .badge-age,
+  #viewRoot[data-route="favorites"] .badge-age { height: 18px; font-size: 8.5px; padding: 0 5px; border-radius: 5px; }
+  #viewRoot[data-route="catalog"] .fav-btn,
+  #viewRoot[data-route="favorites"] .fav-btn { width: 27px; height: 27px; right: 8px; top: 8px; }
+  #viewRoot[data-route="catalog"] .fav-btn svg,
+  #viewRoot[data-route="favorites"] .fav-btn svg { width: 13px; height: 13px; }
+  #viewRoot[data-route="catalog"] .product-body,
+  #viewRoot[data-route="favorites"] .product-body { padding: 10px 11px 11px; }
+  #viewRoot[data-route="catalog"] .product-title-row,
+  #viewRoot[data-route="favorites"] .product-title-row { min-height: 36px; gap: 4px; }
+  #viewRoot[data-route="catalog"] .product-title,
+  #viewRoot[data-route="favorites"] .product-title { font-size: 12.5px; line-height: 1.4; }
+  #viewRoot[data-route="catalog"] .title-heart,
+  #viewRoot[data-route="favorites"] .title-heart { width: 12px; height: 12px; }
+  #viewRoot[data-route="catalog"] .product-seller,
+  #viewRoot[data-route="favorites"] .product-seller { gap: 5px; margin-top: 7px; }
+  #viewRoot[data-route="catalog"] .seller-avatar,
+  #viewRoot[data-route="favorites"] .seller-avatar { width: 18px; height: 18px; }
+  #viewRoot[data-route="catalog"] .seller-name,
+  #viewRoot[data-route="favorites"] .seller-name { font-size: 10px; }
+  #viewRoot[data-route="catalog"] .product-rating,
+  #viewRoot[data-route="favorites"] .product-rating { font-size: 9.5px; gap: 3px; }
+  #viewRoot[data-route="catalog"] .product-rating svg,
+  #viewRoot[data-route="favorites"] .product-rating svg { width: 10px; height: 10px; }
+  #viewRoot[data-route="catalog"] .product-bottom,
+  #viewRoot[data-route="favorites"] .product-bottom { margin-top: 8px; padding-top: 9px; gap: 5px; }
+  #viewRoot[data-route="catalog"] .product-price,
+  #viewRoot[data-route="favorites"] .product-price { font-size: 18px; }
+  #viewRoot[data-route="catalog"] .product-price-rub,
+  #viewRoot[data-route="favorites"] .product-price-rub { font-size: 9.5px; }
+  #viewRoot[data-route="catalog"] .btn-cart,
+  #viewRoot[data-route="favorites"] .btn-cart { height: 29px; padding: 0 9px; font-size: 10px; gap: 4px; border-radius: 7px; }
+  #viewRoot[data-route="catalog"] .btn-cart svg,
+  #viewRoot[data-route="favorites"] .btn-cart svg { width: 12px; height: 12px; }
+}
+
+@media (max-width: 899px) {
+  .catalog-hero { flex-wrap: wrap; gap: 14px; padding: 17px 18px; }
+  .catalog-hero-copy { min-width: 180px; }
+  .catalog-hero-brand { font-size: 23px; }
+  .catalog-hero-benefits { order: 3; width: 100%; justify-content: flex-start; gap: 20px; padding-top: 2px; }
+  .catalog-hero-actions { margin-left: auto; }
+}
+@media (max-width: 620px) {
+  .catalog-hero-benefits { gap: 15px; justify-content: space-between; }
+  .catalog-hero-benefit { gap: 7px; }
+  .catalog-hero-benefit strong { white-space: normal; font-size: 9.5px; }
+  .catalog-hero-ico { width: 27px; height: 27px; }
+  .catalog-hero-actions { align-items: flex-start; width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+/* Favorites: centered catalogue-width page, quiet toolbar, solid empty panel. */
+#viewRoot[data-route="favorites"] .full-layout.favorites-page { max-width: 1440px; padding: 0 24px 58px; }
+.favorites-page .favorites-head { align-items: center; padding-top: 27px; margin-bottom: 18px; gap: 14px; }
+.favorites-page .favorites-head h1 { font-size: 28px; letter-spacing: -.035em; }
+.favorites-page .favorites-head .count { font-size: 11.5px; margin-top: 5px; color: #8c8096; }
+.favorites-head-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.favorites-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #2b2133;
+  border-radius: 9px;
+  background: #0e0a12;
+  color: #d5c9dd;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color .16s ease;
+}
+.favorites-sort:hover { border-color: #4a3457; }
+.favorites-sort > svg { color: #8d8098; flex-shrink: 0; }
+.favorites-sort > svg:last-child { width: 13px; height: 13px; }
+.favorites-sort select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.favorites-sort-current { font-weight: 500; white-space: nowrap; }
+.favorites-clear { height: 40px; border-radius: 9px; font-size: 11.5px; padding: 0 13px; }
+.favorites-page .empty-state {
+  min-height: 470px;
+  border-style: solid;
+  border-color: #2b2129;
+  border-radius: 14px;
+  background:
+    radial-gradient(430px 300px at 50% 20%, rgba(255, 47, 120, .055), transparent 70%),
+    linear-gradient(180deg, #100d14, #0c0a0f);
+}
+.favorites-page .empty-title { font-size: 18px; font-weight: 600; margin-bottom: 7px; }
+.favorites-page .empty-text { font-size: 11.5px; max-width: 310px; margin-bottom: 18px; line-height: 1.55; }
+.favorites-page .empty-actions .btn { height: 37px; font-size: 11.5px; border-radius: 8px; }
+
+/* Auctions: contained three-up board, seller chip on media, grey archive. */
+#viewRoot[data-route="auctions"] .full-layout.auctions-page { max-width: 1000px; padding: 22px 20px 50px; }
+.auctions-page .auctions-hero { padding: 18px 21px; margin-bottom: 18px; border-color: #2c1b32; border-radius: 14px; }
+.auctions-page .auctions-hero h1 { font-size: 27px; margin: 9px 0 6px; }
+.auctions-page .auctions-hero p { font-size: 11.5px; line-height: 1.6; max-width: 550px; }
+.auctions-page .auctions-hero .market-switch { margin-top: 12px; }
+.auctions-page .auctions-hero .badge { height: 20px; font-size: 9px; }
+.auctions-page .auctions-stats { gap: 8px; }
+.auctions-page .auctions-stats div { padding: 10px 10px; border-radius: 10px; }
+.auctions-page .auctions-stats strong { font-size: 18px; }
+.auctions-page .auctions-stats span { font-size: 8.5px; }
+.auctions-page .auctions-section-head { margin-bottom: 10px; }
+.auctions-page .auctions-section-head h2 { font-size: 16px; }
+.auctions-page .auctions-section-head.ended { margin-top: 23px; }
+.auctions-page .auction-grid { gap: 16px; }
+.auctions-page .auction-card { border-radius: 13px; border-color: #271d2e; }
+.auctions-page .auction-media { aspect-ratio: 1.2; }
+.auctions-page .auction-media-top { top: 8px; left: 8px; right: 8px; }
+.auctions-page .auction-pill { height: 22px; padding: 0 7px; font-size: 8.5px; border-radius: 6px; }
+.auctions-page .auction-bids-badge { padding: 3px 6px; font-size: 9px; }
+.auctions-page .auction-body { padding: 11px 12px 12px; gap: 7px; }
+.auctions-page .auction-title { font-size: 13px; line-height: 1.4; min-height: 36px; }
+.auctions-page .auction-price-label { font-size: 8.5px; }
+.auctions-page .auction-price-row strong { font-size: 18px; }
+.auctions-page .auction-step { font-size: 8.5px; }
+.auctions-page .auction-card-foot { margin-top: 3px; padding-top: 8px; }
+.auctions-page .auction-buyout { font-size: 9px; }
+.auctions-page .auction-bid-btn { height: 29px; padding: 0 10px; font-size: 10px; border-radius: 7px; }
+.auctions-page .empty-state.compact { min-height: 185px; padding: 22px; }
+.auctions-page .empty-state.compact .empty-orbit { width: 48px; height: 48px; margin-bottom: 10px; }
+.auctions-page .empty-state.compact .empty-title { font-size: 16px; margin-bottom: 6px; }
+.auctions-page .empty-state.compact .empty-text { font-size: 11px; margin-bottom: 14px; }
+.auctions-page .empty-state.compact .btn { height: 34px; font-size: 11px; }
+
+.auction-seller-float {
+  position: absolute;
+  left: 11px;
+  bottom: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 20px;
+  background: rgba(8, 6, 10, .58);
+  backdrop-filter: blur(9px);
+  color: #efe7f3;
+  font-size: 9.5px;
+  line-height: 1;
+}
+.auction-seller-float img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+.auction-seller-float .verified-mark { width: 11px; height: 11px; }
+.auctions-page .auction-card:not(.is-ended) .auction-media-timer { left: auto; right: 12px; bottom: 12px; text-align: right; }
+.auctions-page .auction-card:not(.is-ended) .auction-seller-float { left: 11px; }
+.auctions-page .auction-card.is-ended .auction-media-timer { display: none; }
+.auctions-page .auction-card.is-ended .auction-media img {
+  filter: grayscale(.72) saturate(.24) brightness(.76) contrast(.96);
+}
+.auctions-page .auction-card.is-ended .auction-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(150, 148, 158, .12);
+  pointer-events: none;
+}
+.auctions-page .auction-card.is-ended { background: linear-gradient(180deg, #131217, #0e0d11); border-color: #2a2830; }
+.auctions-page .auction-card.is-ended .auction-title { color: #b8b3bd; }
+.auctions-page .auction-card.is-ended .auction-price-row strong { color: #cbc6d0; }
+.auctions-page .auction-card.is-ended .auction-price-label,
+.auctions-page .auction-card.is-ended .auction-buyout,
+.auctions-page .auction-card.is-ended .auction-step { color: #817b87; }
+.auctions-page .auction-card.is-ended .auction-card-foot { border-top-color: #25242a; }
+.auctions-page .auction-card.is-ended .auction-pill.ended { background: rgba(190, 188, 198, .16); border-color: rgba(190, 188, 198, .22); color: #e1dfe4; }
+.auctions-page .auction-card.is-ended .auction-bid-btn.is-disabled { background: #18171c; border-color: #333139; color: #a7a2ad; }
+
+@media (min-width: 900px) {
+  .auctions-page .auctions-hero { grid-template-columns: minmax(0, 1fr) 294px; gap: 18px; }
+}
+
+/* Messages and open chat: lighter panels, fixed online footer, soft empty stage. */
+@media (min-width: 821px) {
+  .messages-layout { grid-template-columns: 440px minmax(0, 1fr); gap: 20px; padding: 18px 24px 20px; max-width: 1560px; }
+}
+.chat-list-panel, .chat-panel { border-color: #2b2129; border-radius: 14px; background: linear-gradient(180deg, #121016, #0d0b10); }
+.chat-list-panel { padding: 0 10px; }
+.chat-list-head { height: 70px; padding: 0 10px; }
+.chat-list-head h1 { font-size: 24px; }
+.chat-search-wrap { padding: 0 10px 9px; }
+.chat-search input { height: 34px; border-color: #2a2330; background: #0c0a0f; font-size: 11.5px; }
+.chat-list { padding: 2px 4px 8px; }
+.chat-item { padding: 11px 10px; border-radius: 9px; }
+.chat-item.active { border-color: #4b2038; background: linear-gradient(100deg, rgba(255, 47, 120, .13), rgba(255, 47, 120, .03)); }
+.chat-list-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  margin: 4px 6px 9px;
+  padding: 11px 7px 2px;
+  border-top: 1px solid #241d29;
+  color: #988ba3;
+  font-size: 10.5px;
+}
+.chat-list-foot .status-dot { width: 6px; height: 6px; }
+.chat-list-foot svg { margin-left: auto; color: #6f6479; }
+.chat-panel.active {
+  background:
+    radial-gradient(620px 380px at 60% 12%, rgba(255, 47, 120, .035), transparent 70%),
+    linear-gradient(180deg, #120f16, #0c0a0f);
+}
+.chat-panel.empty {
+  border-color: #2b2129;
+  background:
+    radial-gradient(520px 360px at 50% 50%, rgba(255, 47, 120, .075), transparent 68%),
+    radial-gradient(300px 420px at 100% 100%, rgba(124, 58, 237, .06), transparent 72%),
+    linear-gradient(180deg, #151119, #0d0b10);
+  color: #8f829a;
+}
+.chat-panel.empty > svg {
+  width: 34px;
+  height: 34px;
+  padding: 13px;
+  box-sizing: content-box;
+  border: 1px solid #2c2233;
+  border-radius: 50%;
+  background: rgba(255, 47, 120, .055);
+  color: #6f6079;
+  margin-bottom: 5px;
+}
+.chat-panel.empty > div:nth-of-type(1) { color: #e0d5e6 !important; font-size: 16px !important; font-weight: 600; }
+.chat-panel.empty > div:last-of-type { color: #8f829a; font-size: 11px !important; max-width: 280px; line-height: 1.5; }
+.chat-head { height: 70px; border-bottom-color: #241d29; }
+.chat-head-avatar { width: 42px; height: 42px; }
+.chat-head-name { font-size: 15px; }
+.chat-head-sub { font-size: 10.5px; color: #8c7f96; }
+.chat-scroll { padding: 16px 18px 8px; }
+.bubble { font-size: 12px; }
+.composer { padding: 9px 18px 3px; }
+.composer-inner { min-height: 44px; border-color: #2b2231; background: #0d0a11; }
+.send-btn { width: 38px; height: 38px; border-radius: 9px; }
+.composer-note { font-size: 8.8px; color: #6d6277; }
+
+@media (max-width: 820px) {
+  .chat-list-panel, .chat-panel { border-radius: 12px; }
+  .chat-list-head { height: 62px; padding: 0 8px; }
+  .chat-scroll { padding: 12px 11px 6px; }
+  .composer { padding: 8px 11px 0; }
+  .chat-list-foot { margin: 2px 4px 7px; font-size: 10px; }
+}
+
+/* Light theme keeps the refreshed geometry with its own surfaces. */
+html[data-theme="light"] .catalog-hero {
+  border-color: #f0c6d6;
+  background:
+    linear-gradient(96deg, rgba(255, 249, 252, .97) 0%, rgba(255, 246, 250, .93) 44%, rgba(255, 228, 239, .82) 100%),
+    radial-gradient(460px 210px at 92% 36%, rgba(255, 57, 133, .22), transparent 72%),
+    #fff;
+}
+html[data-theme="light"] .catalog-hero-copy p { color: #876f7b; }
+html[data-theme="light"] .catalog-hero-benefit { color: #3c2b35; }
+html[data-theme="light"] .catalog-hero-benefit strong { color: #3c2b35; }
+html[data-theme="light"] .catalog-hero-brand { color: #241720; }
+html[data-theme="light"] .catalog-hero-demo { color: #a08490; }
+html[data-theme="light"] .favorites-sort { background: #fff; border-color: #e9e2ee; color: #4b3c52; }
+html[data-theme="light"] .favorites-page .empty-state { border-color: #eadfe9; background: radial-gradient(430px 300px at 50% 20%, rgba(255, 57, 133, .045), transparent 70%), #fff; }
+html[data-theme="light"] .chat-list-panel, html[data-theme="light"] .chat-panel { border-color: #e9e2ee; background: linear-gradient(180deg, #fff, #fbf8fc); }
+html[data-theme="light"] .chat-panel.empty { background: radial-gradient(520px 360px at 50% 50%, rgba(255, 57, 133, .06), transparent 68%), #fff; color: #8b8093; }
+html[data-theme="light"] .chat-panel.empty > div:first-of-type { color: #3a303f !important; }
+html[data-theme="light"] .chat-panel.empty > div:last-of-type { color: #8b8093; }
+html[data-theme="light"] .chat-list-foot { border-top-color: #eee6f0; color: #8b8093; }
+
+/* Round 12 refinement pass */
+#viewRoot[data-route="catalog"] .catalog-layout { grid-template-columns: 232px minmax(0, 1fr); gap: 22px; }
+#viewRoot[data-route="catalog"] .catalog-sidebar { gap: 14px; }
+#viewRoot[data-route="catalog"] .check-row { min-height: 22px; }
+#viewRoot[data-route="catalog"] .filter-group { gap: 6px; }
+
+#viewRoot[data-route="favorites"] .full-layout.favorites-page { max-width: 1392px; }
+.favorites-page .favorites-head { padding-top: 28px; margin-bottom: 20px; }
+.favorites-page .empty-state { min-height: 392px; }
+
+#viewRoot[data-route="auctions"] .full-layout.auctions-page { padding-top: 10px; }
+.auctions-page .auctions-hero { padding: 14px 20px 15px; margin-bottom: 12px; }
+.auctions-page .auctions-hero .badge { height: 18px; font-size: 8.5px; padding: 0 7px; }
+.auctions-page .auctions-hero h1 { font-size: 24px; margin: 6px 0 4px; }
+.auctions-page .auctions-hero p { font-size: 10.5px; line-height: 1.5; }
+.auctions-page .auctions-hero .market-switch { margin-top: 8px; padding: 3px; }
+.auctions-page .auctions-hero .market-tab { height: 27px; padding: 0 11px; font-size: 10.5px; }
+.auctions-page .auctions-stats div { padding: 8px 9px; gap: 1px; }
+.auctions-page .auctions-stats strong { font-size: 17px; }
+.auctions-page .auctions-stats span { font-size: 8px; }
+.auctions-page .empty-state.compact { min-height: 136px; padding: 13px 20px; }
+.auctions-page .empty-state.compact .empty-orbit { width: 37px; height: 37px; margin-bottom: 6px; }
+.auctions-page .empty-state.compact .empty-orbit svg { width: 17px; height: 17px; }
+.auctions-page .empty-state.compact .empty-title { font-size: 14px; margin-bottom: 3px; }
+.auctions-page .empty-state.compact .empty-text { font-size: 10px; line-height: 1.45; margin-bottom: 8px; }
+.auctions-page .empty-state.compact .btn { height: 29px; padding: 0 12px; font-size: 10px; border-radius: 7px; }
+.auctions-page .auctions-section-head.ended { margin-top: 16px; }
+.auctions-page .auction-media { aspect-ratio: 1.4; }
+.auctions-page .auction-body { padding: 8px 11px 9px; gap: 3px; }
+.auctions-page .auction-seller { gap: 5px; font-size: 9px; }
+.auctions-page .auction-seller img { width: 15px; height: 15px; }
+.auctions-page .auction-seller .verified-mark { width: 10px; height: 10px; }
+.auctions-page .auction-title { font-size: 12.5px; line-height: 1.3; min-height: 16px; -webkit-line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; }
+.auctions-page .auction-price-row { margin-top: 1px; }
+.auctions-page .auction-price-row strong { font-size: 16px; }
+.auctions-page .auction-price-label { font-size: 8px; margin-bottom: 0; }
+.auctions-page .auction-step { font-size: 8px; padding-bottom: 2px; }
+.auctions-page .auction-card-foot { margin-top: 1px; padding-top: 7px; }
+.auctions-page .auction-buyout { font-size: 8.5px; }
+.auctions-page .auction-bid-btn { height: 27px; padding: 0 9px; font-size: 9.5px; }
+.auctions-page .auction-rules { margin-top: 16px; gap: 10px; }
+.auctions-page .auction-rule { padding: 10px; gap: 8px; border-radius: 10px; }
+.auctions-page .auction-rule strong { font-size: 10px; margin-bottom: 2px; }
+.auctions-page .auction-rule span { font-size: 8.5px; line-height: 1.45; }
+
+@media (min-width: 821px) {
+  .messages-layout { grid-template-columns: 432px minmax(0, 1fr); max-width: 1472px; }
+}
+
+/* Round 12 final sizing against the mockups */
+@media (min-width: 1400px) {
+  #viewRoot[data-route="favorites"] .full-layout.favorites-page {
+    width: 88.6%;
+    max-width: 1500px;
+    margin-left: auto;
+    margin-right: 16px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+.favorites-page .favorites-head { padding-top: 30px; margin-bottom: 24px; }
+.favorites-page .empty-state { min-height: 376px; }
+
+#viewRoot[data-route="auctions"] .full-layout.auctions-page { padding-top: 2px; }
+.auctions-page .auctions-hero { padding: 10px 20px 11px; margin-bottom: 10px; border-radius: 13px; }
+.auctions-page .auctions-hero .badge { height: 17px; font-size: 8px; padding: 0 6px; }
+.auctions-page .auctions-hero h1 { font-size: 23px; margin: 5px 0 3px; }
+.auctions-page .auctions-hero p { font-size: 10px; line-height: 1.45; }
+.auctions-page .auctions-hero .market-switch { margin-top: 6px; }
+.auctions-page .auctions-hero .market-tab { height: 25px; font-size: 10px; }
+.auctions-page .auctions-stats div { padding: 7px 8px; }
+.auctions-page .auctions-stats strong { font-size: 16px; }
+.auctions-page .empty-state.compact { min-height: 126px; padding: 10px 20px; }
+.auctions-page .empty-state.compact .empty-orbit { width: 34px; height: 34px; }
+.auctions-page .empty-state.compact .empty-orbit svg { width: 15px; height: 15px; }
+.auctions-page .empty-state.compact .empty-title { font-size: 13.5px; }
+.auctions-page .empty-state.compact .empty-text { font-size: 9.5px; margin-bottom: 7px; }
+.auctions-page .empty-state.compact .btn { height: 27px; font-size: 9.5px; }
+.auctions-page .auction-body { padding: 7px 10px 8px; gap: 2px; }
+.auctions-page .auction-seller { font-size: 8.5px; gap: 4px; }
+.auctions-page .auction-seller img { width: 14px; height: 14px; }
+.auctions-page .auction-title { font-size: 12px; }
+.auctions-page .auction-price-row strong { font-size: 15.5px; }
+.auctions-page .auction-card-foot { padding-top: 6px; }
+.auctions-page .auction-bid-btn { height: 26px; font-size: 9px; }
+.auctions-page .auction-rules { margin-top: 14px; }
+
+/* Round 12: compact filter rail + auction card trim */
+#viewRoot[data-route="catalog"] .catalog-sidebar { gap: 12px; }
+#viewRoot[data-route="catalog"] .filter-group { gap: 5px; }
+#viewRoot[data-route="catalog"] .check-row { min-height: 21px; padding: 0; }
+#viewRoot[data-route="catalog"] .check-label { font-size: 11.5px; }
+#viewRoot[data-route="catalog"] .filter-label { font-size: 11.5px; }
+
+.auctions-page .auctions-hero { padding: 6px 20px 7px; }
+.auctions-page .auction-body { padding: 6px 10px 6px; gap: 1px; }
+.auctions-page .auction-card-foot { padding-top: 5px; }
+.auctions-page .auction-rules { margin-top: 8px; }
+
+@media (max-width: 899px) {
+  #viewRoot[data-route="catalog"] .catalog-layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 16px 16px 46px; }
+  #viewRoot[data-route="catalog"] .catalog-main .catalog-topline { display: flex; }
+  #viewRoot[data-route="catalog"] .catalog-sidebar { gap: 18px; }
+  #viewRoot[data-route="catalog"] .check-row { min-height: 30px; padding: 4px 0; }
+  #viewRoot[data-route="catalog"] .check-label { font-size: 13px; }
+  #viewRoot[data-route="catalog"] .filter-label { font-size: 13px; }
+  #viewRoot[data-route="catalog"] .catalog-hero { margin-top: 4px; }
+  #viewRoot[data-route="auctions"] .full-layout.auctions-page { padding: 12px 16px 42px; }
+  .auctions-page .auctions-hero { padding: 16px 16px 17px; border-radius: 14px; }
+  .auctions-page .auctions-hero .badge { height: 20px; font-size: 9px; padding: 0 8px; }
+  .auctions-page .auctions-hero h1 { font-size: 25px; margin: 8px 0 6px; }
+  .auctions-page .auctions-hero p { font-size: 11px; line-height: 1.55; }
+  .auctions-page .auctions-hero .market-switch { margin-top: 11px; }
+  .auctions-page .auctions-hero .market-tab { height: 29px; font-size: 11px; }
+  .auctions-page .empty-state.compact { min-height: 190px; padding: 24px 18px; }
+  .auctions-page .auction-body { padding: 10px 11px 11px; gap: 5px; }
+  .auctions-page .auction-seller { font-size: 10px; gap: 6px; }
+  .auctions-page .auction-seller img { width: 17px; height: 17px; }
+  .auctions-page .auction-title { font-size: 13px; min-height: 18px; white-space: normal; }
+  .auctions-page .auction-price-row strong { font-size: 18px; }
+  .auctions-page .auction-bid-btn { height: 31px; font-size: 10.5px; }
+  .auctions-page .auction-rules { margin-top: 18px; }
+  .auctions-page .auction-rule { padding: 12px; gap: 9px; }
+  .auctions-page .auction-rule strong { font-size: 11px; }
+  .auctions-page .auction-rule span { font-size: 9.5px; }
+}
+@media (max-width: 620px) {
+  #viewRoot[data-route="catalog"] .catalog-hero { padding: 15px 15px; }
+  .catalog-hero-copy { min-width: 0; }
+  .catalog-hero-copy p { font-size: 10px; }
+}
+
+@media (max-width: 620px) {
+  .catalog-hero-benefit { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .catalog-hero-benefit br { display: block; }
+  .catalog-hero-benefit strong { font-size: 9px; line-height: 1.3; }
+}
+
+html[data-theme="light"] #viewRoot[data-route="catalog"] .product-card,
+html[data-theme="light"] #viewRoot[data-route="favorites"] .product-card {
+  background: #fff;
+  border-color: #eee7f1;
+}
+html[data-theme="light"] #viewRoot[data-route="catalog"] .product-card:hover,
+html[data-theme="light"] #viewRoot[data-route="favorites"] .product-card:hover {
+  border-color: #e3c9d6;
+}
+
+@media (max-width: 1180px) {
+  #viewRoot[data-route="catalog"] .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 22px 24px 56px;
+  }
+  #viewRoot[data-route="catalog"] .catalog-main .catalog-topline { display: flex; }
+}
+@media (min-width: 1100px) and (max-width: 1359px) {
+  #viewRoot[data-route="catalog"] .product-grid:not(.list-view),
+  #viewRoot[data-route="favorites"] .product-grid:not(.list-view) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Round 12: mockup order — sort controls above the promo, grid under it */
+.catalog-hero { min-height: 114px; padding: 14px 22px; margin-bottom: 12px; }
+.catalog-hero-brand { font-size: 25px; }
+.catalog-hero-copy p { margin-top: 7px; }
+.catalog-hero-cta { height: 32px; }
+@media (max-width: 899px) {
+  .catalog-hero { padding: 14px 16px; }
+}
+
+@media (min-width: 1181px) {
+  #viewRoot[data-route="catalog"] .catalog-layout { padding-top: 8px; }
+}
+@media (min-width: 1100px) {
+  #viewRoot[data-route="catalog"] .product-title-row,
+  #viewRoot[data-route="favorites"] .product-title-row { min-height: 0; }
+  #viewRoot[data-route="catalog"] .product-title,
+  #viewRoot[data-route="favorites"] .product-title { font-size: 12px; line-height: 1.4; }
+  #viewRoot[data-route="catalog"] .product-body,
+  #viewRoot[data-route="favorites"] .product-body { padding: 8px 11px 9px; }
+  #viewRoot[data-route="catalog"] .product-seller,
+  #viewRoot[data-route="favorites"] .product-seller { margin-top: 5px; }
+  #viewRoot[data-route="catalog"] .product-bottom,
+  #viewRoot[data-route="favorites"] .product-bottom { margin-top: 6px; padding-top: 5px; }
+  #viewRoot[data-route="catalog"] .product-price,
+  #viewRoot[data-route="favorites"] .product-price { font-size: 17px; }
+  #viewRoot[data-route="catalog"] .btn-cart,
+  #viewRoot[data-route="favorites"] .btn-cart { height: 27px; }
+}
+
+@media (min-width: 1360px) {
+  #viewRoot[data-route="catalog"] .product-title,
+  #viewRoot[data-route="favorites"] .product-title {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-line-clamp: unset;
+  }
+}
+
+@media (min-width: 900px) {
+  .catalog-hero-benefits { justify-content: flex-start; gap: clamp(30px, 4.4vw, 62px); }
+}
+
+@media (max-width: 899px) {
+  #viewRoot[data-route="catalog"] .catalog-layout { padding: 14px 16px 46px; }
+}
