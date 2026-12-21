@@ -10506,6 +10506,14 @@ html[data-theme="light"] #viewRoot[data-route="profile"] .pf-trust-item { backgr
 html[data-theme="light"] #viewRoot[data-route="settings"] .settings-panel { background: #fff; border-color: #e9e2ee; }
 html[data-theme="light"] #viewRoot[data-route="support"] .support-telegram-card { background: #fff; border-color: #e9e2ee; }
 
+@media (max-width: 1520px) {
+  #viewRoot[data-route="orders"] .account-layout { padding-left: 24px; padding-right: 24px; }
+}
+
+@media (max-width: 1320px) {
+  #viewRoot[data-route="support"] .account-layout { margin-left: 0; padding-left: 24px; padding-right: 24px; }
+}
+
 @media (max-width: 1100px) {
   #viewRoot[data-route="profile"] .profile-account-layout,
   #viewRoot[data-route="orders"] .account-layout,
