@@ -268,7 +268,7 @@
     TON: { label: 'TON', full: 'UQDr8xK4mN9pL2vW7qZ1xY5cB3nM8kP4rT6sV9wX2yJ7hQ1aE', short: 'UQDr...Q1aE' }
   };
 
-  var DLP_REGEX = /(?:\+7|8)[\s\-()]?\d{3}[\s\-()]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}|@[\w\d_]{3,}|(?:t\.me|telegram|телеграм|телега|тг|whatsapp|ватсап|vk\.com|вконтакте|instagram|инстаграм|onlyfans)|https?:\/\/|www\./i;
+  var DLP_REGEX = /(?:\+7|8)[\s\-()]?\d{3}[\s\-()]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}|@[\w\d_]{3,}|(?:t\.me|telegram|телеграм|телега|(?<![0-9A-Za-zА-Яа-яЁё])тг(?![0-9A-Za-zА-Яа-яЁё])|whatsapp|ватсап|vk\.com|вконтакте|instagram|инстаграм|onlyfans)|https?:\/\/|www\./i;
 
   var AVATAR_COLORS = ['#ff4d8d', '#c026d3', '#7c3aed', '#2563eb', '#0d9488', '#e11d48'];
 
@@ -859,6 +859,10 @@
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
     ['lots', 'wishlist', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
+    });
+    /* Listing pause was removed: bring every paused lot back to active. */
+    s.lots.forEach(function (lot) {
+      if (lot && lot.status === 'paused') { lot.status = 'active'; stateNeedsSave = true; }
     });
     if (typeof s.reviewPromptSeen !== 'boolean') s.reviewPromptSeen = false;
     /* The proof-test chat is shipped once; a cleared history is never resurrected. */
@@ -3047,11 +3051,11 @@
       '<article class="' + cardCls + '" data-lot-card="' + esc(lot.id) + '">' +
         '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
           media +
-          '<span class="media-badges">' +
-            (boosted ? '<span class="hot-badge">' + icon('flame', 11) + 'HOT</span>' : '') +
+          (boosted ? '<span class="media-badges"><span class="hot-badge">' + icon('flame', 11) + 'HOT</span></span>' : '') +
+          '<span class="media-bottom-badges">' +
             '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(WEAR_LABELS[lot.wear] || lot.wear) + '</span></span>' +
+            (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
           '</span>' +
-          (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
         '</a>' +
         (!own ? '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>' : '') +
         (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
@@ -3218,6 +3222,11 @@
               '<div class="sort-tabs" id="sortTabs">' + sortHtml + '</div>' +
             '</div>' +
             '<div class="toolbar-right">' +
+              '<button type="button" class="catalog-demo-btn' + (state.showDemo ? ' is-active' : '') + '" data-action="' + (state.showDemo ? 'hide-demo' : 'load-demo') + '" title="' + (state.showDemo ? 'Скрыть витрину-пример' : 'Открыть витрину-пример') + '" aria-label="' + (state.showDemo ? 'Скрыть витрину-пример' : 'Открыть витрину-пример') + '">' +
+                icon(state.showDemo ? 'eyeOff' : 'eye', 14) +
+                '<span class="catalog-demo-label">' + (state.showDemo ? 'Скрыть пример' : 'Витрина-пример') + '</span>' +
+                '<span class="catalog-demo-label-mobile">Пример</span>' +
+              '</button>' +
               '<div class="view-toggle" role="group" aria-label="Вид каталога">' +
                 '<button type="button" class="' + (state.ui.view === 'grid' ? 'active' : '') + '" data-action="view-mode" data-view="grid" title="Сетка" aria-label="Сетка">' + icon('grid', 16) + '</button>' +
                 '<button type="button" class="' + (state.ui.view === 'list' ? 'active' : '') + '" data-action="view-mode" data-view="list" title="Список" aria-label="Список">' + icon('list', 16) + '</button>' +
@@ -3628,7 +3637,7 @@
   function lotIsUnavailable(lot) {
     if (!lot) return true;
     if (Number(lot.stock) === 0) return true;
-    return ['sold', 'archived', 'paused', 'draft', 'moderation'].indexOf(lot.status || 'active') !== -1;
+    return ['sold', 'archived', 'draft', 'moderation'].indexOf(lot.status || 'active') !== -1;
   }
 
   function renderFavoritesPage() {
@@ -5352,7 +5361,7 @@
 
   function profileStatusLabel(lot) {
     var st = lot.status || 'active';
-    return st === 'paused' ? 'На паузе' : st === 'moderation' ? 'На модерации' : st === 'sold' ? 'Продан' : st === 'draft' ? 'Черновик' : st === 'archived' ? 'В архиве' : 'Активно';
+    return st === 'moderation' ? 'На модерации' : st === 'sold' ? 'Продан' : st === 'draft' ? 'Черновик' : st === 'archived' ? 'В архиве' : 'Активно';
   }
   function lotStatusLabel(lot) { return profileStatusLabel(lot); }
 
@@ -5447,7 +5456,7 @@
         (seller.premium ? '<span class="pf-vip">' + icon('crown', 12) + 'VIP Club</span>' : '') +
       '</div>' +
       '<div class="pf-head">' +
-        '<div class="pf-avatar">' + avatar + (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') + (seller.verified ? '<span class="pf-verified-badge" title="Продавец прошёл проверку НОШЕНО">' + icon('check', 12, '', 3) + '</span>' : '') + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
+        '<div class="pf-avatar">' + avatar + (seller.premium ? '<span class="pf-avatar-crown" title="VIP Club">' + icon('crown', 12) + '</span>' : '') + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
         '<div class="pf-identity">' +
           '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Продавец прошёл проверку НОШЕНО">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
           '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
@@ -7073,12 +7082,28 @@
     return rows.map(function (o, i) {
       return '<div class="publish-option-row" data-option-index="' + i + '">' +
         '<span class="publish-option-icon">' + icon(i === 0 ? 'video' : 'diamond', 15) + '</span>' +
-        '<input class="publish-option-title" data-publish-option-title="' + i + '" maxlength="30" value="' + esc(o.title) + '" aria-label="Название опции">' +
+        '<div class="publish-option-title-wrap">' +
+          '<input class="publish-option-title" data-publish-option-title="' + i + '" maxlength="30" value="' + esc(o.title) + '" aria-label="Название опции">' +
+          (i === 0 ? '<button type="button" class="publish-option-info" data-action="publish-option-info" aria-label="Что значит эта опция">' + icon('info', 11) + '<span class="publish-option-tip">Если продавец делает опцию доступной, покупатель вправе запросить прислать ему видео-обзор.</span></button>' : '') +
+        '</div>' +
         '<label class="publish-option-price"><span>$</span><input type="number" min="3" max="50" step="0.5" data-publish-option-price="' + i + '" value="' + esc(o.price) + '" aria-label="Цена опции"></label>' +
         '<label class="switch publish-option-switch"><input type="checkbox" data-publish-option-on="' + i + '" ' + (o.on ? 'checked' : '') + '><span class="switch-track"></span></label>' +
         (i > 0 ? '<button type="button" class="publish-option-remove" data-action="publish-remove-option" data-index="' + i + '" aria-label="Удалить опцию">' + icon('x', 12) + '</button>' : '') +
       '</div>';
     }).join('');
+  }
+
+  function publishFillIndicatorsHtml() {
+    var defs = [
+      { key: 'title', icon: 'edit', label: 'Заголовок заполнен' },
+      { key: 'description', icon: 'message', label: 'Описание заполнено' },
+      { key: 'media', icon: 'image', label: 'Фото или видео загружено' },
+      { key: 'price', icon: 'creditCard', label: 'Стоимость указана' }
+    ];
+    return '<div class="publish-fill-indicators" id="publishFillIndicators" aria-label="Заполненность объявления">' +
+      defs.map(function (x) {
+        return '<span class="publish-fill" data-publish-fill="' + x.key + '" title="' + esc(x.label) + '" aria-label="' + esc(x.label) + '">' + icon(x.icon, 12) + '</span>';
+      }).join('') + '</div>';
   }
 
   function publishFormHtml(draft) {
@@ -7093,7 +7118,7 @@
     var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
     return '<div class="publish-shell">' +
       '<header class="publish-head">' +
-        '<div class="publish-head-main"><div class="publish-kicker">Новый лот <span>·</span> <span id="publishStepLabel">Шаг 1 из 3</span></div><h2>Публикация объявления</h2><div class="publish-progress"><i class="done"></i><i class="active"></i><i></i></div></div>' +
+        '<div class="publish-head-main"><div class="publish-kicker">Новый лот</div><h2>Публикация объявления</h2></div>' +
         '<button type="button" class="publish-close" data-action="close-publish" aria-label="Закрыть">' + icon('x', 19) + '</button>' +
       '</header>' +
       '<form class="publish-form" data-form="publish-lot" novalidate>' +
@@ -7107,20 +7132,20 @@
               '</div>' +
             '</section>' +
             '<section class="publish-section">' +
-              '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>70 символов — ровно две строки в карточке ленты.</p></div></div>' +
-              '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="70" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 3 дня для тебя" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/70</span></div>' +
+              '<div class="publish-section-head"><span class="publish-step">2</span><div><h3>Заголовок</h3><p>До 500 символов — в карточке ленты показываются две строки.</p></div></div>' +
+              '<div class="publish-input-wrap"><input id="publishTitle" name="title" maxlength="500" value="' + esc(d.title) + '" placeholder="Черное кружево, носила 3 дня для тебя" autocomplete="off"><span class="publish-counter" id="publishTitleCount">' + titleCount + '/500</span></div>' +
             '</section>' +
             '<section class="publish-section">' +
               '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
               '<div class="publish-editor">' +
                 '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
-                '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Расскажи о вещи, сроке носки, аромате и комплектации..." data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
+                '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Напиши что-нибудь о товаре" data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
                 '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
                 '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
               '</div>' +
               '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
             '</section>' +
-            '<section class="publish-section">' +
+            '<section class="publish-section" id="publishMediaSection">' +
               '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
               '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple class="hidden">' +
               '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
@@ -7144,11 +7169,11 @@
               '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $500.</p></div></div>' +
               '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
                 '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-                '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="number" min="5" max="500" step="0.01" value="' + esc(d.price) + '" placeholder="62.00"><em>USD</em></div>' +
+                '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="62"><em>USD</em></div>' +
               '</div>' +
               '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-                '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="number" min="5" max="500" step="0.01" value="' + esc(d.startBid) + '" placeholder="30.00"></div>' +
-                '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="number" min="5" max="500" step="0.01" value="' + esc(d.buyout) + '" placeholder="86.00"></div>' +
+                '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="30"></div>' +
+                '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 3)) + '" placeholder="86"></div>' +
                 '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
               '</div>' +
               '<div class="publish-convert"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
@@ -7172,17 +7197,29 @@
             '<section class="publish-rules">' +
               '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
               '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
-              '<label class="publish-check publish-rules-check"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
+              '<label class="publish-check publish-rules-check" id="publishRulesCheck"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
             '</section>' +
           '</aside>' +
         '</div>' +
         '<footer class="publish-foot">' +
           '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
-          '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
-          '<div class="publish-foot-actions"><button type="submit" class="publish-submit" id="publishSubmit" disabled>Опубликовать ' + icon('send', 15) + '</button></div>' +
+          '<div class="publish-foot-status">' +
+            '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
+            publishFillIndicatorsHtml() +
+          '</div>' +
+          '<div class="publish-foot-actions"><button type="submit" class="publish-submit" id="publishSubmit">Опубликовать ' + icon('send', 15) + '</button></div>' +
         '</footer>' +
       '</form>' +
     '</div>';
+  }
+
+  function lockPublishModalHeight() {
+    var modal = document.querySelector('.modal.publish-modal');
+    if (!modal) return;
+    var height = Math.round(modal.offsetHeight || modal.getBoundingClientRect().height);
+    if (!height) return;
+    modal.style.height = height + 'px';
+    modal.style.maxHeight = height + 'px';
   }
 
   function openPublishModal(editId, keepVideo) {
@@ -7194,6 +7231,7 @@
     publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
     if (!keepVideo) publishVideo = null;
     openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
+    lockPublishModalHeight();
     startPublishAutosave();
     updatePublishCounter();
     updatePublishPricing();
@@ -7269,22 +7307,56 @@
     }
   }
 
+  function markPublishLimit(counter, count) {
+    if (!counter) return;
+    var atLimit = count >= 500;
+    if (atLimit) {
+      if (!counter.classList.contains('is-limit')) {
+        counter.classList.remove('is-limit');
+        void counter.offsetWidth;
+        counter.classList.add('is-limit');
+      }
+    } else {
+      counter.classList.remove('is-limit');
+    }
+  }
+
+  function updatePublishFillIndicators() {
+    var box = $('#publishFillIndicators');
+    if (!box || !publishDraftState) return;
+    var d = publishDraftState;
+    var descEl = $('#publishDesc');
+    var desc = descEl ? String(descEl.innerText || descEl.textContent || '').trim() : String(d.description || '').trim();
+    var price = d.mode === 'auction' ? d.startBid : d.price;
+    var filled = {
+      title: !!String(d.title || '').trim(),
+      description: !!desc,
+      media: !!((d.photos || []).length || publishVideo || d.videoName),
+      price: Number(price) > 0
+    };
+    Object.keys(filled).forEach(function (key) {
+      var el = box.querySelector('[data-publish-fill="' + key + '"]');
+      if (el) el.classList.toggle('is-filled', !!filled[key]);
+    });
+  }
+
   function updatePublishCounter() {
     var title = $('#publishTitle');
     var titleCount = $('#publishTitleCount');
-    if (title && titleCount) titleCount.textContent = String(title.value || '').length + '/70';
+    var titleLength = title ? String(title.value || '').length : 0;
+    if (titleCount) {
+      titleCount.textContent = titleLength + '/500';
+      markPublishLimit(titleCount, titleLength);
+    }
     var desc = $('#publishDesc');
     var descCount = $('#publishDescCount');
-    if (desc && descCount) descCount.textContent = String(desc.innerText || '').length + '/500';
-    syncPublishSubmitState();
-    var step = $('#publishStepLabel');
-    if (step) {
-      var filled = (publishDraftState.title ? 1 : 0) + (publishDraftState.description ? 1 : 0) + (publishDraftState.photos.length ? 1 : 0);
-      step.textContent = 'Шаг ' + clamp(filled, 1, 3) + ' из 3';
-      $$('.publish-progress i').forEach(function (bar, i) {
-        bar.className = filled >= 3 ? 'done' : (i < filled ? 'done' : (i === filled ? 'active' : ''));
-      });
+    var descLength = desc ? String(desc.innerText || '').length : 0;
+    if (descCount) {
+      descCount.textContent = descLength + '/500';
+      markPublishLimit(descCount, descLength);
     }
+    updatePublishFillIndicators();
+    syncPublishSubmitState();
   }
 
   function updatePublishPricing() {
@@ -7298,6 +7370,7 @@
     var payoutEl = $('#publishPayout');
     if (rubEl) rubEl.textContent = isFinite(val) && val > 0 ? rub(val) : '—';
     if (payoutEl) payoutEl.textContent = (isFinite(val) && val > 0 ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
+    updatePublishFillIndicators();
   }
 
   function checkPublishContactLive() {
@@ -7331,6 +7404,7 @@
     var grid = $('#publishMediaGrid');
     if (grid) grid.innerHTML = publishMediaGridHtml();
     updatePublishInlinePreview();
+    updatePublishFillIndicators();
     syncPublishSubmitState();
   }
 
@@ -7404,7 +7478,6 @@
           publishDraftState.videoDuration = duration;
           refreshPublishMedia();
           savePublishDraft(false);
-          toast('Видео-обложка добавлена', 'success');
         });
         return;
       }
@@ -7424,7 +7497,6 @@
               if (publishDraftState.cover >= publishDraftState.photos.length) publishDraftState.cover = 0;
               refreshPublishMedia();
               savePublishDraft(false);
-              toast('Фото добавлены', 'success');
             }
           }
         });
@@ -7451,7 +7523,7 @@
     if (!d || !d.rules) return false;
     var title = String(d.title || '').trim();
     var description = String(d.description || '').trim();
-    if (title.length < 10 || title.length > 70) return false;
+    if (title.length < 10 || title.length > 500) return false;
     if (description.length < 30 || description.length > 500) return false;
     if (DLP_REGEX.test(title + ' ' + description)) return false;
     if (!(d.photos || []).length) return false;
@@ -7461,7 +7533,8 @@
       var buyout = Number(d.buyout);
       if (!isFinite(buyout) || buyout < price || buyout > 500) return false;
     }
-    return (d.optionRows || []).every(function (o) {
+    var enabledOptions = (d.optionRows || []).filter(function (o) { return o.on; });
+    return enabledOptions.every(function (o) {
       var p = Number(o.price);
       return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
     });
@@ -7471,10 +7544,11 @@
     var submit = $('#publishSubmit');
     if (!submit) return;
     var ready = publishIsReady() && !publishSubmitting;
-    var wasDisabled = submit.disabled;
-    submit.disabled = !ready;
+    var wasReady = submit.classList.contains('is-ready');
+    /* The button stays available at all times; validation happens on click. */
+    submit.disabled = !!publishSubmitting;
     submit.classList.toggle('is-ready', !!ready);
-    if (ready && wasDisabled) {
+    if (ready && !wasReady && !publishSubmitting) {
       submit.classList.remove('is-ready-pulse');
       void submit.offsetWidth;
       submit.classList.add('is-ready-pulse');
@@ -7488,7 +7562,7 @@
     if (selector) {
       var field = $(selector);
       if (field) {
-        field.classList.add('is-error');
+        field.classList.add('publish-warn');
         try { field.scrollIntoView({ behavior: 'smooth', block: 'center' }); field.focus({ preventScroll: true }); } catch (e) {}
       }
     }
@@ -7498,7 +7572,50 @@
   function clearPublishErrors() {
     var box = $('#publishFormError');
     if (box) { box.classList.remove('show'); box.innerHTML = ''; }
-    $$('.is-error', document.querySelector('.publish-modal') || document).forEach(function (el) { if (el.closest && el.closest('.publish-modal')) el.classList.remove('is-error'); });
+    var root = document.querySelector('.publish-modal') || document;
+    $$('.is-error, .publish-warn', root).forEach(function (el) { if (el.closest && el.closest('.publish-modal')) el.classList.remove('is-error', 'publish-warn'); });
+  }
+
+  function openPublishOptionsSection() {
+    var body = $('#publishOptionsBody');
+    var toggle = $('#publishOptionsToggle');
+    var section = $('#publishOptionsSection');
+    if (!body || body.classList.contains('is-open')) return;
+    body.classList.add('is-open');
+    if (toggle) {
+      toggle.innerHTML = 'Скрыть' + icon('chevronDown', 13);
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+    if (section) section.classList.add('is-open');
+  }
+
+  function showPublishValidation(problems) {
+    if (!problems.length) return;
+    if (problems.some(function (p) { return p.options; })) openPublishOptionsSection();
+    var box = $('#publishFormError');
+    if (box) {
+      box.innerHTML = icon('alert', 13) + '<span>' + esc(problems[0].message) + '</span>';
+      box.classList.add('show');
+    }
+    var first = null;
+    var seen = {};
+    problems.forEach(function (problem) {
+      if (!problem.selector || seen[problem.selector]) return;
+      seen[problem.selector] = true;
+      var el = $(problem.selector);
+      if (!el) return;
+      el.classList.remove('publish-warn');
+      void el.offsetWidth;
+      el.classList.add('publish-warn');
+      if (!first) first = el;
+      setTimeout(function () { el.classList.remove('publish-warn'); }, 2100);
+    });
+    if (first) {
+      try { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      var focusTarget = first.matches && first.matches('input, [contenteditable]') ? first : null;
+      if (focusTarget) { try { focusTarget.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    toast(problems[0].message, 'error');
   }
 
   function submitPublishLot(form) {
@@ -7508,27 +7625,45 @@
     var d = publishDraftState;
     var title = String(d.title || '').trim();
     var description = String(d.description || '').trim();
-    if (title.length < 10) return publishFieldError('Заголовок: от 10 до 70 символов', '#publishTitle');
-    if (title.length > 70) return publishFieldError('Заголовок: не больше 70 символов', '#publishTitle');
-    if (description.length < 30) return publishFieldError('Описание: от 30 до 500 символов', '#publishDesc');
-    if (description.length > 500) return publishFieldError('Описание: не больше 500 символов', '#publishDesc');
+    var problems = [];
+    if (title.length < 10 || title.length > 500) {
+      problems.push({ selector: '#publishTitle', message: 'Заголовок: от 10 до 500 символов' });
+    }
+    if (description.length < 30 || description.length > 500) {
+      problems.push({ selector: '.publish-editor', message: 'Описание: от 30 до 500 символов' });
+    }
     if (DLP_REGEX.test(title + ' ' + description)) {
       var dlp = $('#publishDlpError');
       if (dlp) dlp.classList.add('show');
-      return publishFieldError('Упоминание контактов запрещено, публикация заблокирована', '#publishDesc');
+      problems.push({ selector: '.publish-editor', message: 'Упоминание контактов запрещено, публикация заблокирована' });
     }
-    if (!(d.photos || []).length) return publishFieldError('Добавь хотя бы одно фото', '#publishMediaInput');
+    if (!(d.photos || []).length) {
+      problems.push({
+        selector: '#publishMediaSection',
+        message: (publishVideo || d.videoName) ? 'Добавь хотя бы одно фото — одного видео недостаточно' : 'Добавь хотя бы одно фото'
+      });
+    }
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > 500) return publishFieldError('Цена лота — от $5 до $500', d.mode === 'auction' ? '#publishStartBid' : '#publishPrice');
+    if (!isFinite(price) || price < 5 || price > 500) {
+      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от $5 до $500' });
+    }
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > 500) return publishFieldError('Блиц-цена должна быть не ниже стартовой и не выше $500', '#publishBuyout');
+      if (!isFinite(buyout) || buyout < price || buyout > 500) {
+        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше $500' });
+      }
     }
-    if (!d.rules) return publishFieldError('Подтверди, что медиа и текст соответствуют правилам');
-    if (!publishDraftState.optionRows.every(function (o) {
+    (d.optionRows || []).forEach(function (o, i) {
+      if (!o || !o.on) return;
       var p = Number(o.price);
-      return String(o.title || '').trim().length > 0 && String(o.title || '').length <= 30 && isFinite(p) && p >= 3 && p <= 50;
-    })) return publishFieldError('Платная опция: название до 30 символов, цена от $3 до $50');
+      if (!String(o.title || '').trim() || String(o.title || '').length > 30 || !isFinite(p) || p < 3 || p > 50) {
+        problems.push({ selector: '.publish-option-row[data-option-index="' + i + '"]', message: 'Платная опция: название до 30 символов, цена от $3 до $50', options: true });
+      }
+    });
+    if (!d.rules) {
+      problems.push({ selector: '#publishRulesCheck', message: 'Подтверди, что медиа и текст соответствуют правилам' });
+    }
+    if (problems.length) return showPublishValidation(problems);
 
     publishSubmitting = true;
     var submit = $('#publishSubmit');
@@ -7632,22 +7767,35 @@
   }
 
 
-  function publishInlinePreviewHtml() {
-    if (!publishDraftState) return '';
+  function publishInlinePreviewMediaHtml() {
     var d = publishDraftState;
-    var auction = d.mode === 'auction';
     var photos = d.photos || [];
     var coverIndex = clamp(Number(d.cover) || 0, 0, Math.max(0, photos.length - 1));
     var cover = photos[coverIndex];
     var showVideo = !!(publishVideo && (d.coverVideo || !cover));
     var media = '';
     if (showVideo) {
-      media = '<video src="' + esc(publishVideo.url) + '" muted playsinline preload="metadata"></video><span class="publish-inline-badge">' + icon('play', 10) + 'Видео-обложка</span>';
+      media = '<video src="' + esc(publishVideo.url) + '" autoplay muted loop playsinline preload="metadata"></video><span class="publish-inline-badge">' + icon('play', 10) + 'Видео-обложка</span>';
     } else if (cover) {
       media = '<img src="' + esc(cover.url) + '" alt="">';
     } else {
       media = '<span class="publish-inline-placeholder">' + icon('image', 22) + '<small>Фото скоро появится</small></span>';
     }
+    return '<div class="publish-inline-media">' + media + '</div>';
+  }
+
+  function publishInlinePreviewMediaKey() {
+    if (!publishDraftState) return '';
+    var d = publishDraftState;
+    var photos = d.photos || [];
+    var cover = photos[clamp(Number(d.cover) || 0, 0, Math.max(0, photos.length - 1))];
+    if (publishVideo && (d.coverVideo || !cover)) return 'video:' + publishVideo.url;
+    return cover ? 'image:' + cover.url : 'empty';
+  }
+
+  function publishInlinePreviewCopyHtml() {
+    var d = publishDraftState;
+    var auction = d.mode === 'auction';
     var priceValue = auction ? Number(d.startBid) : Number(d.price);
     var priceLine = isFinite(priceValue) && priceValue > 0 ? money(priceValue) + ' USDT' : (auction ? 'Стартовая ставка' : 'Цена не указана');
     var cat = publishCategoryById(d.category);
@@ -7655,17 +7803,42 @@
     var buyout = auction && d.buyout ? '<div class="publish-inline-buyout">Блиц-выкуп: <b>' + money(Number(d.buyout) || 0) + ' USDT</b></div>' : '';
     var opted = (d.optionRows || []).filter(function (o) { return o.on; });
     var options = opted.length ? '<div class="publish-inline-options">' + opted.map(function (o) { return '<span>+' + esc(o.title) + '</span>'; }).join('') + '</div>' : '';
-    return '<div class="publish-inline-media">' + media + '</div>' +
-      '<div class="publish-inline-title">' + esc(String(d.title || '').trim() || 'Название объявления') + '</div>' +
+    return '<div class="publish-inline-title">' + esc(String(d.title || '').trim() || 'Название объявления') + '</div>' +
       '<div class="publish-inline-price"><b>' + priceLine + '</b>' + (chips ? '<span class="publish-inline-chips">' + chips + '</span>' : '') + '</div>' +
       buyout + options +
-      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim().slice(0, 96) || 'Описание появится здесь по мере заполнения формы.') + '</div>';
+      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim() || 'Описание появится здесь по мере заполнения формы.') + '</div>';
+  }
+
+  function publishInlinePreviewHtml() {
+    return publishInlinePreviewMediaHtml() + '<div class="publish-inline-copy">' + publishInlinePreviewCopyHtml() + '</div>';
+  }
+
+  function syncPublishInlinePreviewHeight() {
+    var body = $('#publishInlinePreviewBody');
+    var preview = $('#publishInlinePreview');
+    if (!body || !preview) return;
+    if (preview.classList.contains('is-collapsed')) {
+      body.style.maxHeight = '';
+      return;
+    }
+    body.style.maxHeight = Math.max(0, body.scrollHeight) + 'px';
   }
 
   function updatePublishInlinePreview() {
     var body = $('#publishInlinePreviewBody');
     if (!body || !publishDraftState) return;
-    body.innerHTML = publishInlinePreviewHtml();
+    var key = publishInlinePreviewMediaKey();
+    var copy = body.querySelector('.publish-inline-copy');
+    /* Rebuilding the whole preview on every keystroke restarted the video
+       element, which looked like flicker. Update only the copy while the
+       media source stays the same. */
+    if (!copy || body._previewMediaKey !== key) {
+      body.innerHTML = publishInlinePreviewHtml();
+      body._previewMediaKey = key;
+    } else {
+      copy.innerHTML = publishInlinePreviewCopyHtml();
+    }
+    syncPublishInlinePreviewHeight();
   }
 
   function openPublishPreview() {
@@ -7851,7 +8024,6 @@
   function openProfileLotMenu(id) {
     var lot = state.lots.filter(function (l) { return l.id === id; })[0];
     if (!lot) return;
-    var paused = (lot.status || 'active') === 'paused';
     var hasDeal = state.orders.some(function (o) { return (o.items || []).some(function (it) { return it.lotId === lot.id; }); });
     var lotAuction = state.auctions.filter(function (a) { return a.id === lot.auctionId; })[0];
     var hasBid = !!(lotAuction && lotAuction.bids && lotAuction.bids.length);
@@ -7860,7 +8032,6 @@
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + money(lot.price) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body profile-lot-menu">' +
         '<button type="button" class="profile-lot-menu-row" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">' + icon('edit', 16) + '<span>Редактировать</span>' + icon('chevronRight', 14) + '</button>' +
-        '<button type="button" class="profile-lot-menu-row" data-action="profile-toggle-pause" data-id="' + esc(lot.id) + '">' + icon(paused ? 'play' : 'clock', 16) + '<span>' + (paused ? 'Снять с паузы' : 'Поставить на паузу') + '</span>' + icon('chevronRight', 14) + '</button>' +
         '<button type="button" class="profile-lot-menu-row danger" data-action="' + removeAction + '" data-id="' + esc(lot.id) + '">' + icon(hasDeal || hasBid ? 'archive' : 'trash', 16) + '<span>' + removeLabel + '</span>' + icon('chevronRight', 14) + '</button>' +
       '</div>', { narrow: true });
   }
@@ -8641,13 +8812,25 @@
         if (optFile) { optFile.setAttribute('data-index', String(optVideoIndex)); optFile.click(); }
         break;
       }
+      case 'publish-option-info': {
+        var optionInfoOpen = !el.classList.contains('is-open');
+        $$('.publish-option-info.is-open').forEach(function (b) { if (b !== el) b.classList.remove('is-open'); });
+        el.classList.toggle('is-open', optionInfoOpen);
+        el.setAttribute('aria-expanded', optionInfoOpen ? 'true' : 'false');
+        break;
+      }
       case 'publish-inline-toggle': {
         var inlinePreview = $('#publishInlinePreview');
+        var inlineBody = $('#publishInlinePreviewBody');
         if (inlinePreview) {
           var collapsed = inlinePreview.classList.toggle('is-collapsed');
           el.innerHTML = icon(collapsed ? 'plus' : 'minus', 14);
           el.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
           el.setAttribute('aria-label', collapsed ? 'Развернуть предпросмотр' : 'Свернуть предпросмотр');
+          if (inlineBody) {
+            if (collapsed) inlineBody.style.maxHeight = '';
+            else requestAnimationFrame(syncPublishInlinePreviewHeight);
+          }
         }
         break;
       }
@@ -8733,17 +8916,6 @@
       case 'profile-edit-lot':
         editLotInPublish(el.getAttribute('data-id'));
         break;
-      case 'profile-toggle-pause': {
-        var pauseLot = state.lots.filter(function (l) { return l.id === el.getAttribute('data-id'); })[0];
-        if (pauseLot) {
-          pauseLot.status = (pauseLot.status === 'paused') ? 'active' : 'paused';
-          saveState();
-          closeAllModals();
-          render();
-          toast(pauseLot.status === 'paused' ? 'Объявление на паузе' : 'Объявление снова активно', 'success');
-        }
-        break;
-      }
       case 'profile-archive-lot':
         var archiveLot = state.lots.filter(function (l) { return l.id === id; })[0];
         if (archiveLot) {
@@ -9229,7 +9401,23 @@
     }
 
     if (t.closest && t.closest('.publish-modal')) {
+      if (t.id === 'publishPrice' || t.id === 'publishStartBid' || t.id === 'publishBuyout') {
+        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, 3);
+        if (digitsOnly !== t.value) t.value = digitsOnly;
+      }
       if (t.id === 'publishDesc') {
+        var descText = String(t.innerText || '');
+        if (descText.length > 500) {
+          t.innerText = descText.slice(0, 500);
+          try {
+            var descRange = document.createRange();
+            descRange.selectNodeContents(t);
+            descRange.collapse(false);
+            var descSel = window.getSelection();
+            descSel.removeAllRanges();
+            descSel.addRange(descRange);
+          } catch (err) {}
+        }
         var hiddenDesc = $('#publishDescription');
         if (hiddenDesc) hiddenDesc.value = String(t.innerText || '');
       }
@@ -9342,7 +9530,6 @@
             publishDraftState.optionRows[ovIndex].videoName = ovFile.name;
             publishDraftState.optionRows[ovIndex].duration = duration;
             refreshPublishOptions();
-            toast('Платное видео добавлено', 'success');
           });
         }
         t.value = '';
@@ -9585,6 +9772,14 @@
     try { text = (e.clipboardData || window.clipboardData).getData('text/plain') || ''; } catch (err) {}
     text = text.replace(/\r/g, '');
     document.execCommand('insertText', false, text);
+  });
+
+  window.addEventListener('resize', function () {
+    var modal = document.querySelector('.modal.publish-modal');
+    if (!modal) return;
+    modal.style.height = '';
+    modal.style.maxHeight = '';
+    requestAnimationFrame(lockPublishModalHeight);
   });
 
   document.addEventListener('keydown', function (e) {
