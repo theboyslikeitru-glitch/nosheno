@@ -5383,7 +5383,7 @@
               '<div class="telegram-title">Оплата картой РФ<br>через Telegram Wallet</div>' +
               '<div class="telegram-benefits">' +
                 '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Оплата российской картой</div>' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>USDT зачислятся на баланс</div>' +
+                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>USDT зачисляются на баланс</div>' +
                 '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Условия и комиссии — у Telegram Wallet</div>' +
               '</div>' +
               '<a class="btn btn-primary telegram-btn" href="https://t.me/wallet" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'Открыть Telegram Wallet ' + icon('arrowUpRight', 12) + '</a>' +
