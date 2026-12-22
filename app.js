@@ -52,6 +52,8 @@
     { id: 'after', label: 'Надену после оплаты +3–5 дней' }
   ];
   var PROFILE_BANNER_FALLBACK = 'assets/products/black2.jpg';
+  var PLACEHOLDER_LOT_IMAGE = 'assets/brand/placeholder-hanger.webp';
+  var PLACEHOLDER_CHAT_IMAGE = 'assets/brand/placeholder-camera.webp';
   var AGE_GATE_KEY = 'nosheno_age_gate_v1';
   var TELEGRAM_SUPPORT_URL = 'https://t.me/nosheno_help_bot';
 
@@ -967,13 +969,24 @@
   }
 
   function placeholderImage() {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="680" viewBox="0 0 900 680">' +
-      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241729"/><stop offset="1" stop-color="#0e0a12"/></linearGradient><radialGradient id="r" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ff2f78" stop-opacity=".18"/><stop offset="1" stop-color="#ff2f78" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="900" height="680" fill="url(#g)"/><rect width="900" height="680" fill="url(#r)"/>' +
-      '<g fill="none" stroke="#ff5b95" stroke-opacity=".45" stroke-width="4" stroke-linecap="round">' +
-      '<rect x="350" y="290" width="200" height="150" rx="18"/><path d="M350 330h200M450 290v150"/></g>' +
-      '<text x="450" y="500" text-anchor="middle" fill="#8d7a98" font-family="Inter, sans-serif" font-size="24">Фото скоро появится</text></svg>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return PLACEHOLDER_LOT_IMAGE;
+  }
+
+  function imageFallbackFor(img) {
+    if (!img || img.tagName !== 'IMG') return '';
+    if (img.closest('.bubble-image, .ppv-card, .ppv-full-body')) return PLACEHOLDER_CHAT_IMAGE;
+    if (img.closest('.product-media, .card-media-slide, .ref-gallery, .gallery-thumbs, .lightbox-figure, .auction-gallery, .auction-gallery-thumbs, .cart-item, .order-list-card, .order-item-row')) return PLACEHOLDER_LOT_IMAGE;
+    return '';
+  }
+
+  function installImageFallback() {
+    document.addEventListener('error', function (event) {
+      var img = event.target;
+      var fallback = imageFallbackFor(img);
+      if (!fallback || img.getAttribute('src') === fallback) return;
+      img.src = fallback;
+      img.classList.add('is-image-fallback');
+    }, true);
   }
 
   function initialAvatar(name) {
@@ -12200,6 +12213,7 @@
      ============================================================ */
 
   function bindEvents() {
+    installImageFallback();
     document.addEventListener('click', function (e) {
       var panel = $('#notifPanel');
       if (!panel || !panel.classList.contains('is-open')) return;
