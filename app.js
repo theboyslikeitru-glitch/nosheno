@@ -134,7 +134,7 @@
   var SELLERS = {
     luna: { id: 'luna', userId: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg', verified: true, rating: 5.0, reviews: 12, online: true },
     dark: { id: 'dark', userId: 'dark', name: 'DarkLace', avatar: 'assets/avatars/dark.jpg', verified: true, rating: 4.9, reviews: 34, online: true },
-    kitty: { id: 'kitty', userId: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: false },
+    kitty: { id: 'kitty', userId: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: true },
     sweet: { id: 'sweet', userId: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false },
     roses: { id: 'roses', userId: 'roses', name: 'RosesShop', avatar: 'assets/avatars/roses.jpg', verified: true, rating: 4.9, reviews: 41, online: true },
     ardor: { id: 'ardor', userId: 'ardor', name: 'ArdorStore', avatar: 'assets/avatars/ardor.jpg', verified: true, rating: 4.8, reviews: 23, online: false },
@@ -346,6 +346,7 @@
     unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
     share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/>',
+    flag: '<path d="M5 21V3"/><path d="M5 4h11l-2.2 4L16 12H5"/>',
     more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
     play: '<path d="M7 4.5 19 12 7 19.5V4.5Z"/>',
     truck: '<path d="M14 17V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/><path d="M14 9h4l4 4v3a1 1 0 0 1-1 1h-1"/><circle cx="6.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/><path d="M8.7 17.5H15"/>',
@@ -1066,6 +1067,7 @@
       publishDraft: null,
       supportChat: { messages: [], greeted: false },
       wishlist: [],
+      follows: [],
       cart: [],
       orders: [seedOrder()],
       notifications: [],
@@ -1164,7 +1166,7 @@
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
-    ['lots', 'wishlist', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
+    ['lots', 'wishlist', 'follows', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
     s.disputes.forEach(function (d) {
@@ -1906,6 +1908,7 @@
   var lastAnimTick = -1;
   var authSlideTimer = null;
   var authSlideIndex = 0;
+  var lastChatAtToast = 0;
   var authUi = {
     mode: 'signup',
     step: 'form',
@@ -1920,6 +1923,7 @@
     emailSent: false,
     emailTarget: '',
     demoCode: '482731',
+    loginFormOpen: false,
     ageOk: false,
     fieldErrors: {},
     showPassword: false,
@@ -2347,6 +2351,7 @@
       emailSent: false,
       emailTarget: '',
       demoCode: '482731',
+      loginFormOpen: false,
       ageOk: false,
       fieldErrors: {},
       showPassword: false,
@@ -2515,9 +2520,9 @@
       '<div class="auth-slides">' + slides + '</div>' +
       '<div class="auth-visual-shade"></div>' +
       '<div class="auth-brand">' + authLogoMarkup() +
-        '<span class="auth-brand-tag">P2P • ESCROW • 18 лет</span>' +
+        '<span class="auth-brand-tag">P2P • ESCROW • 18+</span>' +
       '</div>' +
-      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Прямая оплата • 18 лет</div>' +
+      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Прямая оплата • 18+</div>' +
       '<div class="auth-promo">' +
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
         '<h1>Приватный маркетплейс<br>с <em>прямой оплатой</em></h1>' +
@@ -2751,10 +2756,15 @@
         authRefHeader() +
         renderAuthTabs() +
         authGateMarkup() +
-        '<div class="auth-heading"><h2>С возвращением <span class="auth-heart">' + icon('heart', 21) + '</span></h2><p>Войдите по никнейму и паролю.</p></div>' +
+        '<div class="auth-heading"><h2>С возвращением <span class="auth-heart">' + icon('heart', 21) + '</span></h2><p>Войдите через Telegram, TON-кошелёк или по логину.</p></div>' +
         renderAuthQuickButtons() +
-        '<div class="auth-divider"><span>или по логину</span></div>' +
-        renderAuthLoginForm() +
+        '<button type="button" class="auth-login-reveal' + (authUi.loginFormOpen ? ' is-open' : '') + '" data-action="auth-login-toggle" aria-expanded="' + (authUi.loginFormOpen ? 'true' : 'false') + '" aria-controls="authLoginPanel">' +
+          icon('logout', 17) + '<span>Войти по логину и паролю</span>' + icon('chevronDown', 16, 'auth-login-chevron') +
+        '</button>' +
+        '<div class="auth-login-panel' + (authUi.loginFormOpen ? ' is-open' : '') + '" id="authLoginPanel"' + (authUi.loginFormOpen ? '' : ' inert') + '>' +
+          '<div class="auth-divider"><span>или по логину</span></div>' +
+          renderAuthLoginForm() +
+        '</div>' +
         '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать новый</button></div>' +
       '</div>';
     } else if (authUi.signupStep === 'form' || !authUi.signupStep) {
@@ -2795,7 +2805,7 @@
       (canClose ? '<button type="button" class="auth-close" data-action="auth-close" aria-label="Закрыть и вернуться на сайт">' + icon('x', 18) + '</button>' : '') +
       '<section class="auth-panel auth-panel--ref">' +
         card +
-        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Прямая оплата · USDT · 18 лет</span></div>' +
+        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Прямая оплата · USDT · 18+</span></div>' +
       '</section>' +
     '</main>';
   }
@@ -2829,7 +2839,25 @@
     document.title = 'Вход и регистрация — NOSHENO';
     currentRoute = { name: 'auth', id: null };
     setPage('auth');
-    root.innerHTML = renderAuthPage();
+    var oldVisual = root.querySelector('.auth-visual');
+    var oldPanel = root.querySelector('.auth-panel');
+    var newPage = renderAuthPage();
+    if (oldVisual && oldPanel) {
+      /* Keep the left showcase alive across registration/login switches:
+         the slides, videos and zoom animation must never restart. */
+      var holder = document.createElement('div');
+      holder.innerHTML = newPage;
+      var nextPanel = holder.querySelector('.auth-panel');
+      var oldClose = root.querySelector('.auth-close');
+      var nextClose = holder.querySelector('.auth-close');
+      if (nextPanel) oldPanel.replaceWith(nextPanel);
+      if (nextClose && oldClose) oldClose.replaceWith(nextClose);
+      else if (nextClose) root.insertBefore(nextClose, nextPanel);
+      else if (oldClose) oldClose.remove();
+    } else {
+      root.innerHTML = newPage;
+      startAuthSlider();
+    }
     root.classList.remove('route-enter', 'anim-cards');
     root.setAttribute('data-route', 'auth');
     var newCard = root.querySelector('.auth-card');
@@ -2851,9 +2879,8 @@
         }, 380);
       }
     }
-    startAuthSlider();
     lockAuthWhileLoading(root);
-    var focusEl = root.querySelector('[data-auth-autofocus]');
+    var focusEl = (authUi.mode === 'login' && !authUi.loginFormOpen) ? null : root.querySelector('[data-auth-autofocus]');
     if (focusEl && window.innerWidth > 900 && !authUi.loading) {
       setTimeout(function () { try { focusEl.focus({ preventScroll: true }); } catch (e) {} }, 80);
     }
@@ -3723,7 +3750,6 @@
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
-          '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('headset', 18) + '<span>Обращения в поддержку</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
           '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Поддержка</span></a>' +
         '</nav>' +
@@ -3734,6 +3760,15 @@
           '<a class="escrow-promo-btn" href="#/support">Написать в поддержку ' + icon('arrowRight', 12) + '</a>' +
         '</div>' +
       '</aside>';
+  }
+
+  function hasActiveFilters() {
+    var f = (state.ui && state.ui.filters) || {};
+    return (f.wear && f.wear !== 'all') ||
+      (Array.isArray(f.categories) && f.categories.length > 0) ||
+      (Array.isArray(f.scents) && f.scents.length > 0) ||
+      String(f.priceMin || '').trim() !== '' ||
+      String(f.priceMax || '').trim() !== '';
   }
 
   function filterSidebar() {
@@ -3778,7 +3813,7 @@
       '<aside class="catalog-sidebar" id="catalogSidebar">' +
         '<div class="sidebar-head">' +
           '<div class="sidebar-title">' + icon('sliders', 18) + '<span>Фильтры</span></div>' +
-          '<button type="button" class="btn-reset" data-action="reset-filters">Сбросить</button>' +
+          '<button type="button" class="btn-reset' + (hasActiveFilters() ? ' is-visible' : '') + '" data-action="reset-filters"' + (hasActiveFilters() ? '' : ' tabindex="-1" aria-hidden="true"') + '>Сбросить</button>' +
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
         '<div class="filter-group">' +
@@ -4121,6 +4156,7 @@
     if (galleryState.lotId !== lot.id) galleryState = { lotId: lot.id, index: 0 };
     var videoSlide = !!videoSrc && index === images.length;
     var wished = state.wishlist.indexOf(lot.id) !== -1;
+    var followed = (state.follows || []).indexOf(seller.id) !== -1;
     var ownLot = isOwnLot(lot);
     var category = CATEGORY_LABELS[lot.category] || 'Каталог';
     var sub = lot.subcategory || (CATEGORIES.filter(function (c) { return c.id === lot.category; })[0] || {}).subs[0] || 'Другое';
@@ -4156,105 +4192,95 @@
       { icon: 'perfume', label: 'Аромат', value: scentLabel(lot.scent) },
       { icon: 'package', label: 'Категория', value: category + (sub ? ' · ' + sub : '') },
       { icon: 'shieldCheck', label: 'Состояние', value: 'Отличное, проверено продавцом' },
-      { icon: 'truck', label: 'Доставка', value: 'Анонимно в постамат, СДЭК / Ozon · бесплатно' }
+      { icon: 'truck', label: 'Доставка', value: 'Анонимно · СДЭК / Ozon' }
     ].map(function (d) {
-      return '<div class="product-detail-row">' + icon(d.icon, 13) + '<span>' + d.label + ':</span> <strong>' + esc(d.value) + '</strong></div>';
+      return '<div class="ref-detail-row"><span class="ref-detail-icon">' + icon(d.icon, 14) + '</span><span class="ref-detail-label">' + d.label + '</span><span class="ref-detail-value">' + esc(d.value) + '</span></div>';
     }).join('');
+    var chipItems = (tags.length ? tags.slice() : [category, sub, scentLabel(lot.scent)]).filter(function (t, i, arr) {
+      return t && arr.indexOf(t) === i;
+    }).slice(0, 4);
 
     return '' +
-      '<div class="product-page">' +
-        '<div class="crumbs">' +
-          '<a class="crumb-back" href="#/catalog">' + icon('arrowLeft', 14) + '<span>Назад</span></a>' +
-          '<span class="crumb-sep">' + icon('chevronRight', 12) + '</span>' +
+      '<div class="product-page product-page--ref">' +
+        '<div class="crumbs ref-crumbs">' +
+          '<a href="#/">Главная</a>' +
+          '<span class="crumb-sep">' + icon('chevronRight', 11) + '</span>' +
           '<a href="#/catalog">Каталог</a>' +
-          '<span class="crumb-sep">' + icon('chevronRight', 12) + '</span>' +
+          '<span class="crumb-sep">' + icon('chevronRight', 11) + '</span>' +
           '<a href="#/catalog">' + esc(category) + '</a>' +
-          (sub ? '<span class="crumb-sep">' + icon('chevronRight', 12) + '</span><span class="crumb-current">' + esc(sub) + '</span>' : '') +
-          '<div class="crumbs-actions">' +
-            '<button type="button" class="icon-btn" data-action="share-product" data-id="' + esc(lot.id) + '" aria-label="Поделиться">' + icon('share', 16) + '</button>' +
-            (ownLot ? '' : '<button type="button" class="icon-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 16) + '</button>') +
-            '<button type="button" class="icon-btn" data-action="product-menu" data-id="' + esc(lot.id) + '" aria-label="Ещё">' + icon('more', 16) + '</button>' +
-          '</div>' +
+          (sub ? '<span class="crumb-sep">' + icon('chevronRight', 11) + '</span><span class="crumb-current">' + esc(sub) + '</span>' : '') +
         '</div>' +
 
-        '<div class="product-layout">' +
-          '<div class="gallery">' +
-            '<div class="gallery-stage">' +
-              '<button type="button" class="gallery-nav prev outside" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 18) + '</button>' +
-              '<div class="gallery-main" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть медиа на весь экран">' +
-                '<img id="galleryMainImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
-                (videoSrc ? '<video id="galleryMainVideo" class="gallery-main-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline preload="metadata"' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
-                '<div class="gallery-top-left"><span class="badge badge-age">' + icon('shield', 10) + '18+</span></div>' +
-                '<div class="gallery-top-right"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + mediaCount + '</span><button type="button" class="gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 15) + '</button></div>' +
-              '</div>' +
-              '<button type="button" class="gallery-nav next outside" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 18) + '</button>' +
+        '<div class="ref-product-layout">' +
+          '<div class="ref-gallery">' +
+            '<div class="gallery-main ref-gallery-stage" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть медиа на весь экран">' +
+              '<img id="galleryMainImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
+              (videoSrc ? '<video id="galleryMainVideo" class="gallery-main-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline preload="metadata"' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
+              '<span class="ref-age-chip">18+</span>' +
+              '<div class="ref-gallery-tools"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + mediaCount + '</span><button type="button" class="ref-gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 16) + '</button></div>' +
+              '<button type="button" class="ref-gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 22) + '</button>' +
+              '<button type="button" class="ref-gallery-nav next" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 22) + '</button>' +
             '</div>' +
-            '<div class="gallery-dots" id="galleryDots" role="tablist" aria-label="Фото и видео">' +
-              '<span class="gallery-dot-indicator" id="galleryDotIndicator"></span>' +
-              Array.apply(null, Array(mediaCount)).map(function (_, i) {
-                var last = i === images.length;
-                return '<button type="button" class="gallery-dot ' + (i === index ? 'active' : '') + '" data-action="gallery-dot" data-index="' + i + '" role="tab" aria-label="' + (last ? 'Видео' : 'Фото ' + (i + 1)) + '" aria-selected="' + (i === index ? 'true' : 'false') + '"></button>';
-              }).join('') +
-            '</div>' +
-            '<div class="gallery-thumbs" style="grid-template-columns:repeat(' + (images.length + (videoSrc ? 1 : 0)) + ',minmax(0,1fr))">' + thumbs + '</div>' +
+            '<div class="gallery-thumbs ref-gallery-thumbs" style="grid-template-columns:repeat(' + mediaCount + ',minmax(0,1fr))">' + thumbs + '</div>' +
           '</div>' +
 
-          '<div class="product-info">' +
-            '<div class="seller-card" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' +
-              '<img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
-              '<div>' +
-                '<div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
-                '<div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</div>' +
+          '<div class="ref-info">' +
+            '<div class="ref-seller-card" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' +
+              '<img class="ref-seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
+              '<div class="ref-seller-main">' +
+                '<div class="ref-seller-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
+                '<div class="ref-seller-meta"><span class="ref-online"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'В сети' : 'Не в сети') + '</span><span class="ref-rating"><span class="ref-star">' + icon('star', 12) + '</span>' + money(seller.rating || 5) + '<small>(' + (seller.reviews || 0) + ' ' + plural(seller.reviews || 0, ['отзыв', 'отзыва', 'отзывов']) + ')</small></span></div>' +
               '</div>' +
-              '<div class="seller-card-rating">' +
-                '<div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating || 5) + '</div>' +
-                '<div class="seller-rating-count">(' + (seller.reviews || 0) + ')</div>' +
-              '</div>' +
+              '<span class="ref-seller-chevron">' + icon('chevronRight', 16) + '</span>' +
             '</div>' +
-            (ownLot ? '' : '<button type="button" class="product-chat-btn" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 13) + 'Написать продавцу</button>') +
 
-            '<h1 class="product-h1"><span>' + esc(lot.title) + '</span>' +
-            '</h1>' +
-
-            (tags.length ? '<div class="tag-list">' + tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
-
-            '<div class="product-price-big">' + money(lot.price) + ' <small>USDT</small></div>' +
-            '<div class="product-price-big-rub">≈ ' + rub(lot.price) + '</div>' +
-            '<div class="escrow-note">' + icon('alert', 13) + 'Оплата проходит напрямую продавцу, вне НОШЕНО</div>' +
-
-            '<hr class="product-hr">' +
-            '<div class="product-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
-            '<div class="product-details-list">' + details + '</div>' +
-
-            '<div class="product-features">' +
-              '<div class="product-feature"><span class="product-feature-icon">' + icon('diamond', 13) + '</span>Премиум качество</div>' +
-              '<div class="product-feature"><span class="product-feature-icon">' + icon('shield', 13) + '</span>Анонимная доставка</div>' +
-              '<div class="product-feature"><span class="product-feature-icon">' + icon('bolt', 13) + '</span>Быстрая обработка</div>' +
+            '<div class="ref-seller-actions">' +
+              (ownLot
+                ? '<a class="ref-action-btn" href="#/profile">' + icon('settings', 16) + '<span>Управлять объявлением</span></a>' +
+                  '<button type="button" class="ref-action-btn" data-action="share-product" data-id="' + esc(lot.id) + '">' + icon('share', 16) + '<span>Поделиться</span></button>'
+                : '<button type="button" class="ref-action-btn" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 16) + '<span>Написать продавцу</span></button>' +
+                  '<button type="button" class="ref-action-btn ref-follow-btn' + (followed ? ' is-active' : '') + '" data-action="toggle-follow" data-seller="' + esc(seller.id) + '">' + icon('heart', 16) + '<span class="ref-follow-label">' + (followed ? 'Вы подписаны' : 'Подписаться') + '</span></button>') +
             '</div>' +
+
+            '<h1 class="ref-product-title">' + esc(lot.title) + '</h1>' +
+
+            (chipItems.length ? '<div class="ref-chips">' + chipItems.map(function (t) { return '<span class="ref-chip">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+
+            '<div class="ref-price-line"><strong class="ref-price-main">' + money(lot.price) + ' <span>USDT</span></strong><span class="ref-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
+
+            '<div class="ref-safe-line">' + icon('shieldCheck', 15) + '<span>Оплата напрямую продавцу, вне НОШЕНО</span><span class="ref-info-dot" title="Площадка не принимает и не удерживает деньги. Перевод идёт напрямую продавцу.">?</span></div>' +
+
+            '<hr class="ref-divider">' +
+            '<div class="product-desc ref-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
+            '<div class="ref-details">' + details + '</div>' +
           '</div>' +
 
-          '<div class="order-config">' +
-            '<div class="config-card">' +
-              '<div class="config-title">' + icon('package', 19) + 'Параметры лота</div>' +
-              '<div class="config-block">' +
-                '<div class="config-label">' + icon('clock', 14) + 'Срок носки <span class="info-dot" title="Этот срок указывает продавец при публикации. Покупатель его не выбирает.">?</span></div>' +
-                '<div class="config-fixed-value"><span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(wearLabel(lot.wear)) + '</span></span><small>Устанавливает продавец</small></div>' +
+          '<aside class="ref-aside">' +
+            '<div class="ref-config-card">' +
+              '<div class="ref-config-title">' + icon('package', 17) + '<span>Параметры лота</span></div>' +
+              '<div class="ref-sum-row"><span>Цена товара</span><strong id="sumBase">' + money(lot.price) + ' USDT</strong></div>' +
+              '<div class="ref-sum-row"><span>Доп. опции</span><strong id="sumOptions">0.00 USDT</strong></div>' +
+              (optionRows ? '<div class="ref-options" id="optionList">' + optionRows + '</div>' : '') +
+              '<div class="ref-sum-total">' +
+                '<span class="ref-sum-label">Итого</span>' +
+                '<div class="ref-total-line"><strong id="sumTotal">' + money(lot.price) + '</strong><span>USDT</span></div>' +
+                '<small class="ref-total-rub">≈ ' + rub(lot.price) + '</small>' +
               '</div>' +
-              (optionRows ? '<div class="config-block">' +
-                '<div class="config-label">' + icon('sliders', 14) + 'Доп. опции</div>' +
-                '<div class="option-list" id="optionList">' + optionRows + '</div>' +
-              '</div>' : '') +
+              (ownLot
+                ? '<a class="ref-order-btn is-owner" href="#/profile">' + icon('settings', 16) + 'Перейти в профиль</a>'
+                : '<button type="button" class="ref-order-btn" data-action="order-lot" data-id="' + esc(lot.id) + '">Оформить заказ ' + icon('arrowRight', 17) + '</button>') +
+              '<div class="ref-pay-note">' +
+                '<span class="ref-pay-note-icon">' + icon('lock', 17) + '</span>' +
+                '<div><p><b>Оплата проходит напрямую продавцу.</b> Площадка не принимает и не удерживает деньги и не может отменить перевод.</p><a href="#/help">Как это работает?</a></div>' +
+              '</div>' +
             '</div>' +
-            (ownLot
-              ? '<div class="total-card owner-total-card"><div class="owner-total-icon">' + icon('user', 20) + '</div><div class="owner-total-title">Это ваше объявление</div><p>Купить собственный лот, добавить его в корзину или избранное нельзя. Управляйте карточкой в профиле.</p><a class="btn btn-secondary btn-block" href="#/profile">' + icon('settings', 14) + 'Управлять объявлением</a></div>'
-              : '<div class="total-card">' +
-                  '<div class="total-line"><span>Товар</span><span id="sumBase">' + money(lot.price) + ' USDT</span></div>' +
-                  '<div class="total-line sub"><span>Доп. опции</span><span id="sumOptions">0.00 USDT</span></div>' +
-                  '<div class="total-price"><span id="sumTotal">' + money(lot.price) + '</span><span class="cur">USDT</span></div>' +
-                  '<div class="direct-pay-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
-                  '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="order-lot" data-id="' + esc(lot.id) + '">Оформить заказ ' + icon('arrowRight', 15) + '</button>' +
-                '</div>') +
-          '</div>' +
+
+            '<div class="ref-actions-card">' +
+              (ownLot ? '' : '<button type="button" class="ref-actions-row' + (wished ? ' is-active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '">' + icon('heart', 17) + '<span class="ref-wish-label">' + (wished ? 'В избранном' : 'Добавить в избранное') + '</span></button>') +
+              '<button type="button" class="ref-actions-row" data-action="share-product" data-id="' + esc(lot.id) + '">' + icon('share', 17) + '<span>Поделиться</span></button>' +
+              (ownLot ? '' : '<button type="button" class="ref-actions-row" data-action="seller-complaint" data-seller="' + esc(seller.id) + '">' + icon('flag', 17) + '<span>Пожаловаться</span></button>') +
+            '</div>' +
+          '</aside>' +
         '</div>' +
       '</div>';
   }
@@ -5481,7 +5507,7 @@
       chatPanel = '<div class="chat-panel empty">' +
         icon('message', 36) +
         '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
-        '<div style="font-size:12px;max-width:300px">Переписка проходит Anti-Leak фильтр. НОШЕНО не управляет оплатой и не может отменить перевод.</div>' +
+        '<div style="font-size:12px;max-width:300px">Переписка хранится на площадке. НОШЕНО не управляет оплатой и не может отменить перевод.</div>' +
       '</div>';
     } else {
       var seller = sellerById(activeChat.sellerId);
@@ -5490,11 +5516,7 @@
       activeChat.messages.forEach(function (msg) {
         messagesHtml += messageHtml(msg, seller, activeChat);
       });
-      var banner = activeChat.bannerDismissed ? '' :
-        '<div class="anti-leak">' + icon('alert', 17) +
-          '<span><strong>Anti-Leak Protection:</strong> Exchanging external contacts is prohibited</span>' +
-          '<button type="button" data-action="dismiss-anti-leak" data-id="' + esc(activeChat.id) + '" aria-label="Скрыть">' + icon('x', 15) + '</button>' +
-        '</div>';
+      var banner = '';
       var chatBlocked = !!(activeChat.blockedByMe || activeChat.blockedBySeller);
       var chatBlockNote = activeChat.blockedByMe
         ? 'Вы заблокировали этот чат. Разблокировать можно в меню «Ещё».'
@@ -5523,7 +5545,6 @@
               '</span>' +
               '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
             '</div>' +
-            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Anti-Leak фильтр включён · оплата проходит вне НОШЕНО</div>' +
             '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
           '</form>';
 
@@ -5728,6 +5749,12 @@
     if (chat.blockedByMe || chat.blockedBySeller) return { ok: false, blocked: true };
     text = String(text || '').trim();
     if (!text) return { ok: false };
+    if (text.indexOf('@') !== -1) {
+      toast('Символ @ запрещён в чатах', 'error');
+      var atInput = $('#chatInput');
+      if (atInput) atInput.focus();
+      return { ok: false, blocked: true };
+    }
 
     if (DLP_REGEX.test(text)) {
       var blockedTs = nextChatTs(chat);
@@ -5743,7 +5770,7 @@
       chat.updatedAt = blockedTs;
       saveState();
       render();
-      toast('Сообщение заблокировано Anti-Leak Protection', 'error');
+      toast('Сообщение заблокировано: контакты и ссылки запрещены', 'error');
       var input = $('#chatInput');
       if (input) input.focus();
       return { ok: false, blocked: true };
@@ -6335,7 +6362,7 @@
     return '<div class="account-layout">' +
       accountSidebar('disputes') +
       '<div class="account-main">' +
-        '<div class="account-head"><div><h1>Обращения в поддержку</h1><p class="page-subtitle">Поддержка проверяет соблюдение правил НОШЕНО и может принять меры к аккаунту.</p></div></div>' +
+        '<div class="account-head"><div><h1>Обращения по заказам</h1><p class="page-subtitle">Поддержка проверяет соблюдение правил НОШЕНО и может принять меры к аккаунту.</p></div></div>' +
         '<div class="info-callout" style="margin-bottom:16px">' + icon('info', 16) + '<span>Обращение не останавливает перевод и не гарантирует возврат денег: оплата проходит напрямую между покупателем и продавцом.</span></div>' +
         body +
       '</div>' +
@@ -6406,6 +6433,12 @@
       result[key] = source[key] !== false;
     });
     return result;
+  }
+
+  function currentUserIsSeller() {
+    var seller = profileSellerFromUser();
+    var hasLots = Array.isArray(state.lots) && state.lots.length > 0;
+    return !!(seller.verified || hasLots || Number(seller.deals) > 0);
   }
 
   function profileSellerFromUser() {
@@ -6718,8 +6751,8 @@
           '<div class="support-telegram-copy">' +
             '<span class="support-telegram-kicker">Официальная поддержка</span>' +
             '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
-            '<p>Все обращения и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>. Это единственный канал поддержки НОШЕНО.</p>' +
-            '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть @nosheno_help_bot</a>' +
+            '<p>Все обращения и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>.<br>Это единственный канал поддержки НОШЕНО.</p>' +
+            '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Написать в поддержку</a>' +
           '</div>' +
         '</section>' +
         '<div class="support-telegram-note">' + icon('shieldCheck', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
@@ -7707,6 +7740,12 @@
   function sendSupportMessage(text) {
     text = String(text || '').trim();
     if (!text) return;
+    if (text.indexOf('@') !== -1) {
+      toast('Символ @ запрещён в чатах', 'error');
+      var supportInput = $('#supportInput');
+      if (supportInput) supportInput.focus();
+      return;
+    }
     state.supportChat.messages.push({
       id: uid('sup'),
       from: 'me',
@@ -9408,9 +9447,12 @@
   }
 
   function profileSettingsTabHtml() {
+    var sellerTabs = currentUserIsSeller()
+      ? '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">' + icon('truck', 18) + '<span>Способы доставки</span></button>'
+      : '';
     return '<div class="profile-settings-tabs" role="tablist">' +
       '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">' + icon('image', 18) + '<span>Внешний вид и профиль</span></button>' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">' + icon('truck', 18) + '<span>Способы доставки</span></button>' +
+      sellerTabs +
       '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">' + icon('shield', 18) + '<span>Безопасность и аккаунт</span></button>' +
     '</div>';
   }
@@ -9422,17 +9464,18 @@
     var avatar = profileAvatarTemp === undefined ? (user.avatar || '') : profileAvatarTemp;
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
     var seller = profileSellerFromUser();
+    var isSeller = currentUserIsSeller();
     var delivery = user.delivery || {};
     return '<div class="profile-settings-panel' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-profile-panel="appearance">' +
         '<div class="profile-settings-group">' + profileSettingsLabel('image', 'Баннер профиля') +
-          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 24) + '<small>16:9 · JPG, PNG, WEBP · до 4 МБ</small></span>' +
-            '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 15) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove">' + icon('trash', 15) + 'Удалить баннер</button></div>' +
+          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 24) + '<small>JPG, PNG, WEBP · до 4 МБ</small></span>' +
+            '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 15) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove"' + (banner ? '' : ' hidden') + '>' + icon('trash', 15) + 'Удалить баннер</button></div>' +
           '</div>' +
           '<input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('user', 'Аватар') +
-          '<div class="profile-avatar-edit"><div class="profile-avatar-wrap"><div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div><span class="profile-avatar-pencil">' + icon('edit', 14) + '</span></div>' +
-          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 15) + 'Загрузить фото</button><button type="button" class="btn btn-secondary profile-avatar-remove" data-action="profile-avatar-reset" title="Удалить фото" aria-label="Удалить фото">' + icon('trash', 16) + '</button></div>' +
+          '<div class="profile-avatar-edit"><div class="profile-avatar-wrap"><div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div></div>' +
+          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 15) + 'Загрузить фото</button><button type="button" class="btn btn-secondary profile-avatar-remove" data-action="profile-avatar-reset" title="Удалить фото" aria-label="Удалить фото"' + (avatar ? '' : ' hidden') + '>' + icon('trash', 16) + '</button></div>' +
           '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div></div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('tag', 'Никнейм') +
@@ -9446,15 +9489,17 @@
           '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
         '</div>' +
       '</div>' +
-      '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
-        '<div class="profile-settings-group">' + profileSettingsLabel('truck', 'Способы доставки') +
-          '<p class="profile-settings-lead">Отметьте варианты доставки, которые вы используете для отправки заказов</p>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>5Post</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Яндекс</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>CDEK ID</span></label>' +
-          '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryOzon" ' + (delivery.ozon !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Ozon доставка</span></label>' +
+      (isSeller ? '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
+        '<div class="profile-settings-group delivery-settings-group">' +
+          '<div class="delivery-settings-head"><span class="delivery-settings-icon">' + icon('truck', 18) + '</span><div><div class="profile-settings-title">Способы доставки</div><p class="profile-settings-lead">Отметьте варианты доставки, которые вы используете для отправки заказов</p></div></div>' +
+          '<div class="delivery-options">' +
+            '<label class="delivery-option"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-5post">5</span><span class="delivery-copy"><strong>5Post</strong><small>Доставка в пункты выдачи 5Post по всей России</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
+            '<label class="delivery-option"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-yandex">Я</span><span class="delivery-copy"><strong>Яндекс</strong><small>Доставка через Яндекс Доставку</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
+            '<label class="delivery-option"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-cdek">CD</span><span class="delivery-copy"><strong>CDEK ID</strong><small>Доставка по России и за границу</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
+            '<label class="delivery-option"><input type="checkbox" name="deliveryOzon" ' + (delivery.ozon !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-ozon">O</span><span class="delivery-copy"><strong>Ozon доставка</strong><small>Доставка в пункты выдачи Ozon</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
+          '</div>' +
         '</div>' +
-      '</div>' +
+      '</div>' : '') +
       '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
         '<div class="profile-settings-group">' + profileSettingsLabel('key', 'Резервный ключ') + '<div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('lock', 'Смена пароля') +
@@ -9470,7 +9515,7 @@
   }
 
   function profileSettingsHtml() {
-    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">Баннер, описание, способы доставки и безопасность</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
+    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">' + (currentUserIsSeller() ? 'Баннер, описание, способы доставки и безопасность' : 'Баннер, описание и безопасность') + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
       '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
       '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
       '</div>' +
@@ -9537,12 +9582,14 @@
     if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
     if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
     if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
-    state.user.delivery = {
-      '5post': !!(form.delivery5post && form.delivery5post.checked),
-      yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
-      cdek: !!(form.deliveryCdek && form.deliveryCdek.checked),
-      ozon: !!(form.deliveryOzon && form.deliveryOzon.checked)
-    };
+    if (currentUserIsSeller()) {
+      state.user.delivery = {
+        '5post': !!(form.delivery5post && form.delivery5post.checked),
+        yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
+        cdek: !!(form.deliveryCdek && form.deliveryCdek.checked),
+        ozon: !!(form.deliveryOzon && form.deliveryOzon.checked)
+      };
+    }
     if (form.notifyMessages) state.settings.notifyMessages = !!form.notifyMessages.checked;
     if (form.notifyOrders) state.settings.notifyOrders = !!form.notifyOrders.checked;
     saveState();
@@ -9630,8 +9677,26 @@
     state.ui.animTick = (Number(state.ui.animTick) || 0) + 1;
   }
 
+  var resetFilterFadeTimer = null;
+
   function rerenderKeepingFilters() {
     var open = document.body.classList.contains('filters-open');
+    var resetBtn = document.querySelector('.btn-reset.is-visible');
+    if (resetBtn && !hasActiveFilters()) {
+      resetBtn.classList.remove('is-visible');
+      resetBtn.setAttribute('aria-hidden', 'true');
+      if (resetFilterFadeTimer) clearTimeout(resetFilterFadeTimer);
+      resetFilterFadeTimer = setTimeout(function () {
+        resetFilterFadeTimer = null;
+        render();
+        if (open) document.body.classList.add('filters-open');
+      }, 180);
+      return;
+    }
+    if (resetFilterFadeTimer) {
+      clearTimeout(resetFilterFadeTimer);
+      resetFilterFadeTimer = null;
+    }
     render();
     if (open) document.body.classList.add('filters-open');
   }
@@ -9693,9 +9758,28 @@
         authUi.ageOk = false;
         authUi.emailSent = false;
         authUi.openEmail = false;
+        authUi.loginFormOpen = false;
         authUi.values = {};
         renderAuthNow();
         break;
+      case 'auth-login-toggle': {
+        var loginPanelOpen = !authUi.loginFormOpen;
+        authUi.loginFormOpen = loginPanelOpen;
+        var loginPanel = $('#authLoginPanel');
+        if (loginPanel) {
+          loginPanel.classList.toggle('is-open', loginPanelOpen);
+          loginPanel.inert = !loginPanelOpen;
+        }
+        el.classList.toggle('is-open', loginPanelOpen);
+        el.setAttribute('aria-expanded', loginPanelOpen ? 'true' : 'false');
+        if (loginPanelOpen) {
+          setTimeout(function () {
+            var loginInput = $('#authLoginId');
+            if (loginInput) { try { loginInput.focus({ preventScroll: true }); } catch (e) {} }
+          }, 460);
+        }
+        break;
+      }
       case 'auth-close':
         closeAuthGate();
         break;
@@ -9798,7 +9882,7 @@
         state.ui.page = 1;
         saveState();
         updateHeader();
-        render();
+        rerenderKeepingFilters();
         toast('Фильтры сброшены', 'info');
         break;
       case 'filter-wear':
@@ -9879,12 +9963,31 @@
           void heart.offsetWidth;
           heart.classList.add('is-popping');
           setTimeout(function () { heart.classList.remove('is-popping'); }, 460);
+          var wishLabel = heart.querySelector('.ref-wish-label');
+          if (wishLabel) wishLabel.textContent = added ? 'В избранном' : 'Добавить в избранное';
         });
         if (currentRoute.name === 'favorites') {
           setTimeout(function () {
             if (currentRoute.name === 'favorites') render();
           }, 260);
         }
+        break;
+      }
+      case 'toggle-follow': {
+        var followSellerId = el.getAttribute('data-seller');
+        if (!followSellerId) break;
+        if (!Array.isArray(state.follows)) state.follows = [];
+        var followIdx = state.follows.indexOf(followSellerId);
+        var nowFollowing = followIdx === -1;
+        if (nowFollowing) state.follows.push(followSellerId);
+        else state.follows.splice(followIdx, 1);
+        saveState();
+        $$('[data-action="toggle-follow"][data-seller="' + followSellerId + '"]').forEach(function (btn) {
+          btn.classList.toggle('is-active', nowFollowing);
+          var label = btn.querySelector('.ref-follow-label');
+          if (label) label.textContent = nowFollowing ? 'Вы подписаны' : 'Подписаться';
+        });
+        toast(nowFollowing ? 'Вы подписались на продавца' : 'Вы отписались от продавца', nowFollowing ? 'success' : 'info');
         break;
       }
       case 'add-to-cart':
@@ -10506,6 +10609,7 @@
         break;
       case 'profile-settings-tab': {
         profileSettingsTab = el.getAttribute('data-tab') || 'appearance';
+        if (profileSettingsTab === 'seller' && !currentUserIsSeller()) profileSettingsTab = 'appearance';
         $$('.profile-settings-tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === profileSettingsTab); });
         $$('[data-profile-panel]').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-profile-panel') === profileSettingsTab); });
         break;
@@ -10519,7 +10623,8 @@
         profileBannerTemp = '';
         markProfileSettingsDirty();
         var pbPreview = $('#profileBannerPreview');
-        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; }
+        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; pbPreview.style.backgroundPosition = ''; }
+        el.hidden = true;
         break;
       case 'profile-avatar-choose': {
         var paInput = $('#profileAvatarInput');
@@ -10530,7 +10635,11 @@
         profileAvatarTemp = '';
         markProfileSettingsDirty();
         var paPreview = $('#profileAvatarPreview');
-        if (paPreview) paPreview.innerHTML = '<span>' + esc(String(state.user.nickname).charAt(0).toUpperCase()) + '</span>';
+        if (paPreview) {
+          paPreview.innerHTML = '<span>' + esc(String(state.user.nickname).charAt(0).toUpperCase()) + '</span>';
+          paPreview.classList.remove('is-fresh-avatar');
+        }
+        el.hidden = true;
         break;
       case 'profile-settings-cancel':
         closeModal();
@@ -11032,6 +11141,15 @@
   document.addEventListener('input', function (e) {
     var t = e.target;
 
+    if (t && (t.id === 'chatInput' || t.id === 'supportInput') && t.value.indexOf('@') !== -1) {
+      t.value = t.value.replace(/@/g, '');
+      if (Date.now() - lastChatAtToast > 900) {
+        lastChatAtToast = Date.now();
+        toast('Символ @ запрещён в чатах', 'error');
+      }
+      return;
+    }
+
     if (t && t.name === 'userId' && (t.id === 'settingsUserId' || t.id === 'profileUserId')) {
       updateUserIdStatus(t);
       return;
@@ -11293,24 +11411,21 @@
     if (t.id === 'profileBannerInput' && t.files && t.files[0]) {
       var bannerFile = t.files[0];
       if (bannerFile.size > 4 * 1024 * 1024) { toast('Баннер больше 4 МБ', 'error'); t.value = ''; return; }
-      var bannerUrl = URL.createObjectURL(bannerFile);
-      var bannerProbe = new Image();
-      bannerProbe.onload = function () {
-        var ratio = bannerProbe.width / bannerProbe.height;
-        URL.revokeObjectURL(bannerUrl);
-        if (bannerProbe.width < 1280 || bannerProbe.height < 720) { toast('Баннер: минимум 1280×720', 'error'); return; }
-        if (ratio < 1.6 || ratio > 1.85) { toast('Баннер: формат 16:9', 'error'); return; }
-        compressImage(bannerFile, 1600, 900, 0.84, function (data) {
-          if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
-          profileBannerTemp = data;
-          markProfileSettingsDirty();
-          var prev = $('#profileBannerPreview');
-          if (prev) { prev.classList.add('has-image'); prev.style.backgroundImage = 'url(' + JSON.stringify(data) + ')'; }
-          toast('Баннер загружен', 'success');
-        });
-      };
-      bannerProbe.onerror = function () { URL.revokeObjectURL(bannerUrl); toast('Не удалось прочитать баннер', 'error'); };
-      bannerProbe.src = bannerUrl;
+      compressImage(bannerFile, 1920, 1920, 0.86, function (data) {
+        if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
+        profileBannerTemp = data;
+        profileBannerPosTemp = 50;
+        markProfileSettingsDirty();
+        var prev = $('#profileBannerPreview');
+        if (prev) {
+          prev.classList.add('has-image');
+          prev.style.backgroundImage = 'url(' + JSON.stringify(data) + ')';
+          prev.style.backgroundPosition = 'center 50%';
+        }
+        var bannerRemoveBtn = document.querySelector('[data-action="profile-banner-remove"]');
+        if (bannerRemoveBtn) bannerRemoveBtn.hidden = false;
+        toast('Баннер загружен', 'success');
+      });
       t.value = '';
       return;
     }
@@ -11321,7 +11436,15 @@
         profileAvatarTemp = data;
         markProfileSettingsDirty();
         var prev = $('#profileAvatarPreview');
-        if (prev) prev.innerHTML = '<img src="' + esc(data) + '" alt="">';
+        if (prev) {
+          prev.innerHTML = '<img src="' + esc(data) + '" alt="">';
+          prev.classList.remove('is-fresh-avatar');
+          void prev.offsetWidth;
+          prev.classList.add('is-fresh-avatar');
+          setTimeout(function () { prev.classList.remove('is-fresh-avatar'); }, 2050);
+        }
+        var avatarRemoveBtn = document.querySelector('[data-action="profile-avatar-reset"]');
+        if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
         toast('Аватар обновлён', 'success');
       });
       t.value = '';
