@@ -6,6 +6,8 @@
      ============================================================ */
 
   var STORAGE_KEY = 'nosheno_market_v1';
+  var ACCOUNT_INDEX_KEY = 'nosheno_accounts_v1';
+  var ACCOUNT_STATE_PREFIX = 'nosheno_account_state_v1_';
   var RUB_RATE = 86.04;
   var PAGE_SIZE = 50;
   var EXTRA_PRICES = { perfume: 5, video: 3 };
@@ -1076,6 +1078,7 @@
       auth: {
         authenticated: false,
         hasAccount: false,
+        accountId: '',
         nickname: '',
         email: '',
         passwordHash: '',
@@ -1326,6 +1329,195 @@
     return s;
   }
 
+  /* Multiple local accounts. Each account owns a snapshot, so a new
+     registration never inherits the profile, orders or nickname of the
+     previous account. */
+  function loadAccountIndex() {
+    try {
+      var list = JSON.parse(localStorage.getItem(ACCOUNT_INDEX_KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (rec) { return !!(rec && rec.id && rec.nickname); });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveAccountIndex(list) {
+    try { localStorage.setItem(ACCOUNT_INDEX_KEY, JSON.stringify(list || [])); } catch (e) {}
+  }
+
+  function accountFindByLogin(login) {
+    var q = String(login || '').trim().toLowerCase();
+    if (!q) return null;
+    var list = loadAccountIndex();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].nickname || '').toLowerCase() === q) return list[i];
+      if (list[i].email && String(list[i].email).toLowerCase() === q) return list[i];
+    }
+    return null;
+  }
+
+  function accountFindById(id) {
+    if (!id) return null;
+    var list = loadAccountIndex();
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+
+  function ensureActiveAccountRecord() {
+    var auth = state && state.auth;
+    if (!auth || !auth.hasAccount || !auth.nickname) return null;
+    var list = loadAccountIndex();
+    var rec = null;
+    for (var i = 0; i < list.length; i++) {
+      if (auth.accountId && String(list[i].id) === String(auth.accountId)) { rec = list[i]; break; }
+    }
+    if (!rec) {
+      for (var j = 0; j < list.length; j++) {
+        if (String(list[j].nickname || '').toLowerCase() === String(auth.nickname).toLowerCase()) { rec = list[j]; break; }
+      }
+    }
+    if (!rec) {
+      rec = { id: auth.accountId || uid('acc'), createdAt: Number(auth.createdAt) || Date.now() };
+      list.push(rec);
+    }
+    rec.nickname = auth.nickname;
+    rec.email = auth.email || '';
+    rec.passwordHash = auth.passwordHash || '';
+    rec.salt = auth.salt || '';
+    rec.recoveryKey = auth.recoveryKey || '';
+    rec.method = auth.method || 'nickname';
+    rec.userId = (state.user && state.user.userId) || '';
+    rec.createdAt = Number(auth.createdAt) || Number(rec.createdAt) || Date.now();
+    rec.lastActiveAt = Date.now();
+    auth.accountId = rec.id;
+    saveAccountIndex(list);
+    return rec;
+  }
+
+  function activeAccountSnapshot() {
+    var snap = JSON.parse(JSON.stringify(state));
+    snap.auth = Object.assign({}, snap.auth, {
+      authenticated: false,
+      pendingKey: false,
+      attempts: 0,
+      lockUntil: 0,
+      ephemeral: false,
+      ephemeralExpired: false
+    });
+    return snap;
+  }
+
+  function persistActiveAccount() {
+    var rec = ensureActiveAccountRecord();
+    if (!rec) return;
+    try { localStorage.setItem(ACCOUNT_STATE_PREFIX + rec.id, JSON.stringify(activeAccountSnapshot())); } catch (e) {}
+  }
+
+  function bootstrapActiveAccount() {
+    if (!state.auth || !state.auth.hasAccount || !state.auth.nickname) return;
+    var before = state.auth.accountId || '';
+    var rec = ensureActiveAccountRecord();
+    if (rec && before !== rec.id) stateNeedsSave = true;
+    persistActiveAccount();
+  }
+
+  function accountNicknameTaken(nickname) {
+    var n = String(nickname || '').toLowerCase();
+    if (!n) return false;
+    if (AUTH_TAKEN.indexOf(n) >= 0) return true;
+    var list = loadAccountIndex();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].nickname || '').toLowerCase() === n) return true;
+    }
+    return !!(state.auth && state.auth.hasAccount && String(state.auth.nickname || '').toLowerCase() === n);
+  }
+
+  function freshAccountState(auth) {
+    var base = defaultState();
+    var theme = state && state.settings ? state.settings.theme : 'dark';
+    var clean = cleanAccountState();
+    clean.auth = Object.assign({}, base.auth, auth || {});
+    clean.user = Object.assign({}, base.user, {
+      nickname: clean.auth.nickname || generatedAnonNickname(),
+      userId: generateUserId(),
+      avatar: null,
+      banner: null,
+      bio: '',
+      verified: false,
+      joinedAt: Date.now(),
+      rating: 0,
+      reviews: 0,
+      deals: 0
+    });
+    clean.verification = Object.assign({}, base.verification, {
+      status: 'none', photo: null, address: '', birthDate: '',
+      submittedAt: null, decidedAt: null, reapplyAt: null
+    });
+    clean.settings = Object.assign({}, base.settings, {
+      theme: theme,
+      ageConfirmed: true,
+      notifyMessages: true,
+      notifyOrders: true
+    });
+    clean.balance = 0;
+    clean.showDemo = true;
+    return normalizeState(clean);
+  }
+
+  function loadAccountState(rec) {
+    if (!rec) return false;
+    var snap = null;
+    try {
+      var raw = localStorage.getItem(ACCOUNT_STATE_PREFIX + rec.id);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.v === 1) snap = normalizeState(parsed);
+      }
+    } catch (e) { snap = null; }
+    if (!snap) snap = freshAccountState({
+      accountId: rec.id,
+      nickname: rec.nickname,
+      hasAccount: true,
+      method: rec.method || 'nickname'
+    });
+    snap.auth = Object.assign({}, snap.auth, {
+      accountId: rec.id,
+      hasAccount: true,
+      authenticated: false,
+      nickname: rec.nickname,
+      email: rec.email || '',
+      passwordHash: rec.passwordHash || '',
+      salt: rec.salt || '',
+      recoveryKey: rec.recoveryKey || '',
+      method: rec.method || 'nickname',
+      pendingKey: false,
+      attempts: 0,
+      lockUntil: 0,
+      ephemeral: false,
+      ephemeralExpired: false,
+      createdAt: Number(rec.createdAt) || Date.now()
+    });
+    snap.user.nickname = rec.nickname;
+    if (rec.userId) snap.user.userId = rec.userId;
+    state = snap;
+    return true;
+  }
+
+  function removeAccountRecord(id) {
+    var list = loadAccountIndex().filter(function (rec) { return String(rec.id) !== String(id); });
+    saveAccountIndex(list);
+    try { localStorage.removeItem(ACCOUNT_STATE_PREFIX + id); } catch (e) {}
+  }
+
+  function clearAccountStore() {
+    try {
+      var list = loadAccountIndex();
+      list.forEach(function (rec) { localStorage.removeItem(ACCOUNT_STATE_PREFIX + rec.id); });
+      localStorage.removeItem(ACCOUNT_INDEX_KEY);
+    } catch (e) {}
+  }
+
   function loadState() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -1338,11 +1530,16 @@
   }
 
   function saveState() {
+    if (state && state.auth && state.auth.hasAccount && state.auth.nickname) {
+      var activeRecord = ensureActiveAccountRecord();
+      if (activeRecord && activeRecord.id) state.auth.accountId = activeRecord.id;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
       toast('Не удалось сохранить данные: хранилище заполнено', 'error');
     }
+    persistActiveAccount();
   }
 
   var ageGateMemory = '';
@@ -1404,6 +1601,7 @@
 
   var state = loadState();
   if (state.auth && state.auth.ephemeralExpired) stateNeedsSave = true;
+  bootstrapActiveAccount();
   if (stateNeedsSave) saveState();
 
   var themeTimer = null;
@@ -2160,7 +2358,7 @@
   function authNicknameStatus(value) {
     var nick = String(value || '').trim().toLowerCase();
     if (nick.length < 3) return null;
-    return AUTH_TAKEN.indexOf(nick) >= 0 ? 'taken' : 'free';
+    return accountNicknameTaken(nick) ? 'taken' : 'free';
   }
 
   function authNicknameValid(value) {
@@ -2278,6 +2476,25 @@
     '</div>';
   }
 
+  function authRefLogoMarkup() {
+    return '<div class="auth-ref-logo">' +
+      '<span class="auth-ref-heart">' + icon('heart', 32) + '</span>' +
+      '<span class="auth-ref-word">НОШЕНО</span>' +
+    '</div>';
+  }
+
+  function authRefTopSwitch() {
+    var signup = authUi.mode === 'signup';
+    return '<button type="button" class="auth-ref-switch" data-action="auth-mode" data-mode="' + (signup ? 'login' : 'signup') + '">' +
+      '<span>' + (signup ? 'Уже есть аккаунт?' : 'Ещё нет аккаунта?') + '</span>' +
+      '<b>' + (signup ? 'Войти' : 'Создать') + '</b>' + icon('arrowRight', 15) +
+    '</button>';
+  }
+
+  function authRefHeader() {
+    return '<div class="auth-ref-head">' + authRefLogoMarkup() + authRefTopSwitch() + '</div>';
+  }
+
   function renderAuthVisual() {
     var media = authMediaShuffled();
     var slides = media.map(function (shot, i) {
@@ -2316,8 +2533,8 @@
 
   function renderAuthTabs() {
     return '<div class="auth-tabs" role="tablist" aria-label="Регистрация или вход">' +
-      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'signup' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'signup' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="signup">Регистрация</button>' +
-      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'login' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'login' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="login">Вход</button>' +
+      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'signup' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'signup' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="signup">' + icon('user', 19) + 'Регистрация</button>' +
+      '<button type="button" role="tab" aria-selected="' + (authUi.mode === 'login' ? 'true' : 'false') + '" class="auth-tab' + (authUi.mode === 'login' ? ' is-active' : '') + '" data-action="auth-mode" data-mode="login">' + icon('logout', 19) + 'Вход</button>' +
     '</div>';
   }
 
@@ -2526,32 +2743,35 @@
     var card = '';
     var canClose = authUi.open && !authUi.forceLogin && !isRecovery;
     if (authUi.step === 'recovery') {
-      card = '<div class="auth-card auth-card-key">' + renderAuthRecoveryScreen() + '</div>';
+      card = '<div class="auth-card auth-card-ref auth-card-key">' + authRefLogoMarkup() + renderAuthRecoveryScreen() + '</div>';
     } else if (authUi.step === 'forgot') {
-      card = '<div class="auth-card auth-card-forgot">' + renderAuthForgot() + '</div>';
+      card = '<div class="auth-card auth-card-ref auth-card-forgot">' + authRefLogoMarkup() + renderAuthForgot() + '</div>';
     } else if (authUi.mode === 'login') {
-      card = '<div class="auth-card">' +
+      card = '<div class="auth-card auth-card-ref auth-card-login">' +
+        authRefHeader() +
         renderAuthTabs() +
         authGateMarkup() +
         '<div class="auth-heading"><h2>С возвращением <span class="auth-heart">' + icon('heart', 21) + '</span></h2><p>Войдите по никнейму и паролю.</p></div>' +
         renderAuthQuickButtons() +
         '<div class="auth-divider"><span>или по логину</span></div>' +
         renderAuthLoginForm() +
-        '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать анонимный</button></div>' +
+        '<div class="auth-switch">Нет аккаунта? <button type="button" data-action="auth-mode" data-mode="signup">Создать новый</button></div>' +
       '</div>';
     } else if (authUi.signupStep === 'form' || !authUi.signupStep) {
-      card = '<div class="auth-card auth-card-signup">' +
+      card = '<div class="auth-card auth-card-ref auth-card-signup">' +
+        authRefHeader() +
         renderAuthTabs() +
         authGateMarkup() +
-        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать под никнеймом.</p></div>' +
+        '<div class="auth-heading auth-heading--hero"><h2>Регистрация <span class="auth-heart">' + icon('heart', 22) + '</span></h2><p>Создайте аккаунт, чтобы покупать и продавать под ником.</p></div>' +
         renderAuthSignupSingleForm() +
         '<div class="auth-divider"><span>или зарегистрируйтесь через</span></div>' +
         renderAuthSocialButtons() +
-        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
+        '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти ' + icon('arrowRight', 13) + '</button></div>' +
       '</div>';
     } else if (authUi.signupStep === 'nickname' || authUi.signupStep === 'password') {
       var isPasswordStep = authUi.signupStep === 'password';
-      card = '<div class="auth-card auth-card-step">' +
+      card = '<div class="auth-card auth-card-ref auth-card-step">' +
+        authRefLogoMarkup() +
         renderAuthTabs() +
         authGateMarkup() +
         '<div class="auth-step-top"><button type="button" class="auth-back-link" data-action="auth-signup-back">' + icon('arrowLeft', 14) + (isPasswordStep ? 'Назад к никнейму' : 'Способы регистрации') + '</button><span class="auth-step-count">Шаг ' + (isPasswordStep ? '2' : '1') + ' из 2</span></div>' +
@@ -2559,7 +2779,8 @@
         renderAuthSignupForm() +
       '</div>';
     } else {
-      card = '<div class="auth-card auth-card-choose">' +
+      card = '<div class="auth-card auth-card-ref auth-card-choose">' +
+        authRefLogoMarkup() +
         renderAuthTabs() +
         authGateMarkup() +
         '<div class="auth-heading"><h2>Создать анонимный аккаунт</h2><p>Выберите способ — без паспорта и лишних вопросов.</p></div>' +
@@ -2569,12 +2790,12 @@
         '<div class="auth-switch">Уже есть аккаунт? <button type="button" data-action="auth-mode" data-mode="login">Войти</button></div>' +
       '</div>';
     }
-    return '<main class="auth-screen">' +
+    return '<main class="auth-screen auth-screen--ref">' +
+      '<div class="auth-ref-bg" aria-hidden="true"></div>' +
       (canClose ? '<button type="button" class="auth-close" data-action="auth-close" aria-label="Закрыть и вернуться на сайт">' + icon('x', 18) + '</button>' : '') +
-      renderAuthVisual() +
-      '<section class="auth-panel">' +
+      '<section class="auth-panel auth-panel--ref">' +
         card +
-        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Прямая оплата · USDT · 18 лет</span></div>' +
+        (canClose ? '<button type="button" class="auth-mobile-close" data-action="auth-close">На сайт ' + icon('arrowRight', 14) + '</button>' : '') +
       '</section>' +
     '</main>';
   }
@@ -2678,10 +2899,7 @@
   }
 
   function authNicknameTaken(nickname) {
-    var n = String(nickname || '').toLowerCase();
-    if (AUTH_TAKEN.indexOf(n) >= 0) return true;
-    if (state.auth.hasAccount && String(state.auth.nickname).toLowerCase() === n) return true;
-    return false;
+    return accountNicknameTaken(nickname);
   }
 
   function generatedAnonNickname() {
@@ -2759,20 +2977,25 @@
 
   function openRegistrationAgeModal(callback) {
     pendingRegistrationAge = callback || null;
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Подтвердите возраст</div><div class="modal-sub">Это подтверждение нужно при регистрации каждого нового аккаунта.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<form data-form="registration-age" novalidate><div class="modal-body registration-age-body">' +
-        '<div class="purchase-age-icon">' + icon('shieldCheck', 24) + '</div>' +
-        '<div class="auth-consent purchase-age-consent">' +
-          '<label class="auth-consent-check" for="registrationAgeConsent">' +
+    openModal('<div class="registration-age-ref">' +
+        '<button type="button" class="registration-age-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button>' +
+        '<div class="registration-age-badge">' + icon('shieldCheck', 46) + '</div>' +
+        '<h2 class="registration-age-title">Подтвердите возраст</h2>' +
+        '<p class="registration-age-sub">Это подтверждение нужно при регистрации<br>каждого нового аккаунта.</p>' +
+        '<form data-form="registration-age" novalidate>' +
+          '<label class="registration-age-consent" for="registrationAgeConsent">' +
             '<input type="checkbox" id="registrationAgeConsent" data-auth-consent="registrationAgeConsent" aria-label="Подтверждаю, что мне исполнилось 18 лет">' +
-            '<span class="auth-consent-box">' + icon('check', 12, '', 2.6) + '</span>' +
+            '<span class="registration-age-box">' + icon('check', 17, '', 2.6) + '</span>' +
+            '<span class="registration-age-copy">Подтверждаю, что мне исполнилось <b>18 лет</b><br>и я принимаю правила площадки.</span>' +
           '</label>' +
-          '<div class="auth-consent-text">Подтверждаю, что мне исполнилось 18 лет и я принимаю правила площадки.</div>' +
-        '</div>' +
-        '<p class="purchase-age-note">Аккаунт создаётся только после подтверждения возраста.</p>' +
-        '<div class="auth-error" role="alert"></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('check', 14) + 'Подтвердить и создать аккаунт</button></div></form>', { narrow: true, className: 'purchase-age-modal registration-age-modal' });
+          '<p class="registration-age-note">' + icon('info', 18) + '<span>Аккаунт создаётся только после подтверждения возраста.</span></p>' +
+          '<div class="auth-error" role="alert"></div>' +
+          '<div class="registration-age-actions">' +
+            '<button type="button" class="registration-age-cancel" data-action="close-modal">Отмена</button>' +
+            '<button type="submit" class="registration-age-submit">Подтвердить и создать аккаунт ' + icon('arrowRight', 17) + '</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>', { narrow: true, className: 'registration-age-modal registration-age-ref-modal' });
   }
 
   function finishNicknameSignup(form, nickname, password, email) {
@@ -2785,7 +3008,10 @@
     setAuthFormLoading(form);
     setTimeout(function () {
       var salt = makeAuthSalt();
-      state.auth = {
+      /* Keep the signed-in account intact before creating the next one. */
+      persistActiveAccount();
+      var auth = {
+        accountId: uid('acc'),
         authenticated: false,
         hasAccount: true,
         nickname: nickname,
@@ -2804,6 +3030,8 @@
         session30: true,
         purchaseAgeConfirmed: false
       };
+      state = freshAccountState(auth);
+      state.auth.pendingKey = true;
       state.user.nickname = nickname;
       state.showDemo = true;
       authUi.loading = false;
@@ -2918,6 +3146,18 @@
       authError('Заполните поле входа.');
       return;
     }
+    var target = accountFindByLogin(login);
+    if (!target && state.auth.hasAccount) {
+      var sameNickname = String(state.auth.nickname || '').toLowerCase() === login.toLowerCase();
+      var sameEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === login.toLowerCase());
+      if (sameNickname || sameEmail) target = ensureActiveAccountRecord();
+    }
+    if (!target) {
+      authError('Аккаунт не найден. Создайте новый — это займёт минуту.');
+      return;
+    }
+    /* Switch to the selected account before checking its password and attempts. */
+    if (String(state.auth.accountId || '') !== String(target.id)) loadAccountState(target);
     if (state.auth.lockUntil && Date.now() >= Number(state.auth.lockUntil)) {
       state.auth.attempts = 0;
       state.auth.lockUntil = 0;
@@ -2929,13 +3169,7 @@
       return;
     }
     if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден. Создайте анонимный аккаунт — это займёт минуту.');
-      return;
-    }
-    var byNickname = String(state.auth.nickname || '').toLowerCase() === login.toLowerCase();
-    var byEmail = !!(state.auth.email && String(state.auth.email).toLowerCase() === login.toLowerCase());
-    if (!byNickname && !byEmail) {
-      authError('Неверный никнейм или пароль. Проверьте раскладку и попробуйте ещё раз.');
+      authError('Аккаунт не найден. Создайте новый — это займёт минуту.');
       return;
     }
     if (!state.auth.passwordHash) {
@@ -2980,6 +3214,12 @@
     var key = normalizeAuthKey((form.querySelector('[name="key"]') || {}).value || '');
     var password = String((form.querySelector('[name="password"]') || {}).value || '');
     authUi.error = '';
+    var target = accountFindByLogin(nickname);
+    if (!target) {
+      authError('Аккаунт с таким никнеймом не найден на этом устройстве.');
+      return;
+    }
+    if (String(state.auth.accountId || '') !== String(target.id)) loadAccountState(target);
     if (!state.auth.hasAccount) {
       authError('Аккаунт не найден. Сначала зарегистрируйтесь.');
       return;
@@ -3121,15 +3361,16 @@
       return;
     }
     authUi.registrationAgeConfirmed = false;
-    if (!state.auth.hasAccount) {
-      if (!isSignup) {
-        showQuickAuthError('Аккаунт не найден. Сначала зарегистрируйтесь.');
-        return;
-      }
-      state.auth = {
+    if (isSignup) {
+      /* Social sign-up always starts a separate account, even if another
+         account is already stored on this device. */
+      persistActiveAccount();
+      var nickname = generatedAnonNickname();
+      state = freshAccountState({
+        accountId: uid('acc'),
         authenticated: false,
         hasAccount: true,
-        nickname: generatedAnonNickname(),
+        nickname: nickname,
         email: '',
         passwordHash: '',
         salt: '',
@@ -3144,17 +3385,30 @@
         migrated: false,
         session30: true,
         purchaseAgeConfirmed: false
-      };
-      state.user.nickname = state.auth.nickname;
+      });
+      state.auth.method = method;
       state.showDemo = true;
+      closeModal();
+      completeAuthEntry('Аккаунт создан. Добро пожаловать, ' + state.auth.nickname);
+      return;
     }
+    var target = accountFindById(state.auth.accountId);
+    if (!target) {
+      var known = loadAccountIndex().sort(function (a, b) { return (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0); });
+      target = known[0] || null;
+    }
+    if (!target) {
+      showQuickAuthError('Аккаунт не найден. Сначала зарегистрируйтесь.');
+      return;
+    }
+    if (String(state.auth.accountId || '') !== String(target.id)) loadAccountState(target);
     state.auth.method = method;
     state.auth.pendingKey = false;
     state.auth.ephemeral = false;
     state.auth.ephemeralExpired = false;
     state.auth.session30 = true;
     closeModal();
-    completeAuthEntry((isSignup ? 'Аккаунт создан. Добро пожаловать' : 'С возвращением') + ', ' + state.auth.nickname);
+    completeAuthEntry('С возвращением, ' + state.auth.nickname);
   }
 
   function downloadRecoveryKeyFile() {
@@ -3236,6 +3490,8 @@
 
   function deleteAccount() {
     closeAllModals();
+    var deletedRecord = ensureActiveAccountRecord();
+    if (deletedRecord) removeAccountRecord(deletedRecord.id);
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = cleanAccountState();
     state.showDemo = true;
@@ -6768,6 +7024,7 @@
   }
 
   function doReset() {
+    clearAccountStore();
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     state = defaultState();
     saveState();
@@ -9145,11 +9402,16 @@
      Profile settings & lot actions
      ============================================================ */
 
+  function profileSettingsLabel(iconName, text, extra) {
+    return '<div class="profile-settings-label">' + icon(iconName, 18) +
+      '<span class="profile-settings-title">' + text + '</span>' + (extra || '') + '</div>';
+  }
+
   function profileSettingsTabHtml() {
     return '<div class="profile-settings-tabs" role="tablist">' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">Внешний вид и профиль</button>' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">Способы доставки</button>' +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">Безопасность и аккаунт</button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">' + icon('image', 18) + '<span>Внешний вид и профиль</span></button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="seller">' + icon('truck', 18) + '<span>Способы доставки</span></button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">' + icon('shield', 18) + '<span>Безопасность и аккаунт</span></button>' +
     '</div>';
   }
 
@@ -9162,30 +9424,30 @@
     var seller = profileSellerFromUser();
     var delivery = user.delivery || {};
     return '<div class="profile-settings-panel' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-profile-panel="appearance">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Баннер профиля</div>' +
-          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 22) + '<small>16:9 · JPG, PNG, WEBP · до 4 МБ</small></span>' +
-            '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 13) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove">Удалить баннер</button></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('image', 'Баннер профиля') +
+          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 24) + '<small>16:9 · JPG, PNG, WEBP · до 4 МБ</small></span>' +
+            '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 15) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove">' + icon('trash', 15) + 'Удалить баннер</button></div>' +
           '</div>' +
           '<input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Аватар</div><div class="profile-avatar-edit">' +
-          '<div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div>' +
-          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 13) + 'Загрузить фото</button><button type="button" class="btn btn-secondary profile-avatar-remove" data-action="profile-avatar-reset" title="Удалить фото" aria-label="Удалить фото">' + icon('trash', 15) + '</button></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('user', 'Аватар') +
+          '<div class="profile-avatar-edit"><div class="profile-avatar-wrap"><div class="profile-settings-avatar" id="profileAvatarPreview">' + (avatar ? '<img src="' + esc(avatarUrl(user.nickname, avatar)) + '" alt="">' : '<span>' + esc(String(user.nickname).charAt(0).toUpperCase()) + '</span>') + '</div><span class="profile-avatar-pencil">' + icon('edit', 14) + '</span></div>' +
+          '<div class="profile-settings-actions"><button type="button" class="btn btn-secondary" data-action="profile-avatar-choose">' + icon('camera', 15) + 'Загрузить фото</button><button type="button" class="btn btn-secondary profile-avatar-remove" data-action="profile-avatar-reset" title="Удалить фото" aria-label="Удалить фото">' + icon('trash', 16) + '</button></div>' +
           '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div></div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
-          '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока есть активное обращение в поддержку.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('tag', 'Никнейм') +
+          '<div class="profile-input-shell"><input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><span class="profile-input-check" id="profileNickCheck" aria-hidden="true">' + icon('checkCircle', 21) + '</span></div><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока есть активное обращение в поддержку.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
         '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">ID пользователя</div>' +
-          '<input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('idCard', 'ID пользователя') +
+          '<div class="profile-input-shell"><input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><button type="button" class="profile-input-copy" data-action="profile-copy-id" aria-label="Скопировать ID">' + icon('copy', 18) + '</button></div><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">О себе <span id="profileBioCount">' + String(user.bio || '').length + '/160</span></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/160</span>') +
           '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
           '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
         '</div>' +
       '</div>' +
       '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Способы доставки</div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('truck', 'Способы доставки') +
           '<p class="profile-settings-lead">Отметьте варианты доставки, которые вы используете для отправки заказов</p>' +
           '<label class="publish-check profile-settings-check"><input type="checkbox" name="delivery5post" ' + (delivery['5post'] !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>5Post</span></label>' +
           '<label class="publish-check profile-settings-check"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Яндекс</span></label>' +
@@ -9194,13 +9456,13 @@
         '</div>' +
       '</div>' +
       '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Резервный ключ</div><div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Смена пароля</div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('key', 'Резервный ключ') + '<div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('lock', 'Смена пароля') +
           (state.auth.passwordHash ? '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileCurrentPassword" name="currentPassword" placeholder="Текущий пароль" autocomplete="current-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileCurrentPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' : '<div class="profile-settings-hint">Пароль ещё не установлен — можно задать новый.</div>') +
           '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileNewPassword" name="newPassword" placeholder="Новый пароль: минимум 8 символов, буквы и цифры" autocomplete="new-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileNewPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' +
           '<div class="profile-settings-hint">Оставь поле пустым, если не меняешь пароль.</div>' +
         '</div>' +
-        '<div class="profile-settings-group"><div class="profile-settings-label">Уведомления</div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('bell', 'Уведомления') +
           '<label class="profile-settings-toggle"><span>Сообщения в чатах</span><span class="switch"><input type="checkbox" name="notifyMessages" ' + (state.settings.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
           '<label class="profile-settings-toggle"><span>Статусы заказов</span><span class="switch"><input type="checkbox" name="notifyOrders" ' + (state.settings.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
         '</div>' +
@@ -9208,11 +9470,11 @@
   }
 
   function profileSettingsHtml() {
-    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">Баннер, описание, способы доставки и безопасность</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">Баннер, описание, способы доставки и безопасность</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
       '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
       '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
       '</div>' +
-      '<div class="profile-settings-foot"><button type="submit" class="btn btn-primary" id="profileSettingsSave">Сохранить и закрыть</button></div></form>';
+      '<div class="profile-settings-foot"><button type="submit" class="btn btn-primary" id="profileSettingsSave">' + icon('check', 17) + 'Сохранить изменения</button></div></form>';
   }
 
   function openProfileSettings() {
@@ -9251,6 +9513,7 @@
     var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
     if (reserved.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Этот никнейм зарезервирован администрацией');
     if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
+    if (nickname !== state.user.nickname && accountNicknameTaken(nickname)) return profileSettingsError('Никнейм уже занят другим аккаунтом на этом устройстве');
     if (bio.length > 160) return profileSettingsError('О себе: не больше 160 символов');
     var newPassword = String((form.newPassword || {}).value || '');
     if (newPassword) {
@@ -10285,6 +10548,12 @@
       case 'profile-copy-key':
         copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
         break;
+      case 'profile-copy-id': {
+        var idInput = $('#profileUserId');
+        var idValue = (idInput && idInput.value) || state.user.userId || '';
+        copyText(String(idValue), 'ID пользователя скопирован');
+        break;
+      }
       case 'copy-user-id':
         copyText(el.getAttribute('data-user-id') || '', 'ID пользователя скопирован');
         break;
@@ -10835,6 +11104,8 @@
           else if (nickValue.length > 24) { nickStatus.textContent = 'Максимум 24 символа'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
           else if (!nickOwn && authNicknameTaken(nickValue)) { nickStatus.textContent = 'Этот никнейм уже занят'; nickStatus.className = 'profile-settings-hint profile-nick-status is-bad'; }
           else { nickStatus.textContent = 'Никнейм свободен'; nickStatus.className = 'profile-settings-hint profile-nick-status is-ok'; }
+          var nickCheck = $('#profileNickCheck');
+          if (nickCheck) nickCheck.classList.toggle('is-bad', !!(nickValue.length < 3 || (!nickOwn && authNicknameTaken(nickValue))));
         }
       }
       if (t.name === 'bannerPosition') {
