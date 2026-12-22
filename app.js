@@ -2791,11 +2791,11 @@
       '</div>';
     }
     return '<main class="auth-screen auth-screen--ref">' +
-      '<div class="auth-ref-bg" aria-hidden="true"></div>' +
+      renderAuthVisual() +
       (canClose ? '<button type="button" class="auth-close" data-action="auth-close" aria-label="Закрыть и вернуться на сайт">' + icon('x', 18) + '</button>' : '') +
       '<section class="auth-panel auth-panel--ref">' +
         card +
-        (canClose ? '<button type="button" class="auth-mobile-close" data-action="auth-close">На сайт ' + icon('arrowRight', 14) + '</button>' : '') +
+        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Прямая оплата · USDT · 18 лет</span></div>' +
       '</section>' +
     '</main>';
   }
