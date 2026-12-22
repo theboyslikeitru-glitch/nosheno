@@ -12832,3 +12832,136 @@ html[data-theme="light"] .registration-age-ref-modal .registration-age-cancel { 
   .auth-card-ref .auth-tab { gap: 6px; }
   .auth-card-ref .auth-tab svg { width: 17px; height: 17px; }
 }
+
+/* ============================================================
+   Round 21 follow-up — keep the existing split showcase on the left,
+   place the new registration/login card in the right panel only.
+   ============================================================ */
+@media (min-width: 901px) {
+  body.auth-mode { overflow: hidden; }
+
+  body.auth-mode .auth-screen.auth-screen--ref {
+    display: grid;
+    grid-template-columns: 52.5% minmax(0, 47.5%);
+    align-items: stretch;
+    justify-content: stretch;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #0d0c12;
+  }
+
+  .auth-screen--ref .auth-visual {
+    display: block;
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
+  }
+
+  .auth-screen--ref .auth-panel.auth-panel--ref {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 26px 24px 38px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background:
+      radial-gradient(720px 540px at 88% -8%, rgba(255, 57, 133, .075), transparent 70%),
+      radial-gradient(560px 440px at 4% 108%, rgba(111, 66, 193, .05), transparent 72%),
+      #070609;
+  }
+
+  .auth-screen--ref .auth-card.auth-card-ref {
+    width: min(620px, 100%);
+    max-width: 620px;
+    max-height: calc(100dvh - 94px);
+    margin: 0 auto;
+  }
+
+  .auth-screen--ref .auth-panel-foot {
+    display: flex;
+    bottom: 13px;
+  }
+
+  .auth-screen--ref .auth-close {
+    top: 18px;
+    right: 18px;
+    left: auto;
+    background: rgba(16, 13, 20, .72);
+  }
+
+  .auth-screen--ref .auth-mobile-close { display: none; }
+}
+
+@media (max-width: 900px) {
+  body.auth-mode .auth-screen.auth-screen--ref {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: visible;
+    background: #0d0c12;
+  }
+
+  .auth-screen--ref .auth-visual {
+    display: block;
+    height: clamp(190px, 25vh, 270px);
+    min-height: 0;
+    border-radius: 0 0 20px 20px;
+  }
+
+  .auth-screen--ref .auth-mobile-slogan { display: block; }
+
+  .auth-screen--ref .auth-panel.auth-panel--ref {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 18px 16px 36px;
+    overflow: visible;
+    background: #0d0c12;
+  }
+
+  .auth-screen--ref .auth-card.auth-card-ref {
+    width: 100%;
+    max-width: 520px;
+    max-height: none;
+    margin: 0 auto;
+  }
+
+  .auth-screen--ref .auth-close {
+    display: flex;
+    top: 14px;
+    right: 14px;
+    left: auto;
+    width: 36px;
+    height: 36px;
+    background: rgba(13, 12, 18, .66);
+  }
+
+  .auth-screen--ref .auth-mobile-close { display: none; }
+  .auth-screen--ref .auth-panel-foot { display: none; }
+}
+
+@media (max-width: 430px) {
+  .auth-screen--ref .auth-panel.auth-panel--ref { padding-left: 12px; padding-right: 12px; }
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+  .auth-screen--ref .auth-ref-switch span { display: none; }
+  .auth-screen--ref .auth-ref-switch { gap: 5px; padding: 0 12px; }
+  .auth-screen--ref .auth-ref-head { gap: 10px; }
+  .auth-screen--ref .auth-card-ref { padding-left: 24px; padding-right: 24px; }
+}
