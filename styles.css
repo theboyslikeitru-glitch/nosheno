@@ -10752,6 +10752,8 @@ html[data-theme="light"] .ppv-details span { color: #e2c6d4; }
   border-radius: 0;
   animation: cartSlideUp .42s cubic-bezier(.22, .9, .3, 1) both;
 }
+/* Editing the open cart (remove an item) swaps its content without replaying the entry slide. */
+.drawer-panel.is-inplace-update { animation: none; }
 .drawer-body { flex: 1; min-height: 0; overflow-y: auto; }
 @keyframes cartSlideUp { from { transform: translateY(100%); opacity: .72; } to { transform: none; opacity: 1; } }
 @media (min-width: 761px) {
@@ -13702,4 +13704,105 @@ html[data-theme="light"] .card-media-dot.active { background: #c48a2c; box-shado
   .product-media.has-card-media .media-bottom-badges,
   .product-card:hover .product-media.has-card-media .media-bottom-badges,
   .product-card:focus-within .product-media.has-card-media .media-bottom-badges { bottom: 30px; }
+}
+
+/* ============================================================
+   Round 25 — mobile lot navigation, gallery and auth polish
+   ============================================================ */
+
+.ref-mobile-back { display: none; }
+
+@media (max-width: 820px) {
+  .product-page--ref .ref-crumbs { display: none; }
+  .ref-mobile-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin: 14px 0 12px;
+    padding: 0 12px 0 10px;
+    border: 1px solid #2f2737;
+    border-radius: 10px;
+    background: #120e17;
+    color: #e9dfee;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: border-color .18s ease, background .18s ease, color .18s ease;
+  }
+  .ref-mobile-back:hover { border-color: #54334a; background: #19121e; color: #fff; }
+  .ref-mobile-back svg { color: #ff7bab; }
+}
+html[data-theme="light"] .ref-mobile-back { background: #fff; border-color: #e5dce9; color: #32253a; }
+html[data-theme="light"] .ref-mobile-back:hover { background: #fff4f8; border-color: #efb7cd; color: #b01550; }
+
+/* Mobile sort chips: fade the clipped right edge instead of cutting a word hard. */
+@media (max-width: 900px) {
+  .sort-tabs {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sort-tabs.has-more-right {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
+  }
+  .sort-tabs.has-more-left:not(.has-more-right) {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+    mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  }
+  .sort-tabs.has-more-left.has-more-right {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 30px), transparent 100%);
+  }
+}
+
+/* Seller profile subscription */
+.pf-trust { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pf-follow-btn.is-active { border-color: rgba(255, 77, 144, .48); background: rgba(255, 47, 120, .13); color: #ff9cbe; }
+.pf-follow-btn.is-active svg { color: #ff5d9b; }
+html[data-theme="light"] .pf-follow-btn.is-active { border-color: #f0b4ca; background: #fff0f6; color: #c21655; }
+@media (max-width: 900px) {
+  .pf-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-trust-item:nth-child(even) { border-right: 0; }
+  .pf-actions .pf-follow-btn { flex: 1; }
+}
+
+/* Fullscreen lot gallery: centred stage and finger swiping on phones. */
+@media (max-width: 640px) {
+  .modal.gallery-lightbox-modal { display: flex; flex-direction: column; }
+  .lightbox-ui { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .lightbox-stage { flex: 1 1 auto; min-height: 0; padding: 56px 10px 0; justify-content: center; touch-action: pan-y; }
+  .lightbox-figure { width: 100%; min-width: 0; min-height: 0; max-height: calc(100vh - 170px); justify-content: center; }
+  .lightbox-figure img { margin: 0 auto; max-height: calc(100vh - 216px); object-position: center; }
+  .lightbox-figure figcaption { margin-top: auto; }
+  .lightbox-dots { flex-shrink: 0; }
+}
+
+/* Auth on phones: no collapsing showcase on focus, smooth entry. */
+body.auth-mode { overflow-anchor: none; }
+.auth-screen--ref .auth-visual { animation: authVisualIn .34s cubic-bezier(.2, .8, .3, 1) both; }
+.auth-screen--ref .auth-panel--ref { animation: authPanelIn .34s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes authVisualIn { from { opacity: .55; } to { opacity: 1; } }
+@keyframes authPanelIn { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@media (max-width: 900px) {
+  body.auth-input-focus .auth-visual {
+    height: clamp(190px, 25vh, 270px);
+    min-height: 0;
+    border-radius: 0 0 20px 20px;
+  }
+  body.auth-input-focus .auth-mobile-slogan { display: block; }
+  body.auth-input-focus .auth-panel { padding-top: 18px; }
+}
+@media (max-width: 900px) and (max-height: 560px) {
+  body.auth-input-focus .auth-visual { height: 0; min-height: 0; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-screen--ref .auth-visual,
+  .auth-screen--ref .auth-panel--ref { animation: none; }
+}
+
+/* Let the chips use the full phone width under the filter row instead of
+   being squeezed by the toolbar wrapper; the fade then hints at the scroll. */
+@media (max-width: 820px) {
+  .catalog-toolbar .toolbar-left { display: contents; }
+  .catalog-toolbar { row-gap: 10px; }
 }
