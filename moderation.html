@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08060a">
+  <meta name="description" content="НОШЕНО — демонстрационный макет страницы модерации объявлений. Все лоты и продавцы вымышлены.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Модерация — демонстрационный макет — НОШЕНО</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="moderation.css">
+</head>
+<body>
+  <header class="mod-header">
+    <div class="mod-header-inner">
+      <a class="mod-brand" href="index.html" aria-label="НОШЕНО — на главную">
+        <span class="mod-brand-heart" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.5 3.1c0 6.1-8.5 11.2-8.5 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="mod-brand-word">НОШЕНО</span>
+        <span class="mod-brand-section">Модерация</span>
+      </a>
+      <div class="mod-header-right">
+        <span class="mod-demo-mark"><span class="mod-demo-dot"></span>Демонстрационный макет</span>
+        <a class="mod-site-link" href="index.html">На сайт <span aria-hidden="true">↗</span></a>
+        <span class="mod-avatar" aria-label="Демо-модератор">М</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="mod-main">
+    <section class="mod-hero">
+      <div class="mod-hero-copy">
+        <span class="mod-kicker">Проверка объявлений</span>
+        <h1>Модерация лотов</h1>
+        <p>Просмотр карточки, проверка медиа и решение по объявлению. Все лоты, продавцы и жалобы на этой странице вымышлены.</p>
+      </div>
+      <div class="mod-stats" aria-label="Сводка очереди">
+        <div class="mod-stat"><b id="statPending">5</b><span>на проверке</span></div>
+        <div class="mod-stat"><b id="statReports">4</b><span>жалобы</span></div>
+        <div class="mod-stat"><b id="statToday">3</b><span>решено сегодня</span></div>
+      </div>
+    </section>
+
+    <section class="mod-workspace" aria-label="Очередь модерации">
+      <div class="mod-toolbar">
+        <div class="mod-tabs" role="tablist" aria-label="Разделы модерации">
+          <button type="button" class="mod-tab is-active" role="tab" aria-selected="true" data-tab="pending">
+            На проверке <span id="tabPendingCount">5</span>
+          </button>
+          <button type="button" class="mod-tab" role="tab" aria-selected="false" data-tab="reports">
+            Жалобы <span id="tabReportsCount">4</span>
+          </button>
+          <button type="button" class="mod-tab" role="tab" aria-selected="false" data-tab="history">
+            История решений
+          </button>
+        </div>
+        <label class="mod-search">
+          <span class="mod-search-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.6"/><path d="m13.4 13.4 3.1 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <input type="search" id="modSearch" placeholder="Название, ID или продавец" aria-label="Поиск по объявлениям">
+        </label>
+      </div>
+
+      <div class="mod-list-card">
+        <div class="mod-list-head" id="modListHead">
+          <span>Объявление</span>
+          <span>Категория</span>
+          <span>Продавец</span>
+          <span>Отправлено</span>
+          <span>Медиа</span>
+          <span></span>
+        </div>
+        <div class="mod-list" id="modList"></div>
+        <div class="mod-empty" id="modEmpty" hidden>
+          <div class="mod-empty-orbit" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11Z" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 8 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <h2>Здесь пока пусто</h2>
+          <p id="modEmptyText">Все объявления в этой вкладке уже обработаны.</p>
+        </div>
+      </div>
+      <p class="mod-footnote">Демо-режим: решения меняют статус только на этой странице и не публикуют объявления на площадке. После перезагрузки очередь вернётся в исходное состояние.</p>
+    </section>
+  </main>
+
+  <div class="mod-modal-root" id="modModalRoot"></div>
+  <div class="mod-toast-root" id="modToastRoot" aria-live="polite"></div>
+  <script src="moderation.js"></script>
+</body>
+</html>
