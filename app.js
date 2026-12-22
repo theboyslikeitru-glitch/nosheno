@@ -2324,6 +2324,7 @@
     }
     root.appendChild(wrap);
     document.body.classList.add('modal-open');
+    initCardMediaCarousels();
     var focusable = wrap.querySelector('input, select, textarea, button');
     if (focusable && !opts.noFocus) {
       setTimeout(function () { try { focusable.focus({ preventScroll: true }); } catch (e) {} }, 60);
@@ -3939,6 +3940,7 @@
       sellInitialized = false;
     }
 
+    initCardMediaCarousels();
     updateCountdowns();
   }
 
@@ -4106,13 +4108,166 @@
       '</article>';
   }
 
+  function cardMediaItems(lot, preview) {
+    var images = lotImages(lot);
+    var cover = lot.videoCover || '';
+    var items = [];
+    if (preview) {
+      if (cover) items.push({ type: 'video', src: cover, poster: images[0] || '', autoplay: true });
+      else items.push({ type: 'image', src: images[0] || placeholderImage() });
+      return items;
+    }
+    if (cover) items.push({ type: 'video', src: cover, poster: images[0] || '', autoplay: true });
+    images.forEach(function (src) {
+      if (cover && src === cover) return;
+      items.push({ type: 'image', src: src });
+    });
+    if (lot.video && lot.video !== cover) {
+      items.push({ type: 'video', src: lot.video, poster: images[0] || '', autoplay: false });
+    }
+    if (!items.length) items.push({ type: 'image', src: placeholderImage() });
+    return items;
+  }
+
+  function cardMediaSlideHtml(item, lot) {
+    if (item.type === 'video') {
+      return '<div class="card-media-slide is-video">' +
+        '<video class="product-card-video" src="' + esc(item.src) + '"' +
+          (item.poster ? ' poster="' + esc(item.poster) + '"' : '') +
+          ' muted loop playsinline preload="metadata"' + (item.autoplay ? ' autoplay' : '') + '></video>' +
+      '</div>';
+    }
+    return '<div class="card-media-slide"><img src="' + esc(item.src) + '" alt="' + esc(lot.title) + '" loading="lazy" draggable="false"></div>';
+  }
+
+  function cardMediaIndex(track) {
+    if (!track || !track.children.length) return 0;
+    return clamp(Math.round(track.scrollLeft / Math.max(1, track.clientWidth)), 0, track.children.length - 1);
+  }
+
+  function updateCardMediaState(media) {
+    if (!media) return;
+    var track = media.querySelector('.card-media-track');
+    if (!track) return;
+    var index = cardMediaIndex(track);
+    media.setAttribute('data-media-current', String(index));
+    $$('.card-media-dot', media).forEach(function (dot, i) {
+      dot.classList.toggle('active', i === index);
+      if (i === index) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    $$('video', track).forEach(function (video, i) {
+      if (i === index) {
+        if (video.paused) {
+          var playing = video.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        }
+      } else if (!video.paused) {
+        video.pause();
+      }
+    });
+  }
+
+  function scrollCardMedia(media, target, absolute) {
+    if (!media) return;
+    var track = media.querySelector('.card-media-track');
+    if (!track) return;
+    var count = track.children.length;
+    if (count < 2) return;
+    var index = absolute ? Number(target) : cardMediaIndex(track) + Number(target);
+    index = (index % count + count) % count;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollTo({ left: index * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function initCardMediaCarousels() {
+    $$('.product-media[data-card-media]').forEach(function (media) {
+      if (media._mediaBound) return;
+      var track = media.querySelector('.card-media-track');
+      if (!track) return;
+      media._mediaBound = true;
+      var frame = 0;
+      track.addEventListener('scroll', function () {
+        if (frame) return;
+        frame = requestAnimationFrame(function () {
+          frame = 0;
+          updateCardMediaState(media);
+        });
+      }, { passive: true });
+      var down = false;
+      var startedAt = 0;
+      var startLeft = 0;
+      var startIndex = 0;
+      var dragDx = 0;
+      var moved = false;
+      media.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'touch' && e.isPrimary === false) return;
+        if (e.target.closest('[data-action="card-media-prev"], [data-action="card-media-next"], [data-action="card-media-dot"]')) return;
+        down = true;
+        moved = false;
+        dragDx = 0;
+        startedAt = e.clientX;
+        startLeft = track.scrollLeft;
+        startIndex = Math.round(startLeft / Math.max(1, track.clientWidth));
+        try { media.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      media.addEventListener('pointermove', function (e) {
+        if (!down) return;
+        var dx = e.clientX - startedAt;
+        if (!moved && Math.abs(dx) > 5) {
+          moved = true;
+          media.classList.add('is-dragging');
+          track.classList.add('is-dragging');
+          track.style.scrollBehavior = 'auto';
+        }
+        if (!moved) return;
+        dragDx = dx;
+        e.preventDefault();
+        track.scrollLeft = startLeft - dx;
+      });
+      function finishDrag(e) {
+        if (!down) return;
+        down = false;
+        media.classList.remove('is-dragging');
+        if (moved) {
+          media._suppressClick = true;
+          track.classList.remove('is-dragging');
+          track.style.scrollBehavior = '';
+          var target = cardMediaIndex(track);
+          if (Math.abs(dragDx) > 40) target = startIndex + (dragDx < 0 ? 1 : -1);
+          scrollCardMedia(media, target, true);
+          dragDx = 0;
+          setTimeout(function () { media._suppressClick = false; }, 350);
+        }
+        try { media.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+      media.addEventListener('pointerup', finishDrag);
+      media.addEventListener('pointercancel', finishDrag);
+      media.addEventListener('touchend', finishDrag);
+      media.addEventListener('touchcancel', finishDrag);
+      media.addEventListener('click', function (e) {
+        if (media._suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+      media.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var lotId = media.getAttribute('data-id');
+        if (!lotId) return;
+        e.preventDefault();
+        navigateTo('#/product/' + encodeURIComponent(lotId));
+      });
+      updateCardMediaState(media);
+    });
+  }
+
   function productCardHtml(lot, opts) {
     opts = opts || {};
     var seller = sellerForLot(lot);
-    var images = lotImages(lot);
     var wished = opts.preview ? !!publishPreviewWished : state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
-    var videoCover = lot.videoCover || '';
     var cardImage = productMediaSrc(lot);
     var hasVideo = lotHasVideo(lot);
     var owner = !!opts.owner;
@@ -4122,13 +4277,33 @@
     var promoted = isPromotedLot(lot);
     var views = owner ? lotViewCount(lot) : 0;
     var favs = owner ? Math.max(0, Number(lot.favorites) || 0) : 0;
+    var mediaItems = cardMediaItems(lot, preview);
+    var mediaCount = mediaItems.length;
+    var carousel = !preview && mediaCount > 1;
     var mediaOpen = preview
       ? '<div class="product-media" aria-hidden="true">'
-      : '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">';
-    var mediaClose = preview ? '</div>' : '</a>';
-    var media = videoCover
-      ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(cardImage) + '"></video>'
-      : '<img src="' + esc(cardImage) + '" alt="' + esc(lot.title) + '" loading="lazy">';
+      : (carousel
+        ? '<div class="product-media has-card-media" data-card-media data-action="open-lot" data-id="' + esc(lot.id) + '" role="link" tabindex="0" aria-label="' + esc(lot.title) + '">'
+        : '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">');
+    var mediaClose = preview ? '</div>' : (carousel ? '</div>' : '</a>');
+    var firstItem = mediaItems[0];
+    var media = carousel
+      ? '<div class="card-media-track">' + mediaItems.map(function (item) { return cardMediaSlideHtml(item, lot); }).join('') + '</div>'
+      : (firstItem.type === 'video'
+        ? '<video class="product-card-video" src="' + esc(firstItem.src) + '"' +
+          (firstItem.poster ? ' poster="' + esc(firstItem.poster) + '"' : '') +
+          ' muted loop playsinline preload="metadata"' + (firstItem.autoplay ? ' autoplay' : '') + '></video>'
+        : '<img src="' + esc(firstItem.src) + '" alt="' + esc(lot.title) + '" loading="lazy" draggable="false">');
+    var mediaControls = '';
+    if (carousel) {
+      mediaControls = '<button type="button" class="card-media-nav prev" data-action="card-media-prev" aria-label="Предыдущее медиа">' + icon('chevronLeft', 16) + '</button>' +
+        '<button type="button" class="card-media-nav next" data-action="card-media-next" aria-label="Следующее медиа">' + icon('chevronRight', 16) + '</button>' +
+        '<div class="card-media-dots" role="group" aria-label="Медиа лота">' +
+          mediaItems.map(function (item, i) {
+            return '<button type="button" class="card-media-dot' + (i === 0 ? ' active' : '') + '" data-action="card-media-dot" data-index="' + i + '" aria-label="Медиа ' + (i + 1) + ' из ' + mediaCount + '"' + (i === 0 ? ' aria-current="true"' : '') + '></button>';
+          }).join('') +
+        '</div>';
+    }
     var cardCls = 'product-card' + (owner ? ' owner-card' : '') + (own ? ' is-own-lot' : '') + (premium ? ' is-premium' : '') + (promoted ? ' is-promoted' : '');
     var cardBadges = '';
     if (premium) cardBadges += '<span class="premium-badge">' + icon('star', 9) + 'Premium</span>';
@@ -4160,6 +4335,7 @@
             '<span class="wear-badge">' + icon('clock', 11) + '<span data-preview-wear>' + esc(wearLabel(lot.wear)) + '</span></span>' +
             (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
           '</span>' +
+          mediaControls +
         mediaClose +
         favHtml +
         (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
@@ -10199,6 +10375,19 @@
         toast(nowFollowing ? 'Вы подписались на продавца' : 'Вы отписались от продавца', nowFollowing ? 'success' : 'info');
         break;
       }
+      case 'open-lot':
+        if (el._suppressClick) break;
+        if (id) navigateTo('#/product/' + encodeURIComponent(id));
+        break;
+      case 'card-media-prev':
+        scrollCardMedia(el.closest('.product-media'), -1, false);
+        break;
+      case 'card-media-next':
+        scrollCardMedia(el.closest('.product-media'), 1, false);
+        break;
+      case 'card-media-dot':
+        scrollCardMedia(el.closest('.product-media'), Number(el.getAttribute('data-index')), true);
+        break;
       case 'add-to-cart':
         addToCart(id);
         break;
