@@ -1016,7 +1016,7 @@
         ts: new Date(2026, 11, 16, 14, 20).getTime(), network: 'TRC-20'
       },
       {
-        id: 'TXN482730', type: 'escrow_hold', title: 'Холд в Escrow', amount: -70, status: 'hold',
+        id: 'TXN482730', type: 'escrow_hold', title: 'Оплата заказа', amount: -70, status: 'hold',
         ts: new Date(2026, 11, 16, 14, 37).getTime(), ref: '#48273'
       },
       {
@@ -1163,6 +1163,12 @@
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
     ['lots', 'wishlist', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
+    });
+    s.disputes.forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      if (!d.number) d.number = 'NSH-' + String(d.id || Date.now()).slice(-6).toUpperCase();
+      if (!d.kind) d.kind = 'support';
+      if (!Array.isArray(d.screenshots)) d.screenshots = [];
     });
     /* Premium was removed from the product: strip its old state and history. */
     if (s.user && Object.prototype.hasOwnProperty.call(s.user, 'premium')) {
@@ -1953,7 +1959,7 @@
 
   var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
   var AUTH_GATE_COPY = {
-    checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ через Escrow.',
+    checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
     bid: 'Войдите, чтобы сделать ставку на аукционе.',
     sell: 'Войдите, чтобы разместить объявление.',
     chat: 'Войдите, чтобы открыть чат с продавцом.',
@@ -2294,10 +2300,10 @@
       '<div class="auth-brand">' + authLogoMarkup() +
         '<span class="auth-brand-tag">P2P • ESCROW • 18 лет</span>' +
       '</div>' +
-      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Escrow • 18 лет</div>' +
+      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Прямая оплата • 18 лет</div>' +
       '<div class="auth-promo">' +
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
-        '<h1>Приватный маркетплейс<br>с оплатой через <em>Escrow</em></h1>' +
+        '<h1>Приватный маркетплейс<br>с <em>прямой оплатой</em></h1>' +
         '<div class="auth-benefits">' +
           '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
@@ -2568,7 +2574,7 @@
       renderAuthVisual() +
       '<section class="auth-panel">' +
         card +
-        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Escrow · USDT · 18 лет</span></div>' +
+        '<div class="auth-panel-foot"><span>' + icon('lock', 12) + 'Соединение защищено</span><span>Прямая оплата · USDT · 18 лет</span></div>' +
       '</section>' +
     '</main>';
   }
@@ -3017,9 +3023,9 @@
     var content = {
       terms: [
         'Сервис доступен только пользователям 18 лет и старше. Регистрируясь, вы подтверждаете свой возраст.',
-        'NOSHENO — площадка объявлений. Сделку заключают пользователи, а Escrow удерживает оплату до подтверждения получения.',
+        'NOSHENO — площадка объявлений. Сделку и оплату пользователи проводят напрямую. Площадка не принимает и не удерживает деньги.',
         'Запрещены товары и услуги, ограниченные законом, а также любые действия, раскрывающие личность участников без их согласия.',
-        'Спор рассматривается по видео вскрытия посылки и переписке в чате площадки. Решение арбитра обязательно для сторон.',
+        'Обращение в поддержку рассматривается по видео вскрытия посылки и переписке в чате площадки. Поддержка проверяет соблюдение правил, но не управляет переводом денег.',
         'Аккаунт можно удалить в любой момент в настройках. Удаление необратимо: профиль, переписка и платёжные данные стираются.'
       ],
       privacy: [
@@ -3032,7 +3038,7 @@
       rules: [
         'Не публикуйте настоящие имя, телефон, адрес, ссылки на мессенджеры и социальные сети. Для связи используйте чат NOSHENO.',
         'Один человек — один аккаунт. Передача аккаунта и обход блокировок запрещены.',
-        'Оплата проходит только через Escrow. Не переводите деньги напрямую — такие сделки не защищены.',
+        'Оплата проходит напрямую между покупателем и продавцом. Проверяйте продавца и фиксируйте договорённости в чате: площадка не может отменить перевод или гарантировать возврат.',
         'Продавец обязан отправить товар в непрозрачной упаковке и передать трек-номер в течение 72 часов.',
         'За попытку вывести сделку за пределы площадки чат блокируется, а повторное нарушение ведёт к блокировке аккаунта.'
       ],
@@ -3454,22 +3460,22 @@
      ============================================================ */
 
   function accountSidebar(active) {
-    var disputesCount = state.disputes.filter(function (d) { return d.status === 'open'; }).length;
+    var disputesCount = state.disputes.filter(supportRequestOpen).length;
     return '' +
       '<aside class="account-sidebar">' +
         '<nav class="account-nav">' +
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
-          '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('scale', 18) + '<span>Споры и арбитраж</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
+          '<a class="account-link ' + (active === 'disputes' ? 'active' : '') + '" href="#/disputes">' + icon('headset', 18) + '<span>Обращения в поддержку</span><span class="link-count ' + (disputesCount ? '' : 'hidden') + '">' + disputesCount + '</span></a>' +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
           '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Поддержка</span></a>' +
         '</nav>' +
         '<div class="escrow-promo">' +
-          '<div class="escrow-promo-icon">' + icon('diamond', 22) + '</div>' +
-          '<div class="escrow-promo-title">Безопасные сделки с Escrow</div>' +
-          '<p class="escrow-promo-text">Ваши средства под защитой</p>' +
-          '<a class="escrow-promo-btn" href="#/escrow">Узнать больше ' + icon('arrowRight', 12) + '</a>' +
+          '<div class="escrow-promo-icon">' + icon('headset', 22) + '</div>' +
+          '<div class="escrow-promo-title">Поддержка по заказам</div>' +
+          '<p class="escrow-promo-text">Поможем, если нарушены правила</p>' +
+          '<a class="escrow-promo-btn" href="#/support">Написать в поддержку ' + icon('arrowRight', 12) + '</a>' +
         '</div>' +
       '</aside>';
   }
@@ -3573,17 +3579,22 @@
     opts = opts || {};
     var seller = sellerForLot(lot);
     var images = lotImages(lot);
-    var wished = state.wishlist.indexOf(lot.id) !== -1;
+    var wished = opts.preview ? !!publishPreviewWished : state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
     var videoCover = lot.videoCover || '';
     var cardImage = productMediaSrc(lot);
     var hasVideo = lotHasVideo(lot);
     var owner = !!opts.owner;
-    var own = !opts.preview && (owner || isOwnLot(lot));
+    var preview = !!opts.preview;
+    var own = !preview && (owner || isOwnLot(lot));
     var premium = isPremiumLot(lot);
     var promoted = isPromotedLot(lot);
     var views = owner ? lotViewCount(lot) : 0;
     var favs = owner ? Math.max(0, Number(lot.favorites) || 0) : 0;
+    var mediaOpen = preview
+      ? '<div class="product-media" aria-hidden="true">'
+      : '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">';
+    var mediaClose = preview ? '</div>' : '</a>';
     var media = videoCover
       ? '<video class="product-card-video" src="' + esc(videoCover) + '" muted loop autoplay playsinline poster="' + esc(cardImage) + '"></video>'
       : '<img src="' + esc(cardImage) + '" alt="' + esc(lot.title) + '" loading="lazy">';
@@ -3591,36 +3602,47 @@
     var cardBadges = '';
     if (premium) cardBadges += '<span class="premium-badge">' + icon('star', 9) + 'Premium</span>';
     if (promoted) cardBadges += '<span class="promoted-mark">' + icon('pin', 9) + 'Продвигается</span>';
+    var titleHtml = preview
+      ? '<span class="product-title" data-preview-title>' + esc(lot.title) + '</span>'
+      : '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>';
+    var sellerAvatarHtml = preview
+      ? '<span class="product-seller-avatar-link"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></span>'
+      : '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>';
+    var sellerNameHtml = preview
+      ? '<span class="seller-name">' + esc(seller.name) + '</span>'
+      : '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>';
+    var favHtml = own ? '' : (preview
+      ? '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="publish-preview-fav" aria-label="В избранное">' + icon('heart', 17) + '</button>'
+      : '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>');
+    var cartHtml = preview
+      ? '<span class="btn-cart' + (premium ? ' premium-cta' : '') + '">' + icon('cart', 15) + 'В корзину</span>'
+      : (own
+        ? '<span class="btn-cart is-own-lot">' + icon('user', 14) + 'Ваше объявление</span>'
+        : (inCart ? '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lot.id) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>' : '') +
+          '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + (premium ? ' premium-cta' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>');
     return '' +
-      '<article class="' + cardCls + '" data-lot-card="' + esc(lot.id) + '">' +
-        '<a class="product-media" href="#/product/' + encodeURIComponent(lot.id) + '" aria-label="' + esc(lot.title) + '">' +
+      '<article class="' + cardCls + (preview ? ' is-preview-card' : '') + '"' + (preview ? '' : ' data-lot-card="' + esc(lot.id) + '"') + '>' +
+        mediaOpen +
           media +
           (cardBadges ? '<span class="media-badges">' + cardBadges + '</span>' : '') +
           '<span class="media-bottom-badges">' +
-            '<span class="wear-badge">' + icon('clock', 11) + '<span>' + esc(wearLabel(lot.wear)) + '</span></span>' +
+            '<span class="wear-badge">' + icon('clock', 11) + '<span data-preview-wear>' + esc(wearLabel(lot.wear)) + '</span></span>' +
             (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
           '</span>' +
-        '</a>' +
-        (!own ? '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>' : '') +
+        mediaClose +
+        favHtml +
         (owner ? '<button type="button" class="owner-card-menu" data-action="profile-lot-menu" data-id="' + esc(lot.id) + '" aria-label="Действия с объявлением">' + icon('more', 17) + '</button>' : '') +
         '<div class="product-body">' +
-          '<div class="product-title-row">' +
-            '<a class="product-title" href="#/product/' + encodeURIComponent(lot.id) + '">' + esc(lot.title) + '</a>' +
-          '</div>' +
+          '<div class="product-title-row">' + titleHtml + '</div>' +
           '<div class="product-seller">' +
-            '<a class="product-seller-avatar-link" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '" aria-label="' + esc(seller.name) + '"><img class="seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""></a>' +
-            '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>' +
+            sellerAvatarHtml +
+            sellerNameHtml +
             (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') +
             '<span class="product-rating rating-tone' + ratingToneClass(lot.rating) + '">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
-            '<div class="product-price-wrap"><span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
-            '<div class="cart-btn-wrap">' +
-              (own
-                ? '<span class="btn-cart is-own-lot">' + icon('user', 14) + 'Ваше объявление</span>'
-                : (inCart ? '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lot.id) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>' : '') +
-                  '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + (premium ? ' premium-cta' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>') +
-            '</div>' +
+            '<div class="product-price-wrap"><span class="product-price" data-preview-price>' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub" data-preview-rub>≈ ' + rub(lot.price) + '</span></div>' +
+            '<div class="cart-btn-wrap">' + cartHtml + '</div>' +
           '</div>' +
           (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
         '</div>' +
@@ -3717,7 +3739,7 @@
       '<form data-form="individual-request" novalidate><div class="modal-body">' +
         '<label class="field"><span class="field-label">Что вы ищете?</span><textarea class="input catalog-request-textarea" name="request" rows="5" maxlength="600" placeholder="Например: чёрный кружевной комплект, размер M, срок носки 1–2 дня, до 70 USDT" required></textarea></label>' +
         '<div class="modal-error" id="individualRequestError"></div>' +
-        '<div class="info-callout" style="margin-top:12px">' + icon('shieldCheck', 15) + '<span>Запрос не обязывает к покупке. Оплата — только через Escrow после согласования лота.</span></div>' +
+        '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Запрос не обязывает к покупке. Оплата проходит напрямую продавцу после согласования лота.</span></div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос</button></div></form>', { narrow: true });
   }
@@ -3756,7 +3778,7 @@
               '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
               '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
             '</div>' +
-            '<div class="empty-note">' + icon('shieldCheck', 13) + '18+ · Оплата заказов через Escrow · Анонимная доставка</div>' +
+            '<div class="empty-note">' + icon('info', 13) + '18+ · Прямая оплата · Анонимная доставка</div>' +
           '</div>' +
         '</div>';
     } else if (!visible.length) {
@@ -3942,7 +3964,7 @@
 
             '<div class="product-price-big">' + money(lot.price) + ' <small>USDT</small></div>' +
             '<div class="product-price-big-rub">≈ ' + rub(lot.price) + '</div>' +
-            '<div class="escrow-note">' + icon('shieldCheck', 13) + 'Безопасная сделка через Escrow</div>' +
+            '<div class="escrow-note">' + icon('alert', 13) + 'Оплата проходит напрямую продавцу, вне НОШЕНО</div>' +
 
             '<hr class="product-hr">' +
             '<div class="product-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
@@ -3973,8 +3995,8 @@
                   '<div class="total-line"><span>Товар</span><span id="sumBase">' + money(lot.price) + ' USDT</span></div>' +
                   '<div class="total-line sub"><span>Доп. опции</span><span id="sumOptions">0.00 USDT</span></div>' +
                   '<div class="total-price"><span id="sumTotal">' + money(lot.price) + '</span><span class="cur">USDT</span></div>' +
-                  '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="order-lot" data-id="' + esc(lot.id) + '">' + icon('lock', 15) + 'Оформить заказ через Escrow ' + icon('arrowRight', 15) + '</button>' +
-                  '<div class="secure-note">' + icon('shieldCheck', 12) + 'Ваши средства защищены</div>' +
+                  '<div class="direct-pay-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
+                  '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="order-lot" data-id="' + esc(lot.id) + '">Оформить заказ ' + icon('arrowRight', 15) + '</button>' +
                 '</div>') +
           '</div>' +
         '</div>' +
@@ -4300,7 +4322,7 @@
       body = '<div class="empty-state compact">' +
         '<div class="empty-orbit">' + icon('cart', 26) + '</div>' +
         '<h2 class="empty-title">Корзина пуста</h2>' +
-        '<p class="empty-text">Добавьте товары из каталога, чтобы оформить заказ через Escrow.</p>' +
+        '<p class="empty-text">Добавьте товары из каталога, чтобы оформить заказ.</p>' +
         '<div class="empty-actions"><a class="btn btn-secondary" href="#/catalog" data-action="close-modal">В каталог</a></div>' +
       '</div>';
     } else {
@@ -4323,8 +4345,8 @@
       (items.length ? '<div class="drawer-foot">' +
         '<div class="cart-total-line"><span>Товары</span><span>' + items.length + ' шт.</span></div>' +
         '<div class="drawer-total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
-        '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="checkout-cart">' + icon('shieldCheck', 16) + 'Оформить через Escrow</button>' +
-        '<div class="drawer-note">' + icon('lock', 11) + 'Средства замораживаются до получения</div>' +
+        '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="checkout-cart">' + icon('cart', 16) + 'Оформить заказ</button>' +
+        '<div class="drawer-note">' + icon('alert', 11) + 'Оплата и доставка — напрямую между покупателем и продавцом</div>' +
       '</div>' : '') +
     '</div>';
 
@@ -4338,7 +4360,6 @@
     saveState();
     updateHeader();
     if (opts.drawer !== false) openCartDrawer();
-    if (opts.toast !== false) toast('Товар удалён из корзины', 'info');
     if (currentRoute.name === 'catalog' || currentRoute.name === 'product') {
       var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
       if (btn) {
@@ -4467,7 +4488,7 @@
       '<div class="checkout-head">' +
         '<div class="checkout-heading">' +
           '<h2 class="checkout-title">Оформление заказа</h2>' +
-          '<p class="checkout-sub">Оплата через Escrow · средства заморожены до подтверждения получения</p>' +
+          '<p class="checkout-sub">Оплата и доставка — напрямую между покупателем и продавцом</p>' +
         '</div>' +
         '<button type="button" class="checkout-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 21) + '</button>' +
       '</div>' +
@@ -4489,21 +4510,21 @@
           '<div class="checkout-receipt">' +
             '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('tag', 22) + '</span><span class="checkout-receipt-label">Товары</span><strong class="checkout-receipt-value">' + money(total) + ' USDT</strong></div>' +
             '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('truck', 22) + '</span><span class="checkout-receipt-label">Доставка</span><strong class="checkout-receipt-value">Бесплатно</strong></div>' +
-            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('percent', 22) + '</span><span class="checkout-receipt-label">Комиссия сервиса</span><strong class="checkout-receipt-value checkout-receipt-muted">10% · удерживается с продавца</strong></div>' +
+            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('percent', 22) + '</span><span class="checkout-receipt-label">Комиссия сервиса</span><strong class="checkout-receipt-value checkout-receipt-muted">10% · оплачивает продавец</strong></div>' +
             '<div class="checkout-receipt-divider"></div>' +
             '<div class="checkout-total-row"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
           '</div>' +
           '<details class="checkout-balance">' +
             '<summary><span class="checkout-balance-icon">' + icon('scale', 23) + '</span><span class="checkout-balance-label">Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong><span class="checkout-balance-chevron">' + icon('chevronDown', 19) + '</span></summary>' +
-            '<div class="checkout-balance-body"><span>Средства доступны для оплаты через Escrow.</span><a href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 13) + '</a></div>' +
+            '<div class="checkout-balance-body"><span>Доступный баланс для оплаты заказа.</span><a href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 13) + '</a></div>' +
           '</details>' +
           '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>' +
         '</div>' +
         '<div class="checkout-pay-area">' +
+          '<div class="checkout-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
           (canPay
-            ? '<button type="submit" class="checkout-pay-btn">' + icon('lock', 21) + 'Оплатить ' + money(total) + ' USDT</button>'
+            ? '<button type="submit" class="checkout-pay-btn">' + icon('creditCard', 21) + 'Оплатить ' + money(total) + ' USDT</button>'
             : '<a class="checkout-pay-btn checkout-pay-btn--topup" href="#/wallet" data-action="close-modal">' + icon('wallet', 21) + 'Пополнить кошелёк на ' + money(Math.max(0, total - state.balance)) + ' USDT</a>') +
-          '<div class="checkout-secure">' + icon('shieldCheck', 19) + '<span>Ваши средства защищены системой Escrow</span></div>' +
         '</div>' +
       '</form>';
 
@@ -4541,7 +4562,7 @@
     };
     state.orders.unshift(order);
     state.balance = round2(state.balance - total);
-    addTransaction({ type: 'escrow_hold', title: 'Холд в Escrow', amount: -total, status: 'hold', ref: '#' + order.id });
+    addTransaction({ type: 'escrow_hold', title: 'Оплата заказа', amount: -total, status: 'hold', ref: '#' + order.id });
     if (pendingCheckout.source === 'cart') {
       state.cart = [];
     }
@@ -4568,7 +4589,7 @@
     pendingCheckout = null;
     closeModal();
     updateHeader();
-    toast('Заказ #' + order.id + ' оплачен. Средства заморожены в Escrow', 'success');
+    toast('Заказ #' + order.id + ' создан. Оплата проходит напрямую продавцу', 'success');
     /* The buyer lands in the seller chat right away: proof, size and delivery questions. */
     var orderSeller = order.items[0] && order.items[0].seller ? order.items[0].seller.id : null;
     var orderChat = orderSeller && SELLERS[orderSeller] ? ensureChat(orderSeller) : null;
@@ -4580,7 +4601,7 @@
         id: uid('msg'),
         type: 'system',
         from: 'system',
-        text: 'Заказ №' + order.id + ' оплачен и защищён Escrow. Можно согласовать детали отправки.',
+        text: 'Заказ №' + order.id + ' создан. Оплата проходит напрямую продавцу — согласуйте детали отправки.',
         ts: orderMsgTs
       });
       orderChat.updatedAt = orderMsgTs;
@@ -4599,13 +4620,25 @@
 
   function orderStatusInfo(status) {
     switch (status) {
-      case 'escrow': return { label: 'Деньги в Escrow', cls: 'badge-violet' };
+      case 'escrow': return { label: 'Заказ создан', cls: 'badge-violet' };
       case 'shipped': return { label: 'В пути', cls: 'badge-pink' };
       case 'pickup': return { label: 'Можно забирать', cls: 'badge-green' };
-      case 'completed': return { label: 'Завершён', cls: 'badge-green' };
-      case 'dispute': return { label: 'Спор', cls: 'badge-red' };
+      case 'completed': return { label: 'Получен', cls: 'badge-green' };
+      case 'dispute': return { label: 'Обращение', cls: 'badge-gold' };
       default: return { label: 'В обработке', cls: 'badge-muted' };
     }
+  }
+
+  function orderSupportRequest(order) {
+    if (!order) return null;
+    var list = (state.disputes || []).filter(function (d) { return String(d.orderId) === String(order.id); });
+    list.sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+    return list[0] || null;
+  }
+
+  function supportRequestNumber(d) {
+    if (!d) return '';
+    return d.number || ('NSH-' + String(d.id || '').slice(-6).toUpperCase());
   }
 
   function orderTitle(order) {
@@ -4619,11 +4652,12 @@
       all: state.orders.length,
       active: state.orders.filter(function (o) { return o.status === 'escrow' || o.status === 'shipped' || o.status === 'pickup'; }).length,
       completed: state.orders.filter(function (o) { return o.status === 'completed'; }).length,
-      dispute: state.orders.filter(function (o) { return o.status === 'dispute'; }).length
+      dispute: state.orders.filter(function (o) { return o.status === 'dispute' || !!orderSupportRequest(o); }).length
     };
     var list = state.orders.filter(function (o) {
       if (filter === 'all') return true;
       if (filter === 'active') return o.status === 'escrow' || o.status === 'shipped' || o.status === 'pickup';
+      if (filter === 'dispute') return o.status === 'dispute' || !!orderSupportRequest(o);
       return o.status === filter;
     });
 
@@ -4631,19 +4665,24 @@
       { id: 'all', label: 'Все заказы', count: counts.all },
       { id: 'active', label: 'Активные', count: counts.active },
       { id: 'completed', label: 'Завершённые', count: counts.completed },
-      { id: 'dispute', label: 'Споры', count: counts.dispute }
+      { id: 'dispute', label: 'Обращения', count: counts.dispute }
     ].map(function (t) {
       return '<button type="button" class="filter-tab ' + (filter === t.id ? 'active' : '') + '" data-action="order-filter" data-filter="' + t.id + '">' + t.label + '<span class="count">' + t.count + '</span></button>';
     }).join('');
 
     var listHtml = list.map(function (o) {
       var st = orderStatusInfo(o.status);
+      var support = orderSupportRequest(o);
+      var supportAction = support && support.status !== 'closed'
+        ? '<a class="btn btn-outline-pink" href="#/disputes/' + encodeURIComponent(support.id) + '">Обращение №' + esc(supportRequestNumber(support)) + '</a>'
+        : '<button type="button" class="btn btn-secondary" data-action="report-order-problem" data-id="' + esc(o.id) + '">' + icon('alert', 13) + 'Сообщить о проблеме</button>';
       return '<div class="order-list-card">' +
         '<img class="order-list-thumb" src="' + esc(safeImage(o.items[0] && o.items[0].image)) + '" alt="">' +
         '<div class="order-list-body">' +
           '<div class="order-list-top">' +
             '<span class="order-list-num">Заказ #' + esc(o.id) + '</span>' +
             '<span class="badge ' + st.cls + '">' + st.label + '</span>' +
+            (support && o.status !== 'dispute' ? disputeStatusBadge(support.status) : '') +
             '<span class="order-list-date">' + formatDate(o.createdAt) + '</span>' +
           '</div>' +
           '<div class="order-list-title">' + esc(orderTitle(o)) + '</div>' +
@@ -4651,14 +4690,14 @@
             '<span class="muted" style="font-size:11px">' + esc(o.delivery ? o.delivery.provider : 'СДЭК') + ' · ' + esc(o.delivery ? o.delivery.point : '') + '</span>' +
           '</div>' +
         '</div>' +
-        '<div class="order-list-actions"><a class="btn btn-secondary" href="#/order/' + encodeURIComponent(o.id) + '">Открыть заказ ' + icon('arrowRight', 13) + '</a></div>' +
+        '<div class="order-list-actions"><a class="btn btn-secondary" href="#/order/' + encodeURIComponent(o.id) + '">Открыть заказ ' + icon('arrowRight', 13) + '</a>' + supportAction + '</div>' +
       '</div>';
     }).join('');
 
     var empty = '<div class="empty-state compact">' +
       '<div class="empty-orbit">' + icon('package', 26) + '</div>' +
       '<h2 class="empty-title">' + (filter === 'all' ? 'Заказов пока нет' : 'В этой категории пусто') + '</h2>' +
-      '<p class="empty-text">' + (filter === 'all' ? 'Оформите первый заказ через Escrow — он появится здесь с трекингом и таймером подтверждения.' : 'Попробуйте выбрать другой фильтр.') + '</p>' +
+      '<p class="empty-text">' + (filter === 'all' ? 'Оформите первый заказ — он появится здесь с трекингом и подтверждением получения.' : 'Попробуйте выбрать другой фильтр.') + '</p>' +
       (filter === 'all' ? '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог</a></div>' : '') +
     '</div>';
 
@@ -4666,12 +4705,12 @@
       accountSidebar('orders') +
       '<div class="account-main">' +
         '<div class="account-head">' +
-          '<div><h1>Мои заказы</h1><p class="page-subtitle">Escrow-сделки, трекинг посылок и подтверждение получения.</p></div>' +
+          '<div><h1>Мои заказы</h1><p class="page-subtitle">Заказы, доставка и обращения в поддержку.</p></div>' +
         '</div>' +
         '<div class="stats-row">' +
           '<div class="stat-card"><div class="stat-label">' + icon('truck', 13) + 'Активных заказов</div><div class="stat-value">' + counts.active + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">' + icon('lock', 13) + 'Заморожено в Escrow</div><div class="stat-value pink">' + money(escrowTotal()) + ' USDT</div></div>' +
-          '<div class="stat-card"><div class="stat-label">' + icon('checkCircle', 13) + 'Завершено сделок</div><div class="stat-value">' + counts.completed + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">' + icon('package', 13) + 'Сумма активных заказов</div><div class="stat-value pink">' + money(escrowTotal()) + ' USDT</div></div>' +
+          '<div class="stat-card"><div class="stat-label">' + icon('checkCircle', 13) + 'Завершено заказов</div><div class="stat-value">' + counts.completed + '</div></div>' +
         '</div>' +
         '<div class="filter-tabs">' + tabs + '</div>' +
         (list.length ? listHtml : empty) +
@@ -4737,13 +4776,13 @@
     var step4Done = isPickup || isCompleted;
     var fillPercent = isEscrow ? 0 : (isPickup || isCompleted ? 100 : 33);
     var st = orderStatusInfo(status);
-    var dispute = isDispute ? state.disputes.filter(function (d) { return d.orderId === order.id; })[0] : null;
+    var dispute = orderSupportRequest(order);
 
     var timeline = '' +
       '<div class="stepper">' +
         '<div class="stepper-line"><div class="stepper-line-fill" style="width:' + fillPercent + '%"></div></div>' +
         '<div class="stepper-grid">' +
-          '<div class="step done"><div class="step-node">' + icon('lock', 20) + '</div><div class="step-label">Деньги заморожены<br>в Escrow</div></div>' +
+          '<div class="step done"><div class="step-node">' + icon('checkCircle', 20) + '</div><div class="step-label">Заказ оформлен<br>на НОШЕНО</div></div>' +
           '<div class="step ' + (step2Done ? 'done' : 'current') + '"><div class="step-node">' + icon('package', 20) + '</div><div class="step-label">Товар отправлен<br>продавцом</div></div>' +
           '<div class="step ' + (step3Done ? 'done' : (step3Current ? 'current' : '')) + '"><div class="step-node">' + icon('truck', 21) + '</div><div class="step-label">В пути<br>к постамату</div></div>' +
           '<div class="step ' + (step4Done ? 'done' : '') + '"><div class="step-node">' + icon('mapPin', 20) + '</div><div class="step-label">Товар в постамате</div></div>' +
@@ -4762,19 +4801,22 @@
         '</div>';
 
     var rightCard = '';
+    var completedSupportAction = dispute && dispute.status !== 'closed'
+      ? '<a class="btn btn-outline-pink" href="#/disputes/' + encodeURIComponent(dispute.id) + '">Обращение №' + esc(supportRequestNumber(dispute)) + '</a>'
+      : '<button type="button" class="btn btn-secondary" data-action="report-order-problem" data-id="' + esc(order.id) + '">' + icon('alert', 15) + 'Сообщить о проблеме</button>';
     if (isCompleted) {
       rightCard = '<div class="await-card panel">' +
-        '<div class="await-head">' + icon('checkCircle', 18) + 'Заказ завершён</div>' +
-        '<div class="countdown" style="margin:10px 0 16px"><div class="countdown-part" style="min-width:0"><div class="countdown-value" style="font-size:30px">✓</div><div class="countdown-cap">сделка закрыта</div></div></div>' +
-        '<div class="warning-box" style="border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.07);color:#8fe6b8">' + icon('shieldCheck', 15) + 'Средства переведены продавцу. Спасибо, что пользуетесь NOSHENO!</div>' +
-        '<div class="await-actions"><a class="btn btn-primary" href="#/catalog">Вернуться в каталог</a><a class="btn btn-secondary" href="#/support">Поддержка</a></div>' +
+        '<div class="await-head">' + icon('checkCircle', 18) + 'Заказ получен</div>' +
+        '<div class="countdown" style="margin:10px 0 16px"><div class="countdown-part" style="min-width:0"><div class="countdown-value" style="font-size:30px">✓</div><div class="countdown-cap">получение подтверждено</div></div></div>' +
+        '<div class="warning-box" style="border-color:rgba(47,214,123,.3);background:rgba(47,214,123,.07);color:#8fe6b8">' + icon('checkCircle', 15) + 'Спасибо, что подтвердили получение. Теперь можно оставить отзыв по сделке.</div>' +
+        '<div class="await-actions">' + completedSupportAction + '<a class="btn btn-secondary" href="#/support">Поддержка</a></div>' +
       '</div>';
     } else if (isDispute) {
       rightCard = '<div class="await-card panel">' +
-        '<div class="await-head" style="color:#ff9aac">' + icon('alert', 18) + 'Открыт спор</div>' +
-        '<div class="warning-box" style="margin-top:10px">' + icon('scale', 15) + 'Арбитраж NOSHENO рассматривает обращение. Средства остаются замороженными до решения.</div>' +
-        (dispute ? '<div class="delivery-provider" style="padding:4px 0 14px"><div class="verify-icon">' + icon('scale', 18) + '</div><div class="pickup-info"><div class="pickup-name">Спор #' + esc(dispute.id.slice(-6).toUpperCase()) + '</div><div class="pickup-hours">' + esc(dispute.reason) + '</div></div></div>' : '') +
-        '<div class="await-actions"><a class="btn btn-outline-pink" href="#/disputes/' + (dispute ? dispute.id : '') + '">Открыть спор ' + icon('arrowRight', 13) + '</a></div>' +
+        '<div class="await-head" style="color:#ffcf91">' + icon('alert', 18) + 'Обращение в поддержку</div>' +
+        '<div class="warning-box" style="margin-top:10px">' + icon('info', 15) + 'Поддержка проверит, были ли нарушены правила НОШЕНО. Обращение не останавливает перевод и не гарантирует возврат денег.</div>' +
+        (dispute ? '<div class="delivery-provider" style="padding:4px 0 14px"><div class="verify-icon">' + icon('headset', 18) + '</div><div class="pickup-info"><div class="pickup-name">Обращение №' + esc(supportRequestNumber(dispute)) + '</div><div class="pickup-hours">' + esc(dispute.reason) + '</div></div></div>' : '') +
+        '<div class="await-actions">' + (dispute ? '<a class="btn btn-outline-pink" href="#/disputes/' + encodeURIComponent(dispute.id) + '">Открыть обращение ' + icon('arrowRight', 13) + '</a>' : '<button type="button" class="btn btn-secondary" data-action="report-order-problem" data-id="' + esc(order.id) + '">' + icon('alert', 15) + 'Сообщить о проблеме</button>') + '</div>' +
       '</div>';
     } else {
       var countdownPart = '<div class="countdown" data-countdown="' + order.deadline + '">' +
@@ -4787,16 +4829,17 @@
         ? 'Подтвердите получение в течение 48 часов после прибытия товара в постамат'
         : (isShipped ? 'Товар едет в постамат. Подтверждение станет доступно после прибытия.' : 'Продавец готовит и упаковывает заказ. Обычно отправка занимает до 24 часов.');
       var primary = isPickup
-        ? '<button type="button" class="btn btn-green" data-action="open-confirm-receipt" data-id="' + esc(order.id) + '">' + icon('checkCircle', 17) + 'Подтвердить получение и освободить средства</button>'
+        ? '<button type="button" class="btn btn-green" data-action="open-confirm-receipt" data-id="' + esc(order.id) + '">' + icon('checkCircle', 17) + 'Подтвердить получение</button>'
         : '<button type="button" class="btn btn-secondary" disabled>' + icon('clock', 15) + (isShipped ? 'Ожидается прибытие в постамат' : 'Ожидается отправка') + '</button>';
+      var problemAction = dispute && dispute.status !== 'closed'
+        ? '<a class="btn btn-outline-pink" href="#/disputes/' + encodeURIComponent(dispute.id) + '">Обращение №' + esc(supportRequestNumber(dispute)) + '</a>'
+        : '<button type="button" class="btn btn-danger-outline" data-action="report-order-problem" data-id="' + esc(order.id) + '">' + icon('alert', 15) + 'Сообщить о проблеме</button>';
 
       rightCard = '<div class="await-card panel">' +
         '<div class="await-head">' + icon('clock', 18) + awaitTitle + '</div>' +
         (isPickup || isShipped ? countdownPart : '<div class="countdown" style="margin:8px 0 16px"><div class="countdown-part" style="min-width:0"><div class="countdown-value" style="font-size:30px">—</div><div class="countdown-cap">таймер начнётся после прибытия</div></div></div>') +
         '<div class="warning-box">' + icon('alert', 15) + warning + '</div>' +
-        '<div class="await-actions">' + primary +
-          '<button type="button" class="btn btn-danger-outline" data-action="open-dispute" data-id="' + esc(order.id) + '">' + icon('alert', 15) + 'Открыть спор / Обман</button>' +
-        '</div>' +
+        '<div class="await-actions">' + primary + problemAction + '</div>' +
         (!isPickup ? '<button type="button" class="btn btn-ghost" style="margin-top:8px;width:100%;font-size:11px" data-action="advance-order" data-id="' + esc(order.id) + '">Демо: продвинуть доставку ' + icon('refresh', 12) + '</button>' : '') +
       '</div>';
     }
@@ -4836,8 +4879,10 @@
               '<span class="order-price">' + icon('box', 14) + money(order.total) + ' USDT</span>' +
             '</div>' +
           '</div>' +
-          '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + '">' + icon('lock', 14) + (isCompleted ? 'Сделка завершена' : (isDispute ? 'Сделка в арбитраже' : 'Сделка под защитой Escrow')) + (isCompleted ? '' : ' <span class="info-dot" title="Средства хранятся на защищённом счёте до подтверждения">?</span>') + '</div>' +
+          '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + '">' + icon(isCompleted ? 'checkCircle' : 'package', 14) + (isCompleted ? 'Заказ получен' : (isDispute ? 'Обращение в поддержке' : 'Заказ на НОШЕНО')) + '</div>' +
         '</div>' +
+
+        '<div class="order-direct-warning">' + icon('alert', 16) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
 
         timeline +
 
@@ -4851,11 +4896,6 @@
         '</div>' +
 
         itemsHtml +
-
-        '<div class="escrow-foot">' + icon('shieldCheck', 15) +
-          '<span>Ваши средства надёжно защищены. Продавец получит оплату только после вашего подтверждения.</span>' +
-          '<a href="#/escrow">Как работает Escrow? ' + icon('arrowRight', 11) + '</a>' +
-        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -4869,13 +4909,13 @@
     }
     var html = '' +
       '<div class="modal-head">' +
-        '<div class="modal-head-text"><div class="modal-title">Подтвердить получение?</div><div class="modal-sub">Средства будут разморожены и переведены продавцу.</div></div>' +
+        '<div class="modal-head-text"><div class="modal-title">Подтвердить получение?</div><div class="modal-sub">Заказ будет отмечен как полученный — после этого можно оставить отзыв.</div></div>' +
         '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
       '<form data-form="confirm-receipt" data-id="' + esc(order.id) + '">' +
         '<div class="modal-body">' +
           '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 17) + '</span><div class="receipt-text">Заказ<span>#' + esc(order.id) + ' · ' + esc(order.delivery.point) + '</span></div></div>' +
-          '<div class="receipt-row"><span class="receipt-icon">' + icon('lock', 17) + '</span><div class="receipt-text">Сумма в Escrow<span>Будет переведена продавцу</span></div><span class="receipt-value">' + money(order.total) + ' USDT</span></div>' +
+          '<div class="receipt-row"><span class="receipt-icon">' + icon('creditCard', 17) + '</span><div class="receipt-text">Сумма заказа<span>Оплата прошла напрямую продавцу</span></div><span class="receipt-value">' + money(order.total) + ' USDT</span></div>' +
           '<div class="warning-box" style="margin-top:14px">' + icon('alert', 15) + 'Подтверждайте только после того, как получили товар и проверили его содержимое.</div>' +
         '</div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-green">' + icon('checkCircle', 15) + 'Да, всё получил</button></div>' +
@@ -4941,39 +4981,110 @@
     render();
   }
 
-  function openDisputeModal(orderId) {
+  var orderProblemPhotos = [];
+  var orderProblemOrderId = null;
+
+  var ORDER_PROBLEM_REASONS = [
+    'Продавец не отправил заказ',
+    'Заказ не получен',
+    'Получен другой товар или он существенно отличается от описания',
+    'Подозреваю мошенничество',
+    'Нарушение правил или нежелательные сообщения',
+    'Другое'
+  ];
+
+  function renderOrderProblemPhotos() {
+    var grid = $('#orderProblemPhotoGrid');
+    var count = $('#orderProblemPhotoCount');
+    var addBtn = $('[data-action="order-problem-add-photo"]');
+    if (count) count.textContent = orderProblemPhotos.length + ' / 5';
+    if (addBtn) {
+      addBtn.disabled = orderProblemPhotos.length >= 5;
+      addBtn.classList.toggle('is-full', orderProblemPhotos.length >= 5);
+    }
+    if (!grid) return;
+    grid.innerHTML = orderProblemPhotos.map(function (src, index) {
+      return '<div class="complaint-photo"><img src="' + esc(src) + '" alt="Скриншот ' + (index + 1) + '"><button type="button" data-action="order-problem-remove-photo" data-index="' + index + '" aria-label="Удалить скриншот">' + icon('x', 12) + '</button></div>';
+    }).join('');
+  }
+
+  function addOrderProblemPhotos(files) {
+    var list = Array.prototype.slice.call(files || []).slice(0, Math.max(0, 5 - orderProblemPhotos.length));
+    if (!list.length) return;
+    list.forEach(function (file) {
+      compressImage(file, 1200, 1200, .72, function (data) {
+        if (data) orderProblemPhotos.push(data);
+        renderOrderProblemPhotos();
+      });
+    });
+  }
+
+  function problemSubmittedModal(id) {
+    var d = disputeById(id);
+    if (!d) return;
+    var order = orderById(d.orderId);
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Поддержка НОШЕНО</div><div class="modal-title">Обращение отправлено</div><div class="modal-sub">Номер обращения: №' + esc(supportRequestNumber(d)) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body problem-submitted-body">' +
+        '<div class="problem-submitted-number"><span>№' + esc(supportRequestNumber(d)) + '</span><small>Заказ #' + esc(order ? order.id : d.orderId) + ' · ' + esc(d.reason) + '</small></div>' +
+        '<div class="problem-submitted-copy"><p>Поддержка проверит, были ли нарушены правила НОШЕНО. Если оплата проходила напрямую между вами, обращение не остановит перевод и не гарантирует возврат денег. Ответ появится здесь и в уведомлениях.</p></div>' +
+        (d.screenshots && d.screenshots.length ? '<div class="problem-submitted-files">' + icon('image', 13) + 'Скриншотов приложено: ' + d.screenshots.length + '</div>' : '') +
+        '<div class="problem-status-note">' + icon('clock', 14) + 'Статус: на рассмотрении поддержки</div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Понятно</button><a class="btn btn-primary" href="#/disputes/' + encodeURIComponent(d.id) + '" data-action="close-modal">Открыть обращение ' + icon('arrowRight', 13) + '</a></div>';
+    openModal(html, { className: 'problem-submitted-modal' });
+  }
+
+  function problemScreenshotModal(src) {
+    if (!src) return;
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Обращение в поддержку</div><div class="modal-title">Скриншот</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body problem-shot-body"><img src="' + esc(src) + '" alt="Скриншот из обращения"></div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>';
+    openModal(html, { className: 'problem-shot-modal' });
+  }
+
+  function openOrderProblemModal(orderId) {
     var order = orderById(orderId);
     if (!order) return;
-    if (order.status === 'completed') {
-      toast('По завершённому заказу нельзя открыть спор', 'error');
+    var existing = orderSupportRequest(order);
+    if (existing && existing.status !== 'closed') {
+      var htmlExisting = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Поддержка НОШЕНО</div><div class="modal-title">Обращение уже отправлено</div><div class="modal-sub">Заказ №' + esc(order.id) + ' · №' + esc(supportRequestNumber(existing)) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+        '<div class="modal-body"><div class="info-callout">' + icon('headset', 16) + '<span>Поддержка уже рассматривает обращение по этому заказу. Новые сообщения и ответ можно посмотреть в переписке обращения.</span></div></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="#/disputes/' + encodeURIComponent(existing.id) + '" data-action="close-modal">Открыть обращение</a></div>';
+      openModal(htmlExisting);
       return;
     }
-    if (order.status === 'dispute') {
-      toast('По этому заказу уже открыт спор', 'info');
-      return;
-    }
-    var reasons = [
-      'Товар не соответствует описанию',
-      'Товар не получен',
-      'Товар повреждён',
-      'Продавец не выходит на связь',
-      'Другое'
-    ];
-    var html = '' +
-      '<div class="modal-head">' +
-        '<div class="modal-head-text"><div class="modal-title">Открыть спор</div><div class="modal-sub">Арбитр NOSHENO изучит ситуацию в течение 24 часов. Средства останутся в Escrow.</div></div>' +
+    orderProblemPhotos = [];
+    orderProblemOrderId = order.id;
+    var reasonsHtml = ORDER_PROBLEM_REASONS.map(function (reason, index) {
+      return '<label class="problem-reason"><input type="radio" name="reason" value="' + esc(reason) + '"' + (index === 0 ? ' checked' : '') + '><span class="problem-reason-dot"></span><span>' + esc(reason) + '</span></label>';
+    }).join('');
+    var html = '<div class="modal-head problem-modal-head">' +
+        '<div class="modal-head-text"><div class="modal-kicker">Поддержка НОШЕНО</div><div class="modal-title">Сообщить о проблеме с заказом</div><div class="modal-sub">Заказ №' + esc(order.id) + ' · Поддержка проверит соблюдение правил площадки</div></div>' +
         '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
-      '<form data-form="open-dispute" data-id="' + esc(order.id) + '">' +
-        '<div class="modal-body">' +
-          '<div class="field"><label>Причина спора</label><select class="select" name="reason" required>' + reasons.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select></div>' +
-          '<div class="field" style="margin-top:12px"><label>Опишите проблему</label><textarea class="textarea" name="description" placeholder="Что именно не соответствует описанию? Приложите детали..." required minlength="15"></textarea></div>' +
-          '<div class="modal-error" id="disputeError"></div>' +
-          '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Сумма заказа ' + money(order.total) + ' USDT будет удерживаться в Escrow до решения арбитра.</span></div>' +
+      '<form data-form="order-problem" data-id="' + esc(order.id) + '" novalidate>' +
+        '<div class="modal-body problem-modal-body">' +
+          '<div class="problem-order-chip">' +
+            '<img src="' + esc(safeImage(order.items[0] && order.items[0].image)) + '" alt="">' +
+            '<div><b>' + esc(orderTitle(order)) + '</b><span>' + money(order.total) + ' USDT · ' + formatDate(order.createdAt) + '</span></div>' +
+          '</div>' +
+          '<div class="problem-privacy-warning">' + icon('alert', 15) + '<span>Не прикладывай данные банковской карты, пароли, документы и интимные материалы. Личные данные на скриншотах лучше скрыть.</span></div>' +
+          '<div class="direct-pay-warning problem-payment-warning">' + icon('info', 15) + '<span>Поддержка проверяет правила НОШЕНО, но не управляет переводом. Обращение не гарантирует возврат денег.</span></div>' +
+          '<fieldset class="problem-reasons"><legend>Что случилось?</legend>' + reasonsHtml + '</fieldset>' +
+          '<label class="problem-field" for="orderProblemDescription"><span>Опиши, что произошло</span><textarea id="orderProblemDescription" name="description" rows="4" maxlength="2000" placeholder="Детали помогут поддержке быстрее разобраться" required minlength="15"></textarea></label>' +
+          '<div class="complaint-drop-head"><span>Скриншоты <em>до 5</em></span><span id="orderProblemPhotoCount">0 / 5</span></div>' +
+          '<div class="complaint-photo-grid" id="orderProblemPhotoGrid"></div>' +
+          '<button type="button" class="complaint-add-photo" data-action="order-problem-add-photo">' + icon('plus', 14) + 'Прикрепить скриншот</button>' +
+          '<input type="file" id="orderProblemInput" accept="image/*" multiple class="complaint-file-input">' +
+          '<div class="modal-error" id="orderProblemError"></div>' +
         '</div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">Открыть спор</button></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить обращение</button></div>' +
       '</form>';
-    openModal(html);
+    openModal(html, { className: 'order-problem-modal' });
+    renderOrderProblemPhotos();
+    var input = $('#orderProblemInput');
+    if (input) input.value = '';
+    setTimeout(function () { var ta = $('#orderProblemDescription'); if (ta) ta.focus(); }, 80);
   }
 
   /* ============================================================
@@ -5027,7 +5138,7 @@
         '<div class="chat-context-copy">' +
           '<span class="chat-context-label">Заказ #' + esc(order.id) + ' · ' + esc(status.label) + '</span>' +
           '<strong>' + esc(firstItem.title || orderTitle(order)) + '</strong>' +
-          '<span class="chat-context-meta">' + money(order.total) + ' USDT · оплата через Escrow</span>' +
+          '<span class="chat-context-meta">' + money(order.total) + ' USDT · оплата напрямую продавцу</span>' +
         '</div>' +
         '<a class="chat-context-link" href="#/order/' + esc(order.id) + '">Открыть заказ ' + icon('arrowRight', 11) + '</a>' +
       '</div>';
@@ -5114,7 +5225,7 @@
       chatPanel = '<div class="chat-panel empty">' +
         icon('message', 36) +
         '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
-        '<div style="font-size:12px;max-width:300px">Переписка проходит Anti-Leak фильтр. Escrow защищает оплату заказа, а не сам чат.</div>' +
+        '<div style="font-size:12px;max-width:300px">Переписка проходит Anti-Leak фильтр. НОШЕНО не управляет оплатой и не может отменить перевод.</div>' +
       '</div>';
     } else {
       var seller = sellerById(activeChat.sellerId);
@@ -5156,7 +5267,7 @@
               '</span>' +
               '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
             '</div>' +
-            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Anti-Leak фильтр включён · Escrow применяется только к оплате заказа</div>' +
+            '<div class="composer-note">' + icon('shieldCheck', 10) + 'Anti-Leak фильтр включён · оплата проходит вне НОШЕНО</div>' +
             '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
           '</form>';
 
@@ -5460,7 +5571,7 @@
         '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + money(msg.price) + ' USDT</strong></div>' +
         '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
         (enough ? '' : '<div class="insufficient-note show">Недостаточно средств. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>') +
-        '<div class="info-callout" style="margin-top:12px">' + icon('shieldCheck', 15) + '<span>Оплата проходит через Escrow. Пруф останется в чате навсегда.</span></div>' +
+        '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Оплата проходит напрямую продавцу. Пруф останется в чате навсегда.</span></div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('lock', 14) + 'Купить за ' + money(msg.price) + ' USDT</button></div>';
     openModal(html);
@@ -5531,7 +5642,7 @@
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Проверенный продавец NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок через Escrow<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок на НОШЕНО<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Среднее время ответа<span>В рабочее время</span></div><span class="receipt-value">~ 12 мин</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('shieldCheck', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
       '</div>' +
@@ -5685,8 +5796,8 @@
     switch (tx.type) {
       case 'deposit': meta = { icon: 'download', cls: 'in', label: 'Пополнение' }; break;
       case 'withdraw': meta = { icon: 'upload', cls: 'out', label: 'Вывод' }; break;
-      case 'escrow_hold': meta = { icon: 'lock', cls: 'hold', label: 'Холд в Escrow' }; break;
-      case 'escrow_release': meta = { icon: 'shieldCheck', cls: 'hold', label: 'Escrow' }; break;
+      case 'escrow_hold': meta = { icon: 'creditCard', cls: 'hold', label: 'Оплата заказа' }; break;
+      case 'escrow_release': meta = { icon: 'checkCircle', cls: 'hold', label: 'Заказ завершён' }; break;
       case 'ppv': meta = { icon: 'image', cls: 'out', label: 'Покупка пруфа' }; break;
       case 'purchase': meta = { icon: 'cart', cls: 'out', label: 'Покупка' }; break;
     }
@@ -5737,7 +5848,7 @@
           '<div class="wallet-card">' +
             '<div class="wallet-card-icon locked">' + icon('lock', 23) + '</div>' +
             '<div class="wallet-card-main">' +
-              '<div class="wallet-card-label">Заблокировано в Escrow</div>' +
+              '<div class="wallet-card-label">Сумма активных заказов</div>' +
               '<div class="wallet-card-value">' + money(escrowTotal()) + ' <span class="cur">USDT</span></div>' +
               '<div class="wallet-card-rub">≈ ' + rub(escrowTotal()) + '</div>' +
             '</div>' +
@@ -5787,7 +5898,7 @@
               '<option value="all" ' + (txFilter === 'all' ? 'selected' : '') + '>Все операции</option>' +
               '<option value="deposit" ' + (txFilter === 'deposit' ? 'selected' : '') + '>Пополнения</option>' +
               '<option value="withdraw" ' + (txFilter === 'withdraw' ? 'selected' : '') + '>Выводы</option>' +
-              '<option value="escrow" ' + (txFilter === 'escrow' ? 'selected' : '') + '>Escrow</option>' +
+              '<option value="escrow" ' + (txFilter === 'escrow' ? 'selected' : '') + '>Заказы</option>' +
               '<option value="purchase" ' + (txFilter === 'purchase' ? 'selected' : '') + '>Покупки</option>' +
             '</select>' +
           '</div>' +
@@ -5934,9 +6045,14 @@
      ============================================================ */
 
   function disputeStatusBadge(status) {
-    if (status === 'resolved') return '<span class="badge badge-green">Решён</span>';
-    if (status === 'closed') return '<span class="badge badge-muted">Закрыт</span>';
-    return '<span class="badge badge-gold">На рассмотрении</span>';
+    if (status === 'closed') return '<span class="badge badge-muted">Обращение закрыто</span>';
+    if (status === 'resolved' || status === 'checked') return '<span class="badge badge-green">Проверка завершена</span>';
+    if (status === 'need_info') return '<span class="badge badge-pink">Нужна информация</span>';
+    return '<span class="badge badge-gold">На рассмотрении поддержки</span>';
+  }
+
+  function supportRequestOpen(d) {
+    return !!d && ['open', 'review', 'need_info'].indexOf(d.status) !== -1;
   }
 
   function renderDisputesPage() {
@@ -5945,7 +6061,7 @@
       var order = orderById(d.orderId);
       return '<a class="dispute-card" href="#/disputes/' + encodeURIComponent(d.id) + '" style="display:block">' +
         '<div class="dispute-top">' +
-          '<span class="dispute-title">Спор #' + esc(d.id.slice(-6).toUpperCase()) + '</span>' +
+          '<span class="dispute-title">Обращение №' + esc(supportRequestNumber(d)) + '</span>' +
           disputeStatusBadge(d.status) +
           (order ? '<span class="dispute-amount">' + money(order.total) + ' USDT</span>' : '') +
           '<span class="dispute-date">' + formatDate(d.createdAt) + '</span>' +
@@ -5954,17 +6070,17 @@
         '<div class="dispute-body">' + esc(d.description) + '</div>' +
       '</a>';
     }).join('') : '<div class="empty-state compact">' +
-      '<div class="empty-orbit">' + icon('scale', 26) + '</div>' +
-      '<h2 class="empty-title">Споров нет</h2>' +
-      '<p class="empty-text">Если товар не соответствует описанию или не пришёл, откройте спор на странице заказа. Арбитр NOSHENO поможет вернуть средства.</p>' +
+      '<div class="empty-orbit">' + icon('headset', 26) + '</div>' +
+      '<h2 class="empty-title">Обращений нет</h2>' +
+      '<p class="empty-text">Если продавец нарушил правила, заказ не пришёл или товар сильно отличается от описания — сообщите о проблеме на странице заказа.</p>' +
       '<div class="empty-actions"><a class="btn btn-secondary" href="#/orders">К моим заказам</a></div>' +
     '</div>';
 
     return '<div class="account-layout">' +
       accountSidebar('disputes') +
       '<div class="account-main">' +
-        '<div class="account-head"><div><h1>Споры и арбитраж</h1><p class="page-subtitle">Защита покупателя: средства остаются в Escrow до решения арбитра.</p></div></div>' +
-        '<div class="info-callout" style="margin-bottom:16px">' + icon('shieldCheck', 16) + '<span>Арбитраж рассматривает обращения в течение 24 часов. Средства заказа замораживаются до вынесения решения.</span></div>' +
+        '<div class="account-head"><div><h1>Обращения в поддержку</h1><p class="page-subtitle">Поддержка проверяет соблюдение правил НОШЕНО и может принять меры к аккаунту.</p></div></div>' +
+        '<div class="info-callout" style="margin-bottom:16px">' + icon('info', 16) + '<span>Обращение не останавливает перевод и не гарантирует возврат денег: оплата проходит напрямую между покупателем и продавцом.</span></div>' +
         body +
       '</div>' +
     '</div>';
@@ -5974,34 +6090,36 @@
     var d = disputeById(id);
     if (!d) {
       return '<div class="account-layout">' + accountSidebar('disputes') +
-        '<div class="account-main"><div class="empty-state compact"><div class="empty-orbit">' + icon('scale', 26) + '</div><h2 class="empty-title">Спор не найден</h2><div class="empty-actions"><a class="btn btn-primary" href="#/disputes">К спорам</a></div></div></div></div>';
+        '<div class="account-main"><div class="empty-state compact"><div class="empty-orbit">' + icon('headset', 26) + '</div><h2 class="empty-title">Обращение не найдено</h2><div class="empty-actions"><a class="btn btn-primary" href="#/disputes">К обращениям</a></div></div></div></div>';
     }
     var order = orderById(d.orderId);
-    var isOpen = d.status === 'open';
+    var isOpen = supportRequestOpen(d);
     var messages = (d.messages || []).map(function (m) {
-      return '<div class="arbitration-msg"><span class="arbitration-avatar">' + (m.from === 'arbiter' ? icon('shieldCheck', 14) : icon('user', 14)) + '</span><div class="arbitration-bubble"><strong>' + (m.from === 'arbiter' ? 'Арбитр NOSHENO' : (m.from === 'me' ? 'Вы' : 'Система')) + ' · ' + formatTimeHM(m.ts) + '</strong>' + esc(m.text) + '</div></div>';
+      var support = m.from === 'arbiter' || m.from === 'support';
+      return '<div class="arbitration-msg"><span class="arbitration-avatar">' + (support ? icon('headset', 14) : icon('user', 14)) + '</span><div class="arbitration-bubble"><strong>' + (support ? 'Поддержка НОШЕНО' : (m.from === 'me' ? 'Вы' : 'Система')) + ' · ' + formatTimeHM(m.ts) + '</strong>' + esc(m.text) + '</div></div>';
     }).join('');
 
     return '<div class="account-layout">' +
       accountSidebar('disputes') +
       '<div class="account-main">' +
-        '<a class="order-back" href="#/disputes">' + icon('arrowLeft', 14) + 'Назад к спорам</a>' +
+        '<a class="order-back" href="#/disputes">' + icon('arrowLeft', 14) + 'Назад к обращениям</a>' +
         '<div class="dispute-detail-hero panel">' +
-          '<div class="dispute-top"><span class="dispute-title" style="font-size:19px">Спор #' + esc(d.id.slice(-6).toUpperCase()) + '</span>' + disputeStatusBadge(d.status) + '<span class="dispute-date">' + formatDate(d.createdAt) + '</span></div>' +
+          '<div class="dispute-top"><span class="dispute-title" style="font-size:19px">Обращение №' + esc(supportRequestNumber(d)) + '</span>' + disputeStatusBadge(d.status) + '<span class="dispute-date">' + formatDate(d.createdAt) + '</span></div>' +
           '<div class="meta">Заказ #' + esc(d.orderId) + (order ? ' · ' + money(order.total) + ' USDT' : '') + ' · ' + esc(d.reason) + '</div>' +
           '<div class="reason">' + esc(d.description) + '</div>' +
+          (d.screenshots && d.screenshots.length ? '<div class="dispute-screenshots">' + d.screenshots.map(function (src, i) { return '<button type="button" data-action="problem-photo-open" data-src="' + esc(src) + '" aria-label="Скриншот ' + (i + 1) + '"><img src="' + esc(src) + '" alt="Скриншот ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
         '</div>' +
         '<div class="stepper" style="margin-bottom:18px"><div class="stepper-line"><div class="stepper-line-fill" style="width:' + (isOpen ? '50%' : '100%') + '%"></div></div><div class="stepper-grid" style="grid-template-columns:repeat(3,1fr)">' +
-          '<div class="step done"><div class="step-node">' + icon('alert', 19) + '</div><div class="step-label">Спор открыт</div></div>' +
-          '<div class="step ' + (isOpen ? 'current' : 'done') + '"><div class="step-node">' + icon('scale', 19) + '</div><div class="step-label">' + (isOpen ? 'На рассмотрении' : 'Рассмотрено') + '</div></div>' +
-          '<div class="step ' + (isOpen ? '' : 'done') + '"><div class="step-node">' + icon('checkCircle', 19) + '</div><div class="step-label">Решение</div></div>' +
+          '<div class="step done"><div class="step-node">' + icon('send', 19) + '</div><div class="step-label">Обращение отправлено</div></div>' +
+          '<div class="step ' + (isOpen ? 'current' : 'done') + '"><div class="step-node">' + icon('headset', 19) + '</div><div class="step-label">' + (isOpen ? 'На рассмотрении' : 'Проверка завершена') + '</div></div>' +
+          '<div class="step ' + (isOpen ? '' : 'done') + '"><div class="step-node">' + icon('checkCircle', 19) + '</div><div class="step-label">Статус обращения</div></div>' +
         '</div></div>' +
         '<div class="arbitration-thread panel">' +
-          '<div class="panel-head"><div class="panel-title">' + icon('message', 16) + 'Переписка с арбитром</div><span class="panel-sub">' + (isOpen ? 'Обычно отвечаем в течение 24 часов' : 'Спор закрыт') + '</span></div>' +
+          '<div class="panel-head"><div class="panel-title">' + icon('message', 16) + 'Переписка с поддержкой</div><span class="panel-sub">' + (isOpen ? 'Обычно отвечаем в течение 24 часов' : 'Обращение закрыто') + '</span></div>' +
           messages +
-          (isOpen ? '<form class="arbitration-form" data-form="arbitration" data-id="' + esc(d.id) + '"><input type="text" name="message" placeholder="Сообщение арбитру..." required maxlength="600"><button type="submit" class="send-btn">' + icon('send', 16) + '</button></form>' : '') +
+          (isOpen ? '<form class="arbitration-form" data-form="arbitration" data-id="' + esc(d.id) + '"><input type="text" name="message" placeholder="Сообщение поддержке..." required maxlength="600"><button type="submit" class="send-btn">' + icon('send', 16) + '</button></form>' : '') +
         '</div>' +
-        (isOpen ? '<div style="display:flex;gap:9px;margin-top:14px"><a class="btn btn-secondary" href="#/order/' + esc(d.orderId) + '">' + icon('package', 14) + 'Открыть заказ</a><button type="button" class="btn btn-danger-outline" data-action="cancel-dispute" data-id="' + esc(d.id) + '">Закрыть спор</button></div>' : '') +
+        (isOpen ? '<div style="display:flex;gap:9px;margin-top:14px"><a class="btn btn-secondary" href="#/order/' + esc(d.orderId) + '">' + icon('package', 14) + 'Открыть заказ</a><button type="button" class="btn btn-danger-outline" data-action="cancel-dispute" data-id="' + esc(d.id) + '">Закрыть обращение</button></div>' : '') +
       '</div>' +
     '</div>';
   }
@@ -6009,8 +6127,8 @@
   function cancelDisputeModal(id) {
     var d = disputeById(id);
     if (!d) return;
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Закрыть спор?</div><div class="modal-sub">Заказ вернётся в активные сделки. Средства останутся в Escrow до подтверждения получения.</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-foot" style="padding-top:18px"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-danger-outline" data-action="confirm-cancel-dispute" data-id="' + esc(id) + '">Закрыть спор</button></div>';
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Закрыть обращение?</div><div class="modal-sub">Поддержка больше не сможет отвечать в этом обращении. Заказ останется в текущем статусе.</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-foot" style="padding-top:18px"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-danger-outline" data-action="confirm-cancel-dispute" data-id="' + esc(id) + '">Закрыть обращение</button></div>';
     openModal(html);
   }
 
@@ -6099,15 +6217,18 @@
     return sellerReviewsFor(profileSellerFromUser());
   }
 
-  function profileReviewsHtml(reviews) {
+  function profileReviewsHtml(reviews, canReply) {
     if (!reviews.length) {
-      return '<div class="pf-empty"><div class="pf-empty-icon">' + icon('star', 24) + '</div><h3>Пока нет отзывов</h3><p>Отзывы появляются после завершённых Escrow-сделок.</p></div>';
+      return '<div class="pf-empty"><div class="pf-empty-icon">' + icon('star', 24) + '</div><h3>Пока нет отзывов</h3><p>Отзывы появляются после того, как покупатель подтвердит получение заказа.</p></div>';
     }
     return '<div class="pf-reviews-list">' + reviews.map(function (r) {
+      var reply = r.reply && r.reply.text ? '<div class="pf-review-reply"><b>Ответ продавца</b><p>' + esc(r.reply.text) + '</p></div>' : '';
+      var replyBtn = canReply && r.dynamic && r.id && !reply ? '<button type="button" class="pf-review-reply-btn" data-action="review-reply" data-id="' + esc(r.id) + '">' + icon('message', 12) + 'Ответить на отзыв</button>' : '';
       return '<article class="pf-review">' +
         '<span class="pf-review-avatar">' + esc(String(r.author || 'N').charAt(0).toUpperCase()) + '</span>' +
         '<div class="pf-review-main"><div class="pf-review-top"><strong>' + esc(r.author) + '</strong><span class="pf-stars">' + Array.apply(null, Array(r.rating)).map(function () { return icon('star', 12); }).join('') + '</span><span class="pf-review-date">' + formatDateShort(r.ts) + '</span></div>' +
-        '<p>' + esc(r.text) + '</p><span class="pf-review-cat">' + icon('hanger', 11) + 'Комплект · Escrow-сделка</span></div>' +
+        '<p>' + esc(r.text) + '</p><span class="pf-review-cat">' + icon('package', 11) + 'Отзыв по сделке на НОШЕНО</span>' +
+        reply + replyBtn + '</div>' +
       '</article>';
     }).join('') + '</div>';
   }
@@ -6202,7 +6323,7 @@
       if (isOwner) {
         content = '<div class="pf-invite">' +
           '<span class="pf-invite-icon">' + icon('sparkles', 28) + '</span>' +
-          '<div><h2>Начни продавать на НОШЕНО</h2><p>Выставляй лоты и авторский контент, проводи аукционы и получай оплату в USDT под защитой Escrow-сделки.</p></div>' +
+          '<div><h2>Начни продавать на НОШЕНО</h2><p>Выставляй лоты и авторский контент, проводи аукционы и получай оплату в USDT напрямую от покупателя.</p></div>' +
           '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 15) + 'Стать продавцом</button>' +
         '</div>';
       } else {
@@ -6211,7 +6332,7 @@
     } else {
       var reviewTotal = sellerReviewTotal(seller, reviews);
       var tabBody = profileTab === 'reviews'
-          ? profileReviewsHtml(reviews)
+          ? profileReviewsHtml(reviews, isOwner || String(seller.id) === 'me')
           : ((isOwner ? profileFiltersHtml(lots) : profileLiveAuctionsHtml(seller.id)) +
              (filterLots.length
                ? '<div class="product-grid pf-product-grid">' + filterLots.map(function (lot) { return productCardHtml(lot, { owner: isOwner }); }).join('') + '</div>'
@@ -6335,13 +6456,13 @@
     return '<div class="account-layout">' +
       accountSidebar('support') +
       '<div class="account-main support-page-main">' +
-        '<div class="account-head"><div><h1>Поддержка</h1><p class="page-subtitle">Помощь по Escrow, доставке и безопасности.</p></div></div>' +
+        '<div class="account-head"><div><h1>Поддержка</h1><p class="page-subtitle">Помощь по заказам, доставке и правилам площадки.</p></div></div>' +
         '<section class="support-telegram-card panel">' +
           '<div class="support-telegram-icon">' + icon('telegram', 30) + '</div>' +
           '<div class="support-telegram-copy">' +
             '<span class="support-telegram-kicker">Официальная поддержка</span>' +
             '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
-            '<p>Все обращения, споры и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>. Это единственный канал поддержки НОШЕНО.</p>' +
+            '<p>Все обращения и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>. Это единственный канал поддержки НОШЕНО.</p>' +
             '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть @nosheno_help_bot</a>' +
           '</div>' +
         '</section>' +
@@ -6381,7 +6502,7 @@
     var wearOptions = PUBLISH_WEAR.map(function (w) { return '<option value="' + w.id + '">' + esc(w.label) + '</option>'; }).join('');
 
     return '<div class="full-layout" style="padding-top:24px">' +
-      '<div class="account-head"><div><h1>Разместить объявление</h1><p class="page-subtitle">Лот появится в каталоге сразу после публикации. Сделки проходят через Escrow.</p></div><a class="btn btn-secondary" href="#/catalog">' + icon('arrowLeft', 14) + 'В каталог</a></div>' +
+      '<div class="account-head"><div><h1>Разместить объявление</h1><p class="page-subtitle">Лот появится в каталоге сразу после публикации. Оплата проходит напрямую между покупателем и продавцом.</p></div><a class="btn btn-secondary" href="#/catalog">' + icon('arrowLeft', 14) + 'В каталог</a></div>' +
       '<div class="sell-layout">' +
         '<form class="sell-form panel" data-form="sell">' +
           '<div class="form-section">' +
@@ -6407,7 +6528,7 @@
             '<div class="form-section-title"><span class="step-num">3</span>Цена</div>' +
             '<div class="form-grid">' +
               '<div class="field"><label>Цена, USDT</label><input class="input" type="number" name="price" min="1" max="100000" step="0.01" placeholder="62.00" data-preview-price required></div>' +
-              '<div class="field"><label>Комиссия платформы</label><input class="input" value="10% при Escrow" readonly></div>' +
+              '<div class="field"><label>Комиссия платформы</label><input class="input" value="10% · оплачивает продавец" readonly></div>' +
             '</div>' +
             '<div class="modal-error" id="sellError"></div>' +
             '<div style="display:flex;gap:9px;margin-top:16px;flex-wrap:wrap"><button type="submit" class="btn btn-primary">' + icon('plus', 15) + 'Опубликовать объявление</button><a class="btn btn-secondary" href="#/catalog">Отмена</a></div>' +
@@ -6420,9 +6541,9 @@
             '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
-            '<div class="preview-note">' + icon('shieldCheck', 14) + '<span>Оплата заказов проходит через Escrow: вы получите оплату после подтверждения получения.</span></div>' +
+            '<div class="preview-note">' + icon('info', 14) + '<span>Оплата заказов проходит напрямую от покупателя. Комиссия сервиса 10% оплачивается отдельно.</span></div>' +
             '<div class="preview-note">' + icon('lock', 14) + '<span>Покупатель не увидит ваши личные данные — доставка анонимна.</span></div>' +
-            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 10% при оплате через Escrow.</span></div>' +
+            '<div class="preview-note">' + icon('clock', 14) + '<span>Публикация бесплатна. Комиссия сервиса 10% оплачивается продавцом.</span></div>' +
           '</div>' +
         '</aside>' +
       '</div>' +
@@ -6510,24 +6631,24 @@
   }
 
   /* ============================================================
-     Escrow explainer
+     Direct-payment and order-safety explainer
      ============================================================ */
 
   function renderEscrowPage() {
     var steps = [
-      { n: '01', icon: 'wallet', title: 'Пополнение USDT', text: 'Пополните баланс через TRC-20 или TON. Без карт, паспорта и лишних следов.' },
-      { n: '02', icon: 'lock', title: 'Блокировка в Escrow', text: 'Сумма заказа замораживается на защищённом счёте. Продавец получает уведомление об отправке.' },
+      { n: '01', icon: 'wallet', title: 'Оплата напрямую', text: 'Покупатель переводит оплату продавцу вне НОШЕНО. Площадка не принимает и не удерживает деньги.' },
+      { n: '02', icon: 'package', title: 'Заказ на НОШЕНО', text: 'Заказ и переписка остаются на площадке: удобно следить за статусом и сохранять договорённости.' },
       { n: '03', icon: 'truck', title: 'Анонимная доставка', text: 'Продавец отправляет непрозрачную посылку в постамат и прикрепляет трек-код в заказ.' },
-      { n: '04', icon: 'checkCircle', title: 'Подтверждение', text: 'Вы проверяете товар, подтверждаете получение — и только тогда продавец получает деньги.' }
+      { n: '04', icon: 'checkCircle', title: 'Подтверждение', text: 'Вы проверяете товар и отмечаете получение. После этого можно оставить отзыв по сделке.' }
     ].map(function (s) {
       return '<div class="escrow-step panel"><div class="escrow-step-top"><span class="step-num">' + s.n + '</span>' + icon(s.icon, 20) + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p></div>';
     }).join('');
 
     var benefits = [
-      { icon: 'shieldCheck', title: 'Оплата под защитой', text: 'Средства заказа удерживаются в Escrow и не попадают к продавцу до подтверждения получения.' },
+      { icon: 'info', title: 'Честные условия', text: 'НОШЕНО не обещает защиту перевода: оплата проходит напрямую, а возврат зависит от договорённости с продавцом.' },
       { icon: 'user', title: 'Никнейм вместо имени', text: 'Публично видны только никнейм и статистика. Доставка идёт в постамат без телефона и адреса в накладной.' },
       { icon: 'lock', title: 'Anti-Leak фильтр', text: 'Контакты и внешние ссылки блокируются в чате, чтобы сделка оставалась внутри платформы.' },
-      { icon: 'scale', title: 'Арбитраж за 24 часа', text: 'Если что-то пошло не так, арбитр вернёт средства или поможет решить спор.' }
+      { icon: 'headset', title: 'Поддержка по проблемам', text: 'Если нарушены правила, поддержка проверит ситуацию и сможет принять меры к аккаунту.' }
     ].map(function (b) {
       return '<div class="escrow-benefit panel"><span class="escrow-benefit-icon">' + icon(b.icon, 19) + '</span><div><h3>' + b.title + '</h3><p>' + b.text + '</p></div></div>';
     }).join('');
@@ -6535,24 +6656,24 @@
     return '<div class="full-layout" style="padding-top:28px">' +
       '<div class="escrow-hero panel">' +
         '<div class="escrow-hero-glow"></div>' +
-        '<span class="badge badge-pink">' + icon('shieldCheck', 12) + 'Оплата заказа через Escrow</span>' +
-        '<h1>Безопасные сделки с Escrow</h1>' +
-        '<p>Оплата заказа проходит через Escrow: продавец получает деньги только после того, как вы подтвердите получение товара.</p>' +
+        '<span class="badge badge-pink">' + icon('alert', 12) + 'Прямая оплата · поддержка по правилам</span>' +
+        '<h1>Заказы без посредника</h1>' +
+        '<p>Оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</p>' +
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
-          '<div><strong>Escrow</strong><span>оплата заказа</span></div>' +
-          '<div><strong>10%</strong><span>комиссия сервиса</span></div>' +
-          '<div><strong>24 ч</strong><span>срок арбитража</span></div>' +
+          '<div><strong>0 ₽</strong><span>удерживает площадка</span></div>' +
+          '<div><strong>24 ч</strong><span>срок ответа поддержки</span></div>' +
+          '<div><strong>18+</strong><span>только для взрослых</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="escrow-steps">' + steps + '</div>' +
       '<div class="support-grid" style="margin-top:18px">' +
         '<div class="escrow-benefits">' + benefits + '</div>' +
         '<div class="section-panel panel">' +
-          '<div class="section-title-row"><h2>Как работает защита</h2></div>' +
-          '<div class="info-callout" style="margin-bottom:12px">' + icon('lock', 16) + '<span>Средства замораживаются в момент оплаты. Если продавец не отправит товар или посылка не придёт, деньги вернутся на ваш баланс.</span></div>' +
+          '<div class="section-title-row"><h2>Как проходит заказ</h2></div>' +
+          '<div class="info-callout" style="margin-bottom:12px">' + icon('alert', 16) + '<span>Оплата идёт напрямую продавцу. НОШЕНО не может остановить перевод, вернуть деньги или гарантировать возврат.</span></div>' +
           '<div class="info-callout" style="margin-bottom:12px">' + icon('clock', 16) + '<span>После прибытия в постамат у вас есть 48 часов на подтверждение. Не подтверждайте получение, пока не проверите товар.</span></div>' +
-          '<div class="info-callout">' + icon('scale', 16) + '<span>При проблеме откройте спор в заказе. Арбитр изучит переписку и вернёт сумму заказа или предложит решение.</span></div>' +
+          '<div class="info-callout">' + icon('headset', 16) + '<span>При проблеме сообщите о ней на странице заказа. Поддержка проверит соблюдение правил, но не управляет переводом и не гарантирует возврат денег.</span></div>' +
           '<a class="btn btn-secondary btn-block" href="#/orders" style="margin-top:14px">Мои заказы</a>' +
         '</div>' +
       '</div>' +
@@ -6835,18 +6956,18 @@
       '<div class="auctions-hero-main">' +
         '<span class="badge badge-pink">' + icon('gavel', 12) + 'Живые торги</span>' +
         '<h1>Аукционы NOSHENO</h1>' +
-        '<p>Редкие лоты, прозрачные ставки и Escrow-защита. Побеждает лучшая ставка — оплата только после подтверждения получения.</p>' +
+        '<p>Редкие лоты, прозрачные ставки и анонимная доставка. Побеждает лучшая ставка — оплата проходит напрямую продавцу.</p>' +
       '</div>' +
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
         '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
-        '<div><strong>10%</strong><span>комиссия сервиса</span></div>' +
+        '<div><strong>0 ₽</strong><span>удерживает площадка</span></div>' +
       '</div>' +
     '</div>' +
     (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Продавцы регулярно выставляют новые лоты.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
     (ended.length ? '<div class="auctions-section-head ended"><h2>Завершённые торги</h2></div><div class="auction-grid">' + cardsEnded + '</div>' : '') +
     '<div class="auction-rules">' +
-      '<div class="auction-rule">' + icon('shieldCheck', 17) + '<div><strong>Оплата через Escrow</strong><span>Средства замораживаются и уходят продавцу только после подтверждения получения.</span></div></div>' +
+      '<div class="auction-rule">' + icon('alert', 17) + '<div><strong>Оплата напрямую</strong><span>Покупатель переводит деньги продавцу вне НОШЕНО. Площадка не удерживает средства и не гарантирует возврат.</span></div></div>' +
       '<div class="auction-rule">' + icon('clock', 17) + '<div><strong>Ставка — обязательство</strong><span>Победитель оплачивает лот в течение 24 часов после окончания торгов.</span></div></div>' +
       '<div class="auction-rule">' + icon('lock', 17) + '<div><strong>Анонимность</strong><span>Имена участников скрыты, доставка идёт в анонимный постамат.</span></div></div>' +
     '</div>';
@@ -6881,7 +7002,7 @@
         '<button type="button" class="btn btn-secondary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="buyout">Выкупить за ' + money(a.buyout) + ' USDT</button></div>';
     } else if (isWinner) {
       actionHtml = '<div class="auction-winner-note">' + icon('crown', 18) + '<div><strong>Вы победили!</strong><span>Оплатите лот в течение 24 часов, чтобы оформить анонимную доставку.</span></div></div>' +
-        '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('shieldCheck', 16) + 'Оплатить ' + money(price) + ' USDT через Escrow</button></div>';
+        '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('creditCard', 16) + 'Оплатить ' + money(price) + ' USDT</button></div>';
     } else if (st === 'paid') {
       actionHtml = '<div class="auction-winner-note paid">' + icon('checkCircle', 18) + '<div><strong>Лот оплачен</strong><span>Заказ создан. Следите за статусом в разделе «Мои заказы».</span></div></div>' + (a.orderId ? '<a class="btn btn-secondary btn-block" href="#/order/' + esc(a.orderId) + '">Открыть заказ #' + esc(a.orderId) + '</a>' : '');
     } else {
@@ -6905,8 +7026,9 @@
               '<div class="auction-bid-main"><span>' + (top && top.me ? 'Ваша лучшая ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong><em>≈ ' + rub(price) + '</em></div>' +
               '<div class="auction-bid-sub"><span>' + (a.bids || []).length + ' ' + plural((a.bids || []).length, ['ставка', 'ставки', 'ставок']) + '</span><span>мин. шаг ' + money(a.minStep) + ' USDT</span></div>' +
             '</div>' +
+            '<div class="direct-pay-warning auction-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
             actionHtml +
-            '<div class="auction-trust">' + icon('shieldCheck', 14) + 'Сделка защищена Escrow · анонимная доставка</div>' +
+            '<div class="auction-trust">' + icon('package', 14) + 'Заказ на НОШЕНО · анонимная доставка</div>' +
           '</div>' +
           '<div class="auction-side-panel panel">' +
             '<div class="section-title-row"><h2>История ставок</h2><span class="badge badge-muted">' + (a.bids || []).length + '</span></div>' +
@@ -6915,11 +7037,11 @@
         '</div>' +
       '</div>' +
       '<div class="auction-info-grid">' +
-        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Escrow</span></div></div>' +
+        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Прямая оплата</span></div></div>' +
         '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
           '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + money(a.minStep) + ' USDT. Ставка ниже шага не принимается.</span></div></div>' +
           '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
-          '<div class="auction-rule">' + icon('shieldCheck', 16) + '<div><strong>Оплата</strong><span>Победитель оплачивает лот через Escrow в течение 24 часов.</span></div></div>' +
+          '<div class="auction-rule">' + icon('alert', 16) + '<div><strong>Оплата</strong><span>Победитель оплачивает лот напрямую продавцу в течение 24 часов.</span></div></div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -6941,7 +7063,7 @@
             [next, round2(next + a.minStep), round2(next + a.minStep * 2)].map(function (v) { return '<button type="button" data-action="auction-quick" data-amount="' + v + '">' + money(v) + '</button>'; }).join('') +
           '</div>' +
           '<div class="balance-line" style="margin-top:12px"><span>Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
-          '<div class="auction-bid-note">' + icon('shield', 12) + 'Оплата не списывается сейчас. Победитель оплачивает лот через Escrow после окончания торгов.</div>' +
+          '<div class="auction-bid-note">' + icon('info', 12) + 'Оплата не списывается сейчас. Победитель оплачивает лот напрямую продавцу после окончания торгов.</div>' +
           '<div class="modal-error" id="auctionBidError"></div>' +
         '</div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('gavel', 14) + 'Подтвердить ставку</button></div>' +
@@ -7024,7 +7146,7 @@
         '</div>' +
       '</div>' +
       '<div class="blocked-help panel"><div class="section-title-row"><h2>Что можно делать сейчас</h2></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('cart', 16) + '</span><div class="receipt-text">Покупать лоты<span>Оплата через Escrow и анонимная доставка</span></div><a class="link-arrow" href="#/catalog">В каталог ' + icon('arrowRight', 12) + '</a></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('cart', 16) + '</span><div class="receipt-text">Покупать лоты<span>Прямая оплата и анонимная доставка</span></div><a class="link-arrow" href="#/catalog">В каталог ' + icon('arrowRight', 12) + '</a></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('gavel', 16) + '</span><div class="receipt-text">Участвовать в аукционах<span>Ставки доступны всем пользователям</span></div><a class="link-arrow" href="#/auctions">К аукционам ' + icon('arrowRight', 12) + '</a></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Общаться с продавцами<span>Anti-Leak Protection включён</span></div><a class="link-arrow" href="#/messages">Открыть чаты ' + icon('arrowRight', 12) + '</a></div>' +
       '</div>' +
@@ -7248,7 +7370,7 @@
     state.supportChat.messages.push({
       id: uid('sup'),
       from: 'agent',
-      text: 'Здравствуйте! Меня зовут Аня, я на связи и помогу разобраться. В NOSHENO мы одинаково ценим покупателей и продавцов и готовы помочь с любым вопросом — от Escrow и доставки до верификации и споров. Опишите ситуацию, и я подключу нужного специалиста. В пиковые часы ответ может занять несколько часов — спасибо за понимание ♡',
+      text: 'Здравствуйте! Меня зовут Аня, я на связи и помогу разобраться. В NOSHENO мы одинаково ценим покупателей и продавцов и готовы помочь с любым вопросом — от заказа и доставки до верификации и обращений в поддержку. Опишите ситуацию, и я подключу нужного специалиста. В пиковые часы ответ может занять несколько часов — спасибо за понимание ♡',
       ts: Date.now()
     });
     state.supportChat.greeted = true;
@@ -7371,11 +7493,11 @@
     var dynamic = (state.reviews || []).filter(function (r) {
       return String(r.sellerId) === String(seller.id);
     }).map(function (r) {
-      return { author: r.author, rating: Number(r.rating) || 5, text: r.text, ts: r.ts, dynamic: true };
+      return { id: r.id, orderId: r.orderId, author: r.author, rating: Number(r.rating) || 5, text: r.text, ts: r.ts, reply: r.reply, dynamic: true };
     });
     var base = [
       { author: 'n***7', rating: 5, text: 'Лот пришёл точно как на фото, упаковка полностью анонимная. Продавец на связи, отправка в день оплаты.', days: 2 },
-      { author: 'm***4', rating: 5, text: 'Очень аккуратно всё сложено, аромат сохранился. Escrow сработал без задержек, рекомендую.', days: 9 },
+      { author: 'm***4', rating: 5, text: 'Очень аккуратно всё сложено, аромат сохранился. Продавец отправил в срок, рекомендую.', days: 9 },
       { author: 'k***2', rating: 4, text: 'Всё хорошо, доставка заняла на день дольше. Продавец предупредил заранее и держал в курсе.', days: 21 }
     ];
     var seeded = base.map(function (r) {
@@ -7417,11 +7539,19 @@
 
   function openReviewModal(orderId, sellerId, mode) {
     var order = orderId ? orderById(orderId) : null;
-    if (orderId && orderReviewExists(orderId)) {
+    if (!order) {
+      toast('Отзыв можно оставить только по заказу, созданному на НОШЕНО', 'info');
+      return;
+    }
+    if (orderReviewExists(orderId)) {
       toast('Вы уже оставили отзыв по этому заказу', 'info');
       return;
     }
-    sellerId = sellerId || orderSellerId(order);
+    if (order.status !== 'completed' || !order.buyerConfirmed) {
+      toast('Сначала подтвердите получение заказа', 'info');
+      return;
+    }
+    sellerId = orderSellerId(order) || sellerId;
     var seller = sellerId ? (SELLERS[sellerId] || sellerById(sellerId)) : null;
     var sellerName = seller ? seller.name : 'продавцу';
     var chatMode = mode === 'chat';
@@ -7438,7 +7568,7 @@
           '<input type="hidden" name="rating" value="' + rating + '">' +
           '<label class="review-field"><span>Что понравилось</span><textarea name="liked" rows="3" maxlength="400" placeholder="Упаковка, состояние, скорость отправки…"></textarea></label>' +
           '<label class="review-field"><span>' + (chatMode ? 'Что можно улучшить' : 'Что нет') + '</span><textarea name="improve" rows="3" maxlength="400" placeholder="' + (chatMode ? 'Если всё отлично — можно пропустить' : 'Можно оставить пустым') + '"></textarea></label>' +
-          '<div class="review-modal-note">' + icon('shieldCheck', 12) + 'Отзыв публикуется в профиле продавца и защищён Escrow-сделкой.</div>' +
+          '<div class="review-modal-note">' + icon('package', 12) + 'Отзыв по сделке на НОШЕНО · заказ #' + esc(order.id) + ' · один отзыв на заказ.</div>' +
         '</div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Позже</button><button type="submit" class="btn btn-primary">' + icon('star', 14) + 'Опубликовать отзыв</button></div>' +
       '</form>';
@@ -7456,8 +7586,14 @@
       return;
     }
     var orderId = form.getAttribute('data-id') || null;
-    var sellerId = form.getAttribute('data-seller') || (orderId ? orderSellerId(orderById(orderId)) : null);
-    if (orderId && orderReviewExists(orderId)) {
+    var order = orderId ? orderById(orderId) : null;
+    if (!order || order.status !== 'completed' || !order.buyerConfirmed) {
+      toast('Отзыв доступен только после подтверждения получения заказа', 'info');
+      closeModal();
+      return;
+    }
+    var sellerId = orderSellerId(order) || form.getAttribute('data-seller') || null;
+    if (orderReviewExists(orderId)) {
       toast('Вы уже оставили отзыв по этому заказу', 'info');
       closeModal();
       return;
@@ -7480,7 +7616,6 @@
     };
     state.reviews.unshift(review);
     state.reviewPromptSeen = true;
-    var order = orderId ? orderById(orderId) : null;
     if (order) {
       order.reviewPromptSeen = true;
       order.reviewedAt = review.ts;
@@ -7489,6 +7624,46 @@
     closeModal();
     render();
     toast('Спасибо! Отзыв опубликован в профиле продавца', 'success');
+  }
+
+  function openReviewReplyModal(reviewId) {
+    var review = (state.reviews || []).filter(function (r) { return r.id === reviewId; })[0];
+    if (!review) return;
+    if (String(review.sellerId) !== 'me') {
+      toast('Ответить на отзыв может только продавец', 'error');
+      return;
+    }
+    if (review.reply && review.reply.text) {
+      toast('Ответ на этот отзыв уже опубликован', 'info');
+      return;
+    }
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Отзыв по сделке</div><div class="modal-title">Ответить на отзыв</div><div class="modal-sub">Ответ будет виден в профиле под отзывом покупателя.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="review-reply" data-id="' + esc(review.id) + '">' +
+        '<div class="modal-body"><div class="review-reply-quote"><span>' + esc(review.author || 'Покупатель') + ' · ' + money(review.rating) + ' ' + icon('star', 11) + '</span><p>' + esc(review.text) + '</p></div>' +
+        '<label class="review-field"><span>Твой ответ</span><textarea name="reply" rows="4" maxlength="500" required placeholder="Поблагодари покупателя или уточни детали"></textarea></label></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Опубликовать ответ</button></div>' +
+      '</form>';
+    openModal(html, { className: 'review-reply-modal' });
+    setTimeout(function () { var ta = $('.review-reply-modal textarea'); if (ta) ta.focus(); }, 80);
+  }
+
+  function submitReviewReply(form) {
+    var review = (state.reviews || []).filter(function (r) { return r.id === form.getAttribute('data-id'); })[0];
+    if (!review) return;
+    if (String(review.sellerId) !== 'me') {
+      toast('Ответить на отзыв может только продавец', 'error');
+      return;
+    }
+    var text = String((form.querySelector('[name="reply"]') || {}).value || '').trim();
+    if (text.length < 3) {
+      toast('Напиши ответ подробнее', 'error');
+      return;
+    }
+    review.reply = { text: text, ts: Date.now() };
+    saveState();
+    closeModal();
+    render();
+    toast('Ответ опубликован под отзывом', 'success');
   }
 
   function maybeShowReviewPrompt() {
@@ -7555,7 +7730,7 @@
 
     var statsPanel = '<div class="sp-panel" data-panel="stats"><div class="sp-section"><div class="sp-section-head"><h2>Статистика</h2></div>' +
       '<div class="sp-stat-grid">' +
-        '<div class="sp-stat-big"><span>Сделок Escrow</span><strong>' + deals + '</strong><small>успешно завершено</small></div>' +
+        '<div class="sp-stat-big"><span>Завершённых сделок</span><strong>' + deals + '</strong><small>на НОШЕНО</small></div>' +
         '<div class="sp-stat-big"><span>Средний рейтинг</span><strong class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
         '<div class="sp-stat-big"><span>Отзывов</span><strong>' + seller.reviews + '</strong><small>за всё время</small></div>' +
         '<div class="sp-stat-big"><span>Средний ответ</span><strong>~12 мин</strong><small>в рабочее время</small></div>' +
@@ -7573,12 +7748,12 @@
       '</div>' +
       '<div class="sp-stats">' +
         '<div><span class="sp-stat-icon">' + icon('message', 18) + '</span><strong>' + lots.length + '</strong><span>Объявлений</span></div>' +
-        '<div><span class="sp-stat-icon">' + icon('package', 18) + '</span><strong>' + deals + '</strong><span>Сделок Escrow</span></div>' +
+        '<div><span class="sp-stat-icon">' + icon('package', 18) + '</span><strong>' + deals + '</strong><span>Сделок на НОШЕНО</span></div>' +
         '<div><span class="sp-stat-icon">' + icon('star', 18) + '</span><strong>' + money(seller.rating) + '</strong><span>Рейтинг</span></div>' +
       '</div>' +
       '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
       listingsPanel + reviewsPanel + infoPanel + statsPanel +
-      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Escrow</strong><small>Безопасная сделка</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
+      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Прямая оплата</strong><small>Без посредника</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
       '<div class="sp-foot">' +
         (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
         (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
@@ -7618,6 +7793,7 @@
   var publishSubmitting = false;
   var profileSettingsDirty = false;
   var editingPublishLotId = null;
+  var publishPreviewWished = false;
   var profileSettingsSaving = false;
   var profileSettingsTab = 'appearance';
   var profileBannerTemp = undefined;
@@ -7845,9 +8021,17 @@
           '<span class="publish-promo-price">' + PIN_PRICES_RUB['24'] + ' ₽</span>' +
         '</button>' +
       '</div>' +
-      '<div class="publish-balance-note"><span>К оплате за продвижение</span><b>' + (costRub ? costRub + ' ₽ · ' + money(costUsdt) + ' USDT' : '0 ₽') + '</b></div>' +
-      '<div class="publish-balance-note"><span>Баланс продавца</span><b class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</b></div>' +
+      '<div class="publish-promo-total">' +
+        '<span>К оплате за продвижение</span>' +
+        '<strong>' + (costRub ? costRub + ' ₽' : '0 ₽') + '</strong>' +
+        '<small>' + money(costUsdt) + ' USDT</small>' +
+      '</div>' +
+      '<div class="publish-promo-balance"><span>Баланс продавца</span><b class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</b></div>' +
       '<div class="insufficient-funds" id="publishFundsError">На балансе недостаточно средств</div>' +
+      '<button type="button" class="publish-promo-pay" data-action="publish-promo-pay"' + (!editable || !costRub ? ' disabled' : '') + '>' +
+        icon('creditCard', 15) + 'Оплатить продвижение' +
+      '</button>' +
+      '<div class="publish-promo-pay-note">Спишется с баланса при публикации · без автопродления</div>' +
     '</div>';
   }
 
@@ -7997,6 +8181,7 @@
     var restored = !!state.publishDraft;
     var draftSnapshot = state.publishDraft || null;
     publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
+    publishPreviewWished = false;
     if (!keepVideo && !restored) publishVideo = null;
     openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
     lockPublishModalHeight();
@@ -8816,21 +9001,39 @@
   }
 
 
-  function publishInlinePreviewMediaHtml() {
+  function publishPreviewLot() {
     var d = publishDraftState;
+    if (!d) return null;
     var photos = d.photos || [];
     var coverIndex = clamp(Number(d.cover) || 0, 0, Math.max(0, photos.length - 1));
     var cover = photos[coverIndex];
     var showVideo = !!(publishVideo && (d.coverVideo || !cover));
-    var media = '';
-    if (showVideo) {
-      media = '<video src="' + esc(publishVideo.url) + '" autoplay muted loop playsinline preload="metadata"></video><span class="publish-inline-badge">' + icon('play', 10) + 'Видео-обложка</span>';
-    } else if (cover) {
-      media = '<img src="' + esc(cover.url) + '" alt="">';
-    } else {
-      media = '<span class="publish-inline-placeholder">' + icon('image', 22) + '<small>Фото скоро появится</small></span>';
-    }
-    return '<div class="publish-inline-media">' + media + '</div>';
+    var auction = d.mode === 'auction';
+    var priceValue = auction ? Number(d.startBid) : Number(d.price);
+    return {
+      id: 'publish-preview',
+      title: String(d.title || '').trim() || 'Название объявления',
+      price: isFinite(priceValue) && priceValue > 0 ? priceValue : 0,
+      images: (photos || []).map(function (photo) { return photo && photo.url; }).filter(Boolean),
+      thumbs: (photos || []).map(function (photo) { return (photo && (photo.thumb || photo.url)) || ''; }).filter(Boolean),
+      videoCover: showVideo ? publishVideo.url : '',
+      wear: d.wear,
+      category: d.category,
+      sellerId: 'me',
+      seller: {
+        id: 'me',
+        name: state.user.nickname,
+        avatar: state.user.avatar,
+        verified: state.user.verified,
+        rating: state.user.rating,
+        reviews: state.user.reviews,
+        online: true
+      },
+      rating: Number(state.user.rating) || 0,
+      reviews: Number(state.user.reviews) || 0,
+      premium: d.premium === true,
+      boosted: !!d.pin
+    };
   }
 
   function publishInlinePreviewMediaKey() {
@@ -8839,60 +9042,63 @@
     var photos = d.photos || [];
     var cover = photos[clamp(Number(d.cover) || 0, 0, Math.max(0, photos.length - 1))];
     if (publishVideo && (d.coverVideo || !cover)) return 'video:' + publishVideo.url;
-    return cover ? 'image:' + cover.url : 'empty';
+    return cover ? 'image:' + (cover.thumb || cover.url) : 'empty';
   }
 
-  function publishInlinePreviewCopyHtml() {
-    var d = publishDraftState;
-    var auction = d.mode === 'auction';
-    var priceValue = auction ? Number(d.startBid) : Number(d.price);
-    var priceLine = isFinite(priceValue) && priceValue > 0 ? money(priceValue) + ' USDT' : (auction ? 'Стартовая ставка' : 'Цена не указана');
-    var cat = publishCategoryById(d.category);
-    var chipName = cat.id === 'other' ? (String(d.customCategory || '').trim() || 'Другое') : d.size;
-    var chips = [cat.label, chipName].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('');
-    var buyout = auction && d.buyout ? '<div class="publish-inline-buyout">Блиц-выкуп: <b>' + money(Number(d.buyout) || 0) + ' USDT</b></div>' : '';
-    var opted = (d.optionRows || []).filter(function (o) { return o.on; });
-    var options = opted.length ? '<div class="publish-inline-options">' + opted.map(function (o) { return '<span>+' + esc(o.title) + '</span>'; }).join('') + '</div>' : '';
-    var premium = d.premium ? '<div class="publish-inline-premium"><span class="premium-badge">' + icon('star', 9) + 'Premium</span><span>Премиальное оформление карточки</span></div>' : '';
-    return '<div class="publish-inline-title">' + esc(String(d.title || '').trim() || 'Название объявления') + '</div>' +
-      '<div class="publish-inline-price"><b>' + priceLine + '</b>' + (chips ? '<span class="publish-inline-chips">' + chips + '</span>' : '') + '</div>' +
-      buyout + options + premium +
-      '<div class="publish-inline-desc">' + esc(String(d.description || '').replace(/\s+/g, ' ').trim() || 'Описание появится здесь по мере заполнения формы.') + '</div>' +
-      '<div class="publish-inline-buy"><span class="publish-inline-buy-btn' + (d.premium ? ' premium-cta' : '') + '">Купить сейчас</span></div>';
+  function publishInlinePreviewBadgesHtml(d) {
+    var html = '';
+    if (d.premium) html += '<span class="premium-badge">' + icon('star', 9) + 'Premium</span>';
+    if (d.pin) html += '<span class="promoted-mark">' + icon('pin', 9) + 'Продвигается</span>';
+    return html;
   }
 
   function publishInlinePreviewHtml() {
-    return publishInlinePreviewMediaHtml() + '<div class="publish-inline-copy">' + publishInlinePreviewCopyHtml() + '</div>';
-  }
-
-  function syncPublishInlinePreviewHeight() {
-    var body = $('#publishInlinePreviewBody');
-    var preview = $('#publishInlinePreview');
-    if (!body || !preview) return;
-    if (preview.classList.contains('is-collapsed')) {
-      body.style.maxHeight = '';
-      return;
-    }
-    body.style.maxHeight = Math.max(0, body.scrollHeight) + 'px';
+    var lot = publishPreviewLot();
+    if (!lot) return '';
+    return '<div class="publish-inline-card">' + productCardHtml(lot, { preview: true }) + '</div>';
   }
 
   function updatePublishInlinePreview() {
     var body = $('#publishInlinePreviewBody');
     if (!body || !publishDraftState) return;
+    var d = publishDraftState;
     var key = publishInlinePreviewMediaKey();
-    var copy = body.querySelector('.publish-inline-copy');
-    /* Rebuilding the whole preview on every keystroke restarted the video
-       element, which looked like flicker. Update only the copy while the
-       media source stays the same. */
-    if (!copy || body._previewMediaKey !== key) {
+    var card = body.querySelector('.product-card');
+    /* The media element is rebuilt only when its source changes: re-creating a
+       video on every keystroke restarted playback and looked like flicker. */
+    if (!card || body._previewMediaKey !== key) {
       body.innerHTML = publishInlinePreviewHtml();
       body._previewMediaKey = key;
+      card = body.querySelector('.product-card');
     } else {
-      copy.innerHTML = publishInlinePreviewCopyHtml();
+      var lot = publishPreviewLot();
+      var titleEl = card.querySelector('[data-preview-title]');
+      var priceEl = card.querySelector('[data-preview-price]');
+      var rubEl = card.querySelector('[data-preview-rub]');
+      var wearEl = card.querySelector('[data-preview-wear]');
+      var cartEl = card.querySelector('.btn-cart');
+      if (titleEl) titleEl.textContent = lot.title;
+      if (priceEl) priceEl.innerHTML = money(lot.price) + ' <span class="cur">USDT</span>';
+      if (rubEl) rubEl.textContent = '≈ ' + rub(lot.price);
+      if (wearEl) wearEl.textContent = wearLabel(d.wear);
+      if (cartEl) cartEl.classList.toggle('premium-cta', !!d.premium);
+      card.classList.toggle('is-premium', !!d.premium);
+      card.classList.toggle('is-promoted', !!d.pin);
+      var media = card.querySelector('.product-media');
+      var badges = card.querySelector('.media-badges');
+      var badgesHtml = publishInlinePreviewBadgesHtml(d);
+      if (badgesHtml && !badges && media) {
+        badges = document.createElement('span');
+        badges.className = 'media-badges';
+        media.appendChild(badges);
+      }
+      if (badges) {
+        badges.innerHTML = badgesHtml;
+        if (!badgesHtml) badges.parentNode.removeChild(badges);
+      }
     }
     var preview = $('#publishInlinePreview');
-    if (preview) preview.classList.toggle('is-premium', !!publishDraftState.premium);
-    syncPublishInlinePreviewHeight();
+    if (preview) preview.classList.toggle('is-premium', !!d.premium);
   }
 
   function openPublishPreview() {
@@ -8968,7 +9174,7 @@
           '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div></div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">Никнейм</div>' +
-          '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока открыт спор по сделке.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
+          '<input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока есть активное обращение в поддержку.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
         '</div>' +
         '<div class="profile-settings-group"><div class="profile-settings-label">ID пользователя</div>' +
           '<input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
@@ -9041,7 +9247,7 @@
     if (!userIdLooksValid(userId)) return profileSettingsError('ID пользователя: 4–20 символов, только латиница, цифры, дефис и подчёркивание');
     if (userIdIsTaken(userId)) return profileSettingsError('Этот ID уже занят другим пользователем');
     if (DLP_REGEX.test(nickname + ' ' + bio)) return profileSettingsError('Убери контакты и ссылки из профиля');
-    if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока открыт спор');
+    if (nickname !== state.user.nickname && disputeOpen) return profileSettingsError('Смена никнейма заблокирована, пока есть активное обращение');
     var reserved = ['admin', 'support', 'escrow', 'nosheno', 'moderator'];
     if (reserved.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Этот никнейм зарезервирован администрацией');
     if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
@@ -9719,9 +9925,27 @@
       case 'advance-order':
         advanceOrderDemo(id);
         break;
+      case 'report-order-problem':
       case 'open-dispute':
-        openDisputeModal(id);
+        openOrderProblemModal(id);
         break;
+      case 'review-reply':
+        openReviewReplyModal(id);
+        break;
+      case 'problem-photo-open':
+        problemScreenshotModal(el.getAttribute('data-src'));
+        break;
+      case 'order-problem-add-photo': {
+        var problemInput = $('#orderProblemInput');
+        if (problemInput) problemInput.click();
+        break;
+      }
+      case 'order-problem-remove-photo': {
+        var photoIndex = Number(el.getAttribute('data-index'));
+        if (!isNaN(photoIndex)) orderProblemPhotos.splice(photoIndex, 1);
+        renderOrderProblemPhotos();
+        break;
+      }
       case 'order-filter':
         state.ui.orderFilter = el.getAttribute('data-filter');
         saveState();
@@ -9784,16 +10008,18 @@
         if (d) {
           d.status = 'closed';
           d.closedAt = Date.now();
-          d.messages.push({ from: 'system', text: 'Спор закрыт покупателем. Заказ возвращён в активные сделки.', ts: Date.now() });
-          var order = orderById(d.orderId);
-          if (order) {
-            order.status = order.timeline.pickupAt ? 'pickup' : (order.timeline.shippedAt ? 'shipped' : 'escrow');
-          }
+          d.messages.push({ from: 'system', text: 'Обращение закрыто покупателем. Статус заказа не изменился.', ts: Date.now() });
+          pushNotification({
+            type: 'order',
+            title: 'Обращение №' + supportRequestNumber(d) + ' закрыто',
+            text: 'Статус: обращение закрыто',
+            link: '#/disputes/' + d.id
+          });
           saveState();
         }
         closeModal();
         render();
-        toast('Спор закрыт', 'info');
+        toast('Обращение закрыто', 'info');
         break;
       }
       case 'open-publish':
@@ -9865,6 +10091,25 @@
         if (publishDraftState) { publishDraftState.videoName = ''; publishDraftState.videoDuration = 0; publishDraftState.coverVideo = false; refreshPublishMedia(); savePublishDraft(false); }
         toast('Публикация продолжится без видео', 'info');
         break;
+      case 'publish-preview-fav':
+        publishPreviewWished = !publishPreviewWished;
+        el.classList.toggle('active', publishPreviewWished);
+        break;
+      case 'publish-promo-pay': {
+        if (!publishDraftState) break;
+        if (!promotionCostRub(publishDraftState)) {
+          toast('Выберите Premium или закрепление', 'info');
+          break;
+        }
+        if (promotionCostUsdt(publishDraftState) > state.balance) {
+          flashPublishFunds();
+          toast('На балансе недостаточно средств', 'error');
+          break;
+        }
+        var publishForm = document.querySelector('form[data-form="publish-lot"]');
+        if (publishForm) publishForm.requestSubmit();
+        break;
+      }
       case 'publish-promo-premium':
         if (publishDraftState && !editingPublishLotId) {
           var premiumInfo = premiumLimitInfo(publishDraftState.category);
@@ -9967,10 +10212,7 @@
           el.innerHTML = icon(collapsed ? 'plus' : 'minus', 14);
           el.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
           el.setAttribute('aria-label', collapsed ? 'Развернуть предпросмотр' : 'Свернуть предпросмотр');
-          if (inlineBody) {
-            if (collapsed) inlineBody.style.maxHeight = '';
-            else requestAnimationFrame(syncPublishInlinePreviewHeight);
-          }
+          if (inlineBody) inlineBody.style.maxHeight = '';
         }
         break;
       }
@@ -10357,37 +10599,62 @@
       completeOrder(id);
     } else if (type === 'review') {
       submitReview(form);
-    } else if (type === 'open-dispute') {
-      var reason = form.reason.value;
-      var description = String(form.description.value || '').trim();
-      var err = $('#disputeError');
-      if (description.length < 15) {
-        if (err) { err.textContent = 'Опишите проблему подробнее (минимум 15 символов)'; err.classList.add('show'); }
+    } else if (type === 'review-reply') {
+      submitReviewReply(form);
+    } else if (type === 'order-problem') {
+      var problemReason = String((form.querySelector('[name="reason"]:checked') || {}).value || '').trim();
+      var problemDescription = String((form.querySelector('[name="description"]') || {}).value || '').trim();
+      var problemError = $('#orderProblemError');
+      var problemTa = form.querySelector('[name="description"]');
+      if (!problemReason) {
+        if (problemError) { problemError.textContent = 'Выбери, что случилось'; problemError.classList.add('show'); }
         return;
       }
-      var order = orderById(id);
-      if (!order) return;
-      var now = Date.now();
-      var dispute = {
-        id: 'dsp-' + now.toString(36),
-        orderId: order.id,
-        reason: reason,
-        description: description,
-        status: 'open',
-        createdAt: now,
+      if (problemDescription.length < 15) {
+        if (problemError) { problemError.textContent = 'Опиши проблему подробнее — минимум 15 символов'; problemError.classList.add('show'); }
+        if (problemTa) { problemTa.classList.add('is-error'); try { problemTa.focus(); } catch (e) {} }
+        return;
+      }
+      var problemOrder = orderById(id);
+      if (!problemOrder) return;
+      var existingProblem = orderSupportRequest(problemOrder);
+      if (existingProblem && existingProblem.status !== 'closed') {
+        closeModal();
+        problemSubmittedModal(existingProblem.id);
+        return;
+      }
+      var problemNow = Date.now();
+      var problemNumber = 'NSH-' + problemNow.toString(36).slice(-6).toUpperCase();
+      var problemTicket = {
+        id: 'sup-' + problemNow.toString(36),
+        number: problemNumber,
+        kind: 'support',
+        orderId: problemOrder.id,
+        reason: problemReason,
+        description: problemDescription,
+        screenshots: orderProblemPhotos.slice(),
+        status: 'review',
+        createdAt: problemNow,
         messages: [
-          { from: 'me', text: description, ts: now },
-          { from: 'arbiter', text: 'Здравствуйте! Принял обращение по заказу #' + order.id + '. Проверяю детали и связываюсь с продавцом. Пожалуйста, оставайтесь на связи.', ts: now + 60000 }
+          { from: 'me', text: problemDescription, ts: problemNow },
+          { from: 'support', text: 'Обращение №' + problemNumber + ' принято. Поддержка проверит, были ли нарушены правила НОШЕНО. Если оплата проходила напрямую, обращение не остановит перевод и не гарантирует возврат денег.', ts: problemNow + 1000 }
         ]
       };
-      state.disputes.unshift(dispute);
-      order.status = 'dispute';
+      state.disputes.unshift(problemTicket);
+      problemOrder.supportRequestId = problemTicket.id;
+      orderProblemPhotos = [];
+      orderProblemOrderId = null;
+      pushNotification({
+        type: 'order',
+        title: 'Обращение по заказу №' + problemOrder.id + ' принято',
+        text: 'Статус: на рассмотрении поддержки',
+        link: '#/disputes/' + problemTicket.id
+      });
       saveState();
       closeModal();
       updateHeader();
-      navigateTo('#/disputes/' + dispute.id);
       render();
-      toast('Спор открыт. Арбитр ответит в течение 24 часов', 'success');
+      setTimeout(function () { problemSubmittedModal(problemTicket.id); }, 90);
     } else if (type === 'withdraw') {
       submitWithdraw(form);
     } else if (type === 'chat') {
@@ -10405,8 +10672,15 @@
       setTimeout(function () {
         var d = disputeById(id);
         if (!d || d.status !== 'open') return;
-        d.messages.push({ from: 'arbiter', text: 'Спасибо, передал информацию арбитру. Решение будет принято в течение 24 часов.', ts: Date.now() });
+        d.messages.push({ from: 'support', text: 'Спасибо, информация добавлена к обращению. Статус проверки обновится здесь и в уведомлениях.', ts: Date.now() });
+        pushNotification({
+          type: 'order',
+          title: 'Обращение №' + supportRequestNumber(d),
+          text: 'Поддержка получила ваше сообщение. Статус: на рассмотрении поддержки',
+          link: '#/disputes/' + d.id
+        });
         saveState();
+        refreshNotificationsUi();
         if (currentRoute.name === 'dispute' && currentRoute.id === id) render();
       }, 1800);
     } else if (type === 'individual-request') {
@@ -10779,6 +11053,12 @@
         if (prev) prev.innerHTML = '<img src="' + esc(data) + '" alt="">';
         toast('Аватар обновлён', 'success');
       });
+      t.value = '';
+      return;
+    }
+
+    if (t.id === 'orderProblemInput') {
+      addOrderProblemPhotos(t.files);
       t.value = '';
       return;
     }
