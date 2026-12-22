@@ -292,6 +292,246 @@
       description: 'Лавандовый комплект из цветочного кружева. Носился 3–6 часов, нежный цветочный аромат. В комплекте бюстгальтер и трусики.\nСостояние идеальное, все бирки сохранены. Отправка СДЭК или Ozon.',
       options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 38
+    },
+    {
+      id: 'demo-9',
+      demo: true,
+      title: 'Алый кружевной комплект',
+      category: 'sets',
+      subcategory: 'Комплекты',
+      scent: 'floral',
+      wear: '24h',
+      price: 64,
+      sellerId: 'roses',
+      rating: 4.9,
+      reviews: 87,
+      images: [
+        'assets/2/AirBrush_20261222210657.png',
+        'assets/2/AirBrush_20261222210705.png',
+        'assets/2/AirBrush_20261222210713.png',
+        'assets/2/AirBrush_20261222210721.png',
+        'assets/2/AirBrush_20261222210729.png'
+      ],
+      tags: ['Красное кружево', 'Цветочный аромат', 'Размер S'],
+      description: 'Алый кружевной комплект: бралетт и трусики с мягкой резинкой. Носился до 24 часов, лёгкий цветочный аромат. Размер S, посадка свободная.\nВ комплекте обе части, бирки сохранены. Отправляю в анонимной непрозрачной упаковке.',
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 4
+    },
+    {
+      id: 'demo-10',
+      demo: true,
+      title: 'Чёрный кружевной комплект «Noir»',
+      category: 'sets',
+      subcategory: 'Комплекты',
+      scent: 'vanilla',
+      wear: '1-2',
+      price: 72,
+      sellerId: 'dark',
+      rating: 4.9,
+      reviews: 158,
+      images: [
+        'assets/3/AirBrush_20261222210634.png',
+        'assets/3/Screenshot_20261222_205428_Wildberries.png',
+        'assets/3/Screenshot_20261222_205434_Wildberries.png',
+        'assets/3/Screenshot_20261222_205440_Wildberries.png',
+        'assets/3/Screenshot_20261222_205453_Wildberries.png',
+        'assets/3/Screenshot_20261222_205056_Wildberries.png'
+      ],
+      videoCover: 'assets/3/video5284990376220862172.mp4',
+      video: 'assets/3/video5284990376220862172.mp4',
+      premium: {
+        active: true,
+        paidAt: Date.now() - 1000 * 60 * 60 * 5,
+        approvedAt: Date.now() - 1000 * 60 * 60 * 5,
+        until: Date.now() + 7 * 24 * 60 * 60 * 1000,
+        priceRub: 149
+      },
+      promotion: {
+        pin: {
+          active: true,
+          startedAt: Date.now() - 1000 * 60 * 60 * 5,
+          until: Date.now() + 24 * 60 * 60 * 1000,
+          priceRub: 169
+        }
+      },
+      tags: ['Чёрное кружево', 'Premium', 'Видео'],
+      description: 'Чёрный кружевной комплект с полупрозрачными чашечками и тонкими бретелями. Носился 1–2 дня, мягкий ванильный аромат держится на ткани.\nВ карточке есть видео: можно рассмотреть кружево и посадку в движении. Размер S/M, все элементы целы, отправка в день оплаты.',
+      paidOptions: [
+        { title: 'Видео-знакомство', price: 6, on: true },
+        { title: 'Дополнительное фото', price: 4, on: true }
+      ],
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 2
+    },
+    {
+      id: 'demo-11',
+      demo: true,
+      title: 'Кружевные трусики с бантиком',
+      category: 'panties',
+      subcategory: 'Трусики',
+      scent: 'fruit',
+      wear: '24h',
+      price: 34,
+      sellerId: 'kitty',
+      rating: 4.8,
+      reviews: 73,
+      images: [
+        'assets/4/Screenshot_20261222_205604_Firefox.png',
+        'assets/4/Screenshot_20261222_205611_Firefox.png',
+        'assets/4/Screenshot_20261222_205617_Firefox.png',
+        'assets/4/Screenshot_20261222_205624_Firefox.png'
+      ],
+      tags: ['Кружево', 'Бантик', '4 оттенка'],
+      description: 'Кружевные трусики с бантиком и мягкими краями: белые, розовые и чёрные. Носились до 24 часов, лёгкий фруктовый аромат.\nНа фото — все оттенки из наличия. Размер S, тянутся. Отправка в анонимной упаковке.',
+      options: { perfume: true, video: false },
+      createdAt: Date.now() - 1000 * 60 * 60 * 7
+    },
+    {
+      id: 'demo-12',
+      demo: true,
+      title: 'Трусики на каждый день',
+      category: 'panties',
+      subcategory: 'Трусики',
+      scent: 'natural',
+      wear: '24h',
+      price: 29,
+      sellerId: 'sweet',
+      rating: 4.8,
+      reviews: 61,
+      images: [
+        'assets/5/Screenshot_20261222_205651_Firefox.png',
+        'assets/5/Screenshot_20261222_205657_Firefox.png',
+        'assets/5/Screenshot_20261222_205712_Firefox.png',
+        'assets/5/Screenshot_20261222_205719_Firefox.png',
+        'assets/5/Screenshot_20261222_205745_Firefox.png',
+        'assets/5/Screenshot_20261222_205756_Firefox.png',
+        'assets/5/Screenshot_20261222_205801_Firefox.png'
+      ],
+      tags: ['Хлопок', 'Мягкая резинка', 'Набор оттенков'],
+      description: 'Мягкие трусики на каждый день: белые, серые, чёрные и розовые. Носились до 24 часов, без парфюма — сохранился натуральный аромат.\nРазмер S/M, хлопковая ластовица, резинка не давит. Все фото сделаны на модели, отправляю в анонимной упаковке.',
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 9
+    },
+    {
+      id: 'demo-13',
+      demo: true,
+      title: 'Красный бралетт и белые трусики',
+      category: 'sets',
+      subcategory: 'Комплекты',
+      scent: 'floral',
+      wear: '24h',
+      price: 49,
+      sellerId: 'roses',
+      rating: 4.9,
+      reviews: 94,
+      images: [
+        'assets/6/1.jpg',
+        'assets/6/2.jpg',
+        'assets/6/Screenshot_20261222_205809_Firefox.png',
+        'assets/6/Screenshot_20261222_205815_Firefox.png',
+        'assets/6/Screenshot_20261222_205822_Firefox.png'
+      ],
+      tags: ['Красный бралетт', 'Белые трусики', 'Кружево'],
+      description: 'Красный кружевной бралетт с белыми трусиками — готовый образ на вечер. Носился до 24 часов, лёгкий цветочный аромат.\nНа фото есть крупные планы кружева и посадка на модели. Размер S/M, бретели регулируются. Отправляю в день оплаты.',
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 5
+    },
+    {
+      id: 'demo-14',
+      demo: true,
+      title: 'Трусики с вишенками',
+      category: 'panties',
+      subcategory: 'Трусики',
+      scent: 'fruit',
+      wear: '1-2',
+      price: 38,
+      sellerId: 'kitty',
+      rating: 4.8,
+      reviews: 112,
+      images: [
+        'assets/7/Screenshot_20261222_205922_Firefox.png',
+        'assets/7/Screenshot_20261222_205929_Firefox.png',
+        'assets/7/Screenshot_20261222_205936_Firefox.png',
+        'assets/7/Screenshot_20261222_205947_Firefox.png',
+        'assets/7/Screenshot_20261222_205954_Firefox.png',
+        'assets/7/Screenshot_20261222_210000_Firefox.png',
+        'assets/7/Screenshot_20261222_210128_Firefox.png'
+      ],
+      videoCover: 'assets/7/video5284990376220862171.mp4',
+      video: 'assets/7/video5284990376220862171.mp4',
+      tags: ['Принт «вишня»', 'Видео', 'Хлопок'],
+      description: 'Трусики с принтом вишен и кружевной отделкой: розовые и чёрные. Носились 1–2 дня, лёгкий фруктовый аромат.\nВидео в карточке показывает посадку в движении. Размер S, мягкий хлопок. Отправка в анонимной упаковке.',
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 3
+    },
+    {
+      id: 'demo-15',
+      demo: true,
+      title: 'Топ-халтер с кольцом',
+      category: 'tops',
+      subcategory: 'Кроп-топы',
+      scent: 'perfume',
+      wear: '24h',
+      price: 42,
+      sellerId: 'luna',
+      rating: 4.9,
+      reviews: 56,
+      images: [
+        'assets/8/Screenshot_20261222_210245_Firefox.png',
+        'assets/8/Screenshot_20261222_210255_Firefox.png',
+        'assets/8/Screenshot_20261222_210300_Firefox.png',
+        'assets/8/Screenshot_20261222_210350_Firefox.png',
+        'assets/8/Screenshot_20261222_210356_Firefox.png',
+        'assets/8/Screenshot_20261222_210403_Firefox.png',
+        'assets/8/Screenshot_20261222_210410_Firefox.png'
+      ],
+      tags: ['Халтер', '4 цвета', 'Кольцо-акцент'],
+      description: 'Топ-халтер с металлическим кольцом и открытой спиной: белый, чёрный, розовый и голубой. Носился до 24 часов, лёгкий парфюмерный аромат.\nРазмер S/M, ткань тянется, завязки регулируются. На фото — все цвета. Отправляю в день оплаты.',
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60 * 11
+    },
+    {
+      id: 'demo-16',
+      demo: true,
+      title: 'Чёрный купальник «Skull»',
+      category: 'swim',
+      subcategory: 'Раздельные',
+      scent: 'none',
+      wear: '1-2',
+      price: 66,
+      sellerId: 'dark',
+      rating: 4.9,
+      reviews: 133,
+      images: [
+        'assets/9/Screenshot_20261222_210437_Firefox.png',
+        'assets/9/Screenshot_20261222_210447_Firefox.png',
+        'assets/9/Screenshot_20261222_210502_Firefox.png',
+        'assets/9/1.jpg',
+        'assets/9/2.jpg'
+      ],
+      premium: {
+        active: true,
+        paidAt: Date.now() - 1000 * 60 * 60 * 3,
+        approvedAt: Date.now() - 1000 * 60 * 60 * 3,
+        until: Date.now() + 7 * 24 * 60 * 60 * 1000,
+        priceRub: 149
+      },
+      promotion: {
+        pin: {
+          active: true,
+          startedAt: Date.now() - 1000 * 60 * 60 * 3,
+          until: Date.now() + 24 * 60 * 60 * 1000,
+          priceRub: 169
+        }
+      },
+      tags: ['Купальник', 'Принт «череп»', 'Premium'],
+      description: 'Чёрный раздельный купальник с принтом-черепом, металлическими кольцами и завязками. Носился 1–2 дня, без аромата.\nВ наборе также кружевной образ с чулками — все детали на фото. Размер S, плавки и верх регулируются. Отправка в анонимной упаковке.',
+      paidOptions: [
+        { title: 'Видео-знакомство', price: 6, on: true },
+        { title: 'Дополнительное фото', price: 4, on: true }
+      ],
+      options: { perfume: true, video: true },
+      createdAt: Date.now() - 1000 * 60 * 60
     }
   ];
 
@@ -567,7 +807,7 @@
   function notificationListHtml() {
     var list = visibleNotifications();
     if (!list.length) {
-      return '<div class="notif-empty"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Пока нет новых уведомлений</strong><p>Здесь появятся подтверждения пополнений, статусы заказов и результаты проверки.</p></div>';
+      return '<div class="notif-empty"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Пока нет новых уведомлений</strong><p>Здесь появятся подтверждения оплат, статусы заказов и результаты проверки.</p></div>';
     }
     return list.slice(0, 30).map(function (n) {
       return '<button type="button" class="notif-item' + (n.read ? '' : ' is-unread') + '" data-action="notif-open" data-id="' + esc(n.id) + '">' +
@@ -4798,15 +5038,15 @@
           '</div>' +
           '<details class="checkout-balance">' +
             '<summary><span class="checkout-balance-icon">' + icon('scale', 23) + '</span><span class="checkout-balance-label">Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong><span class="checkout-balance-chevron">' + icon('chevronDown', 19) + '</span></summary>' +
-            '<div class="checkout-balance-body"><span>Доступный баланс для оплаты заказа.</span><a href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 13) + '</a></div>' +
+            '<div class="checkout-balance-body"><span>Доступный баланс для оплаты заказа.</span></div>' +
           '</details>' +
-          '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>' +
+          '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT.</div>' +
         '</div>' +
         '<div class="checkout-pay-area">' +
           '<div class="checkout-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит напрямую между покупателем и продавцом, вне НОШЕНО. Площадка не принимает и не удерживает деньги и не может отменить перевод или гарантировать возврат.</span></div>' +
           (canPay
             ? '<button type="submit" class="checkout-pay-btn">' + icon('creditCard', 21) + 'Оплатить ' + money(total) + ' USDT</button>'
-            : '<a class="checkout-pay-btn checkout-pay-btn--topup" href="#/wallet" data-action="close-modal">' + icon('wallet', 21) + 'Пополнить кошелёк на ' + money(Math.max(0, total - state.balance)) + ' USDT</a>') +
+            : '<button type="submit" class="checkout-pay-btn" disabled>' + icon('wallet', 21) + 'Недостаточно средств</button>') +
         '</div>' +
       '</form>';
 
@@ -5853,7 +6093,7 @@
         '<div class="checkout-line"><span>Материал</span><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong></div>' +
         '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + money(msg.price) + ' USDT</strong></div>' +
         '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
-        (enough ? '' : '<div class="insufficient-note show">Недостаточно средств. <a class="link-arrow" href="#/wallet" data-action="close-modal">Пополнить кошелёк ' + icon('arrowRight', 12) + '</a></div>') +
+        (enough ? '' : '<div class="insufficient-note show">Недостаточно средств на балансе.</div>') +
         '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Оплата проходит напрямую продавцу. Пруф останется в чате навсегда.</span></div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('lock', 14) + 'Купить за ' + money(msg.price) + ' USDT</button></div>';
@@ -6095,9 +6335,6 @@
   }
 
   function renderWalletPage() {
-    var net = state.ui.depositNetwork === 'TON' ? 'TON' : 'TRC20';
-    var addr = WALLET_ADDRESSES[net];
-    var qr = net === 'TON' ? 'assets/qr-ton.svg' : 'assets/qr-trc20.svg';
     var txFilter = state.ui.txFilter || 'all';
     var txs = state.transactions.slice().sort(function (a, b) { return b.ts - a.ts; }).filter(function (tx) {
       if (txFilter === 'all') return true;
@@ -6125,9 +6362,17 @@
     return '<div class="account-layout">' +
       accountSidebar('wallet') +
       '<div class="account-main">' +
-        '<div class="account-head"><div><h1>Кошелёк</h1><p class="page-subtitle">Баланс USDT, пополнение, вывод и история операций.</p></div></div>' +
+        '<div class="account-head"><div><h1>Кошелёк</h1><p class="page-subtitle">Баланс USDT, вывод средств и история операций.</p></div></div>' +
 
         '<div class="wallet-top">' +
+          '<div class="wallet-card">' +
+            '<div class="wallet-card-icon">' + icon('wallet', 23) + '</div>' +
+            '<div class="wallet-card-main">' +
+              '<div class="wallet-card-label">Доступный баланс</div>' +
+              '<div class="wallet-card-value">' + money(state.balance) + ' <span class="cur">USDT</span></div>' +
+              '<div class="wallet-card-rub">≈ ' + rub(state.balance) + '</div>' +
+            '</div>' +
+          '</div>' +
           '<div class="wallet-card">' +
             '<div class="wallet-card-icon locked">' + icon('lock', 23) + '</div>' +
             '<div class="wallet-card-main">' +
@@ -6139,47 +6384,11 @@
           '</div>' +
         '</div>' +
 
-        '<div class="deposit-panel panel">' +
-          '<div class="panel-head"><div class="deposit-title">' + icon('upload', 17) + 'Пополнение баланса</div><span class="deposit-info" title="Средства зачисляются автоматически после подтверждения сети">' + icon('info', 16) + '</span></div>' +
-          '<div class="deposit-grid">' +
-            '<div class="deposit-left">' +
-              '<div class="qr-card"><img src="' + qr + '" alt="QR-код для пополнения"></div>' +
-              '<div class="deposit-controls">' +
-                '<div class="deposit-caption">Отсканируйте QR-код<br>для пополнения USDT</div>' +
-                '<div class="network-label">Сети:</div>' +
-                '<div class="network-tabs">' +
-                  '<button type="button" class="network-tab ' + (net === 'TRC20' ? 'active' : '') + '" data-action="deposit-network" data-net="TRC20">TRC-20</button>' +
-                  '<button type="button" class="network-tab ' + (net === 'TON' ? 'active' : '') + '" data-action="deposit-network" data-net="TON">TON</button>' +
-                '</div>' +
-                '<div class="address-row">' +
-                  '<code title="' + esc(addr.full) + '">' + esc(addr.short) + '</code>' +
-                  '<button type="button" class="copy-btn" data-action="copy-address" data-net="' + net + '">' + icon('copy', 11) + 'Копировать</button>' +
-                '</div>' +
-                '<div class="deposit-note">' + icon('clock', 12) + 'Средства поступят в течение 1–5 минут</div>' +
-                '<div class="deposit-check"><button type="button" class="btn btn-secondary" data-action="check-deposit">' + icon('refresh', 13) + 'Проверить поступление</button></div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="deposit-right">' +
-              '<div class="telegram-cards"><span class="card-shape one"><span class="chip"></span></span><span class="card-shape two"><span class="chip"></span></span><span class="paper-plane">' + icon('telegram', 48, '', 1.2) + '</span></div>' +
-              '<div class="telegram-provider">' + icon('arrowUpRight', 11) + 'Внешний провайдер · Telegram Wallet</div>' +
-              '<div class="telegram-title">Оплата картой РФ<br>через Telegram Wallet</div>' +
-              '<div class="telegram-benefits">' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Оплата российской картой</div>' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>USDT зачисляются на баланс</div>' +
-                '<div class="telegram-benefit"><span class="check-circle">' + icon('check', 8, '', 3) + '</span>Условия и комиссии — у Telegram Wallet</div>' +
-              '</div>' +
-              '<a class="btn btn-primary telegram-btn" href="https://t.me/wallet" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'Открыть Telegram Wallet ' + icon('arrowUpRight', 12) + '</a>' +
-              '<div class="telegram-orbit"></div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
         '<div class="history-panel panel">' +
           '<div class="history-head">' +
             '<div class="history-title">' + icon('clock', 17) + 'История операций</div>' +
             '<select class="history-filter" data-field="txFilter" aria-label="Фильтр операций">' +
               '<option value="all" ' + (txFilter === 'all' ? 'selected' : '') + '>Все операции</option>' +
-              '<option value="deposit" ' + (txFilter === 'deposit' ? 'selected' : '') + '>Пополнения</option>' +
               '<option value="withdraw" ' + (txFilter === 'withdraw' ? 'selected' : '') + '>Выводы</option>' +
               '<option value="escrow" ' + (txFilter === 'escrow' ? 'selected' : '') + '>Заказы</option>' +
               '<option value="purchase" ' + (txFilter === 'purchase' ? 'selected' : '') + '>Покупки</option>' +
@@ -6192,24 +6401,6 @@
         '</div>' +
       '</div>' +
     '</div>';
-  }
-
-  function checkDeposit() {
-    var amount = 50;
-    state.balance = round2(state.balance + amount);
-    var tx = addTransaction({ type: 'deposit', title: 'Пополнение (USDT)', amount: amount, status: 'success', network: state.ui.depositNetwork === 'TON' ? 'TON' : 'TRC-20' });
-    /* This action is the provider callback: the notification appears only
-       after the incoming transfer is confirmed, never on a button press alone. */
-    pushNotification({
-      type: 'deposit',
-      title: 'Баланс пополнен на ' + rub(amount),
-      text: 'Провайдер подтвердил поступление ' + money(amount) + ' USDT. Операция #' + tx.id + '.',
-      link: '#/wallet'
-    });
-    saveState();
-    updateHeader();
-    render();
-    toast('Поступление подтверждено: +' + money(amount) + ' USDT', 'success');
   }
 
   function withdrawModal() {
@@ -7371,7 +7562,7 @@
     var next = auctionNextBid(a);
     if (!amount || amount < next) return fail('Ставка должна быть не ниже ' + money(next) + ' USDT');
     if (amount > Number(a.buyout)) return fail('Ставка выше выкупной цены. Используйте «Выкупить сейчас»');
-    if (state.balance < amount) return fail('Недостаточно средств: пополните баланс до ' + money(amount) + ' USDT');
+    if (state.balance < amount) return fail('Недостаточно средств на балансе: нужно ' + money(amount) + ' USDT');
     a.currentBid = amount;
     a.bids.unshift({ bidder: 'Вы', me: true, amount: amount, ts: Date.now() });
     saveState();
@@ -8472,6 +8663,24 @@
 
   function openPublishModal(editId, keepVideo) {
     if (guardAuth({ type: 'publish', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.sell)) return;
+    /* Every publish entry point goes through the document check first. */
+    if (verificationStatus() !== 'approved') {
+      var gateStatus = verificationStatus();
+      closeAllModals();
+      if (location.hash === '#/sell') {
+        render();
+        var gateRoot = $('#viewRoot');
+        if (gateRoot) {
+          gateRoot.classList.remove('route-enter');
+          void gateRoot.offsetWidth;
+          gateRoot.classList.add('route-enter');
+        }
+      } else {
+        navigateTo('#/sell');
+      }
+      if (gateStatus === 'none') toast('Подтвердите документы, чтобы размещать лоты', 'info');
+      return;
+    }
     if (!keepVideo) editingPublishLotId = editId || null;
     if (!keepVideo && !editId && state.publishDraft && state.publishDraft.editingId) state.publishDraft = null;
     var restored = !!state.publishDraft;
@@ -10194,25 +10403,6 @@
       case 'copy-link':
         copyText(el.getAttribute('data-link'), 'Ссылка скопирована');
         break;
-      case 'copy-address': {
-        var netKey = el.getAttribute('data-net') || state.ui.depositNetwork;
-        copyText(WALLET_ADDRESSES[netKey].full, 'Адрес ' + WALLET_ADDRESSES[netKey].label + ' скопирован');
-        break;
-      }
-      case 'deposit-network':
-        state.ui.depositNetwork = el.getAttribute('data-net');
-        saveState();
-        render();
-        break;
-      case 'check-deposit': {
-        if (el.disabled) break;
-        el.disabled = true;
-        el.innerHTML = '<span class="loader"></span> Проверяем сеть...';
-        setTimeout(function () {
-          checkDeposit();
-        }, 1000);
-        break;
-      }
       case 'open-withdraw':
         if (guardAuth({ href: '#/wallet' }, AUTH_GATE_COPY.account)) break;
         withdrawModal();
