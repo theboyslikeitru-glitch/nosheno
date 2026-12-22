@@ -13487,3 +13487,219 @@ html[data-theme="light"] .auth-login-reveal { background: #faf6fb; border-color:
   }
   .profile-settings-tab:nth-child(3) { flex-basis: 100%; }
 }
+
+/* ============================================================
+   Round 24 — gold premium cards, compact cards, hover media carousel
+   ============================================================ */
+
+/* Paid decoration: the catalog card mirrors the premium preview card. */
+.product-card.is-premium {
+  border-color: rgba(255, 196, 120, .58);
+  background:
+    radial-gradient(135% 120% at 8% 0%, rgba(255, 190, 105, .22), transparent 55%),
+    radial-gradient(120% 140% at 96% 100%, rgba(255, 111, 140, .13), transparent 62%),
+    linear-gradient(145deg, #241724 0%, #120d17 48%, #241317 100%);
+  background-size: 190% 190%, 190% 190%, 190% 190%;
+  box-shadow: 0 0 0 1px rgba(255, 214, 160, .26), 0 0 24px rgba(255, 168, 72, .18);
+  animation: premiumGoldShift 11s ease-in-out infinite alternate, premiumGoldGlow 4.6s ease-in-out infinite alternate;
+}
+@keyframes premiumGoldShift {
+  0% { background-position: 0% 0%, 100% 100%, 0% 0%; }
+  50% { background-position: 70% 25%, 30% 70%, 55% 40%; }
+  100% { background-position: 100% 20%, 0% 100%, 100% 100%; }
+}
+@keyframes premiumGoldGlow {
+  0% { box-shadow: 0 0 0 1px rgba(255, 214, 160, .24), 0 0 20px rgba(255, 168, 72, .14); }
+  100% { box-shadow: 0 0 0 1px rgba(255, 236, 202, .56), 0 0 36px rgba(255, 184, 82, .32); }
+}
+.product-card.is-premium::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 240, 205, .17) 45%, rgba(255, 210, 140, .08) 52%, transparent 66%);
+  transform: translateX(-130%);
+  animation: premiumShimmer 4.2s ease-in-out infinite;
+}
+.product-card.is-premium .product-title { color: #fff8ea; }
+.product-card.is-premium .product-title:hover { color: #ffe1a6; }
+.product-card.is-premium .seller-name { color: #d8c2a3; }
+.product-card.is-premium .seller-name:hover { color: #ffe1a6; }
+.product-card.is-premium .product-price { color: #ffe3b0; }
+.product-card.is-premium .product-price .cur { color: #e6c48f; }
+.product-card.is-premium .product-bottom { border-top-color: rgba(255, 205, 140, .18); }
+.product-card.is-premium .media-badges,
+.product-card.is-premium .media-bottom-badges { z-index: 3; }
+.product-card.is-premium .product-body { position: relative; z-index: 1; }
+
+html[data-theme="light"] .product-card.is-premium {
+  border-color: rgba(207, 151, 61, .55);
+  background:
+    radial-gradient(135% 120% at 8% 0%, rgba(255, 207, 128, .45), transparent 55%),
+    radial-gradient(120% 140% at 96% 100%, rgba(255, 176, 170, .28), transparent 62%),
+    linear-gradient(145deg, #fffdf8 0%, #fff7e8 48%, #fffaf2 100%);
+  box-shadow: 0 0 0 1px rgba(220, 176, 98, .25), 0 0 24px rgba(205, 154, 60, .12);
+}
+html[data-theme="light"] .product-card.is-premium .product-title { color: #2c2114; }
+html[data-theme="light"] .product-card.is-premium .product-title:hover { color: #a36a14; }
+html[data-theme="light"] .product-card.is-premium .seller-name { color: #7d6548; }
+html[data-theme="light"] .product-card.is-premium .product-price { color: #8a5a14; }
+html[data-theme="light"] .product-card.is-premium .product-price .cur { color: #9d7a45; }
+html[data-theme="light"] .product-card.is-premium .product-bottom { border-top-color: rgba(196, 146, 65, .2); }
+
+/* Compact card body: seller row and price sit closer together. */
+.product-body { padding: 13px 15px 14px; }
+.product-title-row { min-height: 42px; }
+.product-seller { margin-top: 7px; }
+.product-bottom { margin-top: 8px; padding-top: 8px; }
+
+/* Hover media carousel */
+.product-media[data-action="open-lot"] { cursor: pointer; }
+.product-media.has-card-media { touch-action: pan-y; }
+.product-media[data-action="open-lot"]:focus-visible { outline: 2px solid #ff5d9b; outline-offset: -3px; }
+.product-media.has-card-media.is-dragging { cursor: grabbing; }
+.card-media-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.card-media-track::-webkit-scrollbar { display: none; }
+.card-media-track { touch-action: pan-y; }
+.card-media-track.is-dragging { scroll-behavior: auto; cursor: grabbing; }
+.card-media-slide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #100d14;
+}
+.card-media-slide img,
+.card-media-slide video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.card-media-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  background: rgba(10, 8, 13, .62);
+  color: #fff;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity .24s ease, transform .24s ease, background .18s ease, border-color .18s ease;
+}
+.card-media-nav.prev { left: 10px; }
+.card-media-nav.next { right: 10px; }
+.card-media-nav:hover { background: rgba(255, 47, 120, .3); border-color: rgba(255, 126, 166, .55); }
+.product-card:hover .card-media-nav,
+.product-card:focus-within .card-media-nav,
+.product-media.is-dragging .card-media-nav {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.card-media-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  background: rgba(8, 7, 12, .46);
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity .24s ease, transform .24s ease;
+}
+.product-card:hover .card-media-dots,
+.product-card:focus-within .card-media-dots {
+  opacity: 1;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.card-media-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .38);
+  transition: width .24s ease, background .24s ease;
+}
+.card-media-dot.active { width: 15px; background: #ffd18e; box-shadow: 0 0 8px rgba(255, 190, 100, .55); }
+/* Dots own the bottom edge; wear/video pills slide up one row so nothing overlaps. */
+.product-media.has-card-media .media-bottom-badges { transition: bottom .24s ease; }
+.product-card:hover .product-media.has-card-media .media-bottom-badges,
+.product-card:focus-within .product-media.has-card-media .media-bottom-badges { bottom: 36px; }
+
+html[data-theme="light"] .card-media-nav { background: rgba(255, 255, 255, .84); color: #3a303f; border-color: rgba(40, 20, 38, .12); }
+html[data-theme="light"] .card-media-nav:hover { background: #fff0f5; border-color: #f2b3c9; color: #d01554; }
+html[data-theme="light"] .card-media-dots { background: rgba(255, 255, 255, .82); border-color: rgba(40, 20, 38, .1); }
+html[data-theme="light"] .card-media-dot { background: rgba(60, 40, 55, .3); }
+html[data-theme="light"] .card-media-dot.active { background: #c48a2c; box-shadow: 0 0 7px rgba(196, 138, 44, .35); }
+
+/* Keep the gold motion alive above the shared catalog entrance animation. */
+#viewRoot .product-card.is-premium {
+  animation: cardRise .48s cubic-bezier(.18, .9, .26, 1) backwards,
+    premiumGoldShift 11s ease-in-out infinite alternate,
+    premiumGoldGlow 4.6s ease-in-out infinite alternate;
+}
+
+@media (hover: none) {
+  .product-media.has-card-media .media-bottom-badges { bottom: 36px; }
+  .card-media-dots { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  .card-media-nav {
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    opacity: .9;
+    transform: none;
+    pointer-events: auto;
+  }
+  .card-media-nav.prev { left: 7px; }
+  .card-media-nav.next { right: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card.is-premium,
+  #viewRoot .product-card.is-premium { animation: none; }
+  .product-card.is-premium::after { animation: none; display: none; }
+  .card-media-track { scroll-behavior: auto; }
+}
+
+@media (max-width: 420px) {
+  /* Very narrow cards: keep the pill row just clear of the round arrows. */
+  .product-media.has-card-media .media-bottom-badges,
+  .product-card:hover .product-media.has-card-media .media-bottom-badges,
+  .product-card:focus-within .product-media.has-card-media .media-bottom-badges { bottom: 30px; }
+}
