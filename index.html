@@ -57,9 +57,27 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=30">
+  <link rel="preload" as="image" href="assets/auth-static.jpg" fetchpriority="high" media="(max-width: 900px)">
+  <link rel="stylesheet" href="styles.css?v=31">
 </head>
 <body>
+  <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
+    <div class="app-skeleton-bar"></div>
+    <div class="app-skeleton-head"><span class="app-skeleton-title skeleton-shimmer"></span><span class="app-skeleton-pill skeleton-shimmer"></span></div>
+    <div class="app-skeleton-grid">
+      <div class="app-skeleton-card"><div class="app-skeleton-media skeleton-shimmer"></div><div class="app-skeleton-line skeleton-shimmer"></div><div class="app-skeleton-line short skeleton-shimmer"></div></div>
+      <div class="app-skeleton-card"><div class="app-skeleton-media skeleton-shimmer"></div><div class="app-skeleton-line skeleton-shimmer"></div><div class="app-skeleton-line short skeleton-shimmer"></div></div>
+      <div class="app-skeleton-card"><div class="app-skeleton-media skeleton-shimmer"></div><div class="app-skeleton-line skeleton-shimmer"></div><div class="app-skeleton-line short skeleton-shimmer"></div></div>
+      <div class="app-skeleton-card"><div class="app-skeleton-media skeleton-shimmer"></div><div class="app-skeleton-line skeleton-shimmer"></div><div class="app-skeleton-line short skeleton-shimmer"></div></div>
+    </div>
+  </div>
+  <script>
+    /* Safety net: never leave the first-paint skeleton on top of the app. */
+    setTimeout(function () {
+      var el = document.getElementById('appSkeleton');
+      if (el) el.classList.add('is-hidden');
+    }, 2600);
+  </script>
   <header class="site-header" id="siteHeader">
     <div class="header-inner">
       <a class="brand" href="#/catalog" aria-label="NOSHENO — на главную">
@@ -181,6 +199,6 @@
   <div class="modal-root" id="modalRoot"></div>
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

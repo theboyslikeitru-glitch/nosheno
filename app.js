@@ -678,7 +678,26 @@
 
   function rub(n) {
     var value = Math.round((Number(n) || 0) * RUB_RATE);
-    return new Intl.NumberFormat('en-US').format(value) + ' ₽';
+    return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+  }
+
+  /* USD is only a small reference next to the rouble price. */
+  function usd(n) {
+    var v = Math.round((Number(n) || 0) * 100) / 100;
+    return '$' + new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
+      maximumFractionDigits: 2
+    }).format(v);
+  }
+
+  function rubFieldToUsdt(value) {
+    var n = Number(String(value == null ? '' : value).replace(/[^0-9]/g, ''));
+    return n > 0 ? round2(n / RUB_RATE) : 0;
+  }
+
+  function usdtToRubField(value) {
+    var n = Number(value) || 0;
+    return n > 0 ? String(Math.round(n * RUB_RATE)) : '';
   }
 
   function ratingToneClass(value) {
@@ -778,7 +797,7 @@
   function notificationIcon(type) {
     if (type === 'deposit') return 'wallet';
     if (type === 'withdraw') return 'upload';
-    if (type === 'verification') return 'shieldCheck';
+    if (type === 'verification') return 'checkCircle';
     if (type === 'order') return 'package';
     if (type === 'message') return 'message';
     return 'bell';
@@ -819,7 +838,7 @@
   function notificationListHtml() {
     var list = visibleNotifications();
     if (!list.length) {
-      return '<div class="notif-empty"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Пока нет новых уведомлений</strong><p>Здесь появятся подтверждения оплат, статусы заказов и результаты проверки.</p></div>';
+      return '<div class="notif-empty empty-stagger"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Нет новых уведомлений</strong><p>Здесь появятся подтверждения оплат, статусы заказов и результаты проверки.</p></div>';
     }
     return list.slice(0, 30).map(function (n) {
       return '<button type="button" class="notif-item' + (n.read ? '' : ' is-unread') + '" data-action="notif-open" data-id="' + esc(n.id) + '">' +
@@ -1122,13 +1141,24 @@
     }
   }
 
+  var TOAST_META = {
+    success: { icon: 'checkCircle', label: 'Готово' },
+    error: { icon: 'alert', label: 'Ошибка' },
+    warning: { icon: 'alert', label: 'Внимание' },
+    info: { icon: 'info', label: 'Информация' }
+  };
+
   function toast(message, type) {
     var root = $('#toastRoot');
     if (!root) return;
+    var kind = TOAST_META[type] ? type : 'success';
+    var meta = TOAST_META[kind];
     var el = document.createElement('div');
-    el.className = 'toast ' + (type || 'success');
-    var ic = type === 'error' ? 'alert' : (type === 'info' ? 'info' : 'checkCircle');
-    el.innerHTML = '<span class="toast-icon">' + icon(ic, 15) + '</span><span class="toast-text">' + esc(message) + '</span>';
+    el.className = 'toast is-' + kind;
+    el.setAttribute('role', kind === 'error' || kind === 'warning' ? 'alert' : 'status');
+    el.innerHTML = '<span class="toast-icon">' + icon(meta.icon, 15) + '</span>' +
+      '<span class="toast-copy"><span class="toast-label">' + meta.label + '</span>' +
+      '<span class="toast-text">' + esc(message) + '</span></span>';
     root.appendChild(el);
     setTimeout(function () {
       el.classList.add('out');
@@ -1842,7 +1872,7 @@
           '<div class="age-gate-icon">' + icon('lock', 28) + '</div>' +
           '<h1>Доступ закрыт</h1>' +
           '<p class="age-gate-lead">Доступ закрыт. Сервис предназначен для совершеннолетних</p>' +
-          '<div class="age-gate-foot">' + icon('shieldCheck', 13) + 'Это ограничение сохраняется на этом устройстве</div>' +
+          '<div class="age-gate-foot">' + icon('checkCircle', 13) + 'Это ограничение сохраняется на этом устройстве</div>' +
         '</section>' +
       '</main>';
       return;
@@ -1851,7 +1881,7 @@
       '<div class="age-gate-glow"></div>' +
       '<section class="age-gate-card">' +
         '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
-        '<div class="age-gate-icon">' + icon('shieldCheck', 30) + '</div>' +
+        '<div class="age-gate-icon">' + icon('checkCircle', 30) + '</div>' +
         '<div class="age-gate-kicker">Приватный P2P-маркетплейс</div>' +
         '<h1>Площадка предназначена только для совершеннолетних</h1>' +
         '<p class="age-gate-lead">Подтверди, что тебе уже исполнилось 18 лет, чтобы продолжить.</p>' +
@@ -2523,15 +2553,9 @@
   }
 
   function authMediaShuffled() {
-    if (!authMediaOrder) {
-      authMediaOrder = AUTH_MEDIA.slice();
-      for (var i = authMediaOrder.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = authMediaOrder[i];
-        authMediaOrder[i] = authMediaOrder[j];
-        authMediaOrder[j] = tmp;
-      }
-    }
+    /* A fixed order keeps the first frame deterministic: the lightest photo
+       is preloaded in <head>, so the auth page paints complete on phones. */
+    if (!authMediaOrder) authMediaOrder = AUTH_MEDIA.slice();
     return authMediaOrder;
   }
 
@@ -2592,6 +2616,7 @@
 
   function startAuthSlider() {
     stopAuthSlider();
+    if (document.querySelector('.auth-slides--static')) return;
     if (!document.querySelector('.auth-slide')) return;
     setAuthSlide(0);
   }
@@ -2766,11 +2791,12 @@
 
   function renderAuthVisual() {
     var media = authMediaShuffled();
+    var compact = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
     var slides = media.map(function (shot, i) {
       var active = i === 0 ? ' is-active' : '';
       if (shot.type === 'video') {
         return '<div class="auth-slide auth-slide--video' + active + '" data-duration="' + (shot.duration || '') + '">' +
-          '<video class="auth-slide-video" src="' + shot.src + '" muted playsinline preload="metadata" aria-hidden="true"></video>' +
+          '<video class="auth-slide-video" src="' + shot.src + '" muted playsinline preload="none" aria-hidden="true"></video>' +
         '</div>';
       }
       return '<div class="auth-slide auth-slide--image' + active + '">' +
@@ -2780,23 +2806,24 @@
     var bars = media.map(function (_, i) {
       return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
     }).join('');
-    return '<section class="auth-visual" aria-label="О площадке">' +
-      '<div class="auth-slides">' + slides + '</div>' +
+    var staticVisual = '<div class="auth-slides auth-slides--static"><div class="auth-slide is-active"><img class="auth-slide-static" src="assets/auth-static.jpg" alt="" width="720" height="960" fetchpriority="high" decoding="sync"></div></div>';
+    return '<section class="auth-visual' + (compact ? ' auth-visual--static' : '') + '" aria-label="О площадке">' +
+      (compact ? staticVisual : '<div class="auth-slides">' + slides + '</div>') +
       '<div class="auth-visual-shade"></div>' +
       '<div class="auth-brand">' + authLogoMarkup() +
         '<span class="auth-brand-tag">P2P • ESCROW • 18+</span>' +
       '</div>' +
       '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Оплата через НОШЕНО • 18+</div>' +
-      '<div class="auth-promo">' +
+      (compact ? '' : '<div class="auth-promo">' +
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
         '<h1>Приватный маркетплейс<br>с <em>оплатой через НОШЕНО</em></h1>' +
         '<div class="auth-benefits">' +
-          '<div class="auth-benefit">' + icon('shieldCheck', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
+          '<div class="auth-benefit">' + icon('checkCircle', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
           '<div class="auth-benefit">' + icon('truck', 17) + '<span>Доставка<br><b>по всей России</b></span></div>' +
         '</div>' +
         '<div class="auth-slide-bars">' + bars + '</div>' +
-      '</div>' +
+      '</div>') +
     '</section>';
   }
 
@@ -2883,6 +2910,7 @@
       '<button type="submit" class="auth-submit auth-submit--arrow' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
         (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Зарегистрироваться ' + icon('arrowRight', 15)) +
       '</button>' +
+      '<button type="button" class="auth-transfer-link" data-action="account-import">' + icon('download', 14) + 'Уже есть аккаунт на другом устройстве?</button>' +
     '</form>';
   }
 
@@ -2931,7 +2959,7 @@
       '<span class="auth-method-copy"><b>Анонимная регистрация</b><small>Никнейм и пароль. Email по желанию, телефон и паспорт не нужны.</small></span>' +
       '<span class="auth-quick-arrow">' + icon('arrowRight', 15) + '</span>' +
     '</button>' +
-    '<p class="auth-method-note">' + icon('shieldCheck', 12) + 'Резервный ключ выдадим после создания аккаунта.</p>';
+    '<p class="auth-method-note">' + icon('checkCircle', 12) + 'Резервный ключ выдадим после создания аккаунта.</p>';
   }
 
   function renderAuthLoginForm() {
@@ -2963,6 +2991,7 @@
       '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
         (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти ' + icon('arrowRight', 15)) +
       '</button>' +
+      '<button type="button" class="auth-transfer-link" data-action="account-import">' + icon('download', 14) + 'Перенести аккаунт с другого устройства</button>' +
     '</form>';
   }
 
@@ -3271,7 +3300,7 @@
     pendingRegistrationAge = callback || null;
     openModal('<div class="registration-age-ref">' +
         '<button type="button" class="registration-age-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button>' +
-        '<div class="registration-age-badge">' + icon('shieldCheck', 46) + '</div>' +
+        '<div class="registration-age-badge">' + icon('checkCircle', 46) + '</div>' +
         '<h2 class="registration-age-title">Подтвердите возраст</h2>' +
         '<p class="registration-age-sub">Это подтверждение нужно при регистрации<br>каждого нового аккаунта.</p>' +
         '<form data-form="registration-age" novalidate>' +
@@ -3445,7 +3474,7 @@
       if (sameNickname || sameEmail) target = ensureActiveAccountRecord();
     }
     if (!target) {
-      authError('Аккаунт не найден. Создайте новый — это займёт минуту.');
+      authError('Аккаунт не найден на этом устройстве. Перенесите его с прежнего устройства или создайте новый.');
       return;
     }
     /* Switch to the selected account before checking its password and attempts. */
@@ -3461,7 +3490,7 @@
       return;
     }
     if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден. Создайте новый — это займёт минуту.');
+      authError('Аккаунт не найден на этом устройстве. Перенесите его с прежнего устройства или создайте новый.');
       return;
     }
     if (!state.auth.passwordHash) {
@@ -3604,7 +3633,7 @@
       ? '<div class="auth-ton-visual"><img src="assets/qr-ton.svg" alt="QR для подключения TON-кошелька" width="156" height="156"><div class="auth-ton-copy"><span class="auth-quick-icon is-ton">' + icon('ton', 18) + '</span><b>Подключите кошелёк</b><small>Отсканируйте QR в Tonkeeper или нажмите кнопку ниже. Подпись не требует перевода средств.</small></div></div>'
       : '<div class="auth-telegram-visual"><span class="auth-quick-icon is-telegram">' + icon('telegram', 24) + '</span><div><b>Откройте @nosheno_bot</b><small>Отправьте команду /login, введите код из ответа бота и вернитесь на сайт.</small></div></div>';
     var codeField = method === 'telegram'
-      ? '<div class="auth-field"><label class="auth-label" for="authQuickCode">Код из Telegram</label><div class="auth-input-wrap">' + icon('shieldCheck', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authQuickCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></div><div class="auth-hint">Демо-режим: подойдёт любой 6-значный код.</div></div>'
+      ? '<div class="auth-field"><label class="auth-label" for="authQuickCode">Код из Telegram</label><div class="auth-input-wrap">' + icon('checkCircle', 16, 'auth-input-icon') + '<input class="auth-input auth-mono auth-code" id="authQuickCode" name="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></div><div class="auth-hint">Демо-режим: подойдёт любой 6-значный код.</div></div>'
       : '';
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + title + '</div><div class="modal-sub">' + sub + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="auth-quick" data-method="' + method + '" novalidate><div class="modal-body auth-quick-modal-body">' +
@@ -3724,13 +3753,127 @@
     }
   }
 
+  function accountBackupPayload() {
+    var rec = ensureActiveAccountRecord();
+    if (!rec) return null;
+    var snap = null;
+    try {
+      var raw = localStorage.getItem(ACCOUNT_STATE_PREFIX + rec.id);
+      if (raw) snap = JSON.parse(raw);
+    } catch (e) { snap = null; }
+    if (!snap) return null;
+    rec.lastActiveAt = Date.now();
+    return { app: 'nosheno', type: 'account-backup', v: 1, exportedAt: Date.now(), record: rec, snapshot: snap };
+  }
+
+  function accountBackupCode(payload) {
+    var json = JSON.stringify(payload);
+    return btoa(unescape(encodeURIComponent(json)));
+  }
+
+  function downloadAccountBackup() {
+    var payload = accountBackupPayload();
+    if (!payload) { toast('Не удалось собрать копию аккаунта', 'error'); return; }
+    var name = 'nosheno-' + String(payload.record.nickname || 'account').replace(/[^a-z0-9_-]/gi, '') + '.nosheno.json';
+    try {
+      var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      toast('Копия аккаунта скачана', 'success');
+    } catch (e) {
+      toast('Браузер не разрешил скачать файл', 'error');
+    }
+  }
+
+  function openAccountExportModal() {
+    var payload = accountBackupPayload();
+    if (!payload) { toast('Сначала войдите в аккаунт', 'error'); return; }
+    var code = accountBackupCode(payload);
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Другое устройство</div><div class="modal-title">Копия аккаунта</div><div class="modal-sub">Перенесите профиль, лоты и заказы на телефон или другой браузер</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body account-transfer-body">' +
+        '<div class="account-transfer-note">' + icon('lock', 16) + '<span>В копии есть ключ доступа к аккаунту. Передавайте файл только себе и удалите его после переноса.</span></div>' +
+        '<button type="button" class="btn btn-primary btn-block" data-action="account-export-download">' + icon('download', 15) + 'Скачать файл копии</button>' +
+        '<label class="auth-label" for="accountExportCode">Или скопируйте код переноса</label>' +
+        '<textarea class="account-transfer-code" id="accountExportCode" readonly rows="4">' + esc(code) + '</textarea>' +
+        '<button type="button" class="btn btn-secondary btn-block" data-action="account-export-copy">' + icon('copy', 14) + 'Скопировать код</button>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>', { className: 'account-transfer-modal' });
+  }
+
+  function openAccountImportModal() {
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Вход на новом устройстве</div><div class="modal-title">Перенести аккаунт</div><div class="modal-sub">Загрузите файл копии или вставьте код с прежнего устройства</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body account-transfer-body">' +
+        '<label class="account-transfer-drop" for="accountImportFile">' + icon('upload', 22) + '<b>Выбрать файл .nosheno.json</b><span>Файл создаётся в профиле на старом устройстве</span></label>' +
+        '<input type="file" id="accountImportFile" accept=".json,.nosheno,application/json" class="account-transfer-file">' +
+        '<div class="account-transfer-or"><span>или</span></div>' +
+        '<label class="auth-label" for="accountImportCode">Код переноса</label>' +
+        '<textarea class="account-transfer-code" id="accountImportCode" rows="4" placeholder="Вставьте код, который показан на старом устройстве"></textarea>' +
+        '<div class="modal-error" id="accountImportError"></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="account-import-submit">' + icon('arrowRight', 14) + 'Перенести аккаунт</button></div>', { className: 'account-transfer-modal' });
+    var file = $('#accountImportFile');
+    if (file) file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () { applyAccountImport(String(reader.result || '')); };
+      reader.onerror = function () { showAccountImportError('Не удалось прочитать файл'); };
+      reader.readAsText(f);
+    });
+  }
+
+  function showAccountImportError(message) {
+    var box = $('#accountImportError');
+    if (box) { box.textContent = message; box.classList.add('is-show'); }
+  }
+
+  function applyAccountImport(raw) {
+    var text = String(raw || '').trim();
+    if (!text) { showAccountImportError('Вставьте код переноса или выберите файл'); return false; }
+    var data = null;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      try { data = JSON.parse(decodeURIComponent(escape(atob(text)))); } catch (e2) { data = null; }
+    }
+    if (!data || data.app !== 'nosheno' || data.type !== 'account-backup' || !data.record || !data.record.id || !data.record.nickname || !data.snapshot) {
+      showAccountImportError('Это не копия аккаунта НОШЕНО');
+      return false;
+    }
+    var rec = data.record;
+    rec.nickname = String(rec.nickname || '').trim();
+    rec.id = String(rec.id);
+    if (!rec.nickname || !rec.id) { showAccountImportError('В копии нет никнейма аккаунта'); return false; }
+    var list = loadAccountIndex().filter(function (item) {
+      return String(item.id) !== rec.id && String(item.nickname || '').toLowerCase() !== rec.nickname.toLowerCase();
+    });
+    list.push(rec);
+    saveAccountIndex(list);
+    try {
+      localStorage.setItem(ACCOUNT_STATE_PREFIX + rec.id, JSON.stringify(normalizeState(data.snapshot)));
+    } catch (e) {
+      showAccountImportError('Не хватает места в хранилище браузера');
+      return false;
+    }
+    if (!loadAccountState(rec)) { showAccountImportError('Не удалось загрузить аккаунт'); return false; }
+    closeAllModals();
+    completeAuthEntry('Аккаунт «' + rec.nickname + '» перенесён на это устройство');
+    return true;
+  }
+
   function openLogoutModal() {
     var returnNote = state.auth.passwordHash
       ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ.'
       : 'В этом аккаунте нет пароля. Вернуться можно через Telegram или TON.';
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Выйти из аккаунта?</div><div class="modal-sub">Корзина и сохранённые лоты останутся на этом устройстве</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div>' +
-      '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Остаться</button><button type="button" class="btn btn-primary" data-action="confirm-logout">' + icon('logout', 14) + 'Выйти</button></div></div>', { narrow: true });
+      '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Остаться</button><button type="button" class="btn btn-primary" data-action="confirm-logout">' + icon('logout', 14) + 'Выйти</button></div>', { narrow: true });
   }
 
   function authLogout() {
@@ -3759,8 +3902,9 @@
         '<div class="auth-empty-note is-danger">' + icon('alert', 20) + '<span>Это необратимо. Профиль, чаты, корзина и платёжные данные будут стёрты. Секретный ключ перестанет работать.</span></div>' +
         '<div class="auth-field"><label class="auth-label" for="deleteAccountConfirm">Введите <b>' + esc(state.user.nickname) + '</b>, чтобы подтвердить</label><div class="auth-input-wrap">' + icon('user', 16, 'auth-input-icon') + '<input class="auth-input" id="deleteAccountConfirm" name="confirm" autocomplete="off" placeholder="' + esc(state.user.nickname) + '"></div></div>' +
         '<div class="auth-quick-error" id="deleteAccountError" role="alert"></div>' +
-        '<div class="auth-delete-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">' + icon('trash', 14) + 'Удалить аккаунт</button></div>' +
-      '</div></form>', { narrow: true, className: 'auth-delete-modal' });
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-danger-outline">' + icon('trash', 14) + 'Удалить аккаунт</button></div>' +
+      '</form>', { narrow: true, className: 'auth-delete-modal' });
   }
 
   function cleanAccountState() {
@@ -4092,11 +4236,11 @@
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, USDT</div>' +
+          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, ₽</div>' +
           '<div class="price-range">' +
-            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="0" data-filter-price="min" value="' + esc(filters.priceMin || '') + '"></label>' +
+            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="0" step="100" placeholder="0" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"></label>' +
             '<span class="price-range-sep">—</span>' +
-            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="0" step="1" placeholder="10 000" data-filter-price="max" value="' + esc(filters.priceMax || '') + '"></label>' +
+            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="0" step="100" placeholder="10 000" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"></label>' +
           '</div>' +
         '</div>' +
         '<div class="filter-group">' +
@@ -4119,7 +4263,7 @@
     var title = lot ? lot.title : 'Объявление недоступно';
     var status = statusOverride || (lot ? profileStatusLabel(lot) : 'Снято с продажи');
     var img = lot ? lotImages(lot)[0] : placeholderImage();
-    var priceHtml = lot ? '<span class="product-price">' + money(lot.price) + ' <span class="cur">USDT</span></span>' : '<span class="product-price stale-price">—</span>';
+    var priceHtml = lot ? '<span class="product-price">' + rub(lot.price) + '</span><span class="product-price-usd">≈ ' + usd(lot.price) + '</span>' : '<span class="product-price stale-price">—</span>';
     return '' +
       '<article class="product-card is-stale" data-lot-card="' + esc(lot ? lot.id : '') + '" aria-disabled="true">' +
         '<div class="product-media">' +
@@ -4163,7 +4307,7 @@
       return '<div class="card-media-slide is-video">' +
         '<video class="product-card-video" src="' + esc(item.src) + '"' +
           (item.poster ? ' poster="' + esc(item.poster) + '"' : '') +
-          ' muted loop playsinline preload="metadata"' + (item.autoplay ? ' autoplay' : '') + '></video>' +
+          ' muted loop playsinline disablepictureinpicture preload="none"></video>' +
       '</div>';
     }
     return '<div class="card-media-slide"><img src="' + esc(item.src) + '" alt="' + esc(lot.title) + '" loading="lazy" draggable="false"></div>';
@@ -4185,8 +4329,11 @@
       if (i === index) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
     });
+    var rect = media.getBoundingClientRect();
+    var onScreen = rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
     $$('video', track).forEach(function (video, i) {
-      if (i === index) {
+      if (i === index && onScreen) {
+        if (video.preload === 'none') video.preload = 'auto';
         if (video.paused) {
           var playing = video.play();
           if (playing && playing.catch) playing.catch(function () {});
@@ -4218,7 +4365,85 @@
     tabs.classList.toggle('has-more-right', maxScroll - left > 2);
   }
 
+  var cardVideoObserver = null;
+
+  function initCardVideoAutoplay() {
+    var videos = $$('.product-card-video');
+    if (!videos.length) return;
+    if (!('IntersectionObserver' in window)) {
+      videos.forEach(function (video) { video.preload = 'auto'; video.muted = true; });
+      return;
+    }
+    if (!cardVideoObserver) {
+      cardVideoObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var video = entry.target;
+          if (!video.isConnected) { cardVideoObserver.unobserve(video); return; }
+          if (!entry.isIntersecting) {
+            if (!video.paused) video.pause();
+            return;
+          }
+          /* Load only the clip approaching the viewport, never the whole feed. */
+          if (video.preload === 'none') video.preload = 'auto';
+          if (video.readyState === 0) {
+            try { video.load(); } catch (e) {}
+          }
+          var slide = video.closest('.card-media-slide');
+          if (slide) {
+            var track = slide.parentElement;
+            var index = Array.prototype.indexOf.call(track.children, slide);
+            if (index !== cardMediaIndex(track)) return;
+          }
+          if (entry.intersectionRatio < 0.35) return;
+          video.muted = true;
+          var playing = video.play();
+          if (playing && playing.catch) playing.catch(function () {});
+        });
+      }, { rootMargin: '220px 0px', threshold: [0, 0.35, 0.6] });
+    }
+    videos.forEach(function (video) {
+      if (video._cardAutoplayBound) return;
+      video._cardAutoplayBound = true;
+      video.muted = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      cardVideoObserver.observe(video);
+    });
+  }
+
+  function initMediaLoadingStates() {
+    $$('.product-media').forEach(function (media) {
+      if (media._loaderBound) return;
+      media._loaderBound = true;
+      media.classList.add('has-media-loader');
+      var firstSlide = media.querySelector('.card-media-slide') || media;
+      var assets = $$('img, video', firstSlide);
+      var pending = assets.length;
+      function done() {
+        pending -= 1;
+        if (pending <= 0) media.classList.add('is-media-ready');
+      }
+      if (!pending) { media.classList.add('is-media-ready'); return; }
+      assets.forEach(function (asset) {
+        if (asset.tagName === 'IMG') {
+          if (asset.complete && asset.naturalWidth) done();
+          else {
+            asset.addEventListener('load', done, { once: true });
+            asset.addEventListener('error', done, { once: true });
+          }
+        } else if (asset.readyState >= 2) {
+          done();
+        } else {
+          asset.addEventListener('loadeddata', done, { once: true });
+          asset.addEventListener('error', done, { once: true });
+        }
+      });
+    });
+  }
+
   function initCardMediaCarousels() {
+    initCardVideoAutoplay();
+    initMediaLoadingStates();
     $$('.product-media[data-card-media]').forEach(function (media) {
       if (media._mediaBound) return;
       var track = media.querySelector('.card-media-track');
@@ -4330,7 +4555,7 @@
       : (firstItem.type === 'video'
         ? '<video class="product-card-video" src="' + esc(firstItem.src) + '"' +
           (firstItem.poster ? ' poster="' + esc(firstItem.poster) + '"' : '') +
-          ' muted loop playsinline preload="metadata"' + (firstItem.autoplay ? ' autoplay' : '') + '></video>'
+          ' muted loop playsinline disablepictureinpicture preload="none"></video>'
         : '<img src="' + esc(firstItem.src) + '" alt="' + esc(lot.title) + '" loading="lazy" draggable="false">');
     var mediaControls = '';
     if (carousel) {
@@ -4386,10 +4611,10 @@
             '<span class="product-rating rating-tone' + ratingToneClass(lot.rating) + '">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
           '</div>' +
           '<div class="product-bottom">' +
-            '<div class="product-price-wrap"><span class="product-price" data-preview-price>' + money(lot.price) + ' <span class="cur">USDT</span></span><span class="product-price-rub" data-preview-rub>≈ ' + rub(lot.price) + '</span></div>' +
+            '<div class="product-price-wrap"><span class="product-price" data-preview-price>' + rub(lot.price) + '</span><span class="product-price-usd" data-preview-rub>≈ ' + usd(lot.price) + '</span></div>' +
             '<div class="cart-btn-wrap">' + cartHtml + '</div>' +
           '</div>' +
-          (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + esc(lotStatusLabel(lot)) + '</span></div>' : '') +
+          (owner ? '<div class="owner-card-stats"><span title="Уникальные открытия карточки за 24 часа">' + icon('eye', 12) + views + '</span><span>' + icon('heart', 12) + favs + '</span><span class="owner-card-status">' + profileStatusBadge(lot) + '</span></div>' : '') +
         '</div>' +
       '</article>';
   }
@@ -4515,9 +4740,9 @@
     if (!hasAnyLots) {
       content = '' +
         '<div class="catalog-empty-stack">' +
-          '<div class="empty-state">' +
+          '<div class="empty-state empty-stagger">' +
             '<div class="empty-orbit">' + icon('sparkles', 34) + '</div>' +
-            '<h2 class="empty-title">Витрина пока пуста</h2>' +
+            '<h2 class="empty-title">Объявлений пока нет</h2>' +
             '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
             '<div class="empty-actions">' +
               '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
@@ -4633,7 +4858,7 @@
           '<span class="option-icon">' + icon('sparkles', 16) + '</span>' +
           '<div class="option-text">' +
             '<div class="option-name">' + esc(opt.title) + '</div>' +
-            '<div class="option-price">+ ' + money(opt.price) + ' USDT</div>' +
+            '<div class="option-price">+ ' + rub(opt.price) + '</div>' +
           '</div>' +
           '<label class="switch">' +
             '<input type="checkbox" data-option="paid" data-paid-index="' + i + '" data-price="' + esc(opt.price) + '">' +
@@ -4645,7 +4870,7 @@
       { icon: 'clock', label: 'Срок носки', value: wearLabel(lot.wear) },
       { icon: 'perfume', label: 'Аромат', value: scentLabel(lot.scent) },
       { icon: 'package', label: 'Категория', value: category + (sub ? ' · ' + sub : '') },
-      { icon: 'shieldCheck', label: 'Состояние', value: 'Отличное, проверено продавцом' },
+      { icon: 'checkCircle', label: 'Состояние', value: 'Отличное, проверено продавцом' },
       { icon: 'truck', label: 'Доставка', value: 'Анонимно · СДЭК / Ozon' }
     ].map(function (d) {
       return '<div class="ref-detail-row"><span class="ref-detail-icon">' + icon(d.icon, 14) + '</span><span class="ref-detail-label">' + d.label + '</span><span class="ref-detail-value">' + esc(d.value) + '</span></div>';
@@ -4671,7 +4896,7 @@
             '<div class="gallery-main ref-gallery-stage" data-action="gallery-open" role="button" tabindex="0" aria-label="Открыть медиа на весь экран">' +
               '<img id="galleryMainImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
               (videoSrc ? '<video id="galleryMainVideo" class="gallery-main-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline preload="metadata"' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
-              '<span class="ref-age-chip">18+</span>' +
+              '<span class="ref-age-chip status-badge status-age">18+</span>' +
               '<div class="ref-gallery-tools"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + mediaCount + '</span><button type="button" class="ref-gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 16) + '</button></div>' +
               '<button type="button" class="ref-gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 22) + '</button>' +
               '<button type="button" class="ref-gallery-nav next" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 22) + '</button>' +
@@ -4701,9 +4926,9 @@
 
             (chipItems.length ? '<div class="ref-chips">' + chipItems.map(function (t) { return '<span class="ref-chip">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
 
-            '<div class="ref-price-line"><strong class="ref-price-main">' + money(lot.price) + ' <span>USDT</span></strong><span class="ref-price-rub">≈ ' + rub(lot.price) + '</span></div>' +
+            '<div class="ref-price-line"><strong class="ref-price-main">' + rub(lot.price) + '</strong><span class="ref-price-usd">≈ ' + usd(lot.price) + '</span></div>' +
 
-            '<div class="ref-safe-line">' + icon('shieldCheck', 15) + '<span>Оплата через НОШЕНО, средства на платформе</span><span class="ref-info-dot" title="Площадка принимает и хранит деньги до завершения сделки.">?</span></div>' +
+            '<div class="ref-safe-line">' + icon('checkCircle', 15) + '<span>Оплата через НОШЕНО, средства на платформе</span><span class="ref-info-dot" title="Площадка принимает и хранит деньги до завершения сделки.">?</span></div>' +
 
             '<hr class="ref-divider">' +
             '<div class="product-desc ref-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
@@ -4713,13 +4938,13 @@
           '<aside class="ref-aside">' +
             '<div class="ref-config-card">' +
               '<div class="ref-config-title">' + icon('package', 17) + '<span>Параметры лота</span></div>' +
-              '<div class="ref-sum-row"><span>Цена товара</span><strong id="sumBase">' + money(lot.price) + ' USDT</strong></div>' +
-              '<div class="ref-sum-row"><span>Доп. опции</span><strong id="sumOptions">0.00 USDT</strong></div>' +
+              '<div class="ref-sum-row"><span>Цена товара</span><strong id="sumBase">' + rub(lot.price) + '</strong></div>' +
+              '<div class="ref-sum-row"><span>Доп. опции</span><strong id="sumOptions">0 ₽</strong></div>' +
               (optionRows ? '<div class="ref-options" id="optionList">' + optionRows + '</div>' : '') +
               '<div class="ref-sum-total">' +
                 '<span class="ref-sum-label">Итого</span>' +
-                '<div class="ref-total-line"><strong id="sumTotal">' + money(lot.price) + '</strong><span>USDT</span></div>' +
-                '<small class="ref-total-rub">≈ ' + rub(lot.price) + '</small>' +
+                '<div class="ref-total-line"><strong id="sumTotal">' + rub(lot.price) + '</strong></div>' +
+                '<small class="ref-total-usd" id="sumTotalUsd">≈ ' + usd(lot.price) + '</small>' +
               '</div>' +
               (ownLot
                 ? '<a class="ref-order-btn is-owner" href="#/profile">' + icon('settings', 16) + 'Перейти в профиль</a>'
@@ -4804,19 +5029,21 @@
     var sumOptions = $('#sumOptions');
     var total = $('#sumTotal');
     var prev = productTotalsAnim.lotId === lotId ? productTotalsAnim : null;
-    baseEl.textContent = money(base) + ' USDT';
+    baseEl.textContent = rub(base);
+    var totalUsd = $('#sumTotalUsd');
+    if (totalUsd) totalUsd.textContent = '≈ ' + usd(base + extras);
     if (animate && prev) {
       animateNumber(sumOptions, prev.extras, extras, function (v) {
-        return (v > 0.004 ? '+ ' : '') + money(v) + ' USDT';
+        return (v > 0.004 ? '+ ' : '') + rub(v);
       }, 430);
-      animateNumber(total, prev.total, base + extras, function (v) { return money(v); }, 520);
+      animateNumber(total, prev.total, base + extras, function (v) { return rub(v); }, 520);
       total.classList.remove('burst');
       void total.offsetWidth;
       total.classList.add('burst');
       setTimeout(function () { total.classList.remove('burst'); }, 620);
     } else {
-      sumOptions.textContent = (extras > 0 ? '+ ' : '') + money(extras) + ' USDT';
-      total.textContent = money(base + extras);
+      sumOptions.textContent = (extras > 0 ? '+ ' : '') + rub(extras);
+      total.textContent = rub(base + extras);
     }
     productTotalsAnim = { lotId: lotId, total: base + extras, extras: extras };
   }
@@ -5079,10 +5306,10 @@
     var count = entries.length;
     var content = count
       ? '<div class="product-grid favorites-grid">' + cards + '</div>'
-      : '<div class="empty-state">' +
+      : '<div class="empty-state empty-stagger">' +
           '<div class="empty-cat">' + sadCatIllustration() + '</div>' +
-          '<h2 class="empty-title">Тут пока пусто…</h2>' +
-          '<p class="empty-text">Нажимай на сердечко у товара, чтобы сохранить его здесь.</p>' +
+          '<h2 class="empty-title">Нет избранных</h2>' +
+          '<p class="empty-text">Нажмите на сердечко у товара, чтобы сохранить его здесь.</p>' +
           '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
         '</div>';
 
@@ -5131,8 +5358,13 @@
     var total = round2(items.reduce(function (sum, it) { return sum + it.price * it.qty; }, 0));
     var body = '';
     if (!items.length) {
-      body = '<div class="empty-state compact">' +
-        '<div class="empty-orbit">' + icon('cart', 26) + '</div>' +
+      body = '<div class="empty-state compact empty-stagger cart-empty">' +
+        '<div class="empty-orbit empty-orbit--icons">' +
+          '<span class="empty-orbit-main">' + icon('cart', 26) + '</span>' +
+          '<span class="empty-orbit-mini is-1">' + icon('tag', 13) + '</span>' +
+          '<span class="empty-orbit-mini is-2">' + icon('heart', 13) + '</span>' +
+          '<span class="empty-orbit-mini is-3">' + icon('package', 13) + '</span>' +
+        '</div>' +
         '<h2 class="empty-title">Корзина пуста</h2>' +
         '<p class="empty-text">Добавьте товары из каталога, чтобы оформить заказ.</p>' +
         '<div class="empty-actions"><a class="btn btn-secondary" href="#/catalog" data-action="close-modal">В каталог</a></div>' +
@@ -5144,7 +5376,7 @@
           '<div class="cart-info">' +
             '<div class="cart-title">' + esc(item.lot.title) + '</div>' +
             '<div class="cart-meta">' + esc(item.seller.name) + (optionsText(item.options, item.lot) ? ' · ' + esc(optionsText(item.options, item.lot)) : '') + '</div>' +
-            '<div class="cart-price">' + money(item.price * item.qty) + ' USDT</div>' +
+            '<div class="cart-price">' + rub(item.price * item.qty) + '<span class="cart-price-usd">≈ ' + usd(item.price * item.qty) + '</span></div>' +
           '</div>' +
           '<button type="button" class="cart-remove" data-action="remove-cart" data-id="' + esc(item.lot.id) + '" aria-label="Удалить">' + icon('trash', 15) + '</button>' +
         '</div>';
@@ -5156,7 +5388,7 @@
       '<div class="drawer-body">' + body + '</div>' +
       (items.length ? '<div class="drawer-foot">' +
         '<div class="cart-total-line"><span>Товары</span><span>' + items.length + ' шт.</span></div>' +
-        '<div class="drawer-total"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
+        '<div class="drawer-total"><span>Итого</span><strong>' + rub(total) + '</strong><small>≈ ' + usd(total) + '</small></div>' +
         '<button type="button" class="btn btn-primary btn-block btn-lg" data-action="checkout-cart">' + icon('cart', 16) + 'Оформить заказ</button>' +
         '<div class="drawer-note">' + icon('alert', 11) + 'Финальная стоимость может измениться после уточнения деталей доставки</div>' +
       '</div>' : '') +
@@ -5214,7 +5446,7 @@
         '<button type="button" class="age-confirm-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 21) + '</button>' +
       '</div>' +
       '<form data-form="purchase-age" novalidate><div class="age-confirm-body">' +
-        '<div class="age-confirm-icon">' + icon('shieldCheck', 46) + '</div>' +
+        '<div class="age-confirm-icon">' + icon('checkCircle', 46) + '</div>' +
         '<div class="auth-consent age-confirm-consent">' +
           '<label class="auth-consent-check" for="purchaseAgeConsent">' +
             '<input type="checkbox" id="purchaseAgeConsent" data-auth-consent="purchaseAgeConsent" aria-label="Подтверждаю, что мне исполнилось 18 лет">' +
@@ -5309,7 +5541,7 @@
         '<img src="' + esc(safeImage(it.image)) + '" alt="">' +
         '<div class="checkout-item-main"><div class="checkout-item-title">' + esc(it.title) + '</div>' +
         '<div class="checkout-item-sub">' + meta.join(' · ') + '</div></div>' +
-        '<div class="checkout-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
+        '<div class="checkout-item-price">' + rub(it.price * it.qty) + '<small>≈ ' + usd(it.price * it.qty) + '</small></div>' +
       '</div>';
     }).join('');
 
@@ -5337,22 +5569,22 @@
             '<div class="checkout-hint">' + icon('info', 17) + '<span>Анонимная отправка · получатель не видит данные продавца</span></div>' +
           '</section>' +
           '<div class="checkout-receipt">' +
-            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('tag', 22) + '</span><span class="checkout-receipt-label">Товары</span><strong class="checkout-receipt-value">' + money(total) + ' USDT</strong></div>' +
+            '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('tag', 22) + '</span><span class="checkout-receipt-label">Товары</span><strong class="checkout-receipt-value">' + rub(total) + '</strong></div>' +
             '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('truck', 22) + '</span><span class="checkout-receipt-label">Доставка</span><strong class="checkout-receipt-value">Бесплатно</strong></div>' +
             '<div class="checkout-receipt-row"><span class="checkout-receipt-icon">' + icon('percent', 22) + '</span><span class="checkout-receipt-label">Комиссия сервиса</span><strong class="checkout-receipt-value checkout-receipt-muted">10% · оплачивает продавец</strong></div>' +
             '<div class="checkout-receipt-divider"></div>' +
-            '<div class="checkout-total-row"><span>Итого</span><strong>' + money(total) + ' USDT</strong></div>' +
+            '<div class="checkout-total-row"><span>Итого<small>≈ ' + usd(total) + '</small></span><strong>' + rub(total) + '</strong></div>' +
           '</div>' +
           '<details class="checkout-balance">' +
             '<summary><span class="checkout-balance-icon">' + icon('scale', 23) + '</span><span class="checkout-balance-label">Доступный баланс</span><strong class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong><span class="checkout-balance-chevron">' + icon('chevronDown', 19) + '</span></summary>' +
             '<div class="checkout-balance-body"><span>Доступный баланс для оплаты заказа.</span></div>' +
           '</details>' +
-          '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + money(Math.max(0, total - state.balance)) + ' USDT.</div>' +
+          '<div class="insufficient-note ' + (canPay ? '' : 'show') + '" id="insufficientNote">Недостаточно средств: не хватает ' + rub(Math.max(0, total - state.balance)) + '.</div>' +
         '</div>' +
         '<div class="checkout-pay-area">' +
           '<div class="checkout-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки и рассматривает возврат по правилам сервиса.</span></div>' +
           (canPay
-            ? '<button type="submit" class="checkout-pay-btn">' + icon('creditCard', 21) + 'Оплатить ' + money(total) + ' USDT</button>'
+            ? '<button type="submit" class="checkout-pay-btn">' + icon('creditCard', 21) + 'Оплатить ' + rub(total) + '</button>'
             : '<button type="submit" class="checkout-pay-btn" disabled>' + icon('wallet', 21) + 'Недостаточно средств</button>') +
         '</div>' +
       '</form>';
@@ -5410,7 +5642,7 @@
         type: 'order',
         ownerId: String(sellerOwner),
         title: 'Поступил новый оплаченный заказ',
-        text: 'Заказ #' + order.id + ' · ' + money(total) + ' USDT. Детали доступны только продавцу.',
+        text: 'Заказ #' + order.id + ' · ' + rub(total) + '. Детали доступны только продавцу.',
         link: '#/order/' + order.id
       });
     }
@@ -5515,7 +5747,7 @@
             '<span class="order-list-date">' + formatDate(o.createdAt) + '</span>' +
           '</div>' +
           '<div class="order-list-title">' + esc(orderTitle(o)) + '</div>' +
-          '<div class="order-list-bottom"><span class="order-list-price">' + money(o.total) + ' USDT</span>' +
+          '<div class="order-list-bottom"><span class="order-list-price">' + rub(o.total) + '<small>≈ ' + usd(o.total) + '</small></span>' +
             '<span class="muted" style="font-size:11px">' + esc(o.delivery ? o.delivery.provider : 'СДЭК') + ' · ' + esc(o.delivery ? o.delivery.point : '') + '</span>' +
           '</div>' +
         '</div>' +
@@ -5538,7 +5770,7 @@
         '</div>' +
         '<div class="stats-row">' +
           '<div class="stat-card"><div class="stat-label">' + icon('truck', 13) + 'Активных заказов</div><div class="stat-value">' + counts.active + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">' + icon('package', 13) + 'Сумма активных заказов</div><div class="stat-value pink">' + money(escrowTotal()) + ' USDT</div></div>' +
+          '<div class="stat-card"><div class="stat-label">' + icon('package', 13) + 'Сумма активных заказов</div><div class="stat-value pink">' + rub(escrowTotal()) + '</div></div>' +
           '<div class="stat-card"><div class="stat-label">' + icon('checkCircle', 13) + 'Завершено заказов</div><div class="stat-value">' + counts.completed + '</div></div>' +
         '</div>' +
         '<div class="filter-tabs">' + tabs + '</div>' +
@@ -5686,7 +5918,7 @@
         return '<div class="order-item-row">' +
           '<img class="order-item-thumb" src="' + esc(safeImage(it.image)) + '" alt="">' +
           '<div><div class="order-item-title">' + esc(it.title) + '</div><div class="order-item-sub">' + (it.seller && it.seller.id ? '<a href="#/seller/' + encodeURIComponent(it.seller.id) + '" data-action="seller-profile" data-seller="' + esc(it.seller.id) + '" class="order-seller-link">' + esc(it.seller.name) + '</a>' : esc(it.seller ? it.seller.name : 'Продавец')) + (optText ? ' · ' + esc(optText) : '') + ' · ' + it.qty + ' шт.</div></div>' +
-          '<div class="order-item-price">' + money(it.price * it.qty) + ' USDT</div>' +
+          '<div class="order-item-price">' + rub(it.price * it.qty) + '<small>≈ ' + usd(it.price * it.qty) + '</small></div>' +
         '</div>';
       }).join('') +
     '</div>';
@@ -5705,7 +5937,7 @@
             '<div class="order-meta">' +
               '<span>Реализация: ' + formatDate(order.createdAt) + '</span>' +
               '<span class="sep">|</span>' +
-              '<span class="order-price">' + icon('box', 14) + money(order.total) + ' USDT</span>' +
+              '<span class="order-price">' + icon('box', 14) + rub(order.total) + '<small>≈ ' + usd(order.total) + '</small></span>' +
             '</div>' +
           '</div>' +
           '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + '">' + icon(isCompleted ? 'checkCircle' : 'package', 14) + (isCompleted ? 'Заказ получен' : (isDispute ? 'Обращение в поддержке' : 'Заказ на НОШЕНО')) + '</div>' +
@@ -5744,7 +5976,7 @@
       '<form data-form="confirm-receipt" data-id="' + esc(order.id) + '">' +
         '<div class="modal-body">' +
           '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 17) + '</span><div class="receipt-text">Заказ<span>#' + esc(order.id) + ' · ' + esc(order.delivery.point) + '</span></div></div>' +
-          '<div class="receipt-row"><span class="receipt-icon">' + icon('creditCard', 17) + '</span><div class="receipt-text">Сумма заказа<span>Оплата прошла через НОШЕНО</span></div><span class="receipt-value">' + money(order.total) + ' USDT</span></div>' +
+          '<div class="receipt-row"><span class="receipt-icon">' + icon('creditCard', 17) + '</span><div class="receipt-text">Сумма заказа<span>Оплата прошла через НОШЕНО</span></div><span class="receipt-value">' + rub(order.total) + '</span></div>' +
           '<div class="warning-box" style="margin-top:14px">' + icon('alert', 15) + 'Подтверждайте только после того, как получили товар и проверили его содержимое.</div>' +
         '</div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-green">' + icon('checkCircle', 15) + 'Да, всё получил</button></div>' +
@@ -5895,7 +6127,7 @@
         '<div class="modal-body problem-modal-body">' +
           '<div class="problem-order-chip">' +
             '<img src="' + esc(safeImage(order.items[0] && order.items[0].image)) + '" alt="">' +
-            '<div><b>' + esc(orderTitle(order)) + '</b><span>' + money(order.total) + ' USDT · ' + formatDate(order.createdAt) + '</span></div>' +
+            '<div><b>' + esc(orderTitle(order)) + '</b><span>' + rub(order.total) + ' · ' + formatDate(order.createdAt) + '</span></div>' +
           '</div>' +
           '<div class="problem-privacy-warning">' + icon('alert', 15) + '<span>Не прикладывай данные банковской карты, пароли, документы и интимные материалы. Личные данные на скриншотах лучше скрыть.</span></div>' +
           '<div class="direct-pay-warning problem-payment-warning">' + icon('info', 15) + '<span>Оплата уже на НОШЕНО. Пока идёт разбор, средства остаются на площадке; возврат рассматривается по правилам сервиса.</span></div>' +
@@ -5967,7 +6199,7 @@
         '<div class="chat-context-copy">' +
           '<span class="chat-context-label">Заказ #' + esc(order.id) + ' · ' + esc(status.label) + '</span>' +
           '<strong>' + esc(firstItem.title || orderTitle(order)) + '</strong>' +
-          '<span class="chat-context-meta">' + money(order.total) + ' USDT · оплата через НОШЕНО</span>' +
+          '<span class="chat-context-meta">' + rub(order.total) + ' · оплата через НОШЕНО</span>' +
         '</div>' +
         '<a class="chat-context-link" href="#/order/' + esc(order.id) + '">Открыть заказ ' + icon('arrowRight', 11) + '</a>' +
       '</div>';
@@ -5978,7 +6210,7 @@
         '<div class="chat-context-copy">' +
           '<span class="chat-context-label">Лот</span>' +
           '<strong>' + esc(lot.title) + '</strong>' +
-          '<span class="chat-context-meta">' + money(lot.price) + ' USDT · ' + esc(wearLabel(lot.wear)) + '</span>' +
+          '<span class="chat-context-meta">' + rub(lot.price) + ' · ' + esc(wearLabel(lot.wear)) + '</span>' +
         '</div>' +
         '<a class="chat-context-link" href="#/product/' + encodeURIComponent(lot.id) + '">Открыть лот ' + icon('arrowRight', 11) + '</a>' +
       '</div>';
@@ -6048,7 +6280,7 @@
           '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
           '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
         '</form>' +
-        '<div class="support-chat-foot">' + icon('shieldCheck', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
+        '<div class="support-chat-foot">' + icon('checkCircle', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
       '</div>';
     } else if (!activeChat) {
       chatPanel = '<div class="chat-panel empty">' +
@@ -6155,9 +6387,9 @@
       return '<div class="ppv-wrap"><div class="ppv-card ' + (unlocked ? 'unlocked' : '') + '" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' +
         mediaHtml +
         (unlocked
-          ? '<div class="ppv-details"><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong><span>' + money(msg.price) + ' USDT · доступ навсегда в этом чате</span></div>' +
+          ? '<div class="ppv-details"><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong><span>' + rub(msg.price) + ' · доступ навсегда в этом чате</span></div>' +
             '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован · условия доступа: этот аккаунт и этот чат</div>'
-          : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + money(msg.price) + ' USDT</button></div>') +
+          : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + rub(msg.price) + '</button></div>') +
         '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
       '</div></div>';
     }
@@ -6398,12 +6630,12 @@
             : '<img src="' + esc(safeImage(msg.image)) + '" alt="Пруф" draggable="false">') +
           '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 30) + '</span><span class="ppv-modal-lock-note">Откроется после оплаты</span></div><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
         '<div class="checkout-line"><span>Материал</span><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong></div>' +
-        '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + money(msg.price) + ' USDT</strong></div>' +
+        '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + rub(msg.price) + '</strong></div>' +
         '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
         (enough ? '' : '<div class="insufficient-note show">Недостаточно средств на балансе.</div>') +
         '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Оплата через НОШЕНО. Пруф останется в чате навсегда.</span></div>' +
       '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('lock', 14) + 'Купить за ' + money(msg.price) + ' USDT</button></div>';
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('lock', 14) + 'Купить за ' + rub(msg.price) + '</button></div>';
     openModal(html);
   }
 
@@ -6474,7 +6706,7 @@
         '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок на НОШЕНО<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Среднее время ответа<span>В рабочее время</span></div><span class="receipt-value">~ 12 мин</span></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('shieldCheck', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
+        '<div class="receipt-row"><span class="receipt-icon">' + icon('checkCircle', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="#/catalog" data-action="close-modal">Смотреть товары</a></div>';
     openModal(html);
@@ -6558,7 +6790,7 @@
         '<div class="complaint-target">' +
           '<span class="complaint-target-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : esc(String(seller.name).charAt(0).toUpperCase())) + '</span>' +
           '<span class="complaint-target-copy"><b>' + esc(seller.name) + '</b><small>Продавец · ' + money(seller.rating) + ' ' + icon('star', 11) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</small></span>' +
-          (seller.verified ? '<span class="complaint-target-verified" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 12) + 'Verified</span>' : '') +
+          (seller.verified ? '<span class="complaint-target-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 12) + 'Продавец проверен</span>' : '') +
         '</div>' +
         '<label class="complaint-label" for="complaintReason">Причина жалобы</label>' +
         '<textarea class="complaint-textarea" id="complaintReason" name="reason" maxlength="2000" rows="5" placeholder="Что случилось? Опишите нарушение, приложите детали заказа или переписки."></textarea>' +
@@ -6844,7 +7076,7 @@
         '<div class="dispute-top">' +
           '<span class="dispute-title">Обращение №' + esc(supportRequestNumber(d)) + '</span>' +
           disputeStatusBadge(d.status) +
-          (order ? '<span class="dispute-amount">' + money(order.total) + ' USDT</span>' : '') +
+          (order ? '<span class="dispute-amount">' + rub(order.total) + '</span>' : '') +
           '<span class="dispute-date">' + formatDate(d.createdAt) + '</span>' +
         '</div>' +
         '<div class="dispute-meta">Заказ #' + esc(d.orderId) + ' · ' + esc(d.reason) + '</div>' +
@@ -6886,7 +7118,7 @@
         '<a class="order-back" href="#/disputes">' + icon('arrowLeft', 14) + 'Назад к обращениям</a>' +
         '<div class="dispute-detail-hero panel">' +
           '<div class="dispute-top"><span class="dispute-title" style="font-size:19px">Обращение №' + esc(supportRequestNumber(d)) + '</span>' + disputeStatusBadge(d.status) + '<span class="dispute-date">' + formatDate(d.createdAt) + '</span></div>' +
-          '<div class="meta">Заказ #' + esc(d.orderId) + (order ? ' · ' + money(order.total) + ' USDT' : '') + ' · ' + esc(d.reason) + '</div>' +
+          '<div class="meta">Заказ #' + esc(d.orderId) + (order ? ' · ' + rub(order.total) : '') + ' · ' + esc(d.reason) + '</div>' +
           '<div class="reason">' + esc(d.description) + '</div>' +
           (d.screenshots && d.screenshots.length ? '<div class="dispute-screenshots">' + d.screenshots.map(function (src, i) { return '<button type="button" data-action="problem-photo-open" data-src="' + esc(src) + '" aria-label="Скриншот ' + (i + 1) + '"><img src="' + esc(src) + '" alt="Скриншот ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
         '</div>' +
@@ -6973,11 +7205,25 @@
     });
   }
 
+  var LOT_STATUS_META = {
+    moderation: { label: 'На проверке', tone: 'pending', icon: 'clock' },
+    active: { label: 'Опубликовано', tone: 'published', icon: 'checkCircle' },
+    rejected: { label: 'Отклонено', tone: 'rejected', icon: 'alert' },
+    sold: { label: 'Продан', tone: 'sold', icon: 'check' },
+    draft: { label: 'Черновик', tone: 'draft', icon: 'edit' },
+    archived: { label: 'В архиве', tone: 'archived', icon: 'archive' }
+  };
+
   function profileStatusLabel(lot) {
-    var st = lot.status || 'active';
-    return st === 'moderation' ? 'На модерации' : st === 'sold' ? 'Продан' : st === 'draft' ? 'Черновик' : st === 'archived' ? 'В архиве' : 'Активно';
+    var meta = LOT_STATUS_META[(lot && lot.status) || 'active'] || LOT_STATUS_META.active;
+    return meta.label;
   }
   function lotStatusLabel(lot) { return profileStatusLabel(lot); }
+
+  function profileStatusBadge(lot) {
+    var meta = LOT_STATUS_META[(lot && lot.status) || 'active'] || LOT_STATUS_META.active;
+    return '<span class="status-badge status-' + meta.tone + '">' + icon(meta.icon, 11) + meta.label + '</span>';
+  }
 
   function lotViewCount(lot) {
     if (!lot) return 0;
@@ -7077,7 +7323,7 @@
       '<div class="pf-head">' +
         '<div class="pf-avatar">' + avatar + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
         '<div class="pf-identity">' +
-          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 18) + '</span>' : '') + '</div>' +
+          '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 18) + '</span>' : '') + '</div>' +
           '<div class="pf-user-id"><span class="pf-user-id-label">ID пользователя:</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать ID пользователя" aria-label="Скопировать ID пользователя"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
           '<div class="pf-joined">На НОШЕНО с ' + formatDateShort(seller.joinedAt) + '</div>' +
           '<p class="pf-bio">' + esc(seller.bio || 'Пользователь пока не рассказал о себе.') + '</p>' +
@@ -7224,6 +7470,7 @@
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('user', 16) + 'Аккаунт и сессия</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Вы вошли как <b>' + esc(state.user.nickname) + '</b></div><div class="setting-row-sub">' + (state.auth.method === 'ton' ? 'Вход через TON-кошелёк' : state.auth.method === 'telegram' ? 'Вход через Telegram' : state.auth.method === 'demo' ? 'Демо-сессия без пароля' : 'Вход по никнейму и паролю') + ' · сессия на этом устройстве</div></div><button type="button" class="btn btn-secondary" data-action="logout">' + icon('logout', 14) + 'Выйти</button></div>' +
+            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Перенос на другое устройство</div><div class="setting-row-sub">Файл или код, чтобы войти в этот аккаунт на телефоне</div></div><button type="button" class="btn btn-secondary" data-action="account-export">' + icon('download', 14) + 'Копия аккаунта</button></div>' +
             '<div class="settings-danger-block">' +
               '<div class="settings-danger-head">' + icon('alert', 16) + '<div><b>Удаление аккаунта</b><small>Профиль, чаты, корзина и платёжные данные будут стёрты без возможности восстановления. Это действие нельзя отменить.</small></div></div>' +
               '<button type="button" class="btn btn-danger-outline" data-action="delete-account">' + icon('trash', 14) + 'Удалить аккаунт</button>' +
@@ -7259,7 +7506,7 @@
             '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Написать в поддержку</a>' +
           '</div>' +
         '</section>' +
-        '<div class="support-telegram-note">' + icon('shieldCheck', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
+        '<div class="support-telegram-note">' + icon('checkCircle', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
         tickets +
       '</div>' +
     '</div>';
@@ -7331,7 +7578,7 @@
           '<div class="preview-label">' + icon('eye', 13) + 'Предпросмотр карточки</div>' +
           '<div class="sell-preview-wrap"><div class="preview-card">' +
             '<div class="preview-media" id="previewMedia">' + (sellPhotos[0] ? '<img src="' + esc(sellPhotos[0]) + '" alt="">' : icon('image', 34)) + '</div>' +
-            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
+            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0 ₽</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('info', 14) + '<span>Оплата заказов проходит через НОШЕНО. Комиссия сервиса 10% оплачивается отдельно.</span></div>' +
@@ -7356,7 +7603,10 @@
     var priceInput = document.querySelector('[data-preview-price]');
     var catSelect = document.querySelector('select[name="category"]');
     if (titleEl) titleEl.textContent = (titleInput && titleInput.value.trim()) || 'Название товара';
-    if (priceEl) priceEl.textContent = (priceInput && priceInput.value ? money(priceInput.value) : '0.00') + ' USDT';
+    if (priceEl) {
+      var previewValue = priceInput && priceInput.value ? rubFieldToUsdt(priceInput.value) : 0;
+      priceEl.textContent = previewValue > 0 ? rub(previewValue) + ' · ≈ ' + usd(previewValue) : '0 ₽';
+    }
     if (metaEl && catSelect) {
       var cat = CATEGORY_LABELS[catSelect.value] || 'Категория';
       metaEl.textContent = cat + ' · ' + (sellPhotos.length ? 'Новый лот' : 'Добавьте фото');
@@ -7493,7 +7743,7 @@
           '<div class="modal-error" id="verifyError"></div>' +
           '<div class="deposit-note">' + icon('lock', 12) + 'Фото проверяется модератором и не публикуется в профиле.</div>' +
         '</div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('shieldCheck', 15) + 'Отправить на проверку</button></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('checkCircle', 15) + 'Отправить на проверку</button></div>' +
       '</form>';
     openModal(html);
   }
@@ -7519,7 +7769,7 @@
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Поделиться товаром</div><div class="modal-sub">' + esc(lot.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="address-row" style="margin-top:0"><code title="' + esc(url) + '">' + esc(url) + '</code><button type="button" class="copy-btn" data-action="copy-link" data-link="' + esc(url) + '">' + icon('copy', 11) + 'Копировать</button></div>' +
-        '<div class="deposit-note" style="margin-top:12px">' + icon('shield', 12) + 'Ссылка ведёт на защищённую страницу товара NOSHENO · 18 лет</div>' +
+        '<div class="deposit-note" style="margin-top:12px">' + icon('lock', 12) + 'Ссылка ведёт на защищённую страницу товара NOSHENO · 18 лет</div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(lot.title) + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'В Telegram</a></div>';
     openModal(html);
@@ -7726,9 +7976,9 @@
       '<div class="auction-body">' +
         '<div class="auction-seller"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><span>' + esc(seller.name) + '</span>' + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 8, '', 3) + '</span>' : '') + '</div>' +
         titleHtml +
-        '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong></div><div class="auction-step">шаг ' + money(a.minStep) + '</div></div>' +
+        '<div class="auction-price-row"><div><span class="auction-price-label">' + (isMine ? 'Ваша ставка' : 'Текущая ставка') + '</span><strong>' + rub(price) + ' <small>≈ ' + usd(price) + '</small></strong></div><div class="auction-step">шаг ' + rub(a.minStep) + '</div></div>' +
         '<div class="auction-card-foot">' +
-          '<span class="auction-buyout">Выкуп ' + money(a.buyout) + ' USDT</span>' +
+          '<span class="auction-buyout">Выкуп ' + rub(a.buyout) + '</span>' +
           (st === 'live'
             ? '<button type="button" class="btn btn-primary auction-bid-btn" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 13) + 'Ставка</button>'
             : (st === 'paid' && a.orderId
@@ -7786,17 +8036,17 @@
         '<span class="bid-place">' + (i === 0 ? icon('crown', 13) : '#' + (i + 1)) + '</span>' +
         '<span class="bid-person"><span class="bid-avatar">' + esc(String(b.bidder || '?').charAt(0).toUpperCase()) + '</span>' + (b.me ? 'Вы' : esc(b.bidder)) + '</span>' +
         '<span class="bid-time">' + formatTimeHM(b.ts) + '</span>' +
-        '<strong>' + money(b.amount) + ' USDT</strong>' +
+        '<strong>' + rub(b.amount) + '</strong>' +
       '</div>';
     }).join('') || '<div class="empty-state compact" style="min-height:120px;padding:18px"><div class="empty-text" style="margin:0">Ставок пока нет — станьте первым.</div></div>';
 
     var actionHtml = '';
     if (st === 'live') {
       actionHtml = '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 16) + 'Сделать ставку</button>' +
-        '<button type="button" class="btn btn-secondary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="buyout">Выкупить за ' + money(a.buyout) + ' USDT</button></div>';
+        '<button type="button" class="btn btn-secondary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="buyout">Выкупить за ' + rub(a.buyout) + '</button></div>';
     } else if (isWinner) {
       actionHtml = '<div class="auction-winner-note">' + icon('crown', 18) + '<div><strong>Вы победили!</strong><span>Оплатите лот в течение 24 часов, чтобы оформить анонимную доставку.</span></div></div>' +
-        '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('creditCard', 16) + 'Оплатить ' + money(price) + ' USDT</button></div>';
+        '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('creditCard', 16) + 'Оплатить ' + rub(price) + '</button></div>';
     } else if (st === 'paid') {
       actionHtml = '<div class="auction-winner-note paid">' + icon('checkCircle', 18) + '<div><strong>Лот оплачен</strong><span>Заказ создан. Следите за статусом в разделе «Мои заказы».</span></div></div>' + (a.orderId ? '<a class="btn btn-secondary btn-block" href="#/order/' + esc(a.orderId) + '">Открыть заказ #' + esc(a.orderId) + '</a>' : '');
     } else {
@@ -7817,8 +8067,8 @@
             '<button type="button" class="auction-seller-card" data-action="seller-profile" data-seller="' + esc(a.sellerId) + '"><img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><strong>' + esc(seller.name) + '</strong><span>' + money(seller.rating) + ' ' + icon('star', 10) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' + icon('chevronRight', 15) + '</button>' +
             (st === 'live' ? countdownHtml(a.endsAt) : '<div class="auction-ended-timer">' + icon('clock', 14) + 'Торги завершены ' + formatDate(a.endsAt) + '</div>') +
             '<div class="auction-bid-box">' +
-              '<div class="auction-bid-main"><span>' + (top && top.me ? 'Ваша лучшая ставка' : 'Текущая ставка') + '</span><strong>' + money(price) + ' <small>USDT</small></strong><em>≈ ' + rub(price) + '</em></div>' +
-              '<div class="auction-bid-sub"><span>' + (a.bids || []).length + ' ' + plural((a.bids || []).length, ['ставка', 'ставки', 'ставок']) + '</span><span>мин. шаг ' + money(a.minStep) + ' USDT</span></div>' +
+              '<div class="auction-bid-main"><span>' + (top && top.me ? 'Ваша лучшая ставка' : 'Текущая ставка') + '</span><strong>' + rub(price) + '</strong><em>≈ ' + usd(price) + '</em></div>' +
+              '<div class="auction-bid-sub"><span>' + (a.bids || []).length + ' ' + plural((a.bids || []).length, ['ставка', 'ставки', 'ставок']) + '</span><span>мин. шаг ' + rub(a.minStep) + '</span></div>' +
             '</div>' +
             '<div class="direct-pay-warning auction-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки и рассматривает возврат по правилам сервиса.</span></div>' +
             actionHtml +
@@ -7833,7 +8083,7 @@
       '<div class="auction-info-grid">' +
         '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Оплата через НОШЕНО</span></div></div>' +
         '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
-          '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + money(a.minStep) + ' USDT. Ставка ниже шага не принимается.</span></div></div>' +
+          '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + rub(a.minStep) + '. Ставка ниже шага не принимается.</span></div></div>' +
           '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
           '<div class="auction-rule">' + icon('alert', 16) + '<div><strong>Оплата</strong><span>Победитель оплачивает лот через НОШЕНО в течение 24 часов.</span></div></div>' +
         '</div>' +
@@ -7851,8 +8101,8 @@
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Сделать ставку</div><div class="modal-sub">' + esc(a.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<form data-form="auction-bid" data-id="' + esc(a.id) + '">' +
         '<div class="modal-body">' +
-          '<div class="auction-bid-summary"><div><span>Текущая ставка</span><strong>' + money(a.currentBid || (top ? top.amount : a.startPrice)) + ' USDT</strong></div><div><span>Минимальная ставка</span><strong class="pink">' + money(next) + ' USDT</strong></div></div>' +
-          '<div class="field"><label>Ваша ставка, USDT</label><input class="input" type="number" name="amount" min="' + next + '" step="0.01" value="' + next + '" required><div class="hint">Шаг аукциона — ' + money(a.minStep) + ' USDT. Ставка фиксируется в истории.</div></div>' +
+          '<div class="auction-bid-summary"><div><span>Текущая ставка</span><strong>' + rub(a.currentBid || (top ? top.amount : a.startPrice)) + '</strong></div><div><span>Минимальная ставка</span><strong class="pink">' + rub(next) + '</strong></div></div>' +
+          '<div class="field"><label>Ваша ставка, USDT</label><input class="input" type="number" name="amount" min="' + next + '" step="0.01" value="' + next + '" required><div class="hint">Шаг аукциона — ' + rub(a.minStep) + '. Ставка фиксируется в истории.</div></div>' +
           '<div class="auction-quick-bids">' +
             [next, round2(next + a.minStep), round2(next + a.minStep * 2)].map(function (v) { return '<button type="button" data-action="auction-quick" data-amount="' + v + '">' + money(v) + '</button>'; }).join('') +
           '</div>' +
@@ -7929,15 +8179,17 @@
     var reapply = state.verification.reapplyAt ? formatDateShort(state.verification.reapplyAt) : '';
     return '<div class="full-layout verify-page">' +
       '<div class="blocked-hero panel">' +
-        '<div class="blocked-icon">' + icon('shield', 30) + '</div>' +
+        '<div class="blocked-icon">' + icon('lock', 30) + '</div>' +
         '<span class="badge badge-red">' + icon('lock', 11) + 'Размещение ограничено</span>' +
         '<h1>Размещение объявлений недоступно</h1>' +
         '<p>Проверка документов показала, что на момент подачи заявки вам не исполнилось 18 лет. По правилам NOSHENO публиковать лоты могут только совершеннолетние пользователи. Покупки, заказы и чаты остаются полностью доступны.</p>' +
-        '<div class="blocked-meta"><span>' + icon('calendar', 13) + 'Повторная заявка: ' + (reapply ? 'после ' + reapply : 'через 6 месяцев') + '</span><span>' + icon('shieldCheck', 13) + 'Покупки не ограничены</span></div>' +
+        '<div class="blocked-meta"><span>' + icon('calendar', 13) + 'Повторная заявка: ' + (reapply ? 'после ' + reapply : 'через 6 месяцев') + '</span><span>' + icon('checkCircle', 13) + 'Покупки не ограничены</span></div>' +
         '<div class="blocked-actions">' +
           '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Написать в поддержку</button>' +
           '<button type="button" class="btn btn-secondary" data-action="retry-verification">' + icon('refresh', 15) + 'Подать заново</button>' +
         '</div>' +
+        '<button type="button" class="verify-skip" data-action="skip-document-verification">' + icon('arrowRight', 12) + 'Пропустить проверку документов</button>' +
+        '<div class="verify-skip-note">Временный тестовый режим: аккаунт сразу получит статус «Продавец».</div>' +
       '</div>' +
       '<div class="blocked-help panel"><div class="section-title-row"><h2>Что можно делать сейчас</h2></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('cart', 16) + '</span><div class="receipt-text">Покупать лоты<span>Оплата через НОШЕНО и анонимная доставка</span></div><a class="link-arrow" href="#/catalog">В каталог ' + icon('arrowRight', 12) + '</a></div>' +
@@ -7989,7 +8241,7 @@
       '<a class="back-link verify-back" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
       '<div class="verify-layout">' +
         '<div class="verify-intro">' +
-          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('shieldCheck', 12) + 'Безопасность NOSHENO</span>' +
+          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('checkCircle', 12) + 'Безопасность NOSHENO</span>' +
           '<h1 class="verify-seq" style="--i:1">Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
           '<p class="verify-seq" style="--i:2">Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
           '<div class="verify-benefits">' +
@@ -7998,6 +8250,8 @@
             '<div class="verify-benefit verify-seq" style="--i:5">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
           '</div>' +
           '<div class="verify-legal verify-seq" style="--i:6">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
+          '<button type="button" class="verify-skip" data-action="skip-document-verification">' + icon('arrowRight', 12) + 'Пропустить проверку документов</button>' +
+          '<div class="verify-skip-note">Временный тестовый режим: аккаунт сразу получит статус «Продавец».</div>' +
         '</div>' +
         '<form class="verify-card panel ' + (hasPhoto ? 'doc-ready' : '') + '" data-form="seller-verification">' +
           '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span id="verifyDocHint">' + esc(doc.hint) + '</span></div></div>' +
@@ -8014,7 +8268,7 @@
               '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
             '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
             '<div class="modal-error" id="verifyError"></div>' +
-            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('shieldCheck', 15) + 'Отправить заявку на рассмотрение</button>' +
+            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('checkCircle', 15) + 'Отправить заявку на рассмотрение</button>' +
             '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
           '</div>' +
         '</form>' +
@@ -8109,7 +8363,7 @@
       '<div class="verify-success-icon">' + icon('check', 30, '', 2.6) + '</div>' +
       '<h2>Заявка отправлена на рассмотрение</h2>' +
       '<p>Спасибо! Документы приняты и переданы модератору на рассмотрение. ' + (blocked ? 'Результат появится в вашем профиле в течение нескольких минут.' : 'Обычно модерация занимает несколько минут — результат появится в этом разделе и в профиле.') + '</p>' +
-      '<div class="verify-success-meta"><span>' + icon('shieldCheck', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка документов</span></div>' +
+      '<div class="verify-success-meta"><span>' + icon('checkCircle', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка документов</span></div>' +
       '<div class="verify-success-actions"><button type="button" class="btn btn-primary btn-block" data-action="close-modal">Понятно</button></div>' +
     '</div>';
     openModal(html, { narrow: true, noFocus: true });
@@ -8207,7 +8461,7 @@
         '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
         '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
       '</form>' +
-      '<div class="support-chat-foot">' + icon('shieldCheck', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
+      '<div class="support-chat-foot">' + icon('checkCircle', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
     '</div>';
   }
 
@@ -8492,7 +8746,7 @@
 
     var lotsHtml = lots.length ? '<div class="sp-lot-grid">' + lots.slice(0, 6).map(function (lot) {
       return '<button type="button" class="sp-lot" data-action="seller-open-lot" data-id="' + esc(lot.id) + '">' +
-        '<span class="sp-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="sp-lot-price">' + money(lot.price) + ' USDT</span><span class="sp-lot-heart">' + icon('heart', 15) + '</span></span>' +
+        '<span class="sp-lot-media"><img src="' + esc(lotImages(lot)[0]) + '" alt="" loading="lazy"><span class="sp-lot-price">' + rub(lot.price) + '</span><span class="sp-lot-heart">' + icon('heart', 15) + '</span></span>' +
         '<span class="sp-lot-body"><span class="sp-lot-title">' + esc(lot.title) + '</span><span class="sp-lot-meta">' + esc(CATEGORY_LABELS[lot.category] || 'Каталог') + ' · ' + (lot.createdAt ? formatDateShort(lot.createdAt) : 'недавно') + '</span></span>' +
         '<span class="sp-lot-arrow">' + icon('arrowRight', 15) + '</span>' +
       '</button>';
@@ -8525,7 +8779,7 @@
         '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · в постамат</strong></div>' +
         '<div class="sp-info-row">' + icon('clock', 15) + '<span>Ответ</span><strong>~ 12 минут</strong></div>' +
         '<div class="sp-info-row">' + icon('calendar', 15) + '<span>На платформе</span><strong>с 2024 года</strong></div>' +
-        '<div class="sp-info-row">' + icon('shieldCheck', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
+        '<div class="sp-info-row">' + icon('checkCircle', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
       '</div></div></div>';
 
     var statsPanel = '<div class="sp-panel" data-panel="stats"><div class="sp-section"><div class="sp-section-head"><h2>Статистика</h2></div>' +
@@ -8543,7 +8797,7 @@
         '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
         '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
           '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
-          '<div class="seller-profile-badges"><span class="badge badge-green" title="Проверены личность, возраст и адрес доставки">' + icon('shieldCheck', 10) + 'Verified</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
+          '<div class="seller-profile-badges"><span class="status-badge status-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 11) + 'Продавец проверен</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="sp-stats">' +
@@ -8553,7 +8807,7 @@
       '</div>' +
       '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
       listingsPanel + reviewsPanel + infoPanel + statsPanel +
-      '<div class="sp-trust"><span>' + icon('shieldCheck', 16) + '<strong>Проверенный продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Оплата через НОШЕНО</strong><small>Средства на платформе</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
+      '<div class="sp-trust"><span>' + icon('checkCircle', 16) + '<strong>Продавец проверен</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Оплата через НОШЕНО</strong><small>Средства на платформе</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
       '<div class="sp-foot">' +
         (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
         (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
@@ -8730,17 +8984,18 @@
     var poster = isVideo ? (item.poster || item.preview || '') : '';
     var statusHtml = '';
     if (isVideo && status === 'processing') {
-      statusHtml = '<span class="publish-media-status">Видео загружено — готовим для каталога</span>';
+      statusHtml = '<span class="publish-media-status">' + icon('clock', 11) + 'Видео обрабатывается…</span>';
     } else if (isVideo && status === 'error') {
-      statusHtml = '<span class="publish-media-status is-error">' + esc(item.error || 'Не удалось обработать видео') + '</span><span class="publish-video-actions"><button type="button" data-action="publish-video-retry">Повторить</button><button type="button" class="primary" data-action="publish-video-skip">Без видео</button></span>';
+      statusHtml = '<span class="publish-media-status is-error">' + icon('alert', 11) + 'Файл не загрузился</span><span class="publish-video-actions"><button type="button" data-action="publish-video-retry">Повторить</button><button type="button" class="primary" data-action="publish-video-skip">Без видео</button></span>';
     } else if (isVideo) {
-      statusHtml = '<span class="publish-media-status is-ready">' + (item.compressed === false ? 'Готово · оригинал' : 'Готово') + '</span>';
+      statusHtml = '<span class="publish-media-status is-ready">' + icon('checkCircle', 11) + 'Видео готово' + (item.compressed === false ? ' · оригинал' : '') + '</span>';
     }
     return '<div class="publish-media-tile' + (isVideo ? ' is-video' : '') + (isVideo && status === 'processing' ? ' is-processing' : '') + (publishDraftState.cover === index && !publishDraftState.coverVideo ? ' is-cover' : '') + '" draggable="true" data-publish-photo-index="' + index + '">' +
       (isVideo
         ? '<video src="' + esc(item.url || '') + '" poster="' + esc(poster) + '" muted playsinline preload="metadata"></video><span class="publish-media-play">' + icon('play', 15) + '</span>'
         : '<img src="' + esc(item.thumb || item.url) + '" alt="Фото ' + (index + 1) + '">') +
       ((publishDraftState.cover === index && !publishDraftState.coverVideo) || (isVideo && publishDraftState.coverVideo) ? '<span class="publish-media-cover">Обложка</span>' : '') +
+      (!isVideo ? '<span class="publish-media-ok">' + icon('check', 10) + 'Фото загружено</span>' : '') +
       (isVideo ? '<span class="publish-media-duration">' + formatVideoDuration(item.duration) + '</span>' : '') +
       '<button type="button" class="publish-media-remove" data-action="' + (isVideo ? 'publish-video-clear' : 'publish-media-remove') + '"' + (!isVideo ? ' data-index="' + index + '"' : '') + ' aria-label="Удалить">' + icon('x', 11) + '</button>' +
       (!isVideo ? '<button type="button" class="publish-media-cover-btn" data-action="publish-set-cover" data-index="' + index + '">Сделать обложкой</button>' : '') +
@@ -8863,8 +9118,12 @@
     var descCount = String(d.description || '').length;
     var priceValue = isAuction ? d.startBid : d.price;
     var priceIsReal = isFinite(priceValue) && priceValue > 0;
-    var rubValue = priceIsReal ? rub(Number(priceValue)) : '';
+    var usdValue = priceIsReal ? usd(Number(priceValue)) : '';
     var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
+    var priceRubField = usdtToRubField(d.price);
+    var startRubField = usdtToRubField(d.startBid);
+    var buyoutRubField = usdtToRubField(d.buyout);
+    var maxRubField = Math.round(MAX_LOT_PRICE * RUB_RATE);
 
     var sectionFormat = '<section class="publish-section">' +
       '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
@@ -8891,17 +9150,17 @@
     '</section>';
 
     var sectionPrice = '<section class="publish-section publish-price-section">' +
-      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от $5 до $' + MAX_LOT_PRICE + '.</p></div></div>' +
+      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от ' + rub(5) + ' до ' + rub(MAX_LOT_PRICE) + '.</p></div></div>' +
       '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
         '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-        '<div class="publish-price-input"><span>$</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.price || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"><em>USD</em></div>' +
+        '<div class="publish-price-input"><span>₽</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(priceRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
       '</div>' +
       '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.startBid || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"></div>' +
-        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>$</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="' + esc(String(d.buyout || '').replace(/[^0-9]/g, '').slice(0, 4)) + '" placeholder="0$"></div>' +
+        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>₽</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(startRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
+        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>₽</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(buyoutRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
         '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
       '</div>' +
-      '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishRub">' + rubValue + '</b> по курсу ' + RUB_RATE + ' ₽</span></div>' +
+      '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishUsd">' + usdValue + '</b> · курс ' + RUB_RATE + ' ₽</span></div>' +
       '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
       '<div class="publish-inline-error" id="publishPriceError"></div>' +
     '</section>';
@@ -8925,7 +9184,7 @@
       '<div class="publish-section-head"><span class="publish-step">6</span><div><h3>Фото и видео</h3><p>Минимум одно фото. Первое станет обложкой.</p></div></div>' +
       '<input type="file" id="publishMediaInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/x-m4v,video/webm" multiple class="hidden">' +
       '<div class="publish-media-grid" id="publishMediaGrid">' + publishMediaGridHtml() + '</div>' +
-      '<div class="publish-media-note">' + icon('shieldCheck', 14) + '<span>До 8 фото (JPG, PNG, WebP, HEIC/HEIF, каждое до 20 МБ) и одно видео до 30 сек / 100 МБ. Длинная сторона фото уменьшается до 1600 px, видео — до 720p; геолокация и EXIF стираются.</span></div>' +
+      '<div class="publish-media-note">' + icon('checkCircle', 14) + '<span>До 8 фото (JPG, PNG, WebP, HEIC/HEIF, каждое до 20 МБ) и одно видео до 30 сек / 100 МБ. Длинная сторона фото уменьшается до 1600 px, видео — до 720p; геолокация и EXIF стираются.</span></div>' +
     '</section>';
 
     var sectionOptions = '<section class="publish-section publish-options-section" id="publishOptionsSection">' +
@@ -8945,7 +9204,7 @@
     '</section>';
 
     var rules = '<section class="publish-rules">' +
-      '<div class="publish-rules-title">' + icon('shield', 17) + 'Правила публикации</div>' +
+      '<div class="publish-rules-title">' + icon('lock', 17) + 'Правила публикации</div>' +
       '<ul><li>Запрещены обнаженные половые органы в фото и видео.</li><li>Запрещен призыв в другие соцсети и мессенджеры.</li><li>При нарушении опция публикации блокируется.</li></ul>' +
       '<label class="publish-check publish-rules-check" id="publishRulesCheck"><input type="checkbox" name="rules" ' + (d.rules ? 'checked' : '') + '><span class="publish-check-box">' + icon('check', 10, '', 3) + '</span><span>Подтверждаю, что медиа и текст соответствуют правилам.</span></label>' +
     '</section>';
@@ -9060,9 +9319,10 @@
     var descEl = $('#publishDesc');
     d.description = descEl ? String(descEl.innerText || descEl.textContent || '').replace(/\u00a0/g, ' ').trim() : d.description;
     d.descriptionHtml = descEl ? sanitizeRichTextHtml(descEl.innerHTML) : (d.descriptionHtml || '');
-    d.price = String(get('price') || '');
-    d.startBid = String(get('startBid') || '');
-    d.buyout = String(get('buyout') || '');
+    var priceFieldValue = String(get('price') || '').trim();
+    d.price = priceFieldValue === '' ? '' : String(rubFieldToUsdt(priceFieldValue));
+    d.startBid = String(rubFieldToUsdt(get('startBid')) || '');
+    d.buyout = String(rubFieldToUsdt(get('buyout')) || '');
     var customEl = form.querySelector('[name="customCategory"]');
     if (customEl) d.customCategory = String(customEl.value || '').slice(0, 40);
     var delivery = form.querySelector('[name="delivery"]:checked');
@@ -9159,11 +9419,12 @@
     if (!form) return;
     var auction = publishDraftState.mode === 'auction';
     var raw = auction ? form.querySelector('[name="startBid"]').value : form.querySelector('[name="price"]').value;
-    var val = Number(raw);
-    var rubEl = $('#publishRub');
+    var rubAmount = Number(String(raw || '').replace(/[^0-9]/g, ''));
+    var val = isFinite(rubAmount) && rubAmount > 0 ? round2(rubAmount / RUB_RATE) : 0;
+    var usdEl = $('#publishUsd');
     var payoutEl = $('#publishPayout');
     var real = isFinite(val) && val > 0;
-    if (rubEl) rubEl.textContent = real ? rub(val) : '';
+    if (usdEl) usdEl.textContent = real ? usd(val) : '';
     var convert = document.querySelector('.publish-convert');
     if (convert) convert.classList.toggle('is-visible', real);
     var section = document.querySelector('.publish-price-section');
@@ -9465,7 +9726,7 @@
         return;
       }
       if (!isSupportedPhoto(file)) {
-        toast(isHeicFile(file) ? 'HEIC/HEIF не поддерживается этим браузером — сохраните как JPG' : 'Фото: JPG, PNG, WebP, HEIC или HEIF', 'error');
+        toast(isHeicFile(file) ? 'Файл не загрузился: HEIC/HEIF не поддерживается — сохраните как JPG' : 'Файл не загрузился: нужен JPG, PNG, WebP, HEIC или HEIF', 'error');
         return;
       }
       if ((publishDraftState.photos || []).length + pendingImages >= 8) { toast('Можно загрузить не более 8 фото', 'error'); return; }
@@ -9474,7 +9735,7 @@
       compressImagePair(file, 1600, 0.86, function (data) {
         pendingImages = Math.max(0, pendingImages - 1);
         if (!data) {
-          toast(isHeicFile(file) ? 'HEIC/HEIF не удалось прочитать. В iPhone включите «Совместимость» или сохраните фото как JPG.' : 'Не удалось прочитать ' + file.name, 'error');
+          toast(isHeicFile(file) ? 'Файл не загрузился: HEIC/HEIF не прочитан. В iPhone включите «Совместимость».' : 'Файл не загрузился: ' + file.name, 'error');
           return;
         }
         if (!publishDraftState || (publishDraftState.photos || []).length >= 8) return;
@@ -9664,12 +9925,12 @@
     }
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
     if (!isFinite(price) || price < 5 || price > MAX_LOT_PRICE) {
-      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от $5 до $' + MAX_LOT_PRICE });
+      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от ' + rub(5) + ' до ' + rub(MAX_LOT_PRICE) });
     }
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
       if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE) {
-        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше $' + MAX_LOT_PRICE });
+        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше ' + rub(MAX_LOT_PRICE) });
       }
     }
     (d.optionRows || []).forEach(function (o, i) {
@@ -9909,8 +10170,8 @@
       var wearEl = card.querySelector('[data-preview-wear]');
       var cartEl = card.querySelector('.btn-cart');
       if (titleEl) titleEl.textContent = lot.title;
-      if (priceEl) priceEl.innerHTML = money(lot.price) + ' <span class="cur">USDT</span>';
-      if (rubEl) rubEl.textContent = '≈ ' + rub(lot.price);
+      if (priceEl) priceEl.textContent = rub(lot.price);
+      if (rubEl) rubEl.textContent = '≈ ' + usd(lot.price);
       if (wearEl) wearEl.textContent = wearLabel(d.wear);
       if (cartEl) cartEl.classList.toggle('premium-cta', !!d.premium);
       card.classList.toggle('is-premium', !!d.premium);
@@ -9962,7 +10223,7 @@
     if (publishVideo) {
       previewMedia += '<video src="' + esc(publishVideo.url) + '" controls autoplay muted loop playsinline></video>';
     }
-    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, { preview: true }) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + money(price) + ' USDT · ' + esc(cat.label) + (cat.id === 'other' ? (previewSubcategory && previewSubcategory !== 'Другое' ? ' · ' + esc(previewSubcategory) : '') : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
+    openModal('<div class="publish-preview-modal"><div class="modal-head"><div class="modal-head-text"><div class="modal-title">Предпросмотр карточки</div><div class="modal-sub">Так лот увидят в каталоге</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div><div class="publish-preview-body">' + productCardHtml(mock, { preview: true }) + '<div class="publish-preview-copy"><b>' + esc(mock.title) + '</b><p>' + esc(mock.description || 'Описание появится здесь.') + '</p><span>' + rub(price) + ' · ≈ ' + usd(price) + ' · ' + esc(cat.label) + (cat.id === 'other' ? (previewSubcategory && previewSubcategory !== 'Другое' ? ' · ' + esc(previewSubcategory) : '') : ' · ' + esc(d.size)) + '</span>' + (previewMedia ? '<div class="publish-preview-media">' + previewMedia + '</div>' : '') + '</div></div><div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="publish-preview-back">Вернуться к редактированию</button></div></div>', { wide: true, className: 'publish-preview-wrap-modal' });
   }
 
   function shareProfileLink(sellerId) {
@@ -9988,7 +10249,7 @@
     return '<div class="profile-settings-tabs" role="tablist">' +
       '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="appearance">' + icon('image', 18) + '<span>Внешний вид и профиль</span></button>' +
       sellerTabs +
-      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">' + icon('shield', 18) + '<span>Безопасность и аккаунт</span></button>' +
+      '<button type="button" class="profile-settings-tab' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-action="profile-settings-tab" data-tab="security">' + icon('lock', 18) + '<span>Безопасность и аккаунт</span></button>' +
     '</div>';
   }
 
@@ -10036,7 +10297,8 @@
         '</div>' +
       '</div>' : '') +
       '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
-        '<div class="profile-settings-group">' + profileSettingsLabel('key', 'Резервный ключ') + '<div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div></div>' +
+        '<div class="profile-settings-group">' + profileSettingsLabel('key', 'Резервный ключ') + '<div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div>' +
+          '<div class="account-transfer-row"><button type="button" class="btn btn-secondary" data-action="account-export">' + icon('download', 13) + 'Перенести на другое устройство</button><small>Файл или код для входа на телефоне</small></div></div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('lock', 'Смена пароля') +
           (state.auth.passwordHash ? '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileCurrentPassword" name="currentPassword" placeholder="Текущий пароль" autocomplete="current-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileCurrentPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' : '<div class="profile-settings-hint">Пароль ещё не установлен — можно задать новый.</div>') +
           '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileNewPassword" name="newPassword" placeholder="Новый пароль: минимум 8 символов, буквы и цифры" autocomplete="new-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileNewPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' +
@@ -10143,7 +10405,7 @@
     var hasBid = !!(lotAuction && lotAuction.bids && lotAuction.bids.length);
     var removeAction = hasDeal || hasBid ? 'profile-archive-lot' : 'profile-delete-lot';
     var removeLabel = hasDeal || hasBid ? 'Переместить в архив' : ((lot.status || 'active') === 'draft' ? 'Удалить черновик' : 'Удалить объявление');
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + money(lot.price) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(lot.title) + '</div><div class="modal-sub">' + esc(lotStatusLabel(lot)) + ' · ' + rub(lot.price) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body profile-lot-menu">' +
         '<a class="profile-lot-menu-row" href="#/product/' + encodeURIComponent(lot.id) + '" data-action="close-modal">' + icon('eye', 16) + '<span>Открыть объявление</span>' + icon('chevronRight', 14) + '</a>' +
         '<button type="button" class="profile-lot-menu-row" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">' + icon('edit', 16) + '<span>Редактировать</span>' + icon('chevronRight', 14) + '</button>' +
@@ -11192,6 +11454,25 @@
       case 'profile-copy-key':
         copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
         break;
+      case 'account-export':
+        openAccountExportModal();
+        break;
+      case 'account-export-download':
+        downloadAccountBackup();
+        break;
+      case 'account-export-copy': {
+        var exportCode = accountBackupPayload();
+        if (exportCode) copyText(accountBackupCode(exportCode), 'Код переноса скопирован');
+        break;
+      }
+      case 'account-import':
+        openAccountImportModal();
+        break;
+      case 'account-import-submit': {
+        var importCode = $('#accountImportCode');
+        applyAccountImport(importCode ? importCode.value : '');
+        break;
+      }
       case 'profile-copy-id': {
         var idInput = $('#profileUserId');
         var idValue = (idInput && idInput.value) || state.user.userId || '';
@@ -11302,6 +11583,20 @@
         break;
       case 'retry-verification':
         retryVerificationModal();
+        break;
+      case 'skip-document-verification':
+        state.verification = Object.assign({}, state.verification, {
+          status: 'approved',
+          photo: null,
+          submittedAt: Date.now(),
+          decidedAt: Date.now(),
+          reapplyAt: null
+        });
+        state.user.verified = true;
+        saveState();
+        updateHeader();
+        toast('Проверка документов пропущена — статус «Продавец» активен', 'success');
+        navigateTo('#/sell');
         break;
       case 'theme-toggle':
         setTheme((state.settings.theme || 'dark') === 'light' ? 'dark' : 'light');
@@ -11777,8 +12072,9 @@
 
     if (t.closest && t.closest('.publish-modal')) {
       if (t.id === 'publishPrice' || t.id === 'publishStartBid' || t.id === 'publishBuyout') {
-        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, 4);
-        if (digitsOnly && Number(digitsOnly) > MAX_LOT_PRICE) digitsOnly = String(MAX_LOT_PRICE);
+        var maxRubField = Math.round(MAX_LOT_PRICE * RUB_RATE);
+        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, String(maxRubField).length);
+        if (digitsOnly && Number(digitsOnly) > maxRubField) digitsOnly = String(maxRubField);
         if (digitsOnly !== t.value) t.value = digitsOnly;
         updatePublishPricing();
       }
@@ -11845,7 +12141,7 @@
 
     if (t.matches && t.matches('[data-filter-price]')) {
       var which = t.getAttribute('data-filter-price');
-      state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = t.value;
+      state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = String(t.value).trim() === '' ? '' : String(round2(Number(t.value) / RUB_RATE));
       state.ui.page = 1;
       bumpAnim();
       saveState();
@@ -12265,12 +12561,31 @@
     });
   }
 
+  function hideAppSkeleton() {
+    var el = document.getElementById('appSkeleton');
+    if (!el) return;
+    el.classList.add('is-hidden');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 320);
+  }
+
+  function bindAuthViewportRefresh() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(max-width: 900px)');
+    var onChange = function () {
+      if (authUi && authUi.open) renderAuthNow();
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
   function init() {
     if (!location.hash) {
       try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
     }
     bindEvents();
+    bindAuthViewportRefresh();
     render();
+    hideAppSkeleton();
     startCountdownTicker();
     setTimeout(maybeShowReviewPrompt, 500);
   }
