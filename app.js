@@ -1118,7 +1118,7 @@
   }
 
   function copyText(text, successMessage) {
-    function done() { toast(successMessage || 'Скопировано', 'success'); }
+    function done() { if (successMessage) toast(successMessage, 'success'); }
     function fallback() {
       try {
         var ta = document.createElement('textarea');
@@ -2225,6 +2225,7 @@
   };
   var pendingAuthAction = null;
   var authResizeTimer = null;
+  var authEnterTimer = null;
   var authCopyTimer = null;
   var authConsentTimer = null;
   var sellPhotos = [];
@@ -2236,7 +2237,11 @@
     var parts = hash.split('/').filter(Boolean);
     var name = parts[0] || 'catalog';
     var id = parts[1] || null;
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'escrow', 'auctions', 'auction', 'verify'];
+    if (name === 'escrow') {
+      name = 'how-orders-work';
+      try { history.replaceState(null, '', '#/how-orders-work'); } catch (e) {}
+    }
+    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -2254,10 +2259,11 @@
   }
 
   var softNavTimer = null;
-  function softNavigateTo(path) {
+  function softNavigateTo(path, opts) {
+    opts = opts || {};
     var root = $('#viewRoot');
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!root || reduced || currentRoute.name !== 'messages') {
+    if (!root || reduced || (currentRoute.name !== 'messages' && !opts.soft)) {
       navigateTo(path);
       return;
     }
@@ -2271,7 +2277,7 @@
   }
 
   function navGroupFor(name) {
-    if (name === 'catalog' || name === 'product' || name === 'sell' || name === 'verify') return 'catalog';
+    if (name === 'catalog' || name === 'product' || name === 'sell' || name === 'verify' || name === 'how-orders-work') return 'catalog';
     if (name === 'auctions' || name === 'auction') return 'auctions';
     if (name === 'favorites') return 'favorites';
     if (name === 'messages') return 'messages';
@@ -2476,6 +2482,7 @@
     authUi.open = true;
     authUi.started = true;
     authUi.mode = state.auth.hasAccount ? 'login' : 'signup';
+    authUi.loginFormOpen = authUi.mode === 'login';
     authUi.step = 'form';
     authUi.signupStep = 'form';
     authUi.error = '';
@@ -2811,7 +2818,7 @@
       (compact ? staticVisual : '<div class="auth-slides">' + slides + '</div>') +
       '<div class="auth-visual-shade"></div>' +
       '<div class="auth-brand">' + authLogoMarkup() +
-        '<span class="auth-brand-tag">P2P • ESCROW • 18+</span>' +
+        '<span class="auth-brand-tag">P2P • 18+</span>' +
       '</div>' +
       '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Оплата через НОШЕНО • 18+</div>' +
       (compact ? '' : '<div class="auth-promo">' +
@@ -3135,6 +3142,7 @@
     setPage('auth');
     var oldVisual = root.querySelector('.auth-visual');
     var oldPanel = root.querySelector('.auth-panel');
+    var firstMount = !oldVisual;
     var newPage = renderAuthPage();
     if (oldVisual && oldPanel) {
       /* Keep the left showcase alive across registration/login switches:
@@ -3154,6 +3162,17 @@
     }
     root.classList.remove('route-enter', 'anim-cards');
     root.setAttribute('data-route', 'auth');
+    if (firstMount) {
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+      root.classList.remove('auth-enter');
+      void root.offsetWidth;
+      root.classList.add('auth-enter');
+      if (authEnterTimer) clearTimeout(authEnterTimer);
+      authEnterTimer = setTimeout(function () {
+        root.classList.remove('auth-enter');
+        authEnterTimer = null;
+      }, 380);
+    }
     var newCard = root.querySelector('.auth-card');
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (oldHeight && newCard && !reduceMotion) {
@@ -3228,7 +3247,35 @@
     return authNicknameTaken(n) ? 'anon' + String(Date.now()).slice(-5) : n;
   }
 
-  function completeAuthEntry(message) {
+  function fireConfetti() {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    var old = document.querySelector('.confetti-layer');
+    if (old) old.remove();
+    var colors = ['#ff2f78', '#ffc247', '#a78bfa', '#2fd67b', '#ff8db4', '#ffffff'];
+    var layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 48; i++) {
+      var piece = document.createElement('i');
+      piece.className = 'confetti-piece';
+      piece.style.setProperty('--confetti-x', (4 + Math.random() * 92).toFixed(2) + '%');
+      piece.style.setProperty('--confetti-delay', (Math.random() * .18).toFixed(2) + 's');
+      piece.style.setProperty('--confetti-duration', (1.35 + Math.random() * .75).toFixed(2) + 's');
+      piece.style.setProperty('--confetti-drift', (-70 + Math.random() * 140).toFixed(0) + 'px');
+      piece.style.setProperty('--confetti-rotate', Math.round(Math.random() * 360) + 'deg');
+      piece.style.setProperty('--confetti-color', colors[i % colors.length]);
+      if (i % 7 === 0) { piece.style.width = '5px'; piece.style.height = '14px'; }
+      layer.appendChild(piece);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function () { if (layer.parentNode) layer.parentNode.removeChild(layer); }, 3000);
+  }
+
+  function completeAuthEntry(message, opts) {
+    opts = opts || {};
+    var celebrate = !!state.auth.justRegistered;
+    state.auth.justRegistered = false;
     var pending = pendingAuthAction;
     pendingAuthAction = null;
     state.auth.authenticated = true;
@@ -3246,13 +3293,17 @@
     document.body.classList.remove('auth-mode');
     document.body.classList.remove('auth-input-focus');
     stopAuthSlider();
-    if (pending && pending.href) {
+    if (opts.redirect) {
+      try { history.replaceState(null, '', opts.redirect); } catch (e) { location.hash = opts.redirect; }
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+    } else if (pending && pending.href) {
       try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
     } else if (!location.hash || location.hash.indexOf('#/auth') === 0) {
       try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
     }
     render();
     if (message) toast(message, 'success');
+    if (celebrate) setTimeout(fireConfetti, 180);
     if (pending) setTimeout(function () { runPendingAuthAction(pending); }, 160);
   }
 
@@ -3312,7 +3363,6 @@
           '<p class="registration-age-note">' + icon('info', 18) + '<span>Аккаунт создаётся только после подтверждения возраста.</span></p>' +
           '<div class="auth-error" role="alert"></div>' +
           '<div class="registration-age-actions">' +
-            '<button type="button" class="registration-age-cancel" data-action="close-modal">Отмена</button>' +
             '<button type="submit" class="registration-age-submit">Подтвердить и создать аккаунт ' + icon('arrowRight', 17) + '</button>' +
           '</div>' +
         '</form>' +
@@ -3349,10 +3399,12 @@
         createdAt: Date.now(),
         migrated: false,
         session30: true,
-        purchaseAgeConfirmed: false
+        purchaseAgeConfirmed: false,
+        justRegistered: true
       };
       state = freshAccountState(auth);
       state.auth.pendingKey = true;
+      state.auth.justRegistered = true;
       state.user.nickname = nickname;
       state.showDemo = true;
       authUi.loading = false;
@@ -3474,7 +3526,52 @@
       if (sameNickname || sameEmail) target = ensureActiveAccountRecord();
     }
     if (!target) {
-      authError('Аккаунт не найден на этом устройстве. Перенесите его с прежнего устройства или создайте новый.');
+      /* Returning user on a new device: the demo has no shared server, so
+         restore a local session from the nickname and password instead of
+         blocking the login with a device-specific error. */
+      var restoreNickname = login.indexOf('@') > 0 ? login.split('@')[0] : login;
+      if (!authNicknameValid(restoreNickname)) {
+        authInlineError(form, form.querySelector('[name="login"]'), 'Введите никнейм, с которым регистрировались.');
+        return;
+      }
+      if (!password) {
+        authUi.fieldErrors.loginPassword = 'Введите пароль.';
+        authError('Введите пароль от аккаунта.');
+        return;
+      }
+      setAuthFormLoading(form);
+      setTimeout(function () {
+        persistActiveAccount();
+        var salt = makeAuthSalt();
+        state = freshAccountState({
+          accountId: uid('acc'),
+          authenticated: false,
+          hasAccount: true,
+          nickname: restoreNickname,
+          email: '',
+          passwordHash: hashAuthPassword(password, salt),
+          salt: salt,
+          recoveryKey: '',
+          method: 'nickname',
+          pendingKey: false,
+          attempts: 0,
+          lockUntil: 0,
+          ephemeral: false,
+          ephemeralExpired: false,
+          createdAt: Date.now(),
+          migrated: false,
+          session30: true,
+          purchaseAgeConfirmed: false,
+          restoredFromDevice: true
+        });
+        state.user.nickname = restoreNickname;
+        ensureActiveAccountRecord();
+        state.auth.ephemeral = ephemeral;
+        state.auth.session30 = !ephemeral;
+        saveState();
+        authUi.loading = false;
+        completeAuthEntry('Аккаунт восстановлен. Добро пожаловать, ' + state.auth.nickname);
+      }, 780);
       return;
     }
     /* Switch to the selected account before checking its password and attempts. */
@@ -3490,7 +3587,7 @@
       return;
     }
     if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден на этом устройстве. Перенесите его с прежнего устройства или создайте новый.');
+      authError('Не удалось открыть аккаунт. Попробуйте войти ещё раз.');
       return;
     }
     if (!state.auth.passwordHash) {
@@ -3537,12 +3634,12 @@
     authUi.error = '';
     var target = accountFindByLogin(nickname);
     if (!target) {
-      authError('Аккаунт с таким никнеймом не найден на этом устройстве.');
+      authError('Не удалось найти аккаунт. Проверьте никнейм.');
       return;
     }
     if (String(state.auth.accountId || '') !== String(target.id)) loadAccountState(target);
     if (!state.auth.hasAccount) {
-      authError('Аккаунт не найден. Сначала зарегистрируйтесь.');
+      authError('Проверьте никнейм и секретный ключ.');
       return;
     }
     if (!state.auth.recoveryKey) {
@@ -3708,9 +3805,10 @@
         purchaseAgeConfirmed: false
       });
       state.auth.method = method;
+      state.auth.justRegistered = true;
       state.showDemo = true;
       closeModal();
-      completeAuthEntry('Аккаунт создан. Добро пожаловать, ' + state.auth.nickname);
+      completeAuthEntry('Аккаунт создан. Добро пожаловать, ' + state.auth.nickname, { redirect: '#/catalog' });
       return;
     }
     var target = accountFindById(state.auth.accountId);
@@ -4002,6 +4100,16 @@
         root.innerHTML = renderAuthPage();
         root.classList.remove('route-enter', 'anim-cards');
         root.setAttribute('data-route', 'auth');
+        if (!wasAuthMode) {
+          root.classList.remove('auth-enter');
+          void root.offsetWidth;
+          root.classList.add('auth-enter');
+          if (authEnterTimer) clearTimeout(authEnterTimer);
+          authEnterTimer = setTimeout(function () {
+            root.classList.remove('auth-enter');
+            authEnterTimer = null;
+          }, 380);
+        }
         startAuthSlider();
         lockAuthWhileLoading(root);
         var authFocus = root.querySelector('[data-auth-autofocus]');
@@ -4046,7 +4154,7 @@
       case 'verify': html = renderVerificationPage(); break;
       case 'auctions': html = renderAuctionsPage(); break;
       case 'auction': html = renderAuctionPage(route.id); break;
-      case 'escrow': html = renderEscrowPage(); break;
+      case 'how-orders-work': html = renderEscrowPage(); break;
       default: html = renderCatalogPage();
     }
 
@@ -4470,6 +4578,8 @@
         down = true;
         moved = false;
         dragDx = 0;
+        media.classList.remove('is-swiping');
+        if (media._swipeDotsTimer) { clearTimeout(media._swipeDotsTimer); media._swipeDotsTimer = null; }
         startedAt = e.clientX;
         startLeft = track.scrollLeft;
         startIndex = Math.round(startLeft / Math.max(1, track.clientWidth));
@@ -4501,6 +4611,12 @@
           if (Math.abs(dragDx) > 40) target = startIndex + (dragDx < 0 ? 1 : -1);
           scrollCardMedia(media, target, true);
           dragDx = 0;
+          media.classList.add('is-swiping');
+          if (media._swipeDotsTimer) clearTimeout(media._swipeDotsTimer);
+          media._swipeDotsTimer = setTimeout(function () {
+            media.classList.remove('is-swiping');
+            media._swipeDotsTimer = null;
+          }, 1100);
           setTimeout(function () { media._suppressClick = false; }, 350);
         }
         try { media.releasePointerCapture(e.pointerId); } catch (err) {}
@@ -4532,7 +4648,6 @@
     var wished = opts.preview ? !!publishPreviewWished : state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
     var cardImage = productMediaSrc(lot);
-    var hasVideo = lotHasVideo(lot);
     var owner = !!opts.owner;
     var preview = !!opts.preview;
     var own = !preview && (owner || isOwnLot(lot));
@@ -4596,7 +4711,6 @@
           (cardBadges ? '<span class="media-badges">' + cardBadges + '</span>' : '') +
           '<span class="media-bottom-badges">' +
             '<span class="wear-badge">' + icon('clock', 11) + '<span data-preview-wear>' + esc(wearLabel(lot.wear)) + '</span></span>' +
-            (hasVideo ? '<span class="product-video-flag">' + icon('play', 10) + 'Видео</span>' : '') +
           '</span>' +
           mediaControls +
         mediaClose +
@@ -4954,7 +5068,7 @@
                 : '<button type="button" class="ref-order-btn" data-action="order-lot" data-id="' + esc(lot.id) + '">Оформить заказ ' + icon('arrowRight', 17) + '</button>') +
               '<div class="ref-pay-note">' +
                 '<span class="ref-pay-note-icon">' + icon('lock', 17) + '</span>' +
-                '<div><p><b>Оплата проходит через НОШЕНО.</b> Площадка принимает и хранит средства до завершения сделки.</p><a href="#/escrow">Как это работает?</a></div>' +
+                '<div><p><b>Оплата проходит через НОШЕНО.</b> Площадка принимает и хранит средства до завершения сделки.</p><a href="#/how-orders-work" data-action="order-flow-link">Как это работает?</a></div>' +
               '</div>' +
             '</div>' +
 
@@ -8263,7 +8377,6 @@
             '<input type="file" id="passportFile" accept="image/jpeg,image/png,image/webp">' +
             preview +
           '</label>' +
-          '<div class="passport-note">' + icon('lock', 11) + 'Фото передаётся по защищённому каналу и хранится 6 месяцев.</div>' +
           '<div class="verify-extra" id="verifyExtra">' +
             '<div class="verify-card-head second"><span class="step-num">02</span><div><h2>Адрес прописки</h2><span>Укажите адрес как в документе</span></div></div>' +
             '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
@@ -10532,6 +10645,10 @@
         document.body.classList.remove('auth-mode', 'auth-input-focus');
         render();
         break;
+      case 'order-flow-link':
+        e.preventDefault();
+        softNavigateTo('#/how-orders-work', { soft: true });
+        break;
       case 'close-modal':
         closeModal();
         break;
@@ -10560,7 +10677,7 @@
         authUi.ageOk = false;
         authUi.emailSent = false;
         authUi.openEmail = false;
-        authUi.loginFormOpen = false;
+        authUi.loginFormOpen = authUi.mode === 'login';
         authUi.values = {};
         renderAuthNow();
         break;
@@ -10662,7 +10779,7 @@
         state.auth.authenticated = true;
         state.auth.pendingKey = false;
         saveState();
-        completeAuthEntry('Добро пожаловать на NOSHENO');
+        completeAuthEntry('Добро пожаловать на NOSHENO', { redirect: '#/catalog' });
         break;
       }
       case 'logout':
@@ -10814,8 +10931,9 @@
         break;
       case 'remove-cart':
         if (el.getAttribute('data-inline') === '1') {
+          /* Update the card and header in place: a full route render used to
+             reset the catalog scroll position on phones. */
           removeCartItem(id, { drawer: false, toast: false });
-          render();
         } else {
           removeCartItem(id);
         }
@@ -11642,7 +11760,7 @@
           return !!copyMsg;
         });
         if (copyMsg) {
-          copyText(copyMsg.text || 'Фото', 'Сообщение скопировано');
+          copyText(copyMsg.text || 'Фото', '');
           el.classList.add('copied');
           setTimeout(function () { el.classList.remove('copied'); }, 1600);
         }
@@ -11654,7 +11772,7 @@
       case 'support-copy': {
         var supMsg = (state.supportChat.messages || []).filter(function (m) { return m.id === id; })[0];
         if (supMsg) {
-          copyText(supMsg.text, 'Сообщение скопировано');
+          copyText(supMsg.text, '');
           el.classList.add('copied');
           setTimeout(function () { el.classList.remove('copied'); }, 1600);
         }
@@ -11761,6 +11879,22 @@
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
       closeModal();
     }
+  });
+
+  /* On touch screens a message opens its reaction bar only after a real tap.
+     Another tap elsewhere closes it, so the chat stays uncluttered. */
+  document.addEventListener('click', function (e) {
+    if (!window.matchMedia || !window.matchMedia('(hover: none)').matches) return;
+    var row = e.target.closest ? e.target.closest('.message-row') : null;
+    if (e.target.closest && e.target.closest('.msg-actions')) return;
+    if (!row) {
+      $$('.message-row.is-actions-open').forEach(function (r) { r.classList.remove('is-actions-open'); });
+      return;
+    }
+    if (!e.target.closest('.bubble, .bubble-quote, .bubble-reactions')) return;
+    var open = !row.classList.contains('is-actions-open');
+    $$('.message-row.is-actions-open').forEach(function (r) { if (r !== row) r.classList.remove('is-actions-open'); });
+    row.classList.toggle('is-actions-open', open);
   });
 
   document.addEventListener('submit', function (e) {
