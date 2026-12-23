@@ -628,3 +628,11 @@ a { color: inherit; text-decoration: none; }
   .mod-row > .mod-cell[data-label="Медиа"],
   .mod-row > .mod-media { grid-column: 2 / 3; }
 }
+
+/* Shared status language: icon + text, no colour-only meaning. */
+.mod-status:has(svg)::before { display: none; }
+.mod-status svg { width: 10px; height: 10px; flex: 0 0 auto; }
+.mod-toast { display: flex; align-items: flex-start; gap: 8px; }
+.mod-toast-icon { display: inline-flex; flex: 0 0 auto; margin-top: 1px; }
+.mod-toast-icon svg { width: 14px; height: 14px; }
+.mod-toast.is-info { border-color: rgba(255, 57, 133, .3); color: #ffc0d5; }

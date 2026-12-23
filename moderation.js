@@ -133,11 +133,18 @@
     return out;
   }
 
+  function statusIcon(kind) {
+    if (kind === 'approved') return '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m2.4 6.2 2.2 2.2 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (kind === 'changes') return '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1.6 11 10.4H1L6 1.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 4.6v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6" cy="8.8" r=".7" fill="currentColor"/></svg>';
+    if (kind === 'rejected') return '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    return '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke="currentColor" stroke-width="1.3"/><path d="M6 3.6v2.9l1.7 1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+  }
+
   function statusChip(kind) {
-    if (kind === 'approved') return '<span class="mod-status approved">Одобрено</span>';
-    if (kind === 'changes') return '<span class="mod-status changes">Запрошены исправления</span>';
-    if (kind === 'rejected') return '<span class="mod-status rejected">Отклонено</span>';
-    return '<span class="mod-status pending">На проверке</span>';
+    if (kind === 'approved') return '<span class="mod-status approved">' + statusIcon(kind) + 'Опубликовано</span>';
+    if (kind === 'changes') return '<span class="mod-status changes">' + statusIcon(kind) + 'Запрошены исправления</span>';
+    if (kind === 'rejected') return '<span class="mod-status rejected">' + statusIcon(kind) + 'Отклонено</span>';
+    return '<span class="mod-status pending">' + statusIcon(kind) + 'На проверке</span>';
   }
 
   function currentItems() {
@@ -322,7 +329,7 @@
 
     return '<div class="mod-backdrop" data-backdrop-close="1">' +
       '<div class="mod-modal" role="dialog" aria-modal="true" aria-labelledby="modModalTitle">' +
-        '<div class="mod-modal-head"><div><div class="mod-modal-kicker">' + esc(item.id) + ' ' + (decision ? statusChip(decision) : '<span class="mod-status pending">На проверке</span>') + '</div><h2 id="modModalTitle">' + (reportBlock ? 'Жалоба на объявление' : 'Проверка объявления') + '</h2></div>' +
+        '<div class="mod-modal-head"><div><div class="mod-modal-kicker">' + esc(item.id) + ' ' + (decision ? statusChip(decision) : statusChip('pending')) + '</div><h2 id="modModalTitle">' + (reportBlock ? 'Жалоба на объявление' : 'Проверка объявления') + '</h2></div>' +
           '<button type="button" class="mod-modal-close" data-close-modal="1" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>' +
         '</div>' +
         '<div class="mod-modal-body">' + preview + side + '</div>' +
@@ -346,17 +353,27 @@
     state.selected = null;
   }
 
+  var TOAST_ICONS = {
+    'is-success': '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/><path d="m4.2 7.2 1.9 1.9 3.7-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'is-warn': '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1.8 13 12.2H1L7 1.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 5.2v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="7" cy="10.1" r=".8" fill="currentColor"/></svg>',
+    'is-danger': '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/><path d="m4.6 4.6 4.8 4.8M9.4 4.6 4.6 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    'is-info': '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.2v3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="7" cy="4.2" r=".8" fill="currentColor"/></svg>'
+  };
+
   function toast(message, kind) {
     var el = document.createElement('div');
-    el.className = 'mod-toast ' + (kind || '');
-    el.textContent = message;
+    var type = kind || 'is-info';
+    el.className = 'mod-toast ' + type;
+    el.setAttribute('role', type === 'is-danger' || type === 'is-warn' ? 'alert' : 'status');
+    el.innerHTML = '<span class="mod-toast-icon">' + (TOAST_ICONS[type] || TOAST_ICONS['is-info']) + '</span><span>' + esc(message) + '</span>';
     toastRoot.appendChild(el);
     setTimeout(function () { el.remove(); }, 3200);
   }
 
   function nowLabel() {
     var d = new Date();
-    return '19.12.2026, ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    var date = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+    return date + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
   function decide(decision) {
