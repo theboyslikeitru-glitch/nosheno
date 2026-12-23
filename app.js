@@ -4897,9 +4897,12 @@
               '<img id="galleryMainImg" src="' + esc(images[videoSlide ? 0 : index]) + '" alt="' + esc(lot.title) + '"' + (videoSlide ? ' style="display:none"' : '') + '>' +
               (videoSrc ? '<video id="galleryMainVideo" class="gallery-main-video" src="' + esc(videoSrc) + '" poster="' + esc(images[0]) + '" controls playsinline preload="metadata"' + (videoSlide ? '' : ' style="display:none"') + '></video>' : '') +
               '<span class="ref-age-chip status-badge status-age">18+</span>' +
-              '<div class="ref-gallery-tools"><span class="gallery-counter" id="galleryCounter">' + (index + 1) + '/' + mediaCount + '</span><button type="button" class="ref-gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 16) + '</button></div>' +
-              '<button type="button" class="ref-gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото">' + icon('chevronLeft', 22) + '</button>' +
-              '<button type="button" class="ref-gallery-nav next" data-action="gallery-next" aria-label="Следующее фото">' + icon('chevronRight', 22) + '</button>' +
+              '<div class="ref-gallery-tools"><button type="button" class="ref-gallery-expand" data-action="gallery-open" aria-label="На весь экран">' + icon('expand', 16) + '</button></div>' +
+            '</div>' +
+            '<div class="ref-gallery-controls">' +
+              '<button type="button" class="ref-gallery-nav prev" data-action="gallery-prev" aria-label="Предыдущее фото или видео">' + icon('chevronLeft', 20) + '</button>' +
+              '<div class="ref-gallery-status"><span class="gallery-counter" id="galleryCounter" aria-live="polite">' + (index + 1) + '/' + mediaCount + '</span><span class="ref-gallery-status-label">фото и видео</span></div>' +
+              '<button type="button" class="ref-gallery-nav next" data-action="gallery-next" aria-label="Следующее фото или видео">' + icon('chevronRight', 20) + '</button>' +
             '</div>' +
             '<div class="gallery-thumbs ref-gallery-thumbs" style="grid-template-columns:repeat(' + mediaCount + ',minmax(0,1fr))">' + thumbs + '</div>' +
           '</div>' +
