@@ -14216,3 +14216,147 @@ html[data-theme="light"] .ref-gallery-nav { background: #fff; border-color: #e5d
 html[data-theme="light"] .ref-gallery-nav:hover { background: #fff0f5; border-color: #f2aac4; color: #d01554; }
 html[data-theme="light"] .ref-gallery-status .gallery-counter { color: #2b2233; }
 html[data-theme="light"] .ref-gallery-status-label { color: #8d8197; }
+
+/* ============================================================
+   Round 28 — mobile catalog, chat and registration polish
+   ============================================================ */
+
+/* Auth screen: a soft, short entrance instead of a hard content swap. */
+#viewRoot.auth-enter .auth-screen--ref { animation: authScreenIn .2s ease-out both; }
+#viewRoot.auth-enter .auth-card-ref { animation: authCardIn .24s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes authScreenIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes authCardIn { from { opacity: 0; transform: translateY(10px) scale(.988); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #viewRoot.auth-enter .auth-screen--ref,
+  #viewRoot.auth-enter .auth-card-ref { animation: none; }
+}
+
+/* Confetti: a short burst of GPU-only pieces, removed after it finishes. */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-piece {
+  position: absolute;
+  top: -16px;
+  left: var(--confetti-x, 50%);
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--confetti-color, #ff2f78);
+  transform: translate3d(0, -20px, 0) rotate(var(--confetti-rotate, 0deg));
+  animation: confettiFall var(--confetti-duration, 1.8s) var(--confetti-delay, 0s) cubic-bezier(.18, .72, .32, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes confettiFall {
+  0% { opacity: 0; transform: translate3d(0, -20px, 0) rotate(var(--confetti-rotate, 0deg)); }
+  8% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--confetti-drift, 0px), 105vh, 0) rotate(calc(var(--confetti-rotate, 0deg) + 540deg)); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti-layer { display: none; } }
+
+/* Catalog on light theme: the closed filter drawer must not cast a dark band. */
+@media (max-width: 1180px) {
+  html[data-theme="light"] .catalog-sidebar {
+    background: #fff;
+    border-right-color: #e8dfec;
+    box-shadow: none;
+  }
+  html[data-theme="light"] .sidebar-head {
+    background: #fff;
+    border-bottom-color: #eee6f1;
+  }
+  html[data-theme="light"] body.filters-open .catalog-sidebar {
+    box-shadow: 18px 0 48px rgba(42, 22, 38, .16);
+  }
+  html[data-theme="light"] body.filters-open .filter-backdrop {
+    background: rgba(34, 18, 30, .34);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+}
+
+/* On phones the media carousel is driven by the finger, not by arrows. */
+@media (hover: none) {
+  .card-media-nav { display: none !important; }
+  .card-media-dots {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .product-media.is-dragging .card-media-dots,
+  .product-media.is-swiping .card-media-dots,
+  .product-card:focus-within .card-media-dots {
+    opacity: 1;
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+}
+
+/* Wear time moves to the top-left corner of a phone card. */
+@media (max-width: 820px) {
+  .product-media .media-bottom-badges,
+  .product-media.has-card-media .media-bottom-badges,
+  .product-card:hover .product-media.has-card-media .media-bottom-badges,
+  .product-card:focus-within .product-media.has-card-media .media-bottom-badges {
+    top: 10px;
+    left: 8px;
+    bottom: auto;
+    align-items: flex-start;
+    max-width: calc(100% - 62px);
+    z-index: 4;
+  }
+  .product-media .media-badges { top: 45px; }
+}
+
+/* Favorites empty state: the CTA is centered on a phone. */
+@media (max-width: 480px) {
+  #viewRoot[data-route="favorites"] .empty-actions {
+    width: 100%;
+    padding-right: 0;
+    justify-content: center;
+  }
+  #viewRoot[data-route="favorites"] .empty-actions .btn {
+    width: auto;
+    min-width: 210px;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+/* Route cross-fade for in-page explainer links. */
+#viewRoot.is-soft-leaving {
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+#viewRoot.is-soft-leaving > * { pointer-events: none; }
+
+/* Touch chat: actions and emoji picker appear only after tapping a message. */
+@media (hover: none) {
+  .msg-actions {
+    position: absolute;
+    top: -31px;
+    left: 0;
+    margin: 0;
+    align-self: auto;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+  }
+  .message-row.out .msg-actions { left: auto; right: 0; align-self: auto; }
+  .message-row.is-actions-open .msg-actions {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+/* The registration age step has one clear action, not a second cancel button. */
+.registration-age-actions { grid-template-columns: minmax(0, 1fr); }
+.registration-age-submit { width: 100%; }
