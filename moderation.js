@@ -61,44 +61,10 @@
     }
   ];
 
-  var initialHistory = [
-    {
-      id: 'MOD-1028', title: 'Атласный топ Pearl', category: 'Топы и майки', seller: 'nsh-mira_07',
-      submitted: '17.12.2026, 11:05', decidedAt: '17.12.2026, 11:42', photos: 3, video: false,
-      decision: 'approved', note: 'Фото и описание соответствуют правилам.', thumb: 'm4'
-    },
-    {
-      id: 'MOD-1025', title: 'Кружевные трусики Blush', category: 'Трусики', seller: 'nsh-peach',
-      submitted: '17.12.2026, 09:14', decidedAt: '17.12.2026, 10:03', photos: 4, video: false,
-      decision: 'changes', note: 'Добавить фото бирки и общий план товара.', thumb: 'm1'
-    },
-    {
-      id: 'MOD-1021', title: 'Колготки Sheer Black', category: 'Чулки и колготки', seller: 'nsh-noir',
-      submitted: '16.12.2026, 22:30', decidedAt: '16.12.2026, 23:11', photos: 2, video: true,
-      decision: 'rejected', note: 'В описании указан сторонний мессенджер.', thumb: 'm3'
-    },
-    {
-      id: 'MOD-1018', title: 'Бюстгальтер Cloud', category: 'Бюстгальтеры и бралетты', seller: 'nsh-luna88',
-      submitted: '16.12.2026, 17:24', decidedAt: '16.12.2026, 18:02', photos: 5, video: false,
-      decision: 'approved', note: 'Проверка медиа пройдена.', thumb: 'm2'
-    },
-    {
-      id: 'MOD-1013', title: 'Боди Satin Bow', category: 'Боди и корсеты', seller: 'nsh-velvet23',
-      submitted: '16.12.2026, 12:08', decidedAt: '16.12.2026, 12:55', photos: 3, video: true,
-      decision: 'changes', note: 'Уточнить состав ткани и срок носки.', thumb: 'm6'
-    },
-    {
-      id: 'MOD-1009', title: 'Купальник Lagoon', category: 'Купальники', seller: 'nsh-iris',
-      submitted: '15.12.2026, 20:11', decidedAt: '15.12.2026, 21:20', photos: 4, video: false,
-      decision: 'approved', note: 'Категория и цена соответствуют карточке.', thumb: 'm5'
-    }
-  ];
-
   var state = {
     tab: 'pending',
     query: '',
     resolved: {},
-    history: initialHistory.slice(),
     selected: null
   };
 
@@ -151,12 +117,11 @@
     if (state.tab === 'reports') {
       return reports.filter(function (item) { return !state.resolved[item.id]; });
     }
-    if (state.tab === 'history') return state.history.slice();
     return pending.filter(function (item) { return !state.resolved[item.id]; });
   }
 
   function allItems() {
-    return pending.concat(reports).concat(state.history);
+    return pending.concat(reports);
   }
 
   function matchesQuery(item, query) {
@@ -168,10 +133,10 @@
   function renderStats() {
     var pendingLeft = pending.filter(function (item) { return !state.resolved[item.id]; }).length;
     var reportsLeft = reports.filter(function (item) { return !state.resolved[item.id]; }).length;
-    var today = 3 + Math.max(0, state.history.length - initialHistory.length);
     document.getElementById('statPending').textContent = pendingLeft;
     document.getElementById('statReports').textContent = reportsLeft;
-    document.getElementById('statToday').textContent = today;
+    var blocks = window.NoshenoBlocks ? window.NoshenoBlocks.countActive() : 0;
+    document.getElementById('statBlocks').textContent = blocks;
     document.getElementById('tabPendingCount').textContent = pendingLeft;
     document.getElementById('tabReportsCount').textContent = reportsLeft;
   }
@@ -198,17 +163,6 @@
       '</button>';
     }
 
-    if (mode === 'history') {
-      return '<button type="button" class="mod-row history-mode" data-open="' + esc(item.id) + '">' +
-        lotCell +
-        categoryCell +
-        sellerCell +
-        '<span class="mod-cell" data-label="Решение"><b>' + esc(item.decidedAt) + '</b><small>' + esc(item.note) + '</small></span>' +
-        '<span class="mod-cell" data-label="Статус">' + statusChip(item.decision) + '</span>' +
-        '<span class="mod-row-arrow" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M5.7 3.4 10.3 8l-4.6 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
-      '</button>';
-    }
-
     return '<button type="button" class="mod-row" data-open="' + esc(item.id) + '">' +
       lotCell +
       categoryCell +
@@ -222,12 +176,10 @@
   function render() {
     renderStats();
     var items = currentItems().filter(function (item) { return matchesQuery(item, state.query); });
-    headEl.className = 'mod-list-head' + (state.tab === 'reports' ? ' reports-mode' : state.tab === 'history' ? ' history-mode' : '');
+    headEl.className = 'mod-list-head' + (state.tab === 'reports' ? ' reports-mode' : '');
     headEl.innerHTML = state.tab === 'reports'
       ? '<span>Объявление</span><span>Категория</span><span>Продавец</span><span>Отправлено</span><span>Жалоба</span><span></span>'
-      : state.tab === 'history'
-        ? '<span>Объявление</span><span>Категория</span><span>Продавец</span><span>Решение</span><span>Статус</span><span></span>'
-        : '<span>Объявление</span><span>Категория</span><span>Продавец</span><span>Отправлено</span><span>Медиа</span><span></span>';
+      : '<span>Объявление</span><span>Категория</span><span>Продавец</span><span>Отправлено</span><span>Медиа</span><span></span>';
 
     if (!items.length) {
       listEl.innerHTML = '';
@@ -235,10 +187,8 @@
       emptyTextEl.textContent = state.query
         ? 'По запросу ничего не найдено. Попробуйте название, ID или никнейм продавца.'
         : state.tab === 'pending'
-          ? 'На проверке не осталось объявлений. Решения сохранены во вкладке «История решений».'
-          : state.tab === 'reports'
-            ? 'Новых жалоб нет. Решения по прежним жалобам доступны в истории.'
-            : 'Здесь появятся решения по объявлениям.';
+          ? 'На проверке не осталось объявлений.'
+          : 'Новых жалоб нет.';
     } else {
       emptyEl.hidden = true;
       listEl.innerHTML = items.map(function (item, i) { return rowHtml(item, i, state.tab); }).join('');
@@ -278,9 +228,8 @@
   }
 
   function modalHtml(item) {
-    var isHistory = state.tab === 'history';
     var resolved = state.resolved[item.id];
-    var decision = isHistory ? item.decision : (resolved && resolved.decision);
+    var decision = resolved && resolved.decision;
     var reportBlock = item.reportReason
       ? '<div class="mod-report-note"><svg width="15" height="15" viewBox="0 0 18 18" fill="none"><path d="M9 3.3 15.8 15H2.2L9 3.3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 7.3v3.4M9 13.1v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span><b>Жалоба:</b> ' + esc(item.reportReason) + '<br>' + item.reportCount + ' обращения · ' + esc(item.reportFrom) + ' · ' + esc(item.reportDate) + '</span></div>'
       : '';
@@ -301,11 +250,10 @@
     if (decision) {
       side += '<h3>Решение</h3>' +
         '<div class="mod-decided">' + statusChip(decision) +
-          '<div><b>' + (isHistory ? esc(item.decidedAt) : 'только что') + '</b></div>' +
-          '<div style="margin-top:6px">' + esc(isHistory ? item.note : (resolved && resolved.note) || decisionNote(decision)) + '</div>' +
+          '<div><b>только что</b></div>' +
+          '<div style="margin-top:6px">' + esc((resolved && resolved.note) || decisionNote(decision)) + '</div>' +
         '</div>' +
         '<p style="margin-top:14px">' + decisionNote(decision) + '</p>' +
-        '<div class="mod-decision-note"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6.8" stroke="currentColor" stroke-width="1.3"/><path d="M9 8v4.2M9 5.6v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Это демонстрационный макет. Решение никуда не отправляется и не меняет данные площадки.</span></div>' +
         '<div class="mod-decision-actions"><button type="button" class="mod-decision-btn approve" data-close-modal="1">Вернуться к очереди</button></div>';
     } else {
       side += '<h3>Решение по объявлению</h3>' +
@@ -322,8 +270,7 @@
           '<button type="button" class="mod-decision-btn approve" data-decision="approved">' + '<svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="m3.7 9.3 3.3 3.2 7.3-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>' +
           '<button type="button" class="mod-decision-btn changes" data-decision="changes">Запросить исправления</button>' +
           '<button type="button" class="mod-decision-btn reject" data-decision="rejected">Отклонить</button>' +
-        '</div>' +
-        '<div class="mod-decision-note"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6.8" stroke="currentColor" stroke-width="1.3"/><path d="M9 8v4.2M9 5.6v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Демо-режим: статус меняется только на этой странице. Настоящая публикация не происходит.</span></div>';
+        '</div>';
     }
     side += '</aside>';
 
@@ -351,6 +298,382 @@
     modalRoot.innerHTML = '';
     document.body.style.overflow = '';
     state.selected = null;
+  }
+
+  /* ============================================================
+     Account access blocks
+     ============================================================ */
+
+  var ACCOUNT_INDEX_KEY = 'nosheno_accounts_v1';
+  var ACCOUNT_STATE_PREFIX = 'nosheno_account_state_v1_';
+  var MAIN_STATE_KEY = 'nosheno_market_v1';
+
+  var blockUi = {
+    user: null,
+    query: '',
+    type: 'freeze',
+    days: '7',
+    reason: '',
+    error: '',
+    created: null,
+    lookupCode: '',
+    lookupBlock: null,
+    lookupError: '',
+    confirmLift: false
+  };
+
+  function readJsonKey(key, fallback) {
+    try {
+      var value = JSON.parse(localStorage.getItem(key) || 'null');
+      return value == null ? fallback : value;
+    } catch (e) { return fallback; }
+  }
+
+  function formatDateTime(value) {
+    var d = new Date(Number(value) || Date.now());
+    if (isNaN(d.getTime())) return '—';
+    return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear() +
+      ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function userRecord(nickname, userId, accountId, createdAt) {
+    return {
+      nickname: String(nickname || 'Без никнейма'),
+      userId: String(userId || ''),
+      accountId: String(accountId || ''),
+      createdAt: Number(createdAt) || 0
+    };
+  }
+
+  function findAccountByUserId(value) {
+    var q = String(value || '').trim().toLowerCase();
+    if (!q) return null;
+    var list = readJsonKey(ACCOUNT_INDEX_KEY, []);
+    if (Array.isArray(list)) {
+      for (var i = 0; i < list.length; i++) {
+        var rec = list[i] || {};
+        if (String(rec.userId || '').toLowerCase() === q) {
+          return userRecord(rec.nickname, rec.userId, rec.id, rec.createdAt);
+        }
+      }
+    }
+    var main = readJsonKey(MAIN_STATE_KEY, null);
+    if (main && main.user && String(main.user.userId || '').toLowerCase() === q) {
+      return userRecord(main.user.nickname, main.user.userId, main.auth && main.auth.accountId, main.user.joinedAt);
+    }
+    try {
+      for (var k = 0; k < localStorage.length; k++) {
+        var key = localStorage.key(k);
+        if (!key || key.indexOf(ACCOUNT_STATE_PREFIX) !== 0) continue;
+        var snap = readJsonKey(key, null);
+        if (snap && snap.user && String(snap.user.userId || '').toLowerCase() === q) {
+          return userRecord(snap.user.nickname, snap.user.userId, snap.auth && snap.auth.accountId, snap.user.joinedAt);
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function blockTypeLabel(type) {
+    return type === 'permanent' ? 'Ограничение доступа навсегда' : 'Заморозка доступа';
+  }
+
+  function blockStatusMeta(block) {
+    var status = window.NoshenoBlocks ? window.NoshenoBlocks.statusOf(block) : 'missing';
+    if (status === 'active') return { label: 'Активна', cls: 'active' };
+    if (status === 'lifted') return { label: 'Снята', cls: 'lifted' };
+    if (status === 'expired') return { label: 'Истекла', cls: 'expired' };
+    return { label: 'Не найдена', cls: 'missing' };
+  }
+
+  function copyValue(text) {
+    function done() { toast('Номер скопирован', 'is-success'); }
+    function fallback() {
+      try {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        done();
+      } catch (e) { toast('Не удалось скопировать номер', 'is-danger'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function blockModalShell(kicker, title, body, extraClass) {
+    return '<div class="mod-backdrop" data-backdrop-close="1">' +
+      '<div class="mod-modal mod-block-modal ' + (extraClass || '') + '" role="dialog" aria-modal="true" aria-labelledby="modBlockTitle">' +
+        '<div class="mod-modal-head"><div><div class="mod-modal-kicker">' + kicker + '</div><h2 id="modBlockTitle">' + title + '</h2></div>' +
+          '<button type="button" class="mod-modal-close" data-close-modal="1" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>' +
+        '</div>' +
+        '<div class="mod-block-body">' + body + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function blockSearchHtml() {
+    return '<div class="mod-block-search">' +
+      '<label for="blockUserId">ID пользователя</label>' +
+      '<div class="mod-block-search-row">' +
+        '<input id="blockUserId" type="text" value="' + esc(blockUi.query) + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="mod-block-search-btn" data-block-search>Найти</button>' +
+      '</div>' +
+      '<p>Введите ID из профиля пользователя, например <b>nsh-482731</b>.</p>' +
+    '</div>';
+  }
+
+  function blockUserHtml(user) {
+    return '<div class="mod-found-user">' +
+      '<span class="mod-found-avatar">' + esc(String(user.nickname || '?').charAt(0).toUpperCase()) + '</span>' +
+      '<span class="mod-found-copy"><b>' + esc(user.nickname) + '</b><small>ID: ' + esc(user.userId) + '</small></span>' +
+      '<span class="mod-found-badge">Найден</span>' +
+    '</div>';
+  }
+
+  function blockCreateFormHtml() {
+    var user = blockUi.user;
+    var out = blockSearchHtml();
+    if (blockUi.error && !user) out += '<div class="mod-block-error" role="alert">' + esc(blockUi.error) + '</div>';
+    if (!user) {
+      out += '<p class="mod-block-empty-hint">После поиска появятся варианты блокировки и поле причины.</p>';
+      return blockModalShell('Доступы аккаунтов', 'Блокировка аккаунта', out);
+    }
+
+    out += blockUserHtml(user);
+    out += '<div class="mod-block-section-label">Вариант блокировки</div>' +
+      '<div class="mod-block-types">' +
+        '<button type="button" class="mod-block-type' + (blockUi.type === 'freeze' ? ' is-active' : '') + '" data-block-type="freeze" aria-pressed="' + (blockUi.type === 'freeze' ? 'true' : 'false') + '">' +
+          '<span class="mod-block-type-icon">' + '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.5"/><path d="M10 6.2v4.2l2.7 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' + '</span>' +
+          '<span class="mod-block-type-copy"><b>Заморозить доступ</b><small>Временная блокировка на выбранный срок</small></span>' +
+          '<span class="mod-block-radio"></span>' +
+        '</button>' +
+        '<button type="button" class="mod-block-type danger' + (blockUi.type === 'permanent' ? ' is-active' : '') + '" data-block-type="permanent" aria-pressed="' + (blockUi.type === 'permanent' ? 'true' : 'false') + '">' +
+          '<span class="mod-block-type-icon">' + '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="3.2" y="8.8" width="13.6" height="8.8" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 8.8V6a3.6 3.6 0 0 1 7.2 0v2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' + '</span>' +
+          '<span class="mod-block-type-copy"><b>Ограничить доступ (Навсегда)</b><small>Бессрочная блокировка аккаунта</small></span>' +
+          '<span class="mod-block-radio"></span>' +
+        '</button>' +
+      '</div>';
+
+    if (blockUi.type === 'freeze') {
+      out += '<label class="mod-block-label" for="blockDays">Срок заморозки</label>' +
+        '<select class="mod-block-select" id="blockDays">' +
+          '<option value="1"' + (blockUi.days === '1' ? ' selected' : '') + '>1 день</option>' +
+          '<option value="3"' + (blockUi.days === '3' ? ' selected' : '') + '>3 дня</option>' +
+          '<option value="7"' + (blockUi.days === '7' ? ' selected' : '') + '>7 дней</option>' +
+          '<option value="30"' + (blockUi.days === '30' ? ' selected' : '') + '>30 дней</option>' +
+          '<option value="90"' + (blockUi.days === '90' ? ' selected' : '') + '>90 дней</option>' +
+        '</select>';
+    }
+
+    out += '<label class="mod-block-label" for="blockReason">Причина блокировки <em>обязательно</em></label>' +
+      '<textarea class="mod-block-textarea" id="blockReason" maxlength="600" placeholder="Что нарушил пользователь и почему доступ ограничивается">' + esc(blockUi.reason) + '</textarea>' +
+      '<div class="mod-block-reason-meta"><span>Причина будет показана пользователю на экране блокировки.</span><span>' + blockUi.reason.length + ' / 600</span></div>';
+
+    if (blockUi.error) out += '<div class="mod-block-error" role="alert">' + esc(blockUi.error) + '</div>';
+
+    out += '<button type="button" class="mod-block-submit' + (blockUi.type === 'permanent' ? ' danger' : '') + '" data-block-submit>' +
+      '<svg width="17" height="17" viewBox="0 0 20 20" fill="none"><rect x="3.2" y="8.8" width="13.6" height="8.8" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 8.8V6a3.6 3.6 0 0 1 7.2 0v2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+      (blockUi.type === 'permanent' ? 'Ограничить доступ навсегда' : 'Заморозить доступ') +
+    '</button>';
+
+    return blockModalShell('Доступы аккаунтов', 'Блокировка аккаунта', out);
+  }
+
+  function blockCreatedHtml() {
+    var block = blockUi.created;
+    var body = '<div class="mod-block-success">' +
+      '<span class="mod-block-success-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="m8 12.2 2.7 2.7 5.4-5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '<h3>Аккаунт заблокирован</h3>' +
+      '<p>' + esc(block.nickname) + ' · ID: ' + esc(block.userId) + '</p>' +
+      '<div class="mod-block-number"><span>Номер блокировки</span><b>' + esc(block.id) + '</b>' +
+        '<button type="button" class="mod-block-copy" data-block-copy="' + esc(block.id) + '" aria-label="Скопировать номер блокировки" title="Скопировать номер">' +
+          '<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><rect x="7" y="7" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3h7A1.5 1.5 0 0 1 12.5 4.5V5" stroke="currentColor" stroke-width="1.5"/></svg>' +
+        '</button></div>' +
+      '<div class="mod-block-created-meta"><span>' + (block.type === 'permanent' ? 'Бессрочно' : 'До ' + esc(formatDateTime(block.until))) + '</span><span>' + esc(blockTypeLabel(block.type)) + '</span></div>' +
+      '<p class="mod-block-created-note">Номер присвоен этой блокировке. По нему её можно найти и снять в разделе «Найти блокировку».</p>' +
+      '<div class="mod-block-actions"><button type="button" class="mod-block-submit" data-close-modal="1">Готово</button>' +
+      '<button type="button" class="mod-block-secondary" data-block-open>Заблокировать ещё</button></div>' +
+    '</div>';
+    return blockModalShell('Готово', 'Блокировка создана', body);
+  }
+
+  function renderBlockModal(focusSelector) {
+    modalRoot.innerHTML = blockUi.created ? blockCreatedHtml() : blockCreateFormHtml();
+    document.body.style.overflow = 'hidden';
+    if (focusSelector) {
+      var el = modalRoot.querySelector(focusSelector);
+      if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+    }
+  }
+
+  function openBlockCreate() {
+    blockUi = {
+      user: null, query: '', type: 'freeze', days: '7', reason: '', error: '', created: null,
+      lookupCode: '', lookupBlock: null, lookupError: '', confirmLift: false
+    };
+    renderBlockModal('#blockUserId');
+  }
+
+  function captureBlockForm() {
+    var query = document.getElementById('blockUserId');
+    if (query) blockUi.query = query.value.trim();
+    var reason = document.getElementById('blockReason');
+    if (reason) blockUi.reason = reason.value;
+    var days = document.getElementById('blockDays');
+    if (days) blockUi.days = days.value;
+  }
+
+  function searchBlockUser() {
+    captureBlockForm();
+    var user = findAccountByUserId(blockUi.query);
+    if (!user) {
+      blockUi.user = null;
+      blockUi.error = 'Пользователь с таким ID не найден. Проверьте ID в профиле.';
+      renderBlockModal('#blockUserId');
+      return;
+    }
+    blockUi.user = user;
+    blockUi.error = '';
+    renderBlockModal(blockUi.type === 'permanent' ? '.mod-block-type.is-active' : '#blockReason');
+  }
+
+  function submitBlock() {
+    captureBlockForm();
+    if (!blockUi.user) {
+      blockUi.error = 'Сначала найдите пользователя по ID.';
+      renderBlockModal('#blockUserId');
+      return;
+    }
+    if (!blockUi.reason.trim()) {
+      blockUi.error = 'Укажите причину блокировки — без неё ограничение нельзя создать.';
+      renderBlockModal('#blockReason');
+      return;
+    }
+    if (!window.NoshenoBlocks) {
+      blockUi.error = 'Не удалось создать блокировку. Обновите страницу.';
+      renderBlockModal();
+      return;
+    }
+    var existing = window.NoshenoBlocks.activeForIdentity(blockUi.user.userId, blockUi.user.accountId);
+    if (existing) {
+      blockUi.error = 'У аккаунта уже есть активная блокировка ' + existing.id + '. Сначала снимите её в разделе «Найти блокировку».';
+      renderBlockModal();
+      return;
+    }
+    var block = window.NoshenoBlocks.create({
+      userId: blockUi.user.userId,
+      accountId: blockUi.user.accountId,
+      nickname: blockUi.user.nickname,
+      type: blockUi.type,
+      days: Number(blockUi.days) || 7,
+      reason: blockUi.reason
+    });
+    blockUi.created = block;
+    blockUi.error = '';
+    renderBlockModal('.mod-block-copy');
+    renderStats();
+    toast('Блокировка ' + block.id + ' создана', 'is-success');
+  }
+
+  function blockLookupResultHtml(block) {
+    var meta = blockStatusMeta(block);
+    var out = '<div class="mod-block-record">' +
+      '<div class="mod-block-record-head"><span class="mod-block-state ' + meta.cls + '">' + meta.label + '</span>' +
+        '<span class="mod-block-record-code">' + esc(block.id) + '</span></div>' +
+      '<div class="mod-block-record-user"><span class="mod-found-avatar">' + esc(String(block.nickname || '?').charAt(0).toUpperCase()) + '</span>' +
+        '<span class="mod-found-copy"><b>' + esc(block.nickname || 'Без никнейма') + '</b><small>ID: ' + esc(block.userId) + '</small></span></div>' +
+      '<dl class="mod-block-details">' +
+        '<div><dt>Тип</dt><dd>' + esc(blockTypeLabel(block.type)) + '</dd></div>' +
+        '<div><dt>Причина</dt><dd>' + esc(block.reason) + '</dd></div>' +
+        '<div><dt>Создана</dt><dd>' + esc(formatDateTime(block.createdAt)) + '</dd></div>' +
+        (block.type === 'freeze' ? '<div><dt>Действует до</dt><dd>' + esc(formatDateTime(block.until)) + '</dd></div>' : '') +
+        (block.liftedAt ? '<div><dt>Снята</dt><dd>' + esc(formatDateTime(block.liftedAt)) + '</dd></div>' : '') +
+      '</dl>' +
+      '<button type="button" class="mod-block-copy-line" data-block-copy="' + esc(block.id) + '">' +
+        '<svg width="15" height="15" viewBox="0 0 20 20" fill="none"><rect x="7" y="7" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 13H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 3h7A1.5 1.5 0 0 1 12.5 4.5V5" stroke="currentColor" stroke-width="1.5"/></svg>' +
+        'Скопировать номер' +
+      '</button>';
+
+    if (meta.cls === 'active') {
+      if (blockUi.confirmLift) {
+        out += '<div class="mod-block-confirm"><b>Снять блокировку?</b><p>Пользователь снова получит доступ к сайту. Номер блокировки останется в системе.</p>' +
+          '<div class="mod-block-confirm-actions"><button type="button" class="mod-block-submit" data-block-lift-confirm>Да, снять блокировку</button>' +
+          '<button type="button" class="mod-block-secondary" data-block-lift-cancel>Отмена</button></div></div>';
+      } else {
+        out += '<button type="button" class="mod-block-submit danger" data-block-lift>Снять блокировку</button>';
+      }
+    }
+    return out + '</div>';
+  }
+
+  function blockLookupHtml() {
+    var out = '<div class="mod-block-search">' +
+      '<label for="blockLookupCode">Номер блокировки</label>' +
+      '<div class="mod-block-search-row">' +
+        '<input id="blockLookupCode" type="text" value="' + esc(blockUi.lookupCode) + '" placeholder="BLK-XXXXXXXX" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="mod-block-search-btn" data-block-lookup>Найти</button>' +
+      '</div>' +
+      '<p>Номер выдаётся при блокировке и показывается пользователю на экране ограничения.</p>' +
+    '</div>';
+    if (blockUi.lookupError) out += '<div class="mod-block-error" role="alert">' + esc(blockUi.lookupError) + '</div>';
+    if (blockUi.lookupBlock) out += blockLookupResultHtml(blockUi.lookupBlock);
+    return blockModalShell('Доступы аккаунтов', 'Поиск блокировки', out);
+  }
+
+  function renderBlockLookup(focusSelector) {
+    modalRoot.innerHTML = blockLookupHtml();
+    document.body.style.overflow = 'hidden';
+    if (focusSelector) {
+      var el = modalRoot.querySelector(focusSelector);
+      if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+    }
+  }
+
+  function openBlockLookup() {
+    blockUi = {
+      user: null, query: '', type: 'freeze', days: '7', reason: '', error: '', created: null,
+      lookupCode: '', lookupBlock: null, lookupError: '', confirmLift: false
+    };
+    renderBlockLookup('#blockLookupCode');
+  }
+
+  function lookupBlock() {
+    var input = document.getElementById('blockLookupCode');
+    blockUi.lookupCode = input ? input.value.trim().toUpperCase() : '';
+    var block = window.NoshenoBlocks ? window.NoshenoBlocks.find(blockUi.lookupCode) : null;
+    if (!block) {
+      blockUi.lookupBlock = null;
+      blockUi.lookupError = 'Блокировка с таким номером не найдена. Проверьте номер и попробуйте снова.';
+      renderBlockLookup('#blockLookupCode');
+      return;
+    }
+    blockUi.lookupBlock = block;
+    blockUi.lookupError = '';
+    blockUi.confirmLift = false;
+    renderBlockLookup('.mod-block-state');
+  }
+
+  function liftBlock() {
+    if (!blockUi.lookupBlock || !window.NoshenoBlocks) return;
+    var block = window.NoshenoBlocks.lift(blockUi.lookupBlock.id);
+    if (!block) {
+      blockUi.lookupError = 'Не удалось снять блокировку. Попробуйте ещё раз.';
+      renderBlockLookup();
+      return;
+    }
+    blockUi.lookupBlock = block;
+    blockUi.confirmLift = false;
+    renderBlockLookup('.mod-block-state');
+    renderStats();
+    toast('Блокировка ' + block.id + ' снята', 'is-success');
   }
 
   var TOAST_ICONS = {
@@ -385,16 +708,11 @@
       text = decision === 'approved' ? 'Фото и описание соответствуют правилам.' : decision === 'changes' ? 'Нужны дополнительные фото и уточнение описания.' : 'Объявление нарушает правила площадки.';
     }
     state.resolved[item.id] = { decision: decision, note: text, decidedAt: nowLabel() };
-    state.history.unshift({
-      id: item.id, title: item.title, category: item.category, seller: item.seller,
-      submitted: item.submitted, decidedAt: nowLabel(), photos: item.photos, video: item.video,
-      decision: decision, note: text, thumb: item.thumb, reportReason: item.reportReason || ''
-    });
     closeModal();
     render();
-    if (decision === 'approved') toast('Объявление одобрено. Демо-статус обновлён.', 'is-success');
+    if (decision === 'approved') toast('Объявление одобрено. Статус обновлён.', 'is-success');
     else if (decision === 'changes') toast('Запрошены исправления. Продавец увидит комментарий.', 'is-warn');
-    else toast('Объявление отклонено. Причина сохранена в истории.', 'is-danger');
+    else toast('Объявление отклонено. Причина сохранена.', 'is-danger');
   }
 
   document.addEventListener('click', function (event) {
@@ -430,6 +748,78 @@
     if (decision) {
       decide(decision.getAttribute('data-decision'));
     }
+  });
+
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-block-open]')) {
+      openBlockCreate();
+      return;
+    }
+    if (event.target.closest('[data-block-find]')) {
+      openBlockLookup();
+      return;
+    }
+    var search = event.target.closest('[data-block-search]');
+    if (search) {
+      searchBlockUser();
+      return;
+    }
+    var type = event.target.closest('[data-block-type]');
+    if (type) {
+      captureBlockForm();
+      blockUi.type = type.getAttribute('data-block-type') === 'permanent' ? 'permanent' : 'freeze';
+      blockUi.error = '';
+      renderBlockModal(blockUi.type === 'freeze' ? '#blockReason' : '#blockReason');
+      return;
+    }
+    if (event.target.closest('[data-block-submit]')) {
+      submitBlock();
+      return;
+    }
+    var copy = event.target.closest('[data-block-copy]');
+    if (copy) {
+      copyValue(copy.getAttribute('data-block-copy') || '');
+      return;
+    }
+    if (event.target.closest('[data-block-lookup]')) {
+      lookupBlock();
+      return;
+    }
+    if (event.target.closest('[data-block-lift]')) {
+      blockUi.confirmLift = true;
+      renderBlockLookup('.mod-block-confirm');
+      return;
+    }
+    if (event.target.closest('[data-block-lift-confirm]')) {
+      liftBlock();
+      return;
+    }
+    if (event.target.closest('[data-block-lift-cancel]')) {
+      blockUi.confirmLift = false;
+      renderBlockLookup();
+    }
+  });
+
+  document.addEventListener('input', function (event) {
+    if (event.target.id === 'blockReason') {
+      blockUi.reason = event.target.value;
+      var meta = modalRoot.querySelector('.mod-block-reason-meta span:last-child');
+      if (meta) meta.textContent = event.target.value.length + ' / 600';
+    }
+  });
+
+  document.addEventListener('change', function (event) {
+    if (event.target.id === 'blockDays') blockUi.days = event.target.value;
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    if (event.target.id === 'blockUserId') { event.preventDefault(); searchBlockUser(); }
+    if (event.target.id === 'blockLookupCode') { event.preventDefault(); lookupBlock(); }
+  });
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === (window.NoshenoBlocks && window.NoshenoBlocks.key)) renderStats();
   });
 
   document.getElementById('modSearch').addEventListener('input', function (event) {

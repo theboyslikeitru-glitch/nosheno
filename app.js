@@ -3310,6 +3310,7 @@
     } else if (!location.hash || location.hash.indexOf('#/auth') === 0) {
       try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
     }
+    syncAccessBlockOverlay();
     render();
     if (message) toast(message, 'success');
     if (celebrate) setTimeout(fireConfetti, 180);
@@ -12744,6 +12745,104 @@
     });
   }
 
+  /* ============================================================
+     Account access blocks
+     ============================================================ */
+
+  function formatAccessBlockDate(value) {
+    var d = new Date(Number(value) || Date.now());
+    if (isNaN(d.getTime())) return '';
+    var date = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+    return date + ' в ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function currentAccessBlock() {
+    if (!window.NoshenoBlocks || !state || !state.user) return null;
+    return window.NoshenoBlocks.activeForIdentity(state.user.userId, state.auth && state.auth.accountId);
+  }
+
+  function accessBlockScreenHtml(block) {
+    var permanent = block.type === 'permanent';
+    var title = permanent ? 'Аккаунт заблокирован навсегда' : 'Доступ к аккаунту заморожен';
+    var lead = permanent
+      ? 'Доступ к аккаунту закрыт без срока. Снять блокировку может только поддержка НОШЕНО.'
+      : 'Доступ к аккаунту временно приостановлен. Вы сможете вернуться после окончания срока или после решения поддержки.';
+    return '<div class="access-block-screen" data-block-id="' + esc(block.id) + '" role="dialog" aria-modal="true" aria-labelledby="accessBlockTitle">' +
+      '<div class="access-block-card">' +
+        '<div class="access-block-mark" aria-hidden="true">' + icon('lock', 26) + '</div>' +
+        '<span class="access-block-kicker">' + (permanent ? 'Бессрочная блокировка' : 'Временная блокировка') + '</span>' +
+        '<h1 class="access-block-title" id="accessBlockTitle" tabindex="-1">' + title + '</h1>' +
+        '<p class="access-block-lead">' + lead + '</p>' +
+        '<div class="access-block-reason"><span>Причина блокировки</span><p>' + esc(block.reason) + '</p></div>' +
+        '<div class="access-block-code">' +
+          '<span>Номер блокировки</span>' +
+          '<b>' + esc(block.id) + '</b>' +
+          '<button type="button" class="access-block-copy" data-access-block-copy aria-label="Скопировать номер блокировки" title="Скопировать номер">' + icon('copy', 16) + '</button>' +
+        '</div>' +
+        (permanent
+          ? '<p class="access-block-until">Блокировка действует до решения поддержки.</p>'
+          : '<p class="access-block-until">Доступ восстановится ' + esc(formatAccessBlockDate(block.until)) + '.</p>') +
+        '<a class="access-block-support" href="https://t.me/nosheno_help_bot" target="_blank" rel="noopener noreferrer">' +
+          icon('telegram', 18) + '<span>Обратиться в поддержку</span>' +
+        '</a>' +
+        '<p class="access-block-foot">При обращении укажите номер блокировки — так поддержка быстрее найдёт аккаунт.</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function setAccessBlockInert(enabled) {
+    Array.prototype.forEach.call(document.body.children, function (child) {
+      if (!child.classList) return;
+      if (child.classList.contains('access-block-screen') || child.classList.contains('toast-root')) return;
+      if (enabled) {
+        child.setAttribute('data-access-inert', '1');
+        child.setAttribute('inert', '');
+      } else if (child.getAttribute('data-access-inert')) {
+        child.removeAttribute('inert');
+        child.removeAttribute('data-access-inert');
+      }
+    });
+  }
+
+  function syncAccessBlockOverlay() {
+    var existing = $('.access-block-screen');
+    var block = currentAccessBlock();
+    if (!block) {
+      if (existing) existing.parentNode.removeChild(existing);
+      document.body.classList.remove('access-blocked');
+      setAccessBlockInert(false);
+      return;
+    }
+    if (existing && existing.getAttribute('data-block-id') === block.id) return;
+    if (existing) existing.parentNode.removeChild(existing);
+    var host = document.createElement('div');
+    host.innerHTML = accessBlockScreenHtml(block);
+    var screen = host.firstChild;
+    document.body.appendChild(screen);
+    document.body.classList.add('access-blocked');
+    setAccessBlockInert(true);
+    var copy = screen.querySelector('[data-access-block-copy]');
+    if (copy) copy.addEventListener('click', function () {
+      copyText(block.id, '');
+      copy.innerHTML = icon('check', 16);
+      copy.classList.add('is-copied');
+      copy.setAttribute('aria-label', 'Номер блокировки скопирован');
+      setTimeout(function () {
+        copy.innerHTML = icon('copy', 16);
+        copy.classList.remove('is-copied');
+        copy.setAttribute('aria-label', 'Скопировать номер блокировки');
+      }, 1500);
+    });
+    var title = screen.querySelector('.access-block-title');
+    if (title) {
+      try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
+    }
+  }
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === (window.NoshenoBlocks && window.NoshenoBlocks.key)) syncAccessBlockOverlay();
+  });
+
   function hideAppSkeleton() {
     var el = document.getElementById('appSkeleton');
     if (!el) return;
@@ -12767,6 +12866,7 @@
     }
     bindEvents();
     bindAuthViewportRefresh();
+    syncAccessBlockOverlay();
     render();
     hideAppSkeleton();
     startCountdownTicker();
