@@ -4042,9 +4042,13 @@ html, body { overflow-x: clip; }
 
 /* ===== Price animation ===== */
 #sumTotal, #sumOptions { font-variant-numeric: tabular-nums; transition: color .2s ease; }
-#sumTotal.is-counting, #sumOptions.is-counting { color: #ff8cb3; }
+#sumTotal.is-counting, #sumOptions.is-counting { color: var(--price-growth, #63e2a0); text-shadow: 0 0 16px var(--price-growth-soft, rgba(99, 226, 160, .22)); }
 #sumTotal.burst { animation: totalBurst .58s cubic-bezier(.2,.9,.25,1); }
-@keyframes totalBurst { 0% { transform: scale(1); } 32% { transform: scale(1.06); color: #ff7baa; } 100% { transform: scale(1); } }
+@keyframes totalBurst {
+  0% { transform: scale(1); }
+  32% { transform: scale(1.06); color: var(--price-growth, #7bf0b4); text-shadow: 0 0 18px var(--price-growth-soft, rgba(99, 226, 160, .34)); }
+  100% { transform: scale(1); text-shadow: none; }
+}
 #sumTotal { display: inline-block; transform-origin: left center; }
 
 /* ===== No-results writing animation ===== */
@@ -14913,3 +14917,114 @@ html[data-theme="light"] .price-field.is-invalid input { color: #c41455; }
 html[data-theme="light"] .price-slider-track { background: #eee6f1; }
 html[data-theme="light"] .price-slider input[type="range"]::-webkit-slider-thumb { border-color: #e91c60; box-shadow: 0 3px 9px rgba(88, 24, 54, .22); }
 html[data-theme="light"] .price-slider input[type="range"]::-moz-range-thumb { border-color: #e91c60; box-shadow: 0 3px 9px rgba(88, 24, 54, .22); }
+
+/* ============================================================
+   PPV proof confirmation — one clear "Открыть доступ" action
+   ============================================================ */
+
+.modal.ppv-modal {
+  max-width: 560px;
+  border-color: #372b3f;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #17111d, #0f0b13);
+}
+.ppv-modal .modal-head { padding: 24px 26px 0; }
+.ppv-modal .modal-title { font-size: 24px; letter-spacing: -.035em; }
+.ppv-modal .modal-sub { max-width: 430px; margin-top: 8px; color: #a397ab; font-size: 12.5px; line-height: 1.58; }
+.ppv-modal .modal-close {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #3b2e44;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .025);
+  color: #d9ccdf;
+}
+.ppv-modal .modal-close:hover { background: #221827; color: #fff; }
+.ppv-modal .modal-body { padding: 20px 26px 22px; }
+.ppv-modal .ppv-card {
+  width: 100%;
+  aspect-ratio: 1.55;
+  margin: 0 0 18px;
+  border-color: #3a2c42;
+  border-radius: 16px;
+}
+.ppv-modal .ppv-lock { width: 58px; height: 58px; }
+.ppv-modal .ppv-modal-lock-note { font-size: 13.5px; }
+.ppv-modal .ppv-time { right: 12px; bottom: 12px; padding: 5px 9px; border-radius: 8px; font-size: 10.5px; }
+
+.ppv-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 1px 11px; }
+.ppv-meta-label { color: #8f8299; font-size: 12.5px; }
+.ppv-material-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  max-width: 72%;
+  padding: 0 12px;
+  border: 1px solid #3c2e44;
+  border-radius: 9px;
+  background: #18121f;
+  color: #d9cadf;
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.ppv-material-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ppv-material-pill svg { flex-shrink: 0; color: #cfc0d7; }
+.ppv-price-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 1px 17px; }
+.ppv-price-row > span { color: #e4d8ea; font-size: 14px; font-weight: 600; }
+.ppv-price-row strong { color: #fff; font-size: 28px; font-weight: 750; letter-spacing: -.04em; white-space: nowrap; }
+.ppv-modal .info-callout {
+  margin-top: 0;
+  padding: 13px 14px;
+  border-color: #30253a;
+  border-radius: 11px;
+  background: #16111c;
+  color: #a397aa;
+  font-size: 11.5px;
+}
+.ppv-modal .info-callout svg { color: #92859c; }
+.ppv-foot { padding: 18px 26px 24px; }
+.ppv-open-btn {
+  height: 54px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  box-shadow: 0 14px 32px rgba(255, 47, 120, .27);
+}
+.ppv-open-btn svg { margin-right: 2px; }
+
+html[data-theme="light"] .modal.ppv-modal { border-color: #e7dfec; background: #fff; }
+html[data-theme="light"] .ppv-modal .modal-sub { color: #83778d; }
+html[data-theme="light"] .ppv-modal .modal-close { border-color: #e4dbe9; background: #fff; color: #6f6279; }
+html[data-theme="light"] .ppv-modal .modal-close:hover { background: #f5f0f7; color: #1e1724; }
+html[data-theme="light"] .ppv-meta-label { color: #8b8093; }
+html[data-theme="light"] .ppv-material-pill { border-color: #e4dbe9; background: #faf7fb; color: #4f4457; }
+html[data-theme="light"] .ppv-material-pill svg { color: #7c6f86; }
+html[data-theme="light"] .ppv-price-row > span { color: #3d3345; }
+html[data-theme="light"] .ppv-price-row strong { color: #17121b; }
+html[data-theme="light"] .ppv-modal .info-callout { border-color: #ece4ef; background: #faf7fb; color: #7c7085; }
+html[data-theme="light"] .ppv-modal .info-callout svg { color: #9a8fa3; }
+
+@media (max-width: 640px) {
+  .ppv-modal .modal-head { padding: 18px 18px 0; }
+  .ppv-modal .modal-title { font-size: 21px; }
+  .ppv-modal .modal-sub { font-size: 12px; }
+  .ppv-modal .modal-body { padding: 16px 18px 18px; }
+  .ppv-modal .ppv-card { aspect-ratio: 1.4; margin-bottom: 15px; }
+  .ppv-modal .ppv-lock { width: 50px; height: 50px; }
+  .ppv-modal .ppv-modal-lock-note { font-size: 12px; }
+  .ppv-meta-row { padding-bottom: 9px; }
+  .ppv-material-pill { max-width: 68%; font-size: 11px; }
+  .ppv-price-row { padding: 11px 1px 14px; }
+  .ppv-price-row strong { font-size: 24px; }
+  .ppv-foot { padding: 14px 18px 18px; }
+  .ppv-open-btn { height: 50px; }
+}
+
+/* Growth of the total price should read as a positive change, not an alarm. */
+:root { --price-growth: #63e2a0; --price-growth-soft: rgba(99, 226, 160, .22); }
+html[data-theme="light"] { --price-growth: #0f9d58; --price-growth-soft: rgba(15, 157, 88, .16); }
+
+.ppv-modal .modal-close:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, .11); }
+html[data-theme="light"] .ppv-modal .modal-close:focus-visible { box-shadow: 0 0 0 3px rgba(42, 22, 38, .09); }
