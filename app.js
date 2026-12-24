@@ -684,6 +684,11 @@
     return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
   }
 
+  function rubles(n) {
+    var value = Math.round(Number(n) || 0);
+    return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+  }
+
   /* USD is only a small reference next to the rouble price. */
   function usd(n) {
     var v = Math.round((Number(n) || 0) * 100) / 100;
@@ -1344,7 +1349,7 @@
         reviews: 7,
         deals: 0,
         responseTime: '1–2 часа',
-        delivery: { '5post': true, yandex: true, cdek: true, ozon: true },
+        delivery: { '5post': true, yandex: true, cdek: true, ozon: true, russianpost: false },
         packaging: true
       },
       balance: 45,
@@ -1366,6 +1371,7 @@
       follows: [],
       cart: [],
       orders: [seedOrder()],
+      deliveryRequests: [],
       notifications: [],
       chats: [seedProofChat()],
       reviews: [],
@@ -1474,7 +1480,7 @@
     }
     s.ui.filters.priceMin = storedPriceMin;
     s.ui.filters.priceMax = storedPriceMax;
-    ['lots', 'wishlist', 'follows', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
+    ['lots', 'wishlist', 'follows', 'cart', 'orders', 'deliveryRequests', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
     s.disputes.forEach(function (d) {
@@ -2486,6 +2492,7 @@
   var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
   var AUTH_GATE_COPY = {
     checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
+    delivery: 'Войдите, чтобы отправить продавцу запрос на расчёт доставки.',
     bid: 'Войдите, чтобы сделать ставку на аукционе.',
     sell: 'Войдите, чтобы разместить объявление.',
     chat: 'Войдите, чтобы открыть чат с продавцом.',
@@ -2554,7 +2561,9 @@
     if (pending.href && location.hash !== pending.href) {
       try { history.replaceState(null, '', pending.href); } catch (e) { location.hash = pending.href; }
     }
-    if (pending.type === 'checkout-lot' && pending.lotId) {
+    if (pending.type === 'delivery-request' && pending.lotId) {
+      openDeliveryRequestModal(pending.lotId);
+    } else if (pending.type === 'checkout-lot' && pending.lotId) {
       openCheckoutForLot(pending.lotId);
     } else if (pending.type === 'checkout-cart') {
       openCheckoutForCart();
@@ -4481,7 +4490,7 @@
       '<aside class="catalog-sidebar" id="catalogSidebar">' +
         '<div class="sidebar-head">' +
           '<div class="sidebar-title">' + icon('sliders', 18) + '<span>Фильтры</span></div>' +
-          '<button type="button" class="btn-reset is-visible" data-action="reset-filters"' + (hasActiveFilters() ? '' : ' disabled aria-disabled="true"') + '>Сбросить все</button>' +
+          (hasActiveFilters() ? '<button type="button" class="btn-reset is-visible" data-action="reset-filters">Сбросить все</button>' : '') +
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
         '<div class="filter-group">' +
@@ -5014,15 +5023,13 @@
     if (!hasAnyLots) {
       content = '' +
         '<div class="catalog-empty-stack">' +
-          '<div class="empty-state empty-stagger">' +
+          '<div class="empty-state empty-stagger is-catalog-empty">' +
             '<div class="empty-orbit">' + icon('sparkles', 34) + '</div>' +
             '<h2 class="empty-title">Объявлений пока нет</h2>' +
-            '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах.</p>' +
-            '<div class="empty-actions">' +
+            '<p class="empty-text">Здесь появятся лоты продавцов. Разместите объявление — и оно сразу окажется в каталоге. Или посмотрите, как выглядит заполненная витрина на демо-товарах</p>' +
+            '<div class="empty-actions catalog-empty-actions">' +
               '<button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 16) + 'Разместить объявление</button>' +
-              '<button type="button" class="btn btn-secondary" data-action="load-demo">' + icon('eye', 16) + 'Посмотреть демо-витрину</button>' +
             '</div>' +
-            '<div class="empty-note">' + icon('info', 13) + '18+ · Оплата через НОШЕНО · Анонимная доставка</div>' +
           '</div>' +
         '</div>';
     } else if (!visible.length) {
@@ -5148,12 +5155,13 @@
           '</label>' +
         '</div>';
     });
+    var sellerDelivery = sellerDeliveryLabels(seller);
     var details = [
       { icon: 'clock', label: 'Срок носки', value: wearLabel(lot.wear) },
       { icon: 'perfume', label: 'Аромат', value: scentLabel(lot.scent) },
       { icon: 'package', label: 'Категория', value: category + (sub ? ' · ' + sub : '') },
       { icon: 'checkCircle', label: 'Состояние', value: 'Отличное, проверено продавцом' },
-      { icon: 'truck', label: 'Доставка', value: 'Анонимно · СДЭК / Ozon' }
+      { icon: 'truck', label: 'Доставка', value: sellerDelivery.length ? sellerDelivery.join(' · ') : 'Способ доставки уточнит продавец' }
     ].map(function (d) {
       return '<div class="ref-detail-row"><span class="ref-detail-icon">' + icon(d.icon, 14) + '</span><span class="ref-detail-label">' + d.label + '</span><span class="ref-detail-value">' + esc(d.value) + '</span></div>';
     }).join('');
@@ -5213,7 +5221,10 @@
 
             '<div class="ref-price-line"><strong class="ref-price-main">' + rub(lot.price) + '</strong><span class="ref-price-usd">≈ ' + usd(lot.price) + '</span></div>' +
 
-            '<div class="ref-safe-line">' + icon('checkCircle', 15) + '<span>Оплата через НОШЕНО, средства на платформе</span><span class="ref-info-dot" title="Площадка принимает и хранит деньги до завершения сделки.">?</span></div>' +
+            '<div class="ref-delivery-note">' +
+              '<span class="ref-delivery-note-icon">' + icon('truck', 16) + '</span>' +
+              '<div class="ref-delivery-note-copy"><p><strong>Доставка не включена.</strong> Продавец сообщит её стоимость и итоговую сумму до оплаты.</p><small>Цена на карточке — только цена самого товара.</small></div>' +
+            '</div>' +
 
             '<hr class="ref-divider">' +
             '<div class="product-desc ref-desc">' + (descRichHtml ? '<div class="product-desc-rich">' + descRichHtml + '</div>' : descParas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('')) + '</div>' +
@@ -5233,11 +5244,9 @@
               '</div>' +
               (ownLot
                 ? '<a class="ref-order-btn is-owner" href="#/profile">' + icon('settings', 16) + 'Перейти в профиль</a>'
-                : '<button type="button" class="ref-order-btn" data-action="order-lot" data-id="' + esc(lot.id) + '">Оформить заказ ' + icon('arrowRight', 17) + '</button>') +
-              '<div class="ref-pay-note">' +
-                '<span class="ref-pay-note-icon">' + icon('lock', 17) + '</span>' +
-                '<div><p><b>Оплата проходит через НОШЕНО.</b> Площадка принимает и хранит средства до завершения сделки.</p><a href="#/how-orders-work" data-action="order-flow-link">Как это работает?</a></div>' +
-              '</div>' +
+                : '<button type="button" class="ref-order-btn" data-action="request-order" data-id="' + esc(lot.id) + '">Запросить заказ ' + icon('arrowRight', 17) + '</button>' +
+                  '<div class="ref-order-hint">Сначала продавец рассчитает доставку и пришлёт итоговую стоимость. Отправка запроса не обязывает к оплате.</div>' +
+                  '<button type="button" class="ref-order-chat" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 15) + 'Написать продавцу</button>') +
             '</div>' +
 
             '<div class="ref-actions-card">' +
@@ -5992,6 +6001,562 @@
     return order.items[0].title + (order.items.length > 1 ? ' + ещё ' + (order.items.length - 1) : '');
   }
 
+  /* ============================================================
+     Delivery requests: buyer asks, seller quotes, then payment
+     ============================================================ */
+
+  var DELIVERY_SERVICES = ['cdek', 'ozon', 'russianpost', '5post', 'yandex', 'unknown'];
+  var DELIVERY_REQUEST_STATUS = {
+    awaiting_seller: { label: 'Нужно рассчитать доставку', cls: 'badge-gold' },
+    offer_sent: { label: 'Предложение продавца', cls: 'badge-violet' },
+    declined: { label: 'Отказ от предложения', cls: 'badge-muted' },
+    seller_declined: { label: 'Продавец отклонил запрос', cls: 'badge-muted' },
+    cancelled: { label: 'Запрос отменён', cls: 'badge-muted' },
+    expired: { label: 'Срок предложения истёк', cls: 'badge-gold' },
+    paid: { label: 'Оплачен', cls: 'badge-green' }
+  };
+
+  function deliveryRequestById(id) {
+    if (!id) return null;
+    return (state.deliveryRequests || []).filter(function (r) { return String(r.id) === String(id); })[0] || null;
+  }
+
+  function deliveryRequestDisplayStatus(req) {
+    if (!req) return 'cancelled';
+    if (req.status === 'offer_sent' && req.offer && Number(req.offer.expiresAt) && Date.now() > Number(req.offer.expiresAt)) return 'expired';
+    return req.status || 'awaiting_seller';
+  }
+
+  function deliveryRequestStatusInfo(reqOrStatus) {
+    var key = typeof reqOrStatus === 'string' ? reqOrStatus : deliveryRequestDisplayStatus(reqOrStatus);
+    return DELIVERY_REQUEST_STATUS[key] || DELIVERY_REQUEST_STATUS.awaiting_seller;
+  }
+
+  function deliveryRequestRemaining(req) {
+    if (!req || !req.offer || !req.offer.expiresAt) return '';
+    var ms = Number(req.offer.expiresAt) - Date.now();
+    if (ms <= 0) return '';
+    var hours = Math.floor(ms / 3600000);
+    var minutes = Math.floor((ms % 3600000) / 60000);
+    if (hours > 0) return 'Осталось ' + hours + ' ч ' + minutes + ' мин';
+    return 'Осталось ' + Math.max(1, minutes) + ' мин';
+  }
+
+  function deliveryRequestAmounts(req) {
+    var itemRub = req && req.priceRub != null ? Math.round(Number(req.priceRub) || 0) : Math.round((Number(req && req.price) || 0) * RUB_RATE);
+    var deliveryRub = 0;
+    if (req && req.offer) {
+      deliveryRub = req.offer.deliveryCostRub != null ? Math.round(Number(req.offer.deliveryCostRub) || 0) : Math.round((Number(req.offer.deliveryPrice) || 0) * RUB_RATE);
+    }
+    return { itemRub: itemRub, deliveryRub: deliveryRub, totalRub: itemRub + deliveryRub };
+  }
+
+  function deliveryRequestChat(req) {
+    if (!req) return null;
+    return chatById(req.chatId) || null;
+  }
+
+  function deliveryRequestCardHtml(req, opts) {
+    if (!req) return '';
+    opts = opts || {};
+    var st = deliveryRequestStatusInfo(req);
+    var statusKey = deliveryRequestDisplayStatus(req);
+    var chat = deliveryRequestChat(req);
+    var title = req.lotTitle || 'Товар';
+    var itemRub = deliveryRequestAmounts(req).itemRub;
+    var itemHref = '#/product/' + encodeURIComponent(req.lotId);
+    var point = String(req.pickupPoint || '').trim();
+    var comment = String(req.comment || '').trim();
+    var copyTitle = '';
+    var copyText = '';
+    if (statusKey === 'awaiting_seller') {
+      copyTitle = 'Запрос отправлен продавцу';
+      copyText = 'Оплата ещё не произведена. Продавец проверит варианты доставки и пришлёт итоговую стоимость.';
+    } else if (statusKey === 'offer_sent') {
+      copyTitle = 'Продавец рассчитал доставку';
+      copyText = 'Проверь итоговую стоимость и выбери, продолжить или отказаться.';
+    } else if (statusKey === 'expired') {
+      copyTitle = 'Срок действия предложения истёк';
+      copyText = 'Отправь продавцу новый запрос, чтобы пересчитать доставку.';
+    } else if (statusKey === 'cancelled') {
+      copyTitle = 'Запрос отменён';
+      copyText = 'Заказ не оформлен, оплата не произведена.';
+    } else if (statusKey === 'declined') {
+      copyTitle = 'Вы отказались от предложения';
+      copyText = 'Заказ не оформлен.';
+    } else if (statusKey === 'seller_declined') {
+      copyTitle = 'Продавец отклонил запрос';
+      copyText = 'Заказ не оформлен, оплата не произведена. Можно отправить новый запрос — цена будет актуальной на момент отправки.';
+    } else if (statusKey === 'paid') {
+      copyTitle = 'Оплата подтверждена';
+      copyText = 'Статус заказа обновится после подтверждения оплаты.';
+    }
+
+    var rows = '' +
+      '<div class="dr-detail-row"><span class="dr-detail-label">Город получения</span><span class="dr-detail-value">' + esc(req.city || '—') + '</span></div>' +
+      '<div class="dr-detail-row"><span class="dr-detail-label">Служба</span><span class="dr-detail-value">' + esc(deliveryServiceLabel(req.service)) + '</span></div>' +
+      (point ? '<div class="dr-detail-row"><span class="dr-detail-label">Пункт выдачи</span><span class="dr-detail-value">' + esc(point) + '</span></div>' : '') +
+      (comment ? '<div class="dr-detail-row is-comment"><span class="dr-detail-label">Комментарий</span><span class="dr-detail-value">' + esc(comment) + '</span></div>' : '');
+
+    var offerSummary = '';
+    if (opts.context === 'orders' && req.offer) {
+      var amounts = deliveryRequestAmounts(req);
+      var summaryLabel = req.offer.payer === 'separate' ? 'Общие расходы' : 'Итого';
+      offerSummary = '<div class="dr-request-offer-summary">' +
+        '<div><span>' + summaryLabel + '</span><strong>' + rubles(amounts.totalRub) + '</strong></div>' +
+        '<small>' + esc(deliveryServiceLabel(req.offer.service) + (req.offer.pickupPoint ? ' · ' + req.offer.pickupPoint : '')) + '</small>' +
+      '</div>';
+    }
+
+    var actions = '';
+    if (opts.context === 'orders' && chat) {
+      actions += '<a class="btn btn-secondary btn-sm" href="#/messages/' + encodeURIComponent(chat.id) + '">Открыть чат ' + icon('arrowRight', 12) + '</a>';
+    }
+    if (statusKey === 'awaiting_seller') {
+      actions += '<button type="button" class="btn btn-secondary btn-sm dr-cancel-btn" data-action="cancel-delivery-request" data-request="' + esc(req.id) + '">Отменить запрос</button>';
+    } else if (statusKey === 'seller_declined' || (opts.context === 'orders' && (statusKey === 'expired' || statusKey === 'declined'))) {
+      actions += '<button type="button" class="btn btn-primary btn-sm" data-action="reopen-delivery-request" data-request="' + esc(req.id) + '">Отправить новый запрос</button>';
+    }
+
+    var sellerTools = '';
+    if (opts.context === 'chat' && statusKey === 'awaiting_seller') {
+      sellerTools = '<details class="dr-seller-tools">' +
+        '<summary><span class="dr-seller-dot"></span><span>Инструменты продавца</span>' + icon('chevronDown', 14, 'dr-seller-chevron') + '</summary>' +
+        '<div class="dr-seller-body">' +
+          '<p>Проверьте город, службу и пункт. Стоимость доставки продавец вводит вручную.</p>' +
+          '<div class="dr-seller-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-action="delivery-offer" data-request="' + esc(req.id) + '">Рассчитать доставку</button>' +
+            '<button type="button" class="dr-seller-decline" data-action="decline-delivery-request" data-request="' + esc(req.id) + '">Отклонить запрос</button>' +
+          '</div>' +
+        '</div>' +
+      '</details>';
+    }
+
+    return '<article class="dr-card" data-request-card="' + esc(req.id) + '">' +
+      '<div class="dr-card-head">' +
+        '<span class="dr-card-kicker">' + icon('truck', 15) + '<span>Запрос доставки</span></span>' +
+        '<span class="badge ' + st.cls + '">' + esc(st.label) + '</span>' +
+      '</div>' +
+      '<div class="dr-lot-row">' +
+        '<img class="dr-lot-thumb" src="' + esc(safeImage(req.lotImage)) + '" alt="">' +
+        '<div class="dr-lot-copy">' +
+          '<a class="dr-lot-title" href="' + itemHref + '">' + esc(title) + '</a>' +
+          '<span class="dr-lot-price">' + rubles(itemRub) + '<small>' + icon('lock', 10) + 'цена зафиксирована</small></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dr-details">' + rows + '</div>' +
+      offerSummary +
+      '<div class="dr-state-copy"><strong>' + esc(copyTitle) + '</strong><p>' + esc(copyText) + '</p></div>' +
+      ((actions || sellerTools) ? '<div class="dr-card-foot"><div class="dr-card-actions">' + actions + '</div>' + sellerTools + '</div>' : '') +
+      '<div class="dr-card-time">' + formatTimeHM(req.createdAt) + '</div>' +
+    '</article>';
+  }
+
+  function deliveryOfferCardHtml(req) {
+    if (!req || !req.offer) return '';
+    var offer = req.offer;
+    var statusKey = deliveryRequestDisplayStatus(req);
+    var st = deliveryRequestStatusInfo(req);
+    var amounts = deliveryRequestAmounts(req);
+    var separate = offer.payer === 'separate';
+    var method = deliveryServiceLabel(offer.service) + (offer.pickupPoint ? ' · ' + offer.pickupPoint : ' · пункт уточняется');
+    var remaining = deliveryRequestRemaining(req);
+    var statusBadge = statusKey === 'offer_sent' ? '<span class="dr-offer-timer">' + icon('clock', 12) + esc(remaining || '24 часа') + '</span>' : '<span class="badge ' + st.cls + '">' + esc(st.label) + '</span>';
+
+    var lines = '' +
+      '<div class="dr-offer-line"><span>Товар</span><strong>' + rubles(amounts.itemRub) + '</strong></div>' +
+      (separate
+        ? '<div class="dr-offer-line"><span>Оплата продавцу</span><strong>' + rubles(amounts.itemRub) + '</strong></div>' +
+          '<div class="dr-offer-line"><span>Доставка перевозчику при получении</span><strong>' + rubles(amounts.deliveryRub) + '</strong></div>' +
+          '<div class="dr-offer-line is-total"><span>Общие расходы</span><strong>' + rubles(amounts.totalRub) + '</strong></div>'
+        : '<div class="dr-offer-line"><span>Доставка</span><strong>' + rubles(amounts.deliveryRub) + '</strong></div>' +
+          '<div class="dr-offer-line is-total"><span>Итого</span><strong>' + rubles(amounts.totalRub) + '</strong></div>');
+
+    var footer = '';
+    if (statusKey === 'offer_sent') {
+      /* No payment partner or server callback is connected in this mock:
+         the CTA stays disabled and the request can never be marked paid here. */
+      footer = '<div class="dr-payment-lock">' + icon('lock', 14) + '<span>Оплата через сайт пока не подключена.</span></div>' +
+        '<button type="button" class="btn btn-primary dr-pay-btn" disabled aria-disabled="true">Перейти к оплате</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="decline-delivery-offer" data-request="' + esc(req.id) + '">Отказаться от предложения</button>';
+    } else if (statusKey === 'expired') {
+      footer = '<div class="dr-offer-closed is-expired">' + icon('clock', 15) + '<p><strong>Срок действия предложения истёк.</strong> Отправь продавцу новый запрос, чтобы пересчитать доставку.</p></div>' +
+        '<button type="button" class="btn btn-primary" data-action="reopen-delivery-request" data-request="' + esc(req.id) + '">Отправить новый запрос</button>';
+    } else if (statusKey === 'declined') {
+      footer = '<div class="dr-offer-closed">' + icon('x', 15) + '<p>Вы отказались от предложения. Заказ не оформлен.</p></div>' +
+        '<button type="button" class="btn btn-primary" data-action="reopen-delivery-request" data-request="' + esc(req.id) + '">Отправить новый запрос</button>';
+    } else if (statusKey === 'cancelled') {
+      footer = '<div class="dr-offer-closed">' + icon('x', 15) + '<p>Запрос отменён. Заказ не оформлен.</p></div>';
+    }
+
+    return '<article class="dr-card dr-offer-card" data-request-card="' + esc(req.id) + '">' +
+      '<div class="dr-card-head">' +
+        '<span class="dr-card-kicker">' + icon('package', 15) + '<span>Предложение продавца</span></span>' +
+        statusBadge +
+      '</div>' +
+      '<div class="dr-offer-lot">' + esc(req.lotTitle || 'Товар') + '</div>' +
+      '<div class="dr-offer-lines">' + lines +
+        '<div class="dr-offer-method"><span>Способ доставки</span><strong>' + esc(method) + '</strong></div>' +
+        (offer.eta ? '<div class="dr-offer-method"><span>Срок</span><strong>' + esc(offer.eta) + '</strong></div>' : '') +
+        '<div class="dr-offer-method"><span>Оплата доставки</span><strong>' + (separate ? 'перевозчику отдельно' : 'включена в оплату заказа') + '</strong></div>' +
+      '</div>' +
+      '<div class="dr-offer-foot">' + footer + '</div>' +
+      '<div class="dr-card-time">' + formatTimeHM(offer.createdAt) + '</div>' +
+    '</article>';
+  }
+
+  function activeDeliveryRequests() {
+    return (state.deliveryRequests || []).filter(function (req) {
+      if (!req || req.buyerId !== 'me') return false;
+      var status = deliveryRequestDisplayStatus(req);
+      return status === 'awaiting_seller' || status === 'offer_sent' || status === 'expired';
+    }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+  }
+
+  function deliveryRequestsSectionHtml(filter) {
+    if (filter !== 'all' && filter !== 'active') return '';
+    var list = activeDeliveryRequests();
+    if (!list.length) return '';
+    return '<section class="delivery-requests-section">' +
+      '<div class="delivery-requests-head"><div><span class="delivery-requests-kicker">' + icon('truck', 13) + 'До оплаты</span><h2>Запросы доставки</h2></div><span class="delivery-requests-count">' + list.length + '</span></div>' +
+      '<div class="delivery-requests-list">' + list.map(function (req) { return deliveryRequestCardHtml(req, { context: 'orders' }); }).join('') + '</div>' +
+    '</section>';
+  }
+
+  function openDeliveryRequestModal(lotId, prefill) {
+    var lot = getLotById(lotId);
+    if (!lot) { toast('Объявление недоступно', 'info'); return; }
+    if (isOwnLot(lot)) { toast('Это ваше объявление', 'info'); return; }
+    var seller = sellerForLot(lot);
+    if (!seller) { toast('Продавец не найден', 'error'); return; }
+    prefill = prefill || {};
+    var service = DELIVERY_SERVICES.indexOf(prefill.service) !== -1 ? prefill.service : 'unknown';
+    var serviceOptions = DELIVERY_SERVICES.map(function (key) {
+      return '<option value="' + key + '"' + (service === key ? ' selected' : '') + '>' + esc(deliveryServiceLabel(key)) + '</option>';
+    }).join('');
+    var html = '' +
+      '<div class="modal-head dr-modal-head">' +
+        '<div class="modal-head-text">' +
+          '<div class="modal-kicker">Запрос продавцу</div>' +
+          '<div class="modal-title">Параметры доставки</div>' +
+          '<div class="modal-sub">Продавец проверит варианты и пришлёт точную стоимость. Оплата на этом шаге не нужна.</div>' +
+        '</div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<form data-form="delivery-request" data-id="' + esc(lot.id) + '" novalidate>' +
+        '<div class="modal-body dr-modal-body">' +
+          '<div class="dr-modal-lot">' +
+            '<img src="' + esc(safeImage(lotImages(lot)[0])) + '" alt="">' +
+            '<div><strong>' + esc(lot.title) + '</strong><span>' + rub(lot.price) + ' · цена товара без доставки</span></div>' +
+          '</div>' +
+          '<div class="dr-form-grid">' +
+            '<label class="dr-field is-full"><span>Город получения <b>*</b></span><input type="text" name="city" required maxlength="80" autocomplete="address-level2" placeholder="Например, Пенза" value="' + esc(prefill.city || '') + '"></label>' +
+            '<label class="dr-field is-full"><span>Предпочтительная служба доставки</span><select name="service">' + serviceOptions + '</select></label>' +
+            '<label class="dr-field is-full"><span>Пункт выдачи или постамат</span><input type="text" name="pickupPoint" maxlength="120" placeholder="Необязательно — можно согласовать в чате" value="' + esc(prefill.pickupPoint || '') + '"></label>' +
+            '<label class="dr-field is-full"><span>Комментарий продавцу</span><textarea name="comment" rows="3" maxlength="500" placeholder="Необязательно">' + esc(prefill.comment || '') + '</textarea></label>' +
+          '</div>' +
+          '<div class="dr-form-note">' + icon('info', 13) + '<span>Полный домашний адрес на этом шаге не нужен — его можно согласовать с продавцом в чате после расчёта. Служба доставки — ваше пожелание, продавец подтвердит вариант.</span></div>' +
+          '<div class="dr-form-error" id="deliveryRequestError" role="alert"></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>' +
+          '<button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос продавцу</button>' +
+        '</div>' +
+      '</form>';
+    openModal(html, { className: 'delivery-request-modal' });
+  }
+
+  function submitDeliveryRequest(form) {
+    var lot = getLotById(form.getAttribute('data-id'));
+    if (!lot) { toast('Объявление недоступно', 'info'); closeModal(); return; }
+    if (isOwnLot(lot)) { toast('Это ваше объявление', 'info'); closeModal(); return; }
+    var city = String((form.querySelector('[name="city"]') || {}).value || '').trim();
+    var service = String((form.querySelector('[name="service"]') || {}).value || 'unknown');
+    var pickupPoint = String((form.querySelector('[name="pickupPoint"]') || {}).value || '').trim();
+    var comment = String((form.querySelector('[name="comment"]') || {}).value || '').trim();
+    var error = $('#deliveryRequestError');
+    if (city.length < 2) {
+      if (error) { error.textContent = 'Укажите город получения.'; error.classList.add('is-show'); }
+      var cityInput = form.querySelector('[name="city"]');
+      if (cityInput) { cityInput.classList.add('is-error'); try { cityInput.focus(); } catch (e) {} }
+      return;
+    }
+    if (DELIVERY_SERVICES.indexOf(service) === -1) service = 'unknown';
+    var seller = sellerForLot(lot);
+    if (!seller) { if (error) { error.textContent = 'Не удалось определить продавца.'; error.classList.add('is-show'); } return; }
+    var chat = ensureChat(seller.id, lot.id);
+    if (!chat) { if (error) { error.textContent = 'Чат с продавцом недоступен.'; error.classList.add('is-show'); } return; }
+
+    var now = Date.now();
+    var req = {
+      id: 'DR-' + now.toString(36).slice(-6).toUpperCase(),
+      chatId: chat.id,
+      lotId: lot.id,
+      lotTitle: lot.title,
+      lotImage: lotImages(lot)[0] || placeholderImage(),
+      sellerId: seller.id,
+      buyerId: 'me',
+      price: Number(lot.price) || 0,
+      priceRub: Math.round((Number(lot.price) || 0) * RUB_RATE),
+      city: city.slice(0, 80),
+      service: service,
+      pickupPoint: pickupPoint.slice(0, 120),
+      comment: comment.slice(0, 500),
+      status: 'awaiting_seller',
+      createdAt: now,
+      offer: null
+    };
+    if (!Array.isArray(state.deliveryRequests)) state.deliveryRequests = [];
+    state.deliveryRequests.unshift(req);
+
+    var ts = nextChatTs(chat);
+    chat.messages.push({ id: uid('msg'), type: 'delivery_request', from: 'me', requestId: req.id, ts: ts });
+    chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Запрос отправлен продавцу. Оплата ещё не произведена.', ts: ts + 1000 });
+    chat.lotId = lot.id;
+    chat.orderId = null;
+    chat.updatedAt = ts + 1000;
+    chat.unread = 0;
+    saveState();
+    closeModal();
+    updateHeader();
+    navigateTo('#/messages/' + chat.id);
+    toast('Запрос отправлен продавцу', 'success');
+  }
+
+  function openDeliveryOfferModal(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) { toast('Запрос не найден', 'error'); return; }
+    if (deliveryRequestDisplayStatus(req) !== 'awaiting_seller') { toast('По этому запросу уже есть ответ', 'info'); return; }
+    var defaultService = ['cdek', 'ozon', 'russianpost', '5post', 'yandex'].indexOf(req.service) !== -1 ? req.service : 'cdek';
+    var serviceOptions = ['cdek', 'ozon', 'russianpost', '5post', 'yandex'].map(function (key) {
+      return '<option value="' + key + '"' + (defaultService === key ? ' selected' : '') + '>' + esc(deliveryServiceLabel(key)) + '</option>';
+    }).join('');
+    var point = String(req.pickupPoint || '').trim();
+    var itemRub = deliveryRequestAmounts(req).itemRub;
+    var html = '' +
+      '<div class="modal-head dr-modal-head">' +
+        '<div class="modal-head-text">' +
+          '<div class="modal-kicker">Продавец · запрос №' + esc(req.id) + '</div>' +
+          '<div class="modal-title">Рассчитать доставку</div>' +
+          '<div class="modal-sub">Покупатель ещё не оплатил товар. Сначала предложите доставку и итоговую стоимость.</div>' +
+        '</div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<form data-form="delivery-offer" data-id="' + esc(req.id) + '" novalidate>' +
+        '<div class="modal-body dr-modal-body">' +
+          '<div class="dr-seller-request">' +
+            '<a class="dr-seller-request-title" href="#/product/' + encodeURIComponent(req.lotId) + '">' + esc(req.lotTitle || 'Товар') + '</a>' +
+            '<div class="dr-seller-request-price">' + rubles(itemRub) + ' <small>цена зафиксирована</small></div>' +
+            '<div class="dr-seller-request-grid">' +
+              '<span>Город</span><strong>' + esc(req.city || '—') + '</strong>' +
+              '<span>Служба</span><strong>' + esc(deliveryServiceLabel(req.service)) + '</strong>' +
+              '<span>Пункт</span><strong>' + esc(point || 'не указан') + '</strong>' +
+              (req.comment ? '<span>Комментарий</span><strong>' + esc(req.comment) + '</strong>' : '') +
+            '</div>' +
+          '</div>' +
+          (point ? '' : '<div class="dr-form-warning">' + icon('alert', 14) + '<span>Покупатель не указал пункт выдачи. Если без него нельзя точно рассчитать доставку, сначала уточните пункт в чате.</span><button type="button" class="dr-ask-point-btn" data-action="delivery-ask-point" data-request="' + esc(req.id) + '">Спросить пункт в чате</button></div>') +
+          '<div class="dr-form-grid">' +
+            '<label class="dr-field"><span>Служба доставки <b>*</b></span><select name="service">' + serviceOptions + '</select></label>' +
+            '<label class="dr-field"><span>Пункт выдачи или постамат</span><input type="text" name="pickupPoint" maxlength="120" placeholder="Если известен" value="' + esc(point) + '"></label>' +
+            '<label class="dr-field"><span>Стоимость доставки, ₽ <b>*</b></span><input type="number" name="cost" min="0" max="999999" step="10" inputmode="numeric" placeholder="350" required></label>' +
+            '<label class="dr-field"><span>Срок доставки</span><input type="text" name="eta" maxlength="60" placeholder="Например, 2–4 дня"></label>' +
+          '</div>' +
+          '<fieldset class="dr-payer-field"><legend>Кто и когда оплачивает доставку</legend>' +
+            '<label class="dr-radio"><input type="radio" name="payer" value="included" checked><span><strong>Включена в оплату заказа</strong><small>Покупатель оплачивает товар и доставку одной суммой.</small></span></label>' +
+            '<label class="dr-radio"><input type="radio" name="payer" value="separate"><span><strong>Оплачивается перевозчику отдельно</strong><small>Покупатель платит за товар на сайте, а доставку — при получении.</small></span></label>' +
+          '</fieldset>' +
+          '<div class="dr-offer-preview">' +
+            '<div><span>Товар</span><strong>' + rubles(itemRub) + '</strong></div>' +
+            '<div><span>Доставка</span><strong data-offer-delivery>0 ₽</strong></div>' +
+            '<div class="is-total"><span data-offer-total-label>Итого</span><strong data-offer-total>' + rubles(itemRub) + '</strong></div>' +
+          '</div>' +
+          '<div class="dr-form-note">' + icon('lock', 13) + '<span>Цена товара зафиксирована в момент запроса и не редактируется. Итоговая сумма рассчитывается автоматически.</span></div>' +
+          '<div class="dr-form-error" id="deliveryOfferError" role="alert"></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>' +
+          '<button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить предложение покупателю</button>' +
+        '</div>' +
+      '</form>';
+    openModal(html, { className: 'delivery-offer-modal' });
+    var offerForm = document.querySelector('form[data-form="delivery-offer"]');
+    if (offerForm) {
+      var syncTotal = function () { updateDeliveryOfferTotal(offerForm); };
+      offerForm.addEventListener('input', syncTotal);
+      offerForm.addEventListener('change', syncTotal);
+      syncTotal();
+    }
+  }
+
+  function updateDeliveryOfferTotal(form) {
+    if (!form) return;
+    var req = deliveryRequestById(form.getAttribute('data-id'));
+    if (!req) return;
+    var itemRub = deliveryRequestAmounts(req).itemRub;
+    var costField = form.querySelector('[name="cost"]');
+    var cost = Number(String(costField ? costField.value : '').replace(/[^0-9]/g, ''));
+    if (!isFinite(cost) || cost < 0) cost = 0;
+    var total = itemRub + Math.round(cost);
+    var payer = (form.querySelector('[name="payer"]:checked') || {}).value || 'included';
+    var deliveryEl = form.querySelector('[data-offer-delivery]');
+    var totalEl = form.querySelector('[data-offer-total]');
+    var labelEl = form.querySelector('[data-offer-total-label]');
+    if (deliveryEl) deliveryEl.textContent = rubles(cost);
+    if (totalEl) totalEl.textContent = rubles(total);
+    if (labelEl) labelEl.textContent = payer === 'separate' ? 'Общие расходы' : 'Итого';
+  }
+
+  function submitDeliveryOffer(form) {
+    var req = deliveryRequestById(form.getAttribute('data-id'));
+    if (!req) { toast('Запрос не найден', 'error'); closeModal(); return; }
+    if (deliveryRequestDisplayStatus(req) !== 'awaiting_seller') { toast('По этому запросу уже есть ответ', 'info'); closeModal(); return; }
+    var service = String((form.querySelector('[name="service"]') || {}).value || '');
+    var pickupPoint = String((form.querySelector('[name="pickupPoint"]') || {}).value || '').trim();
+    var costRaw = String((form.querySelector('[name="cost"]') || {}).value || '').replace(/[^0-9]/g, '');
+    var cost = Number(costRaw);
+    var payer = ((form.querySelector('[name="payer"]:checked') || {}).value === 'separate') ? 'separate' : 'included';
+    var eta = String((form.querySelector('[name="eta"]') || {}).value || '').trim();
+    var error = $('#deliveryOfferError');
+    if (['cdek', 'ozon', 'russianpost', '5post', 'yandex'].indexOf(service) === -1) {
+      if (error) { error.textContent = 'Выберите службу доставки.'; error.classList.add('is-show'); }
+      return;
+    }
+    if (!costRaw || !isFinite(cost) || cost < 0) {
+      if (error) { error.textContent = 'Укажите стоимость доставки в рублях.'; error.classList.add('is-show'); }
+      var costField = form.querySelector('[name="cost"]');
+      if (costField) { costField.classList.add('is-error'); try { costField.focus(); } catch (e) {} }
+      return;
+    }
+    if (!pickupPoint && !String(req.pickupPoint || '').trim()) {
+      if (error) { error.textContent = 'Укажите пункт выдачи или сначала уточните его у покупателя в чате.'; error.classList.add('is-show'); }
+      var pointField = form.querySelector('[name="pickupPoint"]');
+      if (pointField) { pointField.classList.add('is-error'); try { pointField.focus(); } catch (e) {} }
+      return;
+    }
+    var now = Date.now();
+    req.offer = {
+      service: service,
+      pickupPoint: pickupPoint.slice(0, 120) || String(req.pickupPoint || '').slice(0, 120),
+      deliveryPrice: round2(cost / RUB_RATE),
+      deliveryCostRub: Math.round(cost),
+      payer: payer,
+      eta: eta.slice(0, 60),
+      createdAt: now,
+      expiresAt: now + 24 * 3600 * 1000
+    };
+    req.status = 'offer_sent';
+    var chat = deliveryRequestChat(req);
+    if (chat) {
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'delivery_offer', from: 'seller', requestId: req.id, ts: ts });
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Продавец рассчитал доставку. Проверь итоговую стоимость и выбери, продолжить или отказаться.', ts: ts + 1000 });
+      chat.updatedAt = ts + 1000;
+      chat.unread = 0;
+    }
+    saveState();
+    closeModal();
+    updateHeader();
+    if (chat) navigateTo('#/messages/' + chat.id);
+    toast('Предложение отправлено покупателю', 'success');
+  }
+
+  function cancelDeliveryRequest(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) return;
+    if (deliveryRequestDisplayStatus(req) !== 'awaiting_seller') {
+      toast('Запрос уже нельзя отменить на этом шаге', 'info');
+      return;
+    }
+    req.status = 'cancelled';
+    req.cancelledAt = Date.now();
+    var chat = deliveryRequestChat(req);
+    if (chat) {
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель отменил запрос. Заказ не оформлен, оплата не произведена.', ts: ts });
+      chat.updatedAt = ts;
+    }
+    saveState();
+    render();
+    toast('Запрос отменён', 'info');
+  }
+
+  function declineDeliveryOffer(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) return;
+    if (deliveryRequestDisplayStatus(req) !== 'offer_sent') {
+      toast('Предложение уже неактуально', 'info');
+      return;
+    }
+    req.status = 'declined';
+    req.declinedAt = Date.now();
+    var chat = deliveryRequestChat(req);
+    if (chat) {
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель отказался от предложения. Заказ не оформлен.', ts: ts });
+      chat.updatedAt = ts;
+    }
+    saveState();
+    render();
+    toast('Вы отказались от предложения', 'info');
+  }
+
+  function declineDeliveryRequestBySeller(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) return;
+    if (deliveryRequestDisplayStatus(req) !== 'awaiting_seller') {
+      toast('Запрос уже обработан', 'info');
+      return;
+    }
+    req.status = 'seller_declined';
+    req.sellerDeclinedAt = Date.now();
+    var chat = deliveryRequestChat(req);
+    if (chat) {
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Продавец отклонил запрос. Заказ не оформлен, оплата не произведена.', ts: ts });
+      chat.updatedAt = ts;
+    }
+    saveState();
+    render();
+    toast('Запрос отклонён', 'info');
+  }
+
+  function askDeliveryPoint(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) return;
+    var chat = deliveryRequestChat(req);
+    if (!chat) { toast('Чат не найден', 'error'); return; }
+    var ts = nextChatTs(chat);
+    chat.messages.push({
+      id: uid('msg'),
+      type: 'text',
+      from: 'seller',
+      text: 'Уточните, пожалуйста, удобный пункт выдачи или постамат — без него не смогу точно рассчитать доставку.',
+      ts: ts
+    });
+    chat.updatedAt = ts;
+    saveState();
+    closeModal();
+    navigateTo('#/messages/' + chat.id);
+    toast('Сообщение отправлено покупателю', 'success');
+  }
+
+  function reopenDeliveryRequest(requestId) {
+    var req = deliveryRequestById(requestId);
+    if (!req) return;
+    openDeliveryRequestModal(req.lotId, req);
+  }
+
+  function deliveryRequestMessageHtml(msg, chat) {
+    var req = deliveryRequestById(msg.requestId);
+    if (!req) {
+      return '<div class="system-row"><div class="system-card"><span class="system-icon">' + icon('alert', 12) + '</span><div>Запрос доставки больше недоступен.<span class="system-time">' + formatTimeHM(msg.ts) + '</span></div></div></div>';
+    }
+    if (msg.type === 'delivery_offer') {
+      return '<div class="dr-message-row is-offer">' + deliveryOfferCardHtml(req) + '</div>';
+    }
+    return '<div class="dr-message-row">' + deliveryRequestCardHtml(req, { context: 'chat' }) + '</div>';
+  }
+
   function renderOrdersPage() {
     var filter = state.ui.orderFilter || 'all';
     var counts = {
@@ -6047,6 +6612,10 @@
       (filter === 'all' ? '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог</a></div>' : '') +
     '</div>';
 
+    var requestsHtml = deliveryRequestsSectionHtml(filter);
+    var ordersEmpty = requestsHtml && (filter === 'all' || filter === 'active')
+      ? '<div class="empty-state compact"><div class="empty-orbit">' + icon('package', 26) + '</div><h2 class="empty-title">Оформленных заказов пока нет</h2><p class="empty-text">Когда вы согласуете доставку и оплатите заказ, он появится здесь.</p><div class="empty-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог</a></div></div>'
+      : empty;
     return '<div class="account-layout">' +
       accountSidebar('orders') +
       '<div class="account-main">' +
@@ -6059,7 +6628,8 @@
           '<div class="stat-card"><div class="stat-label">' + icon('checkCircle', 13) + 'Завершено заказов</div><div class="stat-value">' + counts.completed + '</div></div>' +
         '</div>' +
         '<div class="filter-tabs">' + tabs + '</div>' +
-        (list.length ? listHtml : empty) +
+        requestsHtml +
+        (list.length ? listHtml : ordersEmpty) +
       '</div>' +
     '</div>';
   }
@@ -6305,6 +6875,13 @@
         text: 'Заказ #' + order.id + ' в пути · ' + (order.delivery.provider || 'постамат') + '.',
         link: '#/order/' + order.id
       });
+      var shippedSeller = order.items[0] && order.items[0].seller ? order.items[0].seller.id : null;
+      var shippedChat = shippedSeller ? state.chats.filter(function (c) { return c.sellerId === shippedSeller; })[0] : null;
+      if (shippedChat) {
+        var shippedTs = nextChatTs(shippedChat);
+        shippedChat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Продавец отметил заказ как отправленный. Перевозчик ещё не подтвердил приём — следите за статусом.', ts: shippedTs });
+        shippedChat.updatedAt = shippedTs;
+      }
       toast('Демо: продавец отметил заказ как отправленный', 'info');
     } else if (order.status === 'shipped') {
       order.status = 'pickup';
@@ -6441,11 +7018,15 @@
     if (chat.blockedByMe || chat.blockedBySeller) return { icon: 'lock', text: 'Отправка сообщений ограничена' };
     for (var pi = chat.messages.length - 1; pi >= 0; pi--) {
       var pm = chat.messages[pi];
+      if (pm.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
+      if (pm.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
       if (pm.type === 'text' && pm.from === 'seller') return { icon: 'message', text: pm.text };
     }
     var last = chat.messages[chat.messages.length - 1];
     if (!last) return { icon: 'message', text: 'Начните диалог' };
     if (last.type === 'blocked') return { icon: 'lock', text: 'Контакт заблокирован' };
+    if (last.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
+    if (last.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
     if (last.type === 'ppv') return { icon: 'lock', text: 'Пруф' };
     if (last.type === 'image') return { icon: 'image', text: 'Фото' };
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
@@ -6648,6 +7229,9 @@
   }
 
   function messageHtml(msg, seller, chat) {
+    if (msg.type === 'delivery_request' || msg.type === 'delivery_offer') {
+      return deliveryRequestMessageHtml(msg, chat);
+    }
     if (msg.type === 'blocked') {
       return '<div class="system-row"><div class="system-card blocked">' +
         '<span class="system-icon">' + icon('lock', 12) + '</span>' +
@@ -7431,7 +8015,7 @@
   var profileLotFilter = 'active';
 
   function defaultDeliveryMap() {
-    return { '5post': true, yandex: true, cdek: true, ozon: true };
+    return { '5post': true, yandex: true, cdek: true, ozon: true, russianpost: false };
   }
 
   function sellerDeliveryMap(user) {
@@ -7440,7 +8024,27 @@
     ['5post', 'yandex', 'cdek', 'ozon'].forEach(function (key) {
       result[key] = source[key] !== false;
     });
+    /* Russian Post is opt-in: legacy sellers never ticked it. */
+    result.russianpost = source.russianpost === true;
     return result;
+  }
+
+  var DELIVERY_SERVICE_LABELS = {
+    'cdek': 'СДЭК',
+    'ozon': 'Ozon Доставка',
+    'russianpost': 'Почта России',
+    '5post': '5Post',
+    'yandex': 'Яндекс Доставка',
+    'unknown': 'Не знаю, предложите вариант'
+  };
+
+  function deliveryServiceLabel(key) {
+    return DELIVERY_SERVICE_LABELS[key] || 'Служба доставки';
+  }
+
+  function sellerDeliveryLabels(seller) {
+    var map = sellerDeliveryMap(seller);
+    return ['5post', 'yandex', 'cdek', 'ozon', 'russianpost'].filter(function (key) { return map[key] !== false; }).map(deliveryServiceLabel);
   }
 
   function currentUserIsSeller() {
@@ -7585,7 +8189,7 @@
     }
     var avatar = seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name || 'N').charAt(0).toUpperCase()) + '</span>';
     var deliveryMap = seller.delivery || defaultDeliveryMap();
-    var deliveryLabels = [['5post', '5Post'], ['yandex', 'Яндекс'], ['cdek', 'CDEK'], ['ozon', 'Ozon']].filter(function (pair) { return deliveryMap[pair[0]] !== false; });
+    var deliveryLabels = [['5post', '5Post'], ['yandex', 'Яндекс'], ['cdek', 'CDEK'], ['ozon', 'Ozon'], ['russianpost', 'Почта России']].filter(function (pair) { return deliveryMap[pair[0]] !== false; });
     var deliveryHtml = '<div class="pf-delivery"><span class="pf-delivery-label">' + icon('truck', 12) + 'Доставка</span><div class="pf-delivery-chips">' +
       (deliveryLabels.length ? deliveryLabels.map(function (pair) { return '<span class="pf-delivery-chip">' + pair[1] + '</span>'; }).join('') : '<span class="pf-delivery-empty">Не указаны</span>') +
       '</div></div>';
@@ -10570,6 +11174,7 @@
             '<label class="delivery-option"><input type="checkbox" name="deliveryYandex" ' + (delivery.yandex !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-yandex">Я</span><span class="delivery-copy"><strong>Яндекс</strong><small>Доставка через Яндекс Доставку</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
             '<label class="delivery-option"><input type="checkbox" name="deliveryCdek" ' + (delivery.cdek !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-cdek">CD</span><span class="delivery-copy"><strong>CDEK ID</strong><small>Доставка по России и за границу</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
             '<label class="delivery-option"><input type="checkbox" name="deliveryOzon" ' + (delivery.ozon !== false ? 'checked' : '') + '><span class="delivery-logo delivery-logo-ozon">O</span><span class="delivery-copy"><strong>Ozon доставка</strong><small>Доставка в пункты выдачи Ozon</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
+            '<label class="delivery-option"><input type="checkbox" name="deliveryRussianPost" ' + (delivery.russianpost === true ? 'checked' : '') + '><span class="delivery-logo delivery-logo-post">П</span><span class="delivery-copy"><strong>Почта России</strong><small>Доставка в отделения Почты России</small></span><span class="delivery-check">' + icon('check', 12, '', 3) + '</span></label>' +
           '</div>' +
         '</div>' +
       '</div>' : '') +
@@ -10661,7 +11266,8 @@
         '5post': !!(form.delivery5post && form.delivery5post.checked),
         yandex: !!(form.deliveryYandex && form.deliveryYandex.checked),
         cdek: !!(form.deliveryCdek && form.deliveryCdek.checked),
-        ozon: !!(form.deliveryOzon && form.deliveryOzon.checked)
+        ozon: !!(form.deliveryOzon && form.deliveryOzon.checked),
+        russianpost: !!(form.deliveryRussianPost && form.deliveryRussianPost.checked)
       };
     }
     if (form.notifyMessages) state.settings.notifyMessages = !!form.notifyMessages.checked;
@@ -11048,6 +11654,7 @@
         /* The heart answers immediately, the page catches up after the beat. */
         $$('[data-action="toggle-wish"][data-id="' + wid + '"]').forEach(function (heart) {
           heart.classList.toggle('active', added);
+          heart.classList.toggle('is-active', added);
           heart.classList.remove('is-popping');
           void heart.offsetWidth;
           heart.classList.add('is-popping');
@@ -11112,6 +11719,28 @@
       case 'checkout-cart':
         if (guardAuth({ type: 'checkout-cart', href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
         openCheckoutForCart();
+        break;
+      case 'request-order':
+        if (guardAuth({ type: 'delivery-request', lotId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.delivery)) break;
+        openDeliveryRequestModal(id);
+        break;
+      case 'delivery-offer':
+        openDeliveryOfferModal(el.getAttribute('data-request'));
+        break;
+      case 'cancel-delivery-request':
+        cancelDeliveryRequest(el.getAttribute('data-request'));
+        break;
+      case 'decline-delivery-request':
+        declineDeliveryRequestBySeller(el.getAttribute('data-request'));
+        break;
+      case 'decline-delivery-offer':
+        declineDeliveryOffer(el.getAttribute('data-request'));
+        break;
+      case 'reopen-delivery-request':
+        reopenDeliveryRequest(el.getAttribute('data-request'));
+        break;
+      case 'delivery-ask-point':
+        askDeliveryPoint(el.getAttribute('data-request'));
         break;
       case 'order-lot':
         if (guardAuth({ type: 'checkout-lot', lotId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
@@ -12118,6 +12747,10 @@
       if (registrationCallback) setTimeout(registrationCallback, 190);
     } else if (type === 'checkout') {
       createOrderFromCheckout();
+    } else if (type === 'delivery-request') {
+      submitDeliveryRequest(form);
+    } else if (type === 'delivery-offer') {
+      submitDeliveryOffer(form);
     } else if (type === 'confirm-receipt') {
       completeOrder(id);
     } else if (type === 'review') {
