@@ -9,6 +9,8 @@
   var ACCOUNT_INDEX_KEY = 'nosheno_accounts_v1';
   var ACCOUNT_STATE_PREFIX = 'nosheno_account_state_v1_';
   var RUB_RATE = 86.04;
+  var MIN_FILTER_PRICE_RUB = 350;
+  var MAX_FILTER_PRICE_RUB = 99000;
   var PAGE_SIZE = 50;
   var EXTRA_PRICES = { perfume: 5, video: 3 };
   var PLATFORM_FEE = 0.10;
@@ -1460,6 +1462,18 @@
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
+    var storedPriceMin = normalizeStoredFilterPrice(s.ui.filters.priceMin);
+    var storedPriceMax = normalizeStoredFilterPrice(s.ui.filters.priceMax);
+    if (storedPriceMin !== String(s.ui.filters.priceMin == null ? '' : s.ui.filters.priceMin)) stateNeedsSave = true;
+    if (storedPriceMax !== String(s.ui.filters.priceMax == null ? '' : s.ui.filters.priceMax)) stateNeedsSave = true;
+    if (storedPriceMin && storedPriceMax && Number(storedPriceMin) > Number(storedPriceMax)) {
+      var swapPrice = storedPriceMin;
+      storedPriceMin = storedPriceMax;
+      storedPriceMax = swapPrice;
+      stateNeedsSave = true;
+    }
+    s.ui.filters.priceMin = storedPriceMin;
+    s.ui.filters.priceMax = storedPriceMax;
     ['lots', 'wishlist', 'follows', 'cart', 'orders', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
@@ -2196,6 +2210,7 @@
   var currentRoute = { name: 'catalog', id: null };
   var galleryState = { lotId: null, index: 0 };
   var priceFilterTimer = null;
+  var priceSliderTimer = null;
   var productTotalsAnim = { lotId: null, total: null, extras: null };
   var lightboxState = { lotId: null, index: 0 };
   var lastRouteKey = null;
@@ -4295,6 +4310,116 @@
       '</aside>';
   }
 
+  function normalizeStoredFilterPrice(value) {
+    var raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+    var usd = Number(raw);
+    if (!isFinite(usd) || usd <= 0) return '';
+    var rub = usd * RUB_RATE;
+    if (rub < MIN_FILTER_PRICE_RUB) return String(round2(MIN_FILTER_PRICE_RUB / RUB_RATE));
+    if (rub > MAX_FILTER_PRICE_RUB) return String(round2(MAX_FILTER_PRICE_RUB / RUB_RATE));
+    return raw;
+  }
+
+  function showPriceFilterError(input, message) {
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      var field = input.closest('.price-field');
+      if (field) field.classList.add('is-invalid');
+    }
+    var box = document.getElementById('priceFilterError');
+    if (box) {
+      box.textContent = message;
+      box.hidden = false;
+    }
+  }
+
+  function clearPriceFilterError(input) {
+    if (input) {
+      input.removeAttribute('aria-invalid');
+      var field = input.closest('.price-field');
+      if (field) field.classList.remove('is-invalid');
+    }
+    var box = document.getElementById('priceFilterError');
+    if (!box) return;
+    if (!document.querySelector('.price-field.is-invalid')) {
+      box.textContent = '';
+      box.hidden = true;
+    }
+  }
+
+  function validatePriceFilterInput(input) {
+    if (!input) return true;
+    var raw = String(input.value || '').trim();
+    if (!raw) { clearPriceFilterError(input); return true; }
+    var value = Number(raw);
+    if (!isFinite(value)) {
+      showPriceFilterError(input, 'Введите сумму цифрами.');
+      return false;
+    }
+    if (value < MIN_FILTER_PRICE_RUB) {
+      showPriceFilterError(input, 'Минимальная сумма — 350 ₽.');
+      return false;
+    }
+    if (value > MAX_FILTER_PRICE_RUB) {
+      showPriceFilterError(input, 'Максимальная сумма — 99 000 ₽.');
+      return false;
+    }
+    var whichBound = input.getAttribute('data-filter-price');
+    var otherInput = document.querySelector('[data-filter-price="' + (whichBound === 'min' ? 'max' : 'min') + '"]');
+    var otherValue = otherInput && String(otherInput.value || '').trim() !== '' ? Number(otherInput.value) : null;
+    if (otherValue != null && isFinite(otherValue) && ((whichBound === 'min' && value > otherValue) || (whichBound === 'max' && value < otherValue))) {
+      showPriceFilterError(input, 'Минимум не может быть больше максимума.');
+      return false;
+    }
+    clearPriceFilterError(input);
+    return true;
+  }
+
+  function updatePriceSliderVisual(slider, minValue, maxValue) {
+    if (!slider) return;
+    var fill = slider.querySelector('.price-slider-fill');
+    if (!fill) return;
+    var span = MAX_FILTER_PRICE_RUB - MIN_FILTER_PRICE_RUB;
+    var left = ((minValue - MIN_FILTER_PRICE_RUB) / span) * 100;
+    var right = ((maxValue - MIN_FILTER_PRICE_RUB) / span) * 100;
+    left = Math.max(0, Math.min(100, left));
+    right = Math.max(0, Math.min(100, right));
+    fill.style.left = left + '%';
+    fill.style.right = (100 - right) + '%';
+  }
+
+  function handlePriceSliderInput(input) {
+    var slider = input.closest('.price-slider');
+    if (!slider) return;
+    var which = input.getAttribute('data-price-range');
+    var minRange = slider.querySelector('[data-price-range="min"]');
+    var maxRange = slider.querySelector('[data-price-range="max"]');
+    if (!minRange || !maxRange) return;
+    var minValue = Number(minRange.value);
+    var maxValue = Number(maxRange.value);
+    if (!isFinite(minValue)) minValue = MIN_FILTER_PRICE_RUB;
+    if (!isFinite(maxValue)) maxValue = MAX_FILTER_PRICE_RUB;
+    minValue = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, minValue));
+    maxValue = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, maxValue));
+    if (which === 'min' && minValue > maxValue) minValue = maxValue;
+    if (which === 'max' && maxValue < minValue) maxValue = minValue;
+    minRange.value = String(minValue);
+    maxRange.value = String(maxValue);
+    updatePriceSliderVisual(slider, minValue, maxValue);
+    if (which === 'min') {
+      state.ui.filters.priceMin = String(round2(minValue / RUB_RATE));
+      var minField = document.querySelector('[data-filter-price="min"]');
+      if (minField) { minField.value = String(minValue); clearPriceFilterError(minField); }
+    } else {
+      state.ui.filters.priceMax = String(round2(maxValue / RUB_RATE));
+      var maxField = document.querySelector('[data-filter-price="max"]');
+      if (maxField) { maxField.value = String(maxValue); clearPriceFilterError(maxField); }
+    }
+    state.ui.page = 1;
+    if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
+  }
+
   function hasActiveFilters() {
     var f = (state.ui && state.ui.filters) || {};
     return (f.wear && f.wear !== 'all') ||
@@ -4304,7 +4429,7 @@
       String(f.priceMax || '').trim() !== '';
   }
 
-  function filterSidebar() {
+  function filterSidebar(total) {
     var lots = allLots();
     var catCounts = {};
     var scentCounts = {};
@@ -4315,6 +4440,16 @@
       if (scentCounts[lot.scent] != null) scentCounts[lot.scent]++;
     });
     var filters = state.ui.filters;
+    var sliderMinRub = filters.priceMin === '' || filters.priceMin == null ? MIN_FILTER_PRICE_RUB : Math.round(Number(filters.priceMin) * RUB_RATE);
+    var sliderMaxRub = filters.priceMax === '' || filters.priceMax == null ? MAX_FILTER_PRICE_RUB : Math.round(Number(filters.priceMax) * RUB_RATE);
+    if (!isFinite(sliderMinRub)) sliderMinRub = MIN_FILTER_PRICE_RUB;
+    if (!isFinite(sliderMaxRub)) sliderMaxRub = MAX_FILTER_PRICE_RUB;
+    sliderMinRub = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, sliderMinRub));
+    sliderMaxRub = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, sliderMaxRub));
+    if (sliderMinRub > sliderMaxRub) sliderMinRub = sliderMaxRub;
+    var sliderSpan = MAX_FILTER_PRICE_RUB - MIN_FILTER_PRICE_RUB;
+    var sliderMinPct = ((sliderMinRub - MIN_FILTER_PRICE_RUB) / sliderSpan) * 100;
+    var sliderMaxPct = ((sliderMaxRub - MIN_FILTER_PRICE_RUB) / sliderSpan) * 100;
 
     var catHtml = CATEGORIES.map(function (c) {
       var checked = filters.categories.indexOf(c.id) !== -1;
@@ -4346,7 +4481,7 @@
       '<aside class="catalog-sidebar" id="catalogSidebar">' +
         '<div class="sidebar-head">' +
           '<div class="sidebar-title">' + icon('sliders', 18) + '<span>Фильтры</span></div>' +
-          '<button type="button" class="btn-reset' + (hasActiveFilters() ? ' is-visible' : '') + '" data-action="reset-filters"' + (hasActiveFilters() ? '' : ' tabindex="-1" aria-hidden="true"') + '>Сбросить</button>' +
+          '<button type="button" class="btn-reset is-visible" data-action="reset-filters"' + (hasActiveFilters() ? '' : ' disabled aria-disabled="true"') + '>Сбросить все</button>' +
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
         '<div class="filter-group">' +
@@ -4356,10 +4491,17 @@
         '<div class="filter-group">' +
           '<div class="filter-label">' + icon('wallet', 15) + 'Цена, ₽</div>' +
           '<div class="price-range">' +
-            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="0" step="100" placeholder="0" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"></label>' +
+            '<label class="price-field"><span>От</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="350" aria-label="Минимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"></label>' +
             '<span class="price-range-sep">—</span>' +
-            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="0" step="100" placeholder="10 000" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"></label>' +
+            '<label class="price-field"><span>До</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="99 000" aria-label="Максимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"></label>' +
           '</div>' +
+          '<div class="price-slider" data-price-slider>' +
+            '<div class="price-slider-track"><span class="price-slider-fill" style="left:' + sliderMinPct + '%;right:' + (100 - sliderMaxPct) + '%"></span></div>' +
+            '<input type="range" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" value="' + sliderMinRub + '" data-price-range="min" aria-label="Минимальная цена, ползунок">' +
+            '<input type="range" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" value="' + sliderMaxRub + '" data-price-range="max" aria-label="Максимальная цена, ползунок">' +
+          '</div>' +
+          '<div class="price-range-error" id="priceFilterError" role="status" hidden></div>' +
+          '<div class="price-range-note">Допустимый диапазон: 350–99 000 ₽</div>' +
         '</div>' +
         '<div class="filter-group">' +
           '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
@@ -4373,6 +4515,7 @@
           '</button>' +
           '<div class="filter-collapse-body" id="scentFilterBody"><div class="filter-collapse-inner"><div class="check-list">' + scentHtml + '</div></div></div>' +
         '</div>' +
+        '<button type="button" class="filter-show-btn" data-action="apply-filters">Показать ' + (Number(total) || 0) + ' ' + plural(Number(total) || 0, ['товар', 'товара', 'товаров']) + '</button>' +
       '</aside>';
   }
 
@@ -4916,7 +5059,7 @@
     return '' +
       '<div class="catalog-layout">' +
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
-        filterSidebar() +
+        filterSidebar(total) +
         '<section class="catalog-main">' +
           demoBanner +
           '<div class="catalog-toolbar">' +
@@ -10617,26 +10760,8 @@
     state.ui.animTick = (Number(state.ui.animTick) || 0) + 1;
   }
 
-  var resetFilterFadeTimer = null;
-
   function rerenderKeepingFilters() {
     var open = document.body.classList.contains('filters-open');
-    var resetBtn = document.querySelector('.btn-reset.is-visible');
-    if (resetBtn && !hasActiveFilters()) {
-      resetBtn.classList.remove('is-visible');
-      resetBtn.setAttribute('aria-hidden', 'true');
-      if (resetFilterFadeTimer) clearTimeout(resetFilterFadeTimer);
-      resetFilterFadeTimer = setTimeout(function () {
-        resetFilterFadeTimer = null;
-        render();
-        if (open) document.body.classList.add('filters-open');
-      }, 180);
-      return;
-    }
-    if (resetFilterFadeTimer) {
-      clearTimeout(resetFilterFadeTimer);
-      resetFilterFadeTimer = null;
-    }
     render();
     if (open) document.body.classList.add('filters-open');
   }
@@ -10819,7 +10944,20 @@
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
         break;
+      case 'apply-filters': {
+        document.body.classList.remove('filters-open');
+        var resultsEl = $('#catalogGrid') || $('.catalog-main');
+        if (resultsEl) {
+          setTimeout(function () {
+            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            try { resultsEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }); } catch (e) { resultsEl.scrollIntoView(); }
+          }, 80);
+        }
+        break;
+      }
       case 'reset-filters':
+        if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
+        if (priceSliderTimer) { clearTimeout(priceSliderTimer); priceSliderTimer = null; }
         state.ui.filters = { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' };
         bumpAnim();
         state.ui.query = '';
@@ -12152,6 +12290,12 @@
     }, 120);
   });
 
+  document.addEventListener('focusout', function (e) {
+    if (e.target && e.target.matches && e.target.matches('[data-filter-price]')) {
+      validatePriceFilterInput(e.target);
+    }
+  });
+
   document.addEventListener('input', function (e) {
     var t = e.target;
 
@@ -12323,14 +12467,35 @@
 
     if (t.id === 'searchClear') return;
 
+    if (t.matches && t.matches('[data-price-range]')) {
+      handlePriceSliderInput(t);
+      return;
+    }
+
     if (t.matches && t.matches('[data-filter-price]')) {
       var which = t.getAttribute('data-filter-price');
-      state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = String(t.value).trim() === '' ? '' : String(round2(Number(t.value) / RUB_RATE));
-      state.ui.page = 1;
-      bumpAnim();
-      saveState();
+      var priceRaw = String(t.value || '').trim();
+      var priceRub = priceRaw === '' ? null : Number(priceRaw);
+      if (priceRub != null && (!isFinite(priceRub) || priceRub < MIN_FILTER_PRICE_RUB || priceRub > MAX_FILTER_PRICE_RUB)) {
+        if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
+        return;
+      }
+      var otherField = document.querySelector('[data-filter-price="' + (which === 'min' ? 'max' : 'min') + '"]');
+      var otherFieldValue = otherField && String(otherField.value || '').trim() !== '' ? Number(otherField.value) : null;
+      if (priceRub != null && otherFieldValue != null && isFinite(otherFieldValue) &&
+          ((which === 'min' && priceRub > otherFieldValue) || (which === 'max' && priceRub < otherFieldValue))) {
+        if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
+        return;
+      }
+      clearPriceFilterError(t);
+      var storedPrice = priceRaw === '' ? '' : String(round2(priceRub / RUB_RATE));
+      if (priceSliderTimer) { clearTimeout(priceSliderTimer); priceSliderTimer = null; }
       if (priceFilterTimer) clearTimeout(priceFilterTimer);
       priceFilterTimer = setTimeout(function () {
+        state.ui.filters[which === 'min' ? 'priceMin' : 'priceMax'] = storedPrice;
+        state.ui.page = 1;
+        bumpAnim();
+        saveState();
         rerenderKeepingFilters();
         var again = document.querySelector('[data-filter-price="' + which + '"]');
         if (again) {
@@ -12375,6 +12540,22 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
+
+    if (t.matches && t.matches('[data-price-range]')) {
+      var sliderWhich = t.getAttribute('data-price-range');
+      if (priceSliderTimer) clearTimeout(priceSliderTimer);
+      priceSliderTimer = setTimeout(function () {
+        priceSliderTimer = null;
+        bumpAnim();
+        saveState();
+        rerenderKeepingFilters();
+        var again = document.querySelector('[data-price-range="' + sliderWhich + '"]');
+        if (again) {
+          try { again.focus({ preventScroll: true }); } catch (err) {}
+        }
+      }, 140);
+      return;
+    }
 
     if (t.closest && t.closest('.publish-modal')) {
       if (t.id === 'publishMediaInput') {
