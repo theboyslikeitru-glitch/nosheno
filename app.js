@@ -6902,26 +6902,24 @@
     var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
     if (!msg) return;
     if (msg.unlocked) { toast('Пруф уже разблокирован', 'info'); return; }
-    var enough = state.balance >= msg.price;
+    var materialIcon = msg.video ? icon('play', 11) : icon('image', 12);
     var html = '' +
       '<div class="modal-head">' +
         '<div class="modal-head-text"><div class="modal-title">Купить пруф</div><div class="modal-sub">Эксклюзивное фото или видео от продавца. Доступ откроется сразу после оплаты.</div></div>' +
         '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
       '</div>' +
       '<div class="modal-body">' +
-        '<div class="ppv-card" style="width:100%;margin-bottom:14px">' +
+        '<div class="ppv-card">' +
           (msg.video
             ? '<video class="ppv-media" src="' + esc(msg.video) + '"' + (msg.image ? ' poster="' + esc(safeImage(msg.image)) + '"' : '') + ' muted playsinline preload="metadata"></video>'
             : '<img src="' + esc(safeImage(msg.image)) + '" alt="Пруф" draggable="false">') +
-          '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 30) + '</span><span class="ppv-modal-lock-note">Откроется после оплаты</span></div><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
-        '<div class="checkout-line"><span>Материал</span><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong></div>' +
-        '<div class="checkout-line total" style="border-top:0;padding-top:0"><span>Стоимость доступа</span><strong>' + rub(msg.price) + '</strong></div>' +
-        '<div class="balance-line"><span>Доступный баланс</span><strong class="' + (enough ? '' : 'low') + '">' + money(state.balance) + ' USDT</strong></div>' +
-        (enough ? '' : '<div class="insufficient-note show">Недостаточно средств на балансе.</div>') +
-        '<div class="info-callout" style="margin-top:12px">' + icon('info', 15) + '<span>Оплата через НОШЕНО. Пруф останется в чате навсегда.</span></div>' +
+          '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><span class="ppv-modal-lock-note">Откроется после оплаты</span></div><span class="ppv-time">' + formatTimeHM(msg.ts) + '</span></div>' +
+        '<div class="ppv-meta-row"><span class="ppv-meta-label">Материал</span><span class="ppv-material-pill"><span>' + esc(msg.title || 'Платный пруф продавца') + '</span>' + materialIcon + '</span></div>' +
+        '<div class="ppv-price-row"><span>Стоимость доступа</span><strong>' + rub(msg.price) + '</strong></div>' +
+        '<div class="info-callout">' + icon('info', 15) + '<span>Оплата через НОШЕНО. Пруф останется в чате навсегда.</span></div>' +
       '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('lock', 14) + 'Купить за ' + rub(msg.price) + '</button></div>';
-    openModal(html);
+      '<div class="modal-foot ppv-foot"><button type="button" class="btn btn-primary ppv-open-btn" data-action="confirm-ppv" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">' + icon('unlock', 16) + 'Открыть доступ</button></div>';
+    openModal(html, { className: 'ppv-modal' });
   }
 
   function unlockPpv(chatId, msgId) {
@@ -6929,11 +6927,6 @@
     if (!chat) return;
     var msg = chat.messages.filter(function (m) { return m.id === msgId; })[0];
     if (!msg || msg.unlocked) return;
-    if (state.balance < msg.price) {
-      toast('Недостаточно средств на балансе', 'error');
-      return;
-    }
-    state.balance = round2(state.balance - msg.price);
     msg.unlocked = true;
     var unlockTs = nextChatTs(chat);
     chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Пруф разблокирован · доступ навсегда', ts: unlockTs });
