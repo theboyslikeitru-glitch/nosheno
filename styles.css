@@ -14360,3 +14360,151 @@ html[data-theme="light"] .ref-gallery-status-label { color: #8d8197; }
 /* The registration age step has one clear action, not a second cancel button. */
 .registration-age-actions { grid-template-columns: minmax(0, 1fr); }
 .registration-age-submit { width: 100%; }
+
+/* ============================================================
+   Round 30 — mobile catalog: one sort trigger, larger cards
+   ============================================================ */
+
+.mobile-sort-wrap { display: none; position: relative; min-width: 0; }
+
+.mobile-sort-btn {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #2b2133;
+  border-radius: 10px;
+  background: #100c15;
+  color: #e9dfee;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.mobile-sort-btn > svg:first-child { color: #8d8098; flex: 0 0 auto; }
+.mobile-sort-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-sort-chevron { color: #8d8098; flex: 0 0 auto; transition: transform .2s cubic-bezier(.2, .8, .3, 1); }
+.mobile-sort-wrap.is-open .mobile-sort-btn {
+  border-color: rgba(255, 47, 120, .46);
+  background: #1a121f;
+  color: #fff;
+}
+.mobile-sort-wrap.is-open .mobile-sort-chevron { transform: rotate(180deg); }
+
+.mobile-sort-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 70;
+  width: max(100%, 236px);
+  max-width: calc(100vw - 20px);
+  padding: 6px;
+  border: 1px solid #34273d;
+  border-radius: 13px;
+  background: #151019;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, .52);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-7px) scale(.98);
+  transform-origin: top left;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .2s cubic-bezier(.2, .8, .3, 1), visibility .18s ease;
+}
+.mobile-sort-wrap.is-open .mobile-sort-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+.sort-menu-item {
+  width: 100%;
+  height: 38px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+  color: #c9bcd2;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background .15s ease, color .15s ease;
+}
+.sort-menu-item svg { color: #8d8098; flex: 0 0 auto; }
+.sort-menu-item:hover { background: #1d1623; color: #fff; }
+.sort-menu-item.active { color: #ff9dba; background: rgba(255, 47, 120, .10); }
+.sort-menu-item.active svg { color: #ff5d9b; }
+.sort-menu-item .sort-menu-check { margin-left: auto; opacity: 0; color: #ff7aa8; }
+.sort-menu-item.active .sort-menu-check { opacity: 1; }
+
+html[data-theme="light"] .mobile-sort-btn { background: #fff; border-color: #e2dae7; color: #3d3245; }
+html[data-theme="light"] .mobile-sort-wrap.is-open .mobile-sort-btn { background: #fff0f6; border-color: #f0b4ca; color: #b01550; }
+html[data-theme="light"] .mobile-sort-menu { background: #fff; border-color: #e5dce9; box-shadow: 0 18px 44px rgba(44, 20, 38, .17); }
+html[data-theme="light"] .mobile-sort-btn > svg:first-child,
+html[data-theme="light"] .mobile-filter-btn svg { color: #d01554; }
+html[data-theme="light"] .sort-menu-item { color: #5f5468; }
+html[data-theme="light"] .sort-menu-item svg { color: #8b8093; }
+html[data-theme="light"] .sort-menu-item:hover { background: #f8f2fa; color: #211a27; }
+html[data-theme="light"] .sort-menu-item.active { background: #fff0f6; color: #b01550; }
+html[data-theme="light"] .sort-menu-item.active svg { color: #d01554; }
+
+@media (max-width: 820px) {
+  .catalog-layout { padding-left: 8px; padding-right: 8px; }
+  .catalog-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .catalog-toolbar .toolbar-left { display: contents; }
+  .mobile-sort-wrap { display: block; order: 1; flex: 1 1 auto; min-width: 0; }
+  .mobile-sort-btn > svg:first-child { color: #ff5d9b; }
+  .mobile-filter-btn {
+    order: 2;
+    flex: 0 0 auto;
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+  }
+  .mobile-filter-btn svg { color: #ff5d9b; }
+  html[data-theme="light"] .mobile-sort-btn > svg:first-child,
+  html[data-theme="light"] .mobile-filter-btn svg { color: #d01554; }
+  .sort-tabs { display: none; }
+  .catalog-toolbar .toolbar-right { order: 3; flex: 0 0 auto; margin-left: 0; }
+  .catalog-demo-btn { height: 38px; border-radius: 10px; }
+}
+
+@media (max-width: 620px) {
+  /* Wildberries-like two-column cards: portrait media and a full-height body. */
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .product-grid .product-card { border-radius: 12px; contain-intrinsic-size: 480px; }
+  .product-media { aspect-ratio: 3 / 4; }
+  .product-body { padding: 10px 10px 12px; }
+  .product-title-row { min-height: 36px; }
+  .product-title { font-size: 13px; line-height: 1.35; }
+  .product-seller { margin-top: 8px; gap: 5px; }
+  .seller-avatar { width: 20px; height: 20px; }
+  .seller-name { font-size: 11px; }
+  .product-rating { font-size: 10px; gap: 3px; }
+  .product-bottom { gap: 8px; margin-top: 10px; padding-top: 9px; }
+  .product-price { font-size: 18px; }
+  .product-price .cur { font-size: 12px; }
+  .product-price-usd { font-size: 9.5px; }
+  .cart-btn-wrap { width: 100%; margin-left: 0; }
+  .cart-btn-wrap .btn-cart { flex: 1 1 auto; min-width: 0; height: 40px; border-radius: 10px; font-size: 12.5px; }
+  .cart-btn-wrap .cart-btn-remove { width: 38px; height: 38px; }
+}
+
+@media (max-width: 370px) {
+  .catalog-demo-btn { width: 38px; padding: 0; justify-content: center; }
+  .catalog-demo-label-mobile { display: none; }
+}

@@ -581,6 +581,7 @@
     flame: '<path d="M12 22c4 0 7-2.7 7-6.7 0-3.1-2.1-5.5-3.8-7.3C13.9 6.6 13 4.3 13 2c-3 2-5 5-5 8-1-.8-1.7-1.9-2-3-1.3 2-2 4.1-2 6.3C4 19.3 8 22 12 22Z"/><path d="M12 22c1.8 0 3-1.3 3-3 0-1.4-.9-2.5-1.6-3.4-.6-.7-1.1-1.6-1.4-2.6-1.4 1-2 2.4-2 3.9 0 2.9 1 5.1 2 5.1Z"/>',
     sparkles: '<path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
     sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    sort: '<path d="M8 4v16m0 0-3.5-3.5M8 20l3.5-3.5M16 20V4m0 0-3.5 3.5M16 4l3.5 3.5"/>',
     grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -2274,6 +2275,14 @@
       softNavTimer = null;
       navigateTo(path);
     }, 170);
+  }
+
+  function closeMobileSortMenus() {
+    $$('.mobile-sort-wrap.is-open').forEach(function (wrap) {
+      wrap.classList.remove('is-open');
+      var btn = wrap.querySelector('.mobile-sort-btn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
   }
 
   function navGroupFor(name) {
@@ -4845,8 +4854,15 @@
       { id: 'price_asc', label: 'Сначала дешёвые', icon: 'arrowDown' },
       { id: 'price_desc', label: 'Сначала дорогие', icon: 'arrowUp' }
     ];
+    var activeSort = sortItems.filter(function (s) { return s.id === state.ui.sort; })[0] || sortItems[0];
     var sortHtml = sortItems.map(function (s) {
       return '<button type="button" class="sort-tab ' + (state.ui.sort === s.id ? 'active' : '') + '" data-action="sort" data-sort="' + s.id + '">' + icon(s.icon, 14) + s.label + '</button>';
+    }).join('');
+    var sortMenuHtml = sortItems.map(function (s) {
+      var selected = state.ui.sort === s.id;
+      return '<button type="button" role="menuitem" class="sort-menu-item' + (selected ? ' active' : '') + '" data-action="sort" data-sort="' + s.id + '"' + (selected ? ' aria-current="true"' : '') + '>' +
+        icon(s.icon, 15) + '<span>' + s.label + '</span>' + icon('check', 14, 'sort-menu-check') +
+      '</button>';
     }).join('');
 
     var content;
@@ -4904,7 +4920,15 @@
           demoBanner +
           '<div class="catalog-toolbar">' +
             '<div class="toolbar-left">' +
-              '<button type="button" class="mobile-filter-btn" data-action="toggle-filters">' + icon('sliders', 15) + 'Фильтры</button>' +
+              '<div class="mobile-sort-wrap">' +
+                '<button type="button" class="mobile-sort-btn" data-action="toggle-sort-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="mobileSortMenu" aria-label="Сортировка лотов">' +
+                  icon('sort', 16) +
+                  '<span class="mobile-sort-label" id="mobileSortLabel">' + activeSort.label + '</span>' +
+                  icon('chevronDown', 14, 'mobile-sort-chevron') +
+                '</button>' +
+                '<div class="mobile-sort-menu" id="mobileSortMenu" role="menu" aria-label="Сортировка лотов">' + sortMenuHtml + '</div>' +
+              '</div>' +
+              '<button type="button" class="mobile-filter-btn" data-action="toggle-filters">' + icon('filter', 15) + 'Фильтры</button>' +
               '<div class="sort-tabs" id="sortTabs">' + sortHtml + '</div>' +
             '</div>' +
             '<div class="toolbar-right">' +
@@ -10810,7 +10834,22 @@
         saveState();
         rerenderKeepingFilters();
         break;
+      case 'toggle-sort-menu': {
+        var sortWrap = el.closest('.mobile-sort-wrap');
+        if (!sortWrap) break;
+        var sortOpen = !sortWrap.classList.contains('is-open');
+        $$('.mobile-sort-wrap.is-open').forEach(function (wrap) {
+          if (wrap === sortWrap) return;
+          wrap.classList.remove('is-open');
+          var otherBtn = wrap.querySelector('.mobile-sort-btn');
+          if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+        });
+        sortWrap.classList.toggle('is-open', sortOpen);
+        el.setAttribute('aria-expanded', sortOpen ? 'true' : 'false');
+        break;
+      }
       case 'sort':
+        closeMobileSortMenus();
         state.ui.sort = el.getAttribute('data-sort');
         bumpAnim();
         state.ui.page = 1;
@@ -11879,7 +11918,14 @@
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
       closeModal();
     }
+    if (!e.target.closest || !e.target.closest('.mobile-sort-wrap')) closeMobileSortMenus();
   });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMobileSortMenus();
+  });
+  window.addEventListener('scroll', closeMobileSortMenus, { passive: true });
+  window.addEventListener('resize', closeMobileSortMenus);
 
   /* On touch screens a message opens its reaction bar only after a real tap.
      Another tap elsewhere closes it, so the chat stays uncluttered. */
