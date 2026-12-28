@@ -19,7 +19,7 @@
 
   /* One shared list keeps the catalog filters and the publish form in sync. */
   var CATEGORIES = [
-    { id: 'panties', label: 'Трусики', subs: ['Слипы', 'Бразильяна', 'Стринги', 'Танга', 'Бикини'] },
+    { id: 'panties', label: 'Трусики', subs: ['Слипы', 'Бразильяна', 'Стринги', 'Танга'] },
     { id: 'bras', label: 'Бюстгальтеры и бралетты', subs: ['Кружевные', 'Балконет', 'Бралетт'] },
     { id: 'sets', label: 'Комплекты белья', subs: ['Комплекты'] },
     { id: 'tops', label: 'Топы и майки', subs: ['Кроп-топы', 'Бюстье', 'Майки'] },
@@ -6318,6 +6318,13 @@
     { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', noMedia: true },
     { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', noMedia: true }
   ];
+  var PANTY_TYPE_IMAGE_BASENAMES = {
+    'Слипы': 'slipy',
+    'Бразильяна': 'brazilyana',
+    'Стринги': 'stringi',
+    'Танга': 'tanga'
+  };
+  var BRQ_WIZARD_FALLBACK_IMAGE = 'assets/products/pink1.jpg';
 
   function buyerRequestById(id) {
     return (state.buyerRequests || []).filter(function (r) { return r && String(r.id) === String(id); })[0] || null;
@@ -7079,12 +7086,35 @@
       return isFootCategory() ? draft.footSize : draft.size;
     }
 
+    function stepMediaSrc(step) {
+      if (currentStep === 0 && draft.category === 'panties') {
+        var base = PANTY_TYPE_IMAGE_BASENAMES[draft.subcategory];
+        if (base) return 'assets/panties/' + base + '.jpg';
+      }
+      return (step && step.image) || BRQ_WIZARD_FALLBACK_IMAGE;
+    }
+
+    function bindStepMediaFallback() {
+      var img = document.querySelector('#brqWizard .brq-step-media img');
+      if (!img) return;
+      img.onerror = function () { this.onerror = null; this.src = BRQ_WIZARD_FALLBACK_IMAGE; };
+    }
+
+    function refreshStepMedia() {
+      var img = document.querySelector('#brqWizard .brq-step-media img');
+      if (!img) return;
+      bindStepMediaFallback();
+      var next = stepMediaSrc(BRQ_WIZARD_STEPS[currentStep]);
+      if (img.getAttribute('src') !== next) img.src = next;
+    }
+
     function stepShell(body) {
       var step = BRQ_WIZARD_STEPS[currentStep];
-      var hasMedia = !step.noMedia && step.image;
+      var mediaSrc = stepMediaSrc(step);
+      var hasMedia = !step.noMedia && mediaSrc;
       return '<div class="brq-step' + (hasMedia ? '' : ' brq-step--no-media') + '">' +
         (hasMedia ? '<aside class="brq-step-media">' +
-          '<img src="' + esc(step.image) + '" alt="" loading="lazy" decoding="async">' +
+          '<img src="' + esc(mediaSrc) + '" alt="" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/products/pink1.jpg\'">' +
           '<div class="brq-step-media-shade"></div>' +
           '<div class="brq-step-media-copy"><span>Шаг ' + (currentStep + 1) + ' из ' + BRQ_WIZARD_STEPS.length + '</span><strong>' + esc(step.tag) + '</strong></div>' +
         '</aside>' : '') +
@@ -7220,6 +7250,7 @@
       function apply() {
         host.innerHTML = renderStep();
         host.classList.remove('is-leaving');
+        bindStepMediaFallback();
         renderProgress();
         renderFoot();
         if (animate) {
@@ -7333,6 +7364,7 @@
           paintStep('none', false);
         } else if (key === 'subcategory') {
           draft.subcategory = value;
+          refreshStepMedia();
         }
         return;
       }
