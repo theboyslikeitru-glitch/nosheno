@@ -6299,7 +6299,7 @@
     expired: { label: 'Истекло', tone: 'expired', icon: 'clock' },
     withdrawn: { label: 'Отозвано продавцом', tone: 'closed', icon: 'arrowLeft' }
   };
-  var BUYER_REQUEST_REWARD_MIN = 750;
+  var BUYER_REQUEST_REWARD_MIN = 1000;
   var BUYER_REQUEST_REWARD_MAX = 99000;
   var BUYER_REQUEST_COMMISSION = 0.1;
   var BUYER_REQUEST_EXTRA_LABELS = {
@@ -6312,11 +6312,11 @@
   };
   var BRQ_WIZARD_STEPS = [
     { tag: 'Категория', title: 'Что именно ищете?', text: 'Выберите категорию и тип товара — запрос увидят продавцы нужного раздела.', image: 'assets/products/pink1.jpg' },
-    { tag: 'Размер', title: 'Подходящий размер', text: 'Укажите размер, который вам нужен, или отметьте «Не важно».', image: 'assets/products/black2.jpg' },
-    { tag: 'Опции', title: 'Дополнительные опции', text: 'Включите то, что для вас важно. Эти пункты увидят продавцы.', image: 'assets/products/red1.jpg' },
+    { tag: 'Размер', title: 'Подходящий размер', text: 'Укажите размер, который вам нужен, или отметьте «Не важно».', noMedia: true },
+    { tag: 'Опции', title: 'Дополнительные опции', text: 'Включите то, что для вас важно. Эти пункты увидят продавцы.', noMedia: true },
     { tag: 'Носка и аромат', title: 'Срок носки и аромат', text: 'Поставьте срок носки от 1 до 7 дней и выберите аромат.', image: 'assets/products/lilac1.jpg' },
-    { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', image: 'assets/products/white1.jpg' },
-    { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', image: 'assets/products/pink2.jpg' }
+    { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', noMedia: true },
+    { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', noMedia: true }
   ];
 
   function buyerRequestById(id) {
@@ -6518,7 +6518,7 @@
             pushNotification({
               type: 'buyer-request',
               title: 'Новый запрос в вашей категории',
-              text: buyerRequestCategoryLabel(req) + ' · вознаграждение ' + rubles(buyerRequestRewardRub(req)) + ' · ' + req.city + '. Можно предложить свой лот.',
+              text: buyerRequestCategoryLabel(req) + ' · вознаграждение ' + rubles(buyerRequestRewardRub(req)) + (req.city ? ' · ' + req.city : '') + '. Можно предложить свой лот.',
               link: '#/requests'
             });
           }
@@ -6800,19 +6800,22 @@
     if (req.status === 'closed') statusNote = 'Покупатель закрыл запрос. Новые предложения не принимаются.';
     if (req.status === 'expired') statusNote = 'Срок запроса истёк. Покупатель может создать новый.';
     if (req.status === 'rejected') statusNote = 'Запрос отклонён модератором. Причина будет видна покупателю в карточке.';
+    var locationHtml = '';
+    if (req.city) locationHtml += icon('mapPin', 12) + '<span>' + esc(req.city) + '</span>';
+    if (!own && req.buyerName) locationHtml += (req.city ? '<span class="brq-dot">·</span>' : '') + '<span>Покупатель ' + esc(req.buyerName) + '</span>';
+    if (locationHtml) locationHtml = '<div class="brq-buyer-line">' + locationHtml + '</div>';
+    var serviceMeta = req.service ? '<span>' + icon('truck', 13) + esc(deliveryServiceLabel(req.service)) + '</span>' : '';
     return '<article class="brq-card is-' + meta.tone + '" data-request-card="' + esc(req.id) + '">' +
       '<div class="brq-card-head">' +
         '<div class="brq-kicker">' + icon('user', 14) + '<span>' + (own ? 'Мой запрос' : 'Запрос покупателя') + '</span></div>' +
         buyerRequestStatusBadge(req) +
       '</div>' +
       '<div class="brq-title-row"><h2>' + esc(buyerRequestCategoryLabel(req)) + '</h2><strong class="brq-budget"><span>вознаграждение</span>' + rubles(buyerRequestRewardRub(req)) + '</strong></div>' +
-      '<div class="brq-buyer-line">' + icon('mapPin', 12) + '<span>' + esc(req.city) + '</span>' +
-        (!own && req.buyerName ? '<span class="brq-dot">·</span><span>Покупатель ' + esc(req.buyerName) + '</span>' : '') +
-      '</div>' +
+      locationHtml +
       (buyerRequestParamChips(req, true) ? '<div class="brq-chips">' + buyerRequestParamChips(req, true) + '</div>' : '') +
       ((req.comment || req.scentNote) ? '<p class="brq-comment">«' + esc(req.comment || req.scentNote) + '»</p>' : '') +
       '<div class="brq-meta">' +
-        '<span>' + icon('truck', 13) + (req.service ? esc(deliveryServiceLabel(req.service)) : 'Служба доставки не выбрана') + '</span>' +
+        serviceMeta +
         '<span>' + icon('creditCard', 13) + esc(buyerRequestDeliveryPayerLabel(req)) + '</span>' +
         (req.pickupPoint ? '<span>' + icon('mapPin', 13) + esc(req.pickupPoint) + '</span>' : '') +
         '<span>' + icon('clock', 13) + 'до ' + esc(formatDateShort(req.expiresAt)) + '</span>' +
@@ -6909,14 +6912,14 @@
       modNote + orderNote +
       '<div class="brq-detail-grid">' +
         '<div class="brq-detail-card"><span>Вознаграждение продавцу</span><strong>' + rubles(buyerRequestRewardRub(req)) + '</strong><small>10% комиссии — ' + rubles(buyerRequestCommissionRub(req)) + ' · продавцу ' + rubles(buyerRequestSellerPayoutRub(req)) + '</small></div>' +
-        '<div class="brq-detail-card"><span>Город получения</span><strong>' + esc(req.city) + '</strong><small>точный адрес не публикуется</small></div>' +
+        (req.city ? '<div class="brq-detail-card"><span>Город получения</span><strong>' + esc(req.city) + '</strong><small>точный адрес не публикуется</small></div>' : '') +
         '<div class="brq-detail-card"><span>Предложений</span><strong>' + offers.length + '</strong><small>активных: ' + sent.length + '</small></div>' +
       '</div>' +
       '<div class="brq-detail-panel">' +
         '<div class="brq-detail-row"><span>Параметры</span><div>' + (buyerRequestParamChips(req) || '<em>Не указаны</em>') + '</div></div>' +
         '<div class="brq-detail-row"><span>Опции</span><div>' + (buyerRequestExtrasLabel(req) || '<em>Не выбраны</em>') + '</div></div>' +
         (req.scentNote ? '<div class="brq-detail-row"><span>Аромат вручную</span><div>' + esc(req.scentNote) + '</div></div>' : '') +
-        '<div class="brq-detail-row"><span>Доставка</span><div><span>' + (req.service ? esc(deliveryServiceLabel(req.service)) : '<em>Любая служба</em>') + (req.pickupPoint ? ' · ' + esc(req.pickupPoint) : '') + '</span><span>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</span></div></div>' +
+        '<div class="brq-detail-row"><span>Доставка</span><div>' + (req.service ? '<span>' + esc(deliveryServiceLabel(req.service)) + (req.pickupPoint ? ' · ' + esc(req.pickupPoint) : '') + '</span>' : '') + '<span>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</span></div></div>' +
         (req.comment ? '<div class="brq-detail-row is-comment"><span>Комментарий</span><p>' + esc(req.comment) + '</p></div>' : '') +
       '</div>' +
       '<div class="brq-section-head"><h2>Предложения продавцов</h2><span>' + offers.length + '</span></div>' +
@@ -6979,7 +6982,7 @@
       ? '<div class="brq-list">' + filtered.map(function (req) { return buyerRequestCardHtml(req, { seller: true }); }).join('') + '</div>'
       : '<div class="empty-state compact brq-empty"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Подходящих запросов нет</h2><p class="empty-text">Попробуйте изменить фильтры. Новые запросы появляются после проверки.</p>' + (hasFilters ? '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="request-filter-reset">Сбросить фильтры</button></div>' : '') + '</div>';
     return '<div class="brq-overview brq-seller-board">' +
-      '<div class="brq-head"><div><span class="brq-eyebrow">Для продавцов</span><h1>Запросы покупателей</h1><p class="page-subtitle">Только опубликованные запросы. Покупатель показывает город, параметры и вознаграждение — без адреса и контактов.</p></div></div>' +
+      '<div class="brq-head"><div><span class="brq-eyebrow">Для продавцов</span><h1>Запросы покупателей</h1><p class="page-subtitle">Только опубликованные запросы. Покупатель показывает параметры и вознаграждение — без адреса и контактов.</p></div></div>' +
       '<div class="brq-privacy"><span class="brq-privacy-icon">' + icon('lock', 16) + '</span><div><strong>Приватность покупателя</strong><span>Точный адрес, телефон и почта не публикуются. Общение и уточнения — внутри платформы.</span></div></div>' +
       '<div class="brq-filters">' +
         '<label><span>Категория</span><select class="input" data-buyer-filter="category">' + categoryOptions + '</select></label>' +
@@ -7002,10 +7005,6 @@
       return '<div class="requests-page"><div class="brq-main">' + buyerRequestDetailHtml(req) + '</div></div>';
     }
     return '<div class="requests-page"><div class="brq-main">' + buyerRequestsTabsHtml() + (buyerRequestsTab === 'seller' ? buyerRequestsSellerTabHtml() : buyerRequestsBuyerTabHtml()) + '</div></div>';
-  }
-
-  function buyerRequestCityList() {
-    return ['Москва', 'Санкт-Петербург', 'Пенза', 'Казань', 'Екатеринбург', 'Новосибирск', 'Нижний Новгород', 'Самара', 'Краснодар', 'Ростов-на-Дону', 'Уфа', 'Пермь', 'Воронеж', 'Волгоград', 'Красноярск', 'Омск', 'Тюмень', 'Сочи'];
   }
 
   function brqWizardSelectHtml(name, value, options) {
@@ -7046,12 +7045,8 @@
     if (step === 4) {
       var reward = Math.round(Number(draft.rewardRub));
       if (!reward || reward < BUYER_REQUEST_REWARD_MIN || reward > BUYER_REQUEST_REWARD_MAX) {
-        return 'Вознаграждение: от ' + BUYER_REQUEST_REWARD_MIN + ' до 99 000 ₽';
+        return 'Вознаграждение: от 1 000 до 99 000 ₽';
       }
-      var city = String(draft.city || '').trim();
-      if (city.length < 2 || city.length > 60) return 'Укажите город получения';
-      if (/[0-9]|,|\b(?:ул\.?|улица|проспект|квартира|кв\.?|дом|д\.)\b/i.test(city)) return 'Укажите только город — без улицы, дома и квартиры';
-      if (requestContactProblem(city)) return 'В городе не должно быть контактов или точного адреса';
     }
     return '';
   }
@@ -7069,18 +7064,12 @@
       scent: 'natural',
       scentNote: '',
       rewardRub: 5000,
-      city: '',
-      service: '',
       deliveryPayer: 'buyer'
     };
     var currentStep = 0;
     var stepError = '';
     var wizardTimer = 0;
     var categoryOptions = CATEGORIES.map(function (c) { return { value: c.id, label: c.label }; });
-    var serviceOptions = [{ value: '', label: 'Не важно' }].concat(['cdek', 'ozon', '5post', 'yandex', 'russianpost'].map(function (key) {
-      return { value: key, label: deliveryServiceLabel(key) };
-    }));
-    var cityOptions = buyerRequestCityList().map(function (city) { return '<option value="' + esc(city) + '"></option>'; }).join('');
 
     function isFootCategory() {
       return draft.category === 'stockings' || draft.category === 'socks';
@@ -7092,12 +7081,13 @@
 
     function stepShell(body) {
       var step = BRQ_WIZARD_STEPS[currentStep];
-      return '<div class="brq-step">' +
-        '<aside class="brq-step-media">' +
+      var hasMedia = !step.noMedia && step.image;
+      return '<div class="brq-step' + (hasMedia ? '' : ' brq-step--no-media') + '">' +
+        (hasMedia ? '<aside class="brq-step-media">' +
           '<img src="' + esc(step.image) + '" alt="" loading="lazy" decoding="async">' +
           '<div class="brq-step-media-shade"></div>' +
           '<div class="brq-step-media-copy"><span>Шаг ' + (currentStep + 1) + ' из ' + BRQ_WIZARD_STEPS.length + '</span><strong>' + esc(step.tag) + '</strong></div>' +
-        '</aside>' +
+        '</aside>' : '') +
         '<div class="brq-step-content">' +
           '<div class="brq-step-copy"><span class="brq-step-kicker">Шаг ' + (currentStep + 1) + '</span><h3>' + esc(step.title) + '</h3><p>' + esc(step.text) + '</p></div>' +
           body +
@@ -7113,8 +7103,7 @@
         body = '<div class="brq-step-fields">' +
           '<div class="brq-field"><span>Категория</span>' + brqWizardSelectHtml('category', draft.category, categoryOptions) + '</div>' +
           '<div class="brq-field"><span>Тип товара</span>' + brqWizardSelectHtml('subcategory', draft.subcategory, subs) + '</div>' +
-        '</div>' +
-        '<div class="brq-form-note">' + icon('shield', 15) + '<span>Запрос увидят только зарегистрированные продавцы после проверки. Город виден.</span></div>';
+        '</div>';
       } else if (currentStep === 1) {
         var sizes = isFootCategory() ? PUBLISH_FOOT_SIZES : PUBLISH_SIZES;
         var current = sizeValue();
@@ -7154,30 +7143,20 @@
             return '<button type="button" class="brq-scent-chip' + (draft.scent === scent.id ? ' is-active' : '') + '" data-brq-scent="' + scent.id + '" aria-pressed="' + (draft.scent === scent.id) + '">' + esc(scent.label) + '</button>';
           }).join('') +
         '</div></div>' +
-        '<label class="brq-field"><span>Описать аромат вручную <em>необязательно</em></span><textarea class="input brq-textarea" id="brqScentNote" maxlength="250" rows="3" placeholder="Например: лёгкий ванильный, без резких нот">' + esc(draft.scentNote) + '</textarea><small class="brq-counter" id="brqScentCount">' + String(draft.scentNote || '').length + ' / 250</small></label>';
+        '<label class="brq-field brq-scent-note-field"><span>Описать аромат вручную <em>(необязательно)</em></span><textarea class="input brq-textarea" id="brqScentNote" maxlength="250" rows="3" placeholder="Например: лёгкий ванильный, без резких нот">' + esc(draft.scentNote) + '</textarea><small class="brq-counter" id="brqScentCount">' + String(draft.scentNote || '').length + ' / 250</small></label>';
       } else if (currentStep === 4) {
         var reward = Math.max(0, Math.round(Number(draft.rewardRub) || 0));
         var commission = Math.round(reward * BUYER_REQUEST_COMMISSION);
         var payout = Math.max(0, reward - commission);
-        var cityValue = String(draft.city || '');
         var payerBuyer = draft.deliveryPayer !== 'seller';
         body = '<div class="brq-reward-card">' +
-          '<span class="brq-step-label">Предложенное вознаграждение, ₽</span>' +
-          '<div class="brq-reward-input"><input type="number" id="brqReward" min="' + BUYER_REQUEST_REWARD_MIN + '" max="' + BUYER_REQUEST_REWARD_MAX + '" step="50" inputmode="numeric" value="' + reward + '" aria-label="Предложенное вознаграждение"><span>₽</span></div>' +
-          '<small>От 750 до 99 000 ₽. Сумма до вычета комиссии сервиса.</small>' +
-          '<div class="brq-reward-quick">' +
-            [1500, 3000, 5000, 10000].map(function (amount) {
-              return '<button type="button" class="brq-reward-chip' + (reward === amount ? ' is-active' : '') + '" data-brq-reward="' + amount + '">' + rubles(amount) + '</button>';
-            }).join('') +
-          '</div>' +
+          '<span class="brq-step-label">Предложенное вознаграждение</span>' +
+          '<div class="brq-reward-input"><input type="text" id="brqReward" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" value="' + reward + '" aria-label="Предложенное вознаграждение"><span>₽</span></div>' +
+          '<small>От 1 000 до 99 000 ₽. Сумма до вычета комиссии сервиса.</small>' +
         '</div>' +
         '<div class="brq-commission" aria-live="polite">' +
           '<div class="brq-commission-line"><span>Комиссия сервису 10%</span><strong id="brqCommission">' + rubles(commission) + '</strong></div>' +
           '<div class="brq-commission-line is-payout"><span>Продавец получит</span><strong id="brqPayout">' + rubles(payout) + '</strong></div>' +
-        '</div>' +
-        '<div class="brq-step-fields">' +
-          '<label class="brq-field"><span>Город получения</span><input class="input" type="text" id="brqCity" list="brqCities" maxlength="60" value="' + esc(cityValue) + '" placeholder="Например, Пенза" autocomplete="off"><datalist id="brqCities">' + cityOptions + '</datalist><small>Продавцы увидят только город.</small></label>' +
-          '<div class="brq-field"><span>Служба доставки <em>необязательно</em></span>' + brqWizardSelectHtml('service', draft.service, serviceOptions) + '</div>' +
         '</div>' +
         '<div class="brq-payer-block"><span class="brq-step-label">Оплата доставки</span><div class="brq-payer-toggle">' +
           '<button type="button" class="brq-payer-btn' + (payerBuyer ? ' is-active' : '') + '" data-brq-payer="buyer" aria-pressed="' + payerBuyer + '"><strong>Покупатель</strong><small>добавится к сумме заказа</small></button>' +
@@ -7190,7 +7169,6 @@
         var sizeText = sizeValue() || 'Не важно';
         var extrasText = draft.extras.map(function (key) { return BUYER_REQUEST_EXTRA_LABELS[key]; }).filter(Boolean).join(' · ') || 'Не выбраны';
         var scentText = scentLabel(draft.scent);
-        var serviceText = draft.service ? deliveryServiceLabel(draft.service) : 'Не важна';
         var rows = [
           ['Категория', buyerRequestCategoryLabel({ category: draft.category, subcategory: draft.subcategory })],
           ['Размер', sizeText],
@@ -7201,16 +7179,13 @@
           ['Вознаграждение', rubles(rewardR)],
           ['Комиссия сервису 10%', rubles(commissionR)],
           ['Продавец получит', rubles(payoutR)],
-          ['Город', draft.city],
-          ['Служба доставки', serviceText],
           ['Оплата доставки', buyerRequestDeliveryPayerLabel(draft)]
         ];
         body = '<div class="brq-review">' +
           rows.map(function (row) {
             return '<div class="brq-review-row"><span>' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>';
           }).join('') +
-        '</div>' +
-        '<div class="brq-form-note">' + icon('shield', 15) + '<span>Запрос увидят только зарегистрированные продавцы после проверки. Город виден.</span></div>';
+        '</div>';
       }
       return stepShell(body);
     }
@@ -7224,17 +7199,19 @@
             return '<span class="' + (index < currentStep ? 'is-done' : '') + (index === currentStep ? ' is-current' : '') + '"></span>';
           }).join('') +
         '</div>';
+      var back = $('#brqBack');
+      if (back) {
+        back.classList.toggle('is-off', currentStep === 0);
+        back.disabled = currentStep === 0;
+      }
     }
 
     function renderFoot() {
       var host = $('#brqFoot');
       if (!host) return;
-      host.innerHTML = (currentStep > 0
-        ? '<button type="button" class="btn btn-secondary" data-brq-prev>' + icon('arrowLeft', 14) + 'Назад</button>'
-        : '<button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>') +
-        (currentStep < BRQ_WIZARD_STEPS.length - 1
-          ? '<button type="button" class="btn btn-primary" data-brq-next>Далее' + icon('arrowRight', 14) + '</button>'
-          : '<button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос</button>');
+      host.innerHTML = currentStep < BRQ_WIZARD_STEPS.length - 1
+        ? '<button type="button" class="btn btn-primary" data-brq-next>Далее' + icon('arrowRight', 14) + '</button>'
+        : '<button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить запрос</button>';
     }
 
     function paintStep(direction, animate) {
@@ -7253,6 +7230,7 @@
         }
         var modal = host.closest('.brq-modal');
         if (modal) modal.scrollTop = 0;
+        resizeRewardInput($('#brqReward'));
         var focusTarget = host.querySelector('.brq-size-chip.is-active, .brq-select-btn, input, textarea');
         if (focusTarget) setTimeout(function () { try { focusTarget.focus({ preventScroll: true }); } catch (e) {} }, 80);
       }
@@ -7282,6 +7260,12 @@
       paintStep(direction, true);
     }
 
+    function resizeRewardInput(input) {
+      if (!input) return;
+      var digits = String(input.value || '').replace(/\D/g, '');
+      input.style.width = Math.max(1, digits.length) + 'ch';
+    }
+
     function closeOtherSelects(except) {
       $$('.brq-select.is-open', form).forEach(function (select) {
         if (select !== except) {
@@ -7300,12 +7284,9 @@
       var payoutEl = $('#brqPayout');
       if (commissionEl) commissionEl.textContent = rubles(commission);
       if (payoutEl) payoutEl.textContent = rubles(payout);
-      $$('.brq-reward-chip', form).forEach(function (chip) {
-        chip.classList.toggle('is-active', Number(chip.getAttribute('data-brq-reward')) === reward);
-      });
     }
 
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Индивидуальный запрос</div><div class="modal-sub">Шесть коротких шагов: что ищете, размер, опции, носка и аромат, вознаграждение.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+    var html = '<div class="modal-head brq-modal-head"><button type="button" class="brq-back-btn is-off" id="brqBack" aria-label="Назад">' + icon('arrowLeft', 18) + '</button><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Индивидуальный запрос</div><div class="modal-sub">Шесть коротких шагов: что ищете, размер, опции, носка и аромат, вознаграждение.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="buyer-request" novalidate>' +
         '<div class="brq-wizard-progress" id="brqProgress"></div>' +
         '<div class="brq-wizard" id="brqWizard"></div>' +
@@ -7315,6 +7296,8 @@
     var form = document.querySelector('form[data-form="buyer-request"]');
     if (!form) return;
     form.__brqDraft = draft;
+    var backButton = $('#brqBack');
+    if (backButton) backButton.addEventListener('click', function () { goToStep(currentStep - 1); });
 
     form.addEventListener('click', function (e) {
       var select = e.target.closest('.brq-select');
@@ -7350,8 +7333,6 @@
           paintStep('none', false);
         } else if (key === 'subcategory') {
           draft.subcategory = value;
-        } else if (key === 'service') {
-          draft.service = value;
         }
         return;
       }
@@ -7389,14 +7370,6 @@
         });
         return;
       }
-      var rewardChip = e.target.closest('[data-brq-reward]');
-      if (rewardChip) {
-        draft.rewardRub = Number(rewardChip.getAttribute('data-brq-reward')) || BUYER_REQUEST_REWARD_MIN;
-        var rewardInput = $('#brqReward');
-        if (rewardInput) rewardInput.value = draft.rewardRub;
-        updateRewardPreview();
-        return;
-      }
       var payer = e.target.closest('[data-brq-payer]');
       if (payer) {
         draft.deliveryPayer = payer.getAttribute('data-brq-payer') === 'seller' ? 'seller' : 'buyer';
@@ -7407,7 +7380,6 @@
         });
         return;
       }
-      if (e.target.closest('[data-brq-prev]')) { goToStep(currentStep - 1); return; }
       if (e.target.closest('[data-brq-next]')) { goToStep(currentStep + 1); return; }
     });
 
@@ -7421,18 +7393,22 @@
         var counter = $('#brqScentCount');
         if (counter) counter.textContent = draft.scentNote.length + ' / 250';
       } else if (e.target.id === 'brqReward') {
-        draft.rewardRub = Math.max(0, Math.round(Number(e.target.value) || 0));
+        var rewardDigits = String(e.target.value || '').replace(/\D/g, '').slice(0, 5).replace(/^0+(?=\d)/, '');
+        if (rewardDigits && Number(rewardDigits) > BUYER_REQUEST_REWARD_MAX) rewardDigits = String(BUYER_REQUEST_REWARD_MAX);
+        if (rewardDigits !== e.target.value) e.target.value = rewardDigits;
+        draft.rewardRub = rewardDigits ? Number(rewardDigits) : 0;
+        resizeRewardInput(e.target);
         updateRewardPreview();
-      } else if (e.target.id === 'brqCity') {
-        draft.city = String(e.target.value || '');
       }
     });
 
     form.addEventListener('change', function (e) {
       if (e.target.id === 'brqReward') {
-        var value = Math.max(BUYER_REQUEST_REWARD_MIN, Math.min(BUYER_REQUEST_REWARD_MAX, Math.round(Number(e.target.value) || BUYER_REQUEST_REWARD_MIN)));
+        var rewardDigits = String(e.target.value || '').replace(/\D/g, '');
+        var value = Math.max(BUYER_REQUEST_REWARD_MIN, Math.min(BUYER_REQUEST_REWARD_MAX, Math.round(Number(rewardDigits) || BUYER_REQUEST_REWARD_MIN)));
         draft.rewardRub = value;
         e.target.value = value;
+        resizeRewardInput(e.target);
         updateRewardPreview();
       }
     });
@@ -7459,11 +7435,8 @@
     var rewardRub = Math.max(BUYER_REQUEST_REWARD_MIN, Math.min(BUYER_REQUEST_REWARD_MAX, Math.round(Number(draft.rewardRub) || BUYER_REQUEST_REWARD_MIN)));
     var commissionRub = Math.round(rewardRub * BUYER_REQUEST_COMMISSION);
     var sellerPayoutRub = Math.max(0, rewardRub - commissionRub);
-    var city = String(draft.city || '').trim();
-    if (city.length < 2 || city.length > 60) { toast('Укажите город получения', 'error'); return; }
-    if (/[0-9]|,|\b(?:ул\.?|улица|проспект|квартира|кв\.?|дом|д\.)\b/i.test(city)) { toast('Укажите только город — без улицы, дома и квартиры', 'error'); return; }
     var scentNote = String(draft.scentNote || '').trim().slice(0, 250);
-    var contactProblem = requestContactProblem(scentNote) || requestContactProblem(city);
+    var contactProblem = requestContactProblem(scentNote);
     if (contactProblem) { toast(contactProblem, 'error'); return; }
     var wearDays = Math.max(1, Math.min(7, Math.round(Number(draft.wearDays) || 3)));
     var extras = (draft.extras || []).filter(function (key) { return !!BUYER_REQUEST_EXTRA_LABELS[key]; });
@@ -7486,8 +7459,8 @@
       commissionRub: commissionRub,
       sellerPayoutRub: sellerPayoutRub,
       deliveryPayer: draft.deliveryPayer === 'seller' ? 'seller' : 'buyer',
-      city: city,
-      service: String(draft.service || ''),
+      city: '',
+      service: '',
       pickupPoint: '',
       comment: '',
       status: 'moderation',
@@ -7529,7 +7502,6 @@
       ['Вознаграждение', rubles(reward)],
       ['Комиссия сервису 10%', rubles(commission)],
       ['Продавец получит', rubles(payout)],
-      ['Город', req.city],
       ['Доставка', buyerRequestDeliveryPayerLabel(req)]
     ]);
     openModal('<div class="brq-success">' +
@@ -7540,7 +7512,6 @@
       '<div class="brq-success-summary">' +
         rows.map(function (row) { return '<div><span>' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>'; }).join('') +
       '</div>' +
-      '<div class="brq-form-note is-soft">' + icon('shield', 15) + '<span>Запрос увидят только зарегистрированные продавцы после проверки. Город виден.</span></div>' +
       '</div>' +
       '<div class="modal-foot"><a class="btn btn-primary" href="#/requests/' + encodeURIComponent(req.id) + '" data-action="close-modal">Открыть запрос</a><a class="btn btn-secondary" href="#/requests" data-action="close-modal">Мои запросы</a></div>', { className: 'brq-modal brq-success-modal', narrow: true });
   }
@@ -7581,7 +7552,7 @@
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Предложить лот</div><div class="modal-sub">' + esc(buyerRequestCategoryLabel(req)) + ' · вознаграждение ' + rubles(buyerRequestRewardRub(req)) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="buyer-offer" data-id="' + esc(req.id) + '" novalidate>' +
         '<div class="modal-body brq-form">' +
-          '<div class="brq-offer-request-strip"><span>Запрос покупателя</span><strong>' + esc(buyerRequestCategoryLabel(req)) + '</strong><small>' + esc(req.city) + (req.size ? ' · размер ' + esc(req.size) : '') + (req.footSize ? ' · размер ноги ' + esc(req.footSize) : '') + (buyerRequestExtrasLabel(req) ? ' · ' + esc(buyerRequestExtrasLabel(req)) : '') + '</small><small>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</small></div>' +
+          '<div class="brq-offer-request-strip"><span>Запрос покупателя</span><strong>' + esc(buyerRequestCategoryLabel(req)) + '</strong><small>' + (req.city ? esc(req.city) : '') + (req.size ? (req.city ? ' · ' : '') + 'размер ' + esc(req.size) : '') + (req.footSize ? (req.city || req.size ? ' · ' : '') + 'размер ноги ' + esc(req.footSize) : '') + (buyerRequestExtrasLabel(req) ? ' · ' + esc(buyerRequestExtrasLabel(req)) : '') + '</small><small>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</small></div>' +
           '<label class="brq-field"><span>Ваш опубликованный лот</span><select class="input" name="lotId" id="brqOfferLot">' + lotOptions + '</select><small>Можно прикрепить только своё опубликованное и доступное объявление.</small></label>' +
           '<div class="brq-form-grid">' +
             '<label class="brq-field"><span>Цена товара</span><div class="brq-fixed-price" id="brqOfferItem">—</div><small>Берётся из объявления и не редактируется.</small></label>' +
