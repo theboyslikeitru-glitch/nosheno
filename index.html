@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08060a">
+  <meta name="theme-color" content="#0D0710">
+  <meta name="robots" id="robotsMeta" content="index,follow">
   <meta name="description" content="NOSHENO — приватный P2P-маркетплейс ношеных вещей, авторского контента и индивидуальных заказов. Оплата через НОШЕНО, расчёты в USDT.">
   <title>NOSHENO — приватный P2P-маркетплейс</title>
 
@@ -49,7 +50,7 @@
       var auth = saved && saved.v === 1 && saved.auth ? saved.auth : null;
       var authed = saved && saved.v === 1 ? (saved.auth ? !!saved.auth.authenticated : true) : false;
       var routeName = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || 'catalog';
-      var guarded = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
+      var guarded = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
       var pendingKey = !!(auth && auth.pendingKey);
       var ephemeralEnded = !!(auth && auth.ephemeral && auth.authenticated);
       if (pendingKey || ephemeralEnded || (!authed && guarded.indexOf(routeName) !== -1)) {
@@ -58,7 +59,7 @@
     } catch (e) {}
   </script>
   <link rel="preload" as="image" href="assets/auth-static.jpg" fetchpriority="high" media="(max-width: 900px)">
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
   <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
@@ -97,6 +98,9 @@
         <a class="nav-link" data-nav="messages" href="#/messages">
           <span>Сообщения</span>
           <span class="nav-badge hidden" id="navMessagesBadge">0</span>
+        </a>
+        <a class="nav-link" data-nav="journal" href="#/journal">
+          <span>Журнал</span>
         </a>
         <a class="nav-link" data-nav="profile" href="#/profile">
           <span>Профиль</span>
@@ -162,6 +166,7 @@
       <p class="footer-note">P2P-маркетплейс для совершеннолетних. Пользователи общаются под никнеймами; аккаунт, профиль и переписка хранятся на платформе. Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки.</p>
       <div class="footer-links">
         <a href="#/auctions">Аукционы</a>
+        <a href="#/journal">Журнал</a>
         <a href="#/support">Поддержка</a>
         <a href="#/how-orders-work" data-action="order-flow-link">Как проходит заказ</a>
         <a href="#/settings">Настройки</a>
@@ -200,6 +205,6 @@
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
   <script src="access-blocks.js?v=1"></script>
-  <script src="app.js?v=39"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

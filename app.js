@@ -808,6 +808,7 @@
     if (type === 'verification') return 'checkCircle';
     if (type === 'order') return 'package';
     if (type === 'message') return 'message';
+    if (type === 'buyer-request') return 'tag';
     return 'bell';
   }
 
@@ -1216,6 +1217,37 @@
     };
   }
 
+  function seedBuyerRequests() {
+    var now = Date.now();
+    var day = 24 * 3600 * 1000;
+    return [
+      {
+        id: 'brq-demo-1', buyerId: 'demo-mira', buyerName: 'Мира', category: 'sets', subcategory: 'Комплекты',
+        size: 'M', footSize: '', wear: '1-2', scent: 'floral', budgetRub: 6200, city: 'Пенза',
+        service: 'cdek', pickupPoint: 'СДЭК, Московская, 12', comment: 'Ищу мягкий комплект в пудровых тонах, размер M. Без жёсткого кружева.',
+        status: 'published', createdAt: now - 3 * day, publishedAt: now - 3 * day + 6000, expiresAt: now + 11 * day
+      },
+      {
+        id: 'brq-demo-2', buyerId: 'demo-nika', buyerName: 'Ника', category: 'bodysuits', subcategory: 'Боди',
+        size: 'S', footSize: '', wear: '3-4', scent: 'vanilla', budgetRub: 6800, city: 'Москва',
+        service: 'ozon', pickupPoint: 'Ozon, пункт выдачи № 74', comment: 'Нужно боди на вечер, можно с небольшими следами носки. Важен ванильный аромат.',
+        status: 'published', createdAt: now - 2 * day, publishedAt: now - 2 * day + 6000, expiresAt: now + 12 * day
+      },
+      {
+        id: 'brq-demo-3', buyerId: 'demo-lera', buyerName: 'Лера', category: 'stockings', subcategory: 'Чулки',
+        size: '', footSize: '38', wear: '1-2', scent: 'natural', budgetRub: 3400, city: 'Казань',
+        service: '5post', pickupPoint: '', comment: 'Ищу чулки без потерь, размер ноги 38. Доставка в пункт выдачи.',
+        status: 'published', createdAt: now - 1 * day, publishedAt: now - 1 * day + 6000, expiresAt: now + 13 * day
+      },
+      {
+        id: 'brq-demo-4', buyerId: 'demo-sasha', buyerName: 'Саша', category: 'bras', subcategory: 'Кружевные',
+        size: 'M', footSize: '', wear: '24h', scent: 'none', budgetRub: 4500, city: 'Санкт-Петербург',
+        service: '', pickupPoint: '', comment: 'Ищу кружевной бюстгальтер без аромата, размер M.',
+        status: 'published', createdAt: now - 10 * 3600 * 1000, publishedAt: now - 10 * 3600 * 1000 + 6000, expiresAt: now + 14 * day
+      }
+    ];
+  }
+
   function seedChats() {
     return [
       {
@@ -1372,6 +1404,8 @@
       cart: [],
       orders: [seedOrder()],
       deliveryRequests: [],
+      buyerRequests: seedBuyerRequests(),
+      buyerOffers: [],
       notifications: [],
       chats: [seedProofChat()],
       reviews: [],
@@ -1483,6 +1517,8 @@
     ['lots', 'wishlist', 'follows', 'cart', 'orders', 'deliveryRequests', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
+    if (!Array.isArray(s.buyerRequests)) { s.buyerRequests = seedBuyerRequests(); stateNeedsSave = true; }
+    if (!Array.isArray(s.buyerOffers)) { s.buyerOffers = []; stateNeedsSave = true; }
     s.disputes.forEach(function (d) {
       if (!d || typeof d !== 'object') return;
       if (!d.number) d.number = 'NSH-' + String(d.id || Date.now()).slice(-6).toUpperCase();
@@ -2263,7 +2299,7 @@
       name = 'how-orders-work';
       try { history.replaceState(null, '', '#/how-orders-work'); } catch (e) {}
     }
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -2308,6 +2344,7 @@
 
   function navGroupFor(name) {
     if (name === 'catalog' || name === 'product' || name === 'sell' || name === 'verify' || name === 'how-orders-work') return 'catalog';
+    if (name === 'journal') return 'journal';
     if (name === 'auctions' || name === 'auction') return 'auctions';
     if (name === 'favorites') return 'favorites';
     if (name === 'messages') return 'messages';
@@ -2489,7 +2526,7 @@
     return !!(state.auth && state.auth.authenticated);
   }
 
-  var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites'];
+  var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
   var AUTH_GATE_COPY = {
     checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
     delivery: 'Войдите, чтобы отправить продавцу запрос на расчёт доставки.',
@@ -2589,6 +2626,8 @@
       openPublishModal();
     } else if (pending.type === 'profile') {
       openProfileSettings();
+    } else if (pending.type === 'buyer-request') {
+      openBuyerRequestModal();
     }
   }
 
@@ -2950,7 +2989,6 @@
       '<button type="submit" class="auth-submit auth-submit--arrow' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
         (authUi.loading ? '<span class="auth-spinner"></span>Создаём аккаунт…' : 'Зарегистрироваться ' + icon('arrowRight', 15)) +
       '</button>' +
-      '<button type="button" class="auth-transfer-link" data-action="account-import">' + icon('download', 14) + 'Уже есть аккаунт на другом устройстве?</button>' +
     '</form>';
   }
 
@@ -3031,7 +3069,6 @@
       '<button type="submit" class="auth-submit' + (authUi.loading ? ' is-loading' : '') + '"' + (authUi.loading ? ' disabled' : '') + '>' +
         (authUi.loading ? '<span class="auth-spinner"></span>Проверяем…' : 'Войти ' + icon('arrowRight', 15)) +
       '</button>' +
-      '<button type="button" class="auth-transfer-link" data-action="account-import">' + icon('download', 14) + 'Перенести аккаунт с другого устройства</button>' +
     '</form>';
   }
 
@@ -3885,120 +3922,6 @@
     }
   }
 
-  function accountBackupPayload() {
-    var rec = ensureActiveAccountRecord();
-    if (!rec) return null;
-    var snap = null;
-    try {
-      var raw = localStorage.getItem(ACCOUNT_STATE_PREFIX + rec.id);
-      if (raw) snap = JSON.parse(raw);
-    } catch (e) { snap = null; }
-    if (!snap) return null;
-    rec.lastActiveAt = Date.now();
-    return { app: 'nosheno', type: 'account-backup', v: 1, exportedAt: Date.now(), record: rec, snapshot: snap };
-  }
-
-  function accountBackupCode(payload) {
-    var json = JSON.stringify(payload);
-    return btoa(unescape(encodeURIComponent(json)));
-  }
-
-  function downloadAccountBackup() {
-    var payload = accountBackupPayload();
-    if (!payload) { toast('Не удалось собрать копию аккаунта', 'error'); return; }
-    var name = 'nosheno-' + String(payload.record.nickname || 'account').replace(/[^a-z0-9_-]/gi, '') + '.nosheno.json';
-    try {
-      var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-      toast('Копия аккаунта скачана', 'success');
-    } catch (e) {
-      toast('Браузер не разрешил скачать файл', 'error');
-    }
-  }
-
-  function openAccountExportModal() {
-    var payload = accountBackupPayload();
-    if (!payload) { toast('Сначала войдите в аккаунт', 'error'); return; }
-    var code = accountBackupCode(payload);
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Другое устройство</div><div class="modal-title">Копия аккаунта</div><div class="modal-sub">Перенесите профиль, лоты и заказы на телефон или другой браузер</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body account-transfer-body">' +
-        '<div class="account-transfer-note">' + icon('lock', 16) + '<span>В копии есть ключ доступа к аккаунту. Передавайте файл только себе и удалите его после переноса.</span></div>' +
-        '<button type="button" class="btn btn-primary btn-block" data-action="account-export-download">' + icon('download', 15) + 'Скачать файл копии</button>' +
-        '<label class="auth-label" for="accountExportCode">Или скопируйте код переноса</label>' +
-        '<textarea class="account-transfer-code" id="accountExportCode" readonly rows="4">' + esc(code) + '</textarea>' +
-        '<button type="button" class="btn btn-secondary btn-block" data-action="account-export-copy">' + icon('copy', 14) + 'Скопировать код</button>' +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button></div>', { className: 'account-transfer-modal' });
-  }
-
-  function openAccountImportModal() {
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Вход на новом устройстве</div><div class="modal-title">Перенести аккаунт</div><div class="modal-sub">Загрузите файл копии или вставьте код с прежнего устройства</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body account-transfer-body">' +
-        '<label class="account-transfer-drop" for="accountImportFile">' + icon('upload', 22) + '<b>Выбрать файл .nosheno.json</b><span>Файл создаётся в профиле на старом устройстве</span></label>' +
-        '<input type="file" id="accountImportFile" accept=".json,.nosheno,application/json" class="account-transfer-file">' +
-        '<div class="account-transfer-or"><span>или</span></div>' +
-        '<label class="auth-label" for="accountImportCode">Код переноса</label>' +
-        '<textarea class="account-transfer-code" id="accountImportCode" rows="4" placeholder="Вставьте код, который показан на старом устройстве"></textarea>' +
-        '<div class="modal-error" id="accountImportError"></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="account-import-submit">' + icon('arrowRight', 14) + 'Перенести аккаунт</button></div>', { className: 'account-transfer-modal' });
-    var file = $('#accountImportFile');
-    if (file) file.addEventListener('change', function () {
-      var f = file.files && file.files[0];
-      if (!f) return;
-      var reader = new FileReader();
-      reader.onload = function () { applyAccountImport(String(reader.result || '')); };
-      reader.onerror = function () { showAccountImportError('Не удалось прочитать файл'); };
-      reader.readAsText(f);
-    });
-  }
-
-  function showAccountImportError(message) {
-    var box = $('#accountImportError');
-    if (box) { box.textContent = message; box.classList.add('is-show'); }
-  }
-
-  function applyAccountImport(raw) {
-    var text = String(raw || '').trim();
-    if (!text) { showAccountImportError('Вставьте код переноса или выберите файл'); return false; }
-    var data = null;
-    try {
-      data = JSON.parse(text);
-    } catch (e) {
-      try { data = JSON.parse(decodeURIComponent(escape(atob(text)))); } catch (e2) { data = null; }
-    }
-    if (!data || data.app !== 'nosheno' || data.type !== 'account-backup' || !data.record || !data.record.id || !data.record.nickname || !data.snapshot) {
-      showAccountImportError('Это не копия аккаунта НОШЕНО');
-      return false;
-    }
-    var rec = data.record;
-    rec.nickname = String(rec.nickname || '').trim();
-    rec.id = String(rec.id);
-    if (!rec.nickname || !rec.id) { showAccountImportError('В копии нет никнейма аккаунта'); return false; }
-    var list = loadAccountIndex().filter(function (item) {
-      return String(item.id) !== rec.id && String(item.nickname || '').toLowerCase() !== rec.nickname.toLowerCase();
-    });
-    list.push(rec);
-    saveAccountIndex(list);
-    try {
-      localStorage.setItem(ACCOUNT_STATE_PREFIX + rec.id, JSON.stringify(normalizeState(data.snapshot)));
-    } catch (e) {
-      showAccountImportError('Не хватает места в хранилище браузера');
-      return false;
-    }
-    if (!loadAccountState(rec)) { showAccountImportError('Не удалось загрузить аккаунт'); return false; }
-    closeAllModals();
-    completeAuthEntry('Аккаунт «' + rec.nickname + '» перенесён на это устройство');
-    return true;
-  }
-
   function openLogoutModal() {
     var returnNote = state.auth.passwordHash
       ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ.'
@@ -4079,6 +4002,11 @@
     toast('Аккаунт удалён. Данные стёрты с этого устройства', 'info');
   }
 
+  function syncRobotsMeta(name) {
+    var meta = document.getElementById('robotsMeta');
+    if (meta) meta.setAttribute('content', name === 'requests' ? 'noindex,nofollow' : 'index,follow');
+  }
+
   function render() {
     var ageStatus = ageGateStatus();
     if (ageStatus !== 'adult') {
@@ -4090,6 +4018,7 @@
 
     var route = parseRoute();
     currentRoute = route;
+    syncRobotsMeta(route.name);
     setPage(route.name);
     if (route.name === 'auctions' && state.ui.auctionNew) {
       state.ui.auctionNew = false;
@@ -4159,7 +4088,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = 'NOSHENO — приватный P2P-маркетплейс';
+    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? 'Запросы покупателей — NOSHENO' : 'NOSHENO — приватный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -4189,6 +4118,8 @@
       case 'auctions': html = renderAuctionsPage(); break;
       case 'auction': html = renderAuctionPage(route.id); break;
       case 'how-orders-work': html = renderEscrowPage(); break;
+      case 'requests': html = renderBuyerRequestsPage(route.id); break;
+      case 'journal': html = route.id ? renderJournalArticlePage(route.id) : renderJournalPage(); break;
       default: html = renderCatalogPage();
     }
 
@@ -4205,6 +4136,13 @@
   }
 
   function afterRender(route) {
+    var activeAccountLink = document.querySelector('.account-nav .account-link.active');
+    if (activeAccountLink) {
+      var accountNav = activeAccountLink.parentElement;
+      if (accountNav && accountNav.scrollWidth > accountNav.clientWidth + 4) {
+        accountNav.scrollLeft = Math.max(0, activeAccountLink.offsetLeft - 8);
+      }
+    }
     if (route.name === 'product') {
       var viewedLot = getLotById(route.id);
       if (viewedLot) recordLotView(viewedLot);
@@ -4306,6 +4244,8 @@
         '<nav class="account-nav">' +
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
+          '<a class="account-link ' + (active === 'requests' ? 'active' : '') + '" href="#/requests" data-action="open-buyer-requests">' + icon('tag', 18) + '<span>Мои запросы</span><span class="link-count ' + (activeBuyerRequestCount() ? '' : 'hidden') + '">' + activeBuyerRequestCount() + '</span></a>' +
+          (currentUserIsSeller() ? '<a class="account-link ' + (active === 'requests-seller' ? 'active' : '') + '" href="#/requests" data-action="open-seller-requests">' + icon('users', 18) + '<span>Запросы покупателей</span></a>' : '') +
           '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
           '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Поддержка</span></a>' +
@@ -4896,6 +4836,178 @@
   }
 
   /* ============================================================
+     Journal NOSHENO
+     ============================================================ */
+
+  var JOURNAL_THEMES = [
+    { id: 'preferences', title: 'Личные предпочтения', lead: 'Почему разные взрослые люди выбирают разное — и почему это не требует оправданий.' },
+    { id: 'boundaries', title: 'Личные границы и приватность', lead: 'Как говорить о желаниях, уважать «нет» и не превращать личное в публичное.' },
+    { id: 'delivery', title: 'Покупка и доставка', lead: 'Из чего складывается цена, как проходит заказ и что действительно доступно.' }
+  ];
+
+  var JOURNAL_ARTICLES = [
+    {
+      slug: 'personal-preferences', theme: 'preferences', title: 'Это нормально — интересоваться ношеными вещами?',
+      excerpt: 'Короткий ответ: да, если это остаётся личным выбором взрослых людей и не нарушает чужих границ.',
+      read: '4 мин', image: 'assets/journal/fabric-blush.jpg',
+      body: [
+        { type: 'p', text: 'Если вам интересны ношеные вещи, это не делает вас странным, больным или «неправильным». Взрослые люди устроены по-разному: одним важен вид ткани, другим — запах, третьим — ощущение близости или приватности. У каждого может быть своя причина, и она не обязана совпадать с чужой.' },
+        { type: 'h', text: 'Возможные причины — не универсальный список' },
+        { type: 'list', items: ['Эстетика: фактура кружева, шёлка или хлопка, следы времени, цвет и посадка.', 'Телесность: естественный запах и ощущение, что вещь уже была в контакте с человеком.', 'Приватность: личная история, которую не нужно показывать всем.', 'Фантазия: игра воображения, в которой важны детали, а не публичность.', 'Выбор: желание получить именно эту вещь, а не «как у всех».'] },
+        { type: 'p', text: 'Это возможные объяснения, а не доказанные причины для всех. Ни один список не описывает человека целиком. Если вам комфортно и вы не причиняете вреда другим, вам не нужно подбирать себе оправдание.' },
+        { type: 'h', text: 'Где заканчивается личное' },
+        { type: 'p', text: 'Личное предпочтение не отменяет согласия. Взрослый человек, который продаёт или покупает вещь, должен понимать, что происходит, и сохранять право в любой момент сказать «нет». Уважение к границам — не формальность, а условие спокойной сделки.' },
+        { type: 'quote', text: 'Личное — это не то, что нужно скрывать. Это то, что вы выбираете сами и не навязываете другим.' },
+        { type: 'p', text: 'Материал не является медицинской или психологической рекомендацией. Если тема вызывает тревогу, которую трудно вынести, имеет смысл поговорить с профильным специалистом — без стыда и диагнозов из интернета.' }
+      ]
+    },
+    {
+      slug: 'texture-and-story', theme: 'preferences', title: 'Фактура, запах и личная история',
+      excerpt: 'Вещь может быть интересна не только внешне. Иногда важны материал, следы носки и ощущение личной истории.',
+      read: '3 мин', image: 'assets/journal/fabric-plum.jpg',
+      body: [
+        { type: 'p', text: 'В разговорах о ношеных вещах часто остаётся только одна тема — запах. Но впечатление складывается из многого: как ткань лежит на теле, насколько она мягкая, что осталось от прежней носки, как вещь упакована и что о ней честно рассказал продавец.' },
+        { type: 'p', text: 'Кому-то важен именно натуральный аромат. Кому-то — нейтральный, без парфюма. Кому-то — только фактура и посадка. Это разные предпочтения, и ни одно из них не делает человека лучше или хуже.' },
+        { type: 'h', text: 'Честность важнее эффекта' },
+        { type: 'p', text: 'Хорошее описание не пытается удивить. В нём есть срок носки, аромат, состояние, размер и понятные детали. Если продавец пишет «идеально», но не уточняет, что именно проверял, это повод задать вопрос. Спокойная конкретика обычно убедительнее громких обещаний.' },
+        { type: 'p', text: 'Покупателю тоже стоит быть точным: что для вас важно, а что неприемлемо. Такой разговор экономит время обоим и снижает риск разочарования.' }
+      ]
+    },
+    {
+      slug: 'consent-and-boundaries', theme: 'boundaries', title: 'Согласие начинается с разговора',
+      excerpt: 'Как обсуждать желания, задавать вопросы и слышать «нет» — без давления и лишних подробностей.',
+      read: '4 мин', image: 'assets/journal/fabric-plum.jpg',
+      body: [
+        { type: 'p', text: 'Согласие — это не один формальный вопрос в начале. Это возможность каждого взрослого участника понимать, что происходит, и в любой момент изменить решение. В покупке вещи тоже есть границы: что человек готов рассказать, что готов отправить и на что не согласен.' },
+        { type: 'h', text: 'Что помогает разговору' },
+        { type: 'list', items: ['Коротко объяснить, что вы ищете, не требуя личных подробностей.', 'Спросить о том, что важно: состояние, аромат, срок носки, упаковка.', 'Уважать ответ «нет» без уговоров и «ну пожалуйста».', 'Не переводить общение в другие каналы, если площадка этого не предполагает.', 'Не давить на скорость: спокойное решение лучше поспешного.'] },
+        { type: 'p', text: 'Если собеседник уходит от прямого ответа, меняет условия или пытается получить контакты, это не «загадочность», а сигнал остановиться. Внимание к границам — часть уважения, а не дополнительная услуга.' },
+        { type: 'quote', text: '«Нет» не нужно расшифровывать. Достаточно принять его и не возвращаться с тем же вопросом.' }
+      ]
+    },
+    {
+      slug: 'privacy-as-respect', theme: 'boundaries', title: 'Приватность — часть уважения',
+      excerpt: 'Почему на площадке нет телефонов и точных адресов — и как это защищает обе стороны.',
+      read: '3 мин', image: 'assets/journal/fabric-hero.jpg',
+      body: [
+        { type: 'p', text: 'Приватность нужна не для того, чтобы что-то скрыть. Она даёт человеку возможность выбирать, что о нём знают другие. На НОШЕНО покупатель показывает продавцу город и параметры запроса, но не домашний адрес, телефон или почту.' },
+        { type: 'p', text: 'Это защищает обе стороны. Покупатель не рискует получить нежелательные сообщения за пределами площадки. Продавец не берёт на себя лишнюю ответственность за чужие контакты. Общение остаётся в одном месте, где видны условия и история.' },
+        { type: 'h', text: 'Что не стоит публиковать' },
+        { type: 'list', items: ['Телефон, почту, мессенджеры и ссылки на профили.', 'Точный адрес квартиры или дома.', 'Данные документов и платёжные реквизиты.', 'Чужие фотографии и личные истории без разрешения.'] },
+        { type: 'p', text: 'Если вам нужно уточнить деталь, используйте чат и общие формулировки. Пункт выдачи можно обсудить без адреса проживания. Это не бюрократия, а способ сохранить спокойствие и уважение.' }
+      ]
+    },
+    {
+      slug: 'how-price-works', theme: 'delivery', title: 'Из чего складывается цена',
+      excerpt: 'Товар, доставка и итог — три разные строки. Их полезно видеть до принятия предложения.',
+      read: '3 мин', image: 'assets/journal/fabric-blush.jpg',
+      body: [
+        { type: 'p', text: 'В предложении продавца есть три понятные суммы: цена товара, стоимость доставки и итог. Цена товара берётся из опубликованного лота и не меняется в момент предложения. Стоимость доставки продавец рассчитывает по службе и пункту выдачи. Итог — это сумма двух строк.' },
+        { type: 'p', text: 'Пока покупатель не принял предложение, ничего не закреплено. После принятия цена товара и доставки фиксируется, другие предложения по запросу закрываются, а лот резервируется. Так покупатель видит, за что платит, а продавец — что именно откладывает.' },
+        { type: 'h', text: 'Что проверить перед принятием' },
+        { type: 'list', items: ['Совпадает ли лот с запросом по категории, размеру и описанию.', 'Понятна ли служба доставки и пункт выдачи.', 'Не истёк ли срок предложения.', 'Устраивает ли итоговая сумма, а не только цена товара.'] },
+        { type: 'p', text: 'Сайт может показывать демонстрационные данные и не проводить реальный платёж. Если оплата не подключена, это должно быть прямо написано — а не спрятано за словом «оплачено».' }
+      ]
+    },
+    {
+      slug: 'delivery-without-surprises', theme: 'delivery', title: 'Доставка без сюрпризов',
+      excerpt: 'Как выбрать службу, что уточнить у продавца и почему анонимная упаковка — нормальная часть сервиса.',
+      read: '3 мин', image: 'assets/journal/fabric-hero.jpg',
+      body: [
+        { type: 'p', text: 'Доставка начинается не с трек-номера, а с вопроса: какой способ действительно доступен. У продавца могут быть подключены СДЭК, Ozon, 5Post, Яндекс Доставка или Почта России. Если служба не указана, лучше уточнить её до принятия предложения.' },
+        { type: 'p', text: 'Пункт выдачи удобнее выбирать рядом с работой или домом, но не указывать домашний адрес в публичном запросе. Для получения обычно достаточно города и выбранного пункта. Анонимная упаковка без описания содержимого — обычная практика, а не признак чего-то подозрительного.' },
+        { type: 'h', text: 'Перед отправкой' },
+        { type: 'list', items: ['Сверьте адрес пункта и его часы работы.', 'Уточните срок отправки и способ упаковки.', 'Сохраните трек-номер в чате или заказе.', 'Проверьте вещь при получении, если это возможно.'] },
+        { type: 'p', text: 'Спокойная доставка — это когда обе стороны понимают, кто отправляет, куда и когда. Всё остальное можно обсудить в чате, не выходя за границы приватности.' }
+      ]
+    }
+  ];
+
+  function journalArticleBySlug(slug) {
+    return JOURNAL_ARTICLES.filter(function (a) { return a.slug === slug; })[0] || null;
+  }
+
+  function journalThemeById(id) {
+    return JOURNAL_THEMES.filter(function (t) { return t.id === id; })[0] || JOURNAL_THEMES[0];
+  }
+
+  function journalArticleCardHtml(article, featured) {
+    if (!article) return '';
+    var theme = journalThemeById(article.theme);
+    return '<a class="journal-card' + (featured ? ' is-featured' : '') + '" href="#/journal/' + encodeURIComponent(article.slug) + '">' +
+      '<span class="journal-card-media"><img src="' + esc(article.image) + '" alt="" loading="lazy"><span class="journal-card-theme">' + esc(theme.title) + '</span></span>' +
+      '<span class="journal-card-body"><span class="journal-card-meta">' + icon('clock', 11) + esc(article.read) + '</span><strong>' + esc(article.title) + '</strong><span class="journal-card-excerpt">' + esc(article.excerpt) + '</span><span class="journal-card-more">Читать ' + icon('arrowRight', 12) + '</span></span>' +
+    '</a>';
+  }
+
+  function journalBodyHtml(article) {
+    return (article.body || []).map(function (part) {
+      if (part.type === 'h') return '<h2 class="journal-subhead">' + esc(part.text) + '</h2>';
+      if (part.type === 'list') return '<ul class="journal-list">' + part.items.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>';
+      if (part.type === 'quote') return '<blockquote class="journal-quote">' + esc(part.text) + '</blockquote>';
+      return '<p class="journal-paragraph">' + esc(part.text) + '</p>';
+    }).join('');
+  }
+
+  function renderJournalPage() {
+    var featured = JOURNAL_ARTICLES[0];
+    var sections = JOURNAL_THEMES.map(function (theme) {
+      var items = JOURNAL_ARTICLES.filter(function (a) { return a.theme === theme.id; });
+      return '<section class="journal-theme" id="journal-' + theme.id + '">' +
+        '<div class="journal-theme-head"><span class="journal-theme-index">0' + (JOURNAL_THEMES.indexOf(theme) + 1) + '</span><div><h2>' + esc(theme.title) + '</h2><p>' + esc(theme.lead) + '</p></div></div>' +
+        '<div class="journal-grid">' + items.map(function (a) { return journalArticleCardHtml(a); }).join('') + '</div>' +
+      '</section>';
+    }).join('');
+    return '<div class="journal-page">' +
+      '<section class="journal-hero">' +
+        '<div class="journal-hero-copy"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><h1>Журнал НОШЕНО</h1><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p><a class="journal-hero-link" href="#/journal/' + encodeURIComponent(featured.slug) + '">' + icon('arrowRight', 14) + 'Начать с главного текста</a></div>' +
+        '<div class="journal-hero-media"><img src="assets/journal/fabric-hero.jpg" alt="Ткань винного оттенка при мягком боковом свете"><span class="journal-hero-caption">Фактура, свет, личный выбор</span></div>' +
+      '</section>' +
+      '<section class="journal-feature">' + journalArticleCardHtml(featured, true) + '</section>' +
+      '<div class="journal-themes">' + sections + '</div>' +
+      '<div class="journal-disclaimer">' + icon('info', 14) + '<span>Материалы журнала — редакционные тексты, а не медицинская или психологическая рекомендация. Мы не приводим выдуманную статистику и не ставим диагнозы.</span></div>' +
+    '</div>';
+  }
+
+  function renderJournalArticlePage(slug) {
+    var article = journalArticleBySlug(slug);
+    if (!article) {
+      return '<div class="page-wrap"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Статья не найдена</h2><p class="empty-text">Возможно, текст переехал или ссылка устарела.</p><div class="empty-actions"><a class="btn btn-primary" href="#/journal">В журнал</a></div></div></div>';
+    }
+    var theme = journalThemeById(article.theme);
+    var others = JOURNAL_ARTICLES.filter(function (a) { return a.slug !== article.slug; }).slice(0, 2);
+    return '<article class="journal-article">' +
+      '<div class="journal-article-crumbs"><a href="#/journal">Журнал</a><span>' + icon('chevronRight', 11) + '</span><span>' + esc(theme.title) + '</span></div>' +
+      '<header class="journal-article-head"><span class="journal-eyebrow">' + esc(theme.title) + ' · ' + esc(article.read) + '</span><h1>' + esc(article.title) + '</h1><p>' + esc(article.excerpt) + '</p></header>' +
+      '<figure class="journal-article-media"><img src="' + esc(article.image) + '" alt=""><figcaption>НОШЕНО · редакционная фотография фактуры</figcaption></figure>' +
+      '<div class="journal-article-body">' + journalBodyHtml(article) + '</div>' +
+      '<div class="journal-article-foot"><a class="btn btn-secondary" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
+      (others.length ? '<section class="journal-more"><h2>Ещё в журнале</h2><div class="journal-grid">' + others.map(function (a) { return journalArticleCardHtml(a); }).join('') + '</div></section>' : '') +
+    '</article>';
+  }
+
+  function homeEditorialHtml() {
+    return '<section class="home-editorial" aria-labelledby="homeEditorialTitle">' +
+      '<div class="home-editorial-copy">' +
+        '<span class="home-editorial-eyebrow">' + icon('sparkles', 13) + 'Приватный маркетплейс · 18+</span>' +
+        '<h1 id="homeEditorialTitle">Для взрослых, которые знают, что ищут.</h1>' +
+        '<p>НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
+        '<div class="home-editorial-actions"><a class="btn btn-primary" href="#/catalog">Смотреть лоты ' + icon('arrowRight', 14) + '</a><a class="home-editorial-link" href="#/journal">Читать журнал ' + icon('arrowRight', 12) + '</a></div>' +
+        '<div class="home-editorial-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Проверенные продавцы</span></div>' +
+      '</div>' +
+      '<div class="home-editorial-media"><img src="assets/journal/fabric-hero.jpg" alt="Глубокая сливовая ткань с мягким боковым светом"><span class="home-editorial-caption">Тишина. Фактура. Личный выбор.</span></div>' +
+    '</section>';
+  }
+
+  function homeJournalBlockHtml() {
+    return '<section class="home-journal" aria-labelledby="homeJournalTitle">' +
+      '<div class="home-journal-mark" aria-hidden="true">' + icon('sparkles', 20) + '</div>' +
+      '<div class="home-journal-copy"><span class="home-journal-kicker">Журнал НОШЕНО</span><h2 id="homeJournalTitle">Это нормально — интересоваться ношеными вещами?</h2><p>Личные предпочтения у разных взрослых людей могут быть разными. Важны согласие, границы и уважение. Разбираем без диагнозов и громких обещаний.</p></div>' +
+      '<a class="home-journal-link" href="#/journal/personal-preferences">Читать в журнале ' + icon('arrowRight', 14) + '</a>' +
+    '</section>';
+  }
+
+  /* ============================================================
      Catalog
      ============================================================ */
 
@@ -4999,6 +5111,7 @@
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     var hasAnyLots = allLots().length > 0;
     var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
+    var isHomeView = !hasFilters && page === 1;
 
     var sortItems = [
       { id: 'all', label: 'Все товары', icon: 'grid' },
@@ -5064,6 +5177,8 @@
       '</div>' : '';
 
     return '' +
+      (isHomeView ? homeEditorialHtml() : '') +
+      buyerRequestEntryHtml() +
       '<div class="catalog-layout">' +
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar(total) +
@@ -5098,12 +5213,27 @@
               '</div>'
             : '') +
         '</section>' +
-      '</div>';
+      '</div>' +
+      (isHomeView ? homeJournalBlockHtml() : '');
   }
 
   /* ============================================================
      Product page
      ============================================================ */
+
+  function otherSellerLotsHtml(lot, seller) {
+    if (!lot || !seller) return '';
+    var lots = allLots().filter(function (other) {
+      if (!other || String(other.id) === String(lot.id)) return false;
+      var otherSeller = sellerForLot(other);
+      return otherSeller && String(otherSeller.id) === String(seller.id) && !lotIsUnavailable(other) && (other.status || 'active') === 'active';
+    }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); }).slice(0, 4);
+    if (!lots.length) return '';
+    return '<section class="other-lots" aria-labelledby="otherLotsTitle">' +
+      '<div class="other-lots-head"><div><span class="other-lots-kicker">' + icon('hanger', 13) + 'Тот же продавец</span><h2 id="otherLotsTitle">Другие объявления продавца</h2></div><a class="other-lots-all" href="#/seller/' + encodeURIComponent(seller.id) + '">Все лоты ' + icon('arrowRight', 13) + '</a></div>' +
+      '<div class="product-grid other-lots-grid">' + lots.map(productCardHtml).join('') + '</div>' +
+    '</section>';
+  }
 
   function renderProductPage(lotId) {
     var lot = getLotById(lotId);
@@ -5256,6 +5386,7 @@
             '</div>' +
           '</aside>' +
         '</div>' +
+        otherSellerLotsHtml(lot, seller) +
       '</div>';
   }
 
@@ -5580,6 +5711,7 @@
   function lotIsUnavailable(lot) {
     if (!lot) return true;
     if (Number(lot.stock) === 0) return true;
+    if (lot.reserved) return true;
     return ['sold', 'archived', 'draft', 'moderation'].indexOf(lot.status || 'active') !== -1;
   }
 
@@ -5967,6 +6099,1047 @@
       navigateTo('#/order/' + order.id);
     }
     return order;
+  }
+
+  /* ============================================================
+     Buyer requests and seller offers
+     ============================================================ */
+
+  var buyerRequestsTab = 'buyer';
+  var buyerRequestFilters = { category: '', size: '', city: '' };
+  var BUYER_REQUEST_DAYS = 7;
+  var BUYER_REQUEST_STATUS_META = {
+    moderation: { label: 'На проверке', tone: 'moderation', icon: 'clock' },
+    published: { label: 'Опубликован', tone: 'published', icon: 'checkCircle' },
+    offers: { label: 'Есть предложения', tone: 'offers', icon: 'message' },
+    ordered: { label: 'Заказ оформлен', tone: 'ordered', icon: 'check' },
+    closed: { label: 'Закрыт покупателем', tone: 'closed', icon: 'x' },
+    expired: { label: 'Истёк', tone: 'expired', icon: 'clock' },
+    rejected: { label: 'Отклонён модератором', tone: 'rejected', icon: 'alert' }
+  };
+  var BUYER_OFFER_STATUS_META = {
+    sent: { label: 'Отправлено', tone: 'sent', icon: 'send' },
+    accepted: { label: 'Принято', tone: 'accepted', icon: 'checkCircle' },
+    declined: { label: 'Отклонено', tone: 'declined', icon: 'x' },
+    expired: { label: 'Истекло', tone: 'expired', icon: 'clock' },
+    withdrawn: { label: 'Отозвано продавцом', tone: 'closed', icon: 'arrowLeft' }
+  };
+
+  function buyerRequestById(id) {
+    return (state.buyerRequests || []).filter(function (r) { return r && String(r.id) === String(id); })[0] || null;
+  }
+
+  function buyerOfferById(id) {
+    return (state.buyerOffers || []).filter(function (o) { return o && String(o.id) === String(id); })[0] || null;
+  }
+
+  function offersForRequest(requestId) {
+    return (state.buyerOffers || []).filter(function (o) { return o && String(o.requestId) === String(requestId); })
+      .sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+  }
+
+  function myBuyerRequests() {
+    return (state.buyerRequests || []).filter(function (r) { return r && r.buyerId === 'me'; })
+      .sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+  }
+
+  function activeBuyerRequestCount() {
+    return myBuyerRequests().filter(function (r) {
+      return ['moderation', 'published', 'offers'].indexOf(r.status) !== -1;
+    }).length;
+  }
+
+  function buyerRequestCategory(id) {
+    return CATEGORIES.filter(function (c) { return c.id === id; })[0] || CATEGORIES[CATEGORIES.length - 1];
+  }
+
+  function buyerRequestCategoryLabel(req) {
+    if (!req) return 'Запрос';
+    var cat = buyerRequestCategory(req.category);
+    return cat.label + (req.subcategory && req.subcategory !== cat.label ? ' · ' + req.subcategory : '');
+  }
+
+  function buyerRequestSizeLabel(req) {
+    if (!req) return '';
+    if (req.footSize) return 'Размер ноги ' + req.footSize;
+    if (req.size) return 'Размер ' + req.size;
+    return '';
+  }
+
+  function buyerRequestStatusInfo(req) {
+    var meta = BUYER_REQUEST_STATUS_META[(req && req.status) || 'published'] || BUYER_REQUEST_STATUS_META.published;
+    return meta;
+  }
+
+  function buyerOfferStatusInfo(offer) {
+    var key = (offer && offer.status) || 'sent';
+    if (key === 'sent' && offer && offer.expiresAt && Number(offer.expiresAt) < Date.now()) key = 'expired';
+    return BUYER_OFFER_STATUS_META[key] || BUYER_OFFER_STATUS_META.sent;
+  }
+
+  function buyerRequestStatusBadge(req) {
+    var meta = buyerRequestStatusInfo(req);
+    return '<span class="brq-status brq-status--' + meta.tone + '">' + icon(meta.icon, 11) + esc(meta.label) + '</span>';
+  }
+
+  function buyerOfferStatusBadge(offer) {
+    var meta = buyerOfferStatusInfo(offer);
+    return '<span class="brq-status brq-status--' + meta.tone + '">' + icon(meta.icon, 11) + esc(meta.label) + '</span>';
+  }
+
+  function buyerRequestIsOpen(req) {
+    return !!req && ['published', 'offers'].indexOf(req.status) !== -1;
+  }
+
+  function buyerRequestLog(req, text) {
+    if (!req) return;
+    if (!Array.isArray(req.log)) req.log = [];
+    req.log.push({ ts: Date.now(), text: String(text || '').slice(0, 180) });
+    req.log = req.log.slice(-20);
+  }
+
+  function hasStreetLikeAddress(value) {
+    var re = /([А-ЯЁ][а-яё-]{2,})\s+\d{1,3}(?=$|[\s,.;])/g;
+    var allowed = /^(?:Размер|Комплект|Пара|Штук|Срок|Цена|Бюджет|Доставка|Сумма|Рост|Вес|Носка|Фото|Видео)$/i;
+    var match;
+    while ((match = re.exec(value))) {
+      if (!allowed.test(match[1])) return true;
+    }
+    return false;
+  }
+
+  function requestContactProblem(text) {
+    var value = String(text || '');
+    if (!value) return '';
+    var email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+    var address = /(?:^|[\s,.])(?:ул\.?|улица|проспект|пр-т|переулок|пер\.?|бульвар|б-р|набережная|наб\.?|шоссе|ш\.?|площадь|пл\.?|дом|д\.|квартира|кв\.?|корпус|строение|стр\.?)\s*[А-ЯЁA-Z0-9]/i;
+    var postal = /\b\d{6}\b/;
+    if (DLP_REGEX.test(value) || email.test(value) || address.test(value) || postal.test(value) || hasStreetLikeAddress(value)) {
+      return 'Уберите телефон, почту, ссылки и точный адрес. Покупатель показывает продавцам только город.';
+    }
+    return '';
+  }
+
+  function buyerOfferExpiryLabel(offer) {
+    if (!offer || !offer.expiresAt) return '24 часа';
+    return formatDate(offer.expiresAt);
+  }
+
+  function buyerRequestParamChips(req) {
+    if (!req) return '';
+    var chips = [buyerRequestSizeLabel(req), wearLabel(req.wear), scentLabel(req.scent)].filter(Boolean);
+    return chips.map(function (t) { return '<span class="brq-chip">' + esc(t) + '</span>'; }).join('');
+  }
+
+  function buyerRequestHistoryHtml(req) {
+    var log = (req && req.log) || [];
+    if (!log.length) return '';
+    return '<details class="brq-history"><summary>История запроса <span>' + log.length + '</span></summary><div class="brq-history-list">' +
+      log.slice().reverse().map(function (item) {
+        return '<div class="brq-history-row"><time>' + esc(formatDate(item.ts)) + '</time><span>' + esc(item.text) + '</span></div>';
+      }).join('') +
+    '</div></details>';
+  }
+
+  function processBuyerRequestTimers() {
+    var changed = false;
+    var now = Date.now();
+    (state.buyerRequests || []).forEach(function (req) {
+      if (!req || typeof req !== 'object') return;
+      if (!Array.isArray(req.log)) req.log = [];
+      if (req.status === 'moderation' && now - Number(req.createdAt || now) >= 4500) {
+        req.status = 'published';
+        req.publishedAt = now;
+        req.expiresAt = req.expiresAt || now + BUYER_REQUEST_DAYS * 24 * 3600 * 1000;
+        buyerRequestLog(req, 'Запрос прошёл проверку и опубликован для продавцов');
+        changed = true;
+        if (req.buyerId !== 'me' && currentUserIsSeller()) {
+          var matchingLot = state.lots.some(function (lot) { return lot && (lot.status || 'active') === 'active' && lot.category === req.category; });
+          if (matchingLot) {
+            pushNotification({
+              type: 'buyer-request',
+              title: 'Новый запрос в вашей категории',
+              text: buyerRequestCategoryLabel(req) + ' · до ' + rubles(req.budgetRub) + ' · ' + req.city + '. Можно предложить свой лот.',
+              link: '#/requests'
+            });
+          }
+        }
+        if (req.buyerId === 'me' && !req.approvedNotified) {
+          req.approvedNotified = true;
+          pushNotification({
+            type: 'buyer-request',
+            title: 'Запрос одобрен',
+            text: 'Продавцы видят запрос «' + buyerRequestCategoryLabel(req) + '» и могут прислать предложение.',
+            link: '#/requests/' + req.id
+          });
+          req.demoOfferScheduled = true;
+          setTimeout(function () { simulateSellerOfferForRequest(req.id); }, 5200);
+        }
+      }
+      if (req.status === 'published' && req.buyerId === 'me' && !req.demoOfferScheduled && now - Number(req.publishedAt || req.createdAt || now) > 15000 && !offersForRequest(req.id).length) {
+        req.demoOfferScheduled = true;
+        setTimeout(function () { simulateSellerOfferForRequest(req.id); }, 1200);
+      }
+      if (['published', 'offers'].indexOf(req.status) !== -1 && req.expiresAt && now > Number(req.expiresAt)) {
+        req.status = 'expired';
+        req.expiredAt = now;
+        buyerRequestLog(req, 'Срок запроса истёк');
+        changed = true;
+        if (req.buyerId === 'me' && !req.expiredNotified) {
+          req.expiredNotified = true;
+          pushNotification({
+            type: 'buyer-request',
+            title: 'Запрос истёк',
+            text: 'Можно создать новый запрос — продавцы снова увидят его после проверки.',
+            link: '#/requests'
+          });
+        }
+      }
+    });
+    (state.buyerOffers || []).forEach(function (offer) {
+      if (!offer || typeof offer !== 'object') return;
+      if (offer.status === 'sent' && offer.expiresAt && Number(offer.expiresAt) - now < 6 * 3600 * 1000 && !offer.expiringNotified) {
+        offer.expiringNotified = true;
+        var expReq = buyerRequestById(offer.requestId);
+        if (expReq && expReq.buyerId === 'me') {
+          pushNotification({
+            type: 'buyer-request',
+            title: 'Предложение скоро истечёт',
+            text: 'По запросу «' + buyerRequestCategoryLabel(expReq) + '» осталось меньше 6 часов, чтобы принять предложение.',
+            link: '#/requests/' + expReq.id
+          });
+          changed = true;
+        }
+      }
+      if (offer.status === 'sent' && offer.expiresAt && now > Number(offer.expiresAt)) {
+        offer.status = 'expired';
+        offer.expiredAt = now;
+        changed = true;
+        var req = buyerRequestById(offer.requestId);
+        if (req) {
+          buyerRequestLog(req, 'Предложение по лоту «' + offer.lotTitle + '» истекло');
+          var hasSent = offersForRequest(req.id).some(function (o) { return o.status === 'sent'; });
+          if (req.status === 'offers' && !hasSent) req.status = 'published';
+          if (req.buyerId === 'me') {
+            pushNotification({
+              type: 'buyer-request',
+              title: 'Предложение истекло',
+              text: 'Срок предложения по запросу «' + buyerRequestCategoryLabel(req) + '» закончился.',
+              link: '#/requests/' + req.id
+            });
+          } else if (offer.sellerId === 'me') {
+            pushNotification({
+              type: 'buyer-request',
+              title: 'Ваше предложение истекло',
+              text: 'Запрос «' + buyerRequestCategoryLabel(req) + '» снова открыт. Можно отправить новое предложение.',
+              link: '#/requests'
+            });
+          }
+        }
+      }
+    });
+    if (changed) saveState();
+    return changed;
+  }
+
+  function simulateSellerOfferForRequest(requestId) {
+    var req = buyerRequestById(requestId);
+    if (!req || !state.showDemo) return null;
+    if (offersForRequest(req.id).length) return null;
+    if (!buyerRequestIsOpen(req)) return null;
+    var candidates = allLots().filter(function (lot) {
+      return lot && lot.sellerId !== 'me' && !lotIsUnavailable(lot) && (lot.status || 'active') === 'active' && lot.category === req.category;
+    });
+    if (!candidates.length) return null;
+    candidates.sort(function (a, b) {
+      var ar = Math.abs(Math.round(a.price * RUB_RATE) - req.budgetRub);
+      var br = Math.abs(Math.round(b.price * RUB_RATE) - req.budgetRub);
+      return ar - br;
+    });
+    var lot = candidates[0];
+    var seller = sellerForLot(lot);
+    if (!seller) return null;
+    var itemRub = Math.round((Number(lot.price) || 0) * RUB_RATE);
+    var service = req.service || 'cdek';
+    var deliveryRub = service === 'cdek' ? 390 : service === 'ozon' ? 350 : service === '5post' ? 290 : service === 'russianpost' ? 320 : 330;
+    var now = Date.now();
+    var offer = {
+      id: uid('bro'),
+      requestId: req.id,
+      sellerId: seller.id,
+      sellerName: seller.name,
+      lotId: lot.id,
+      lotTitle: lot.title,
+      lotImage: lotImages(lot)[0],
+      itemRub: itemRub,
+      deliveryRub: deliveryRub,
+      totalRub: itemRub + deliveryRub,
+      service: service,
+      pickupPoint: req.pickupPoint || '',
+      createdAt: now,
+      expiresAt: now + 24 * 3600 * 1000,
+      status: 'sent',
+      note: 'Подобрал лот под описание запроса.'
+    };
+    state.buyerOffers.unshift(offer);
+    req.status = 'offers';
+    buyerRequestLog(req, 'Продавец ' + seller.name + ' прислал предложение');
+    var chat = ensureChat(seller.id, lot.id);
+    if (chat) {
+      chat.requestId = req.id;
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'buyer_request_offer', from: 'seller', offerId: offer.id, ts: ts });
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Продавец ответил на запрос покупателя. Проверьте цену, доставку и срок действия предложения.', ts: ts + 1000 });
+      chat.updatedAt = ts + 1000;
+      chat.unread = 0;
+      offer.chatId = chat.id;
+    }
+    pushNotification({
+      type: 'buyer-request',
+      title: 'Продавец прислал предложение по твоему запросу',
+      text: lot.title + ' · Итого ' + rubles(offer.totalRub) + '. Предложение действует 24 часа.',
+      link: chat ? '#/messages/' + chat.id : '#/requests/' + req.id
+    });
+    saveState();
+    updateHeader();
+    if (['requests', 'messages'].indexOf(currentRoute.name) !== -1) render();
+    return offer;
+  }
+
+  function createOrderFromBuyerOffer(offer) {
+    var req = buyerRequestById(offer.requestId);
+    var lot = getLotById(offer.lotId);
+    if (!req || !offer) return null;
+    var seller = SELLERS[offer.sellerId] || (lot ? sellerForLot(lot) : null) || { id: offer.sellerId, name: offer.sellerName || 'Продавец', avatar: null };
+    var now = Date.now();
+    var orderId = nextOrderId();
+    var itemUsdt = round2(offer.itemRub / RUB_RATE);
+    var order = {
+      id: orderId,
+      createdAt: now,
+      status: 'escrow',
+      paymentPending: true,
+      requestId: req.id,
+      offerId: offer.id,
+      items: [{
+        lotId: offer.lotId,
+        title: offer.lotTitle,
+        image: offer.lotImage || (lot ? lotImages(lot)[0] : placeholderImage()),
+        basePrice: itemUsdt,
+        price: itemUsdt,
+        qty: 1,
+        options: { wear: canonicalWear(lot && lot.wear) },
+        wear: lot ? lot.wear : '',
+        seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+      }],
+      total: round2(offer.totalRub / RUB_RATE),
+      itemTotalRub: offer.itemRub,
+      deliveryCostRub: offer.deliveryRub,
+      totalRub: offer.totalRub,
+      delivery: {
+        provider: deliveryServiceLabel(offer.service),
+        tracking: '',
+        point: offer.pickupPoint || 'Пункт выдачи уточняется',
+        address: req.city,
+        hours: '',
+        costRub: offer.deliveryRub
+      },
+      deadline: now + 48 * 3600 * 1000,
+      timeline: { frozenAt: now, shippedAt: null, pickupAt: null },
+      buyerConfirmed: false
+    };
+    state.orders.unshift(order);
+    offer.status = 'accepted';
+    offer.acceptedAt = now;
+    offer.orderId = order.id;
+    req.status = 'ordered';
+    req.orderedAt = now;
+    req.orderId = order.id;
+    offersForRequest(req.id).forEach(function (other) {
+      if (other.id !== offer.id && other.status === 'sent') {
+        other.status = 'declined';
+        other.declinedAt = now;
+        other.declineReason = 'request_closed';
+      }
+    });
+    buyerRequestLog(req, 'Покупатель принял предложение ' + rubles(offer.totalRub) + '. Заказ №' + order.id);
+    if (lot) {
+      lot.reserved = true;
+      lot.reservedFor = order.id;
+      lot.reservedAt = now;
+      var ownLot = state.lots.filter(function (l) { return l.id === lot.id; })[0];
+      if (ownLot) { ownLot.reserved = true; ownLot.reservedFor = order.id; ownLot.reservedAt = now; }
+    }
+    var chat = offer.chatId ? chatById(offer.chatId) : ensureChat(seller.id, offer.lotId);
+    if (chat) {
+      chat.orderId = order.id;
+      chat.lotId = offer.lotId;
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель принял предложение. Заказ №' + order.id + ' создан: товар ' + rubles(offer.itemRub) + ', доставка ' + rubles(offer.deliveryRub) + ', итого ' + rubles(offer.totalRub) + '.', ts: ts });
+      chat.updatedAt = ts;
+      chat.unread = 0;
+    }
+    pushNotification({
+      type: 'order',
+      ownerId: String(seller.id),
+      title: 'Покупатель принял предложение',
+      text: 'Заказ №' + order.id + ' · ' + rubles(offer.totalRub) + '. Цена товара и доставки зафиксирована.',
+      link: '#/order/' + order.id
+    });
+    pushNotification({
+      type: 'buyer-request',
+      title: 'Предложение принято',
+      text: 'Заказ №' + order.id + ' создан. Цена товара и доставки зафиксирована.',
+      link: '#/order/' + order.id
+    });
+    saveState();
+    return order;
+  }
+
+  function buyerRequestEntryHtml() {
+    return '<section class="request-entry" aria-labelledby="requestEntryTitle">' +
+      '<div class="request-entry-orbit" aria-hidden="true"></div>' +
+      '<div class="request-entry-icon">' + icon('search', 22) + '</div>' +
+      '<div class="request-entry-copy">' +
+        '<span class="request-entry-kicker">Запрос покупателя</span>' +
+        '<h2 id="requestEntryTitle">Не нашли подходящий лот?</h2>' +
+        '<p>Создайте запрос — продавцы смогут предложить подходящий вариант.</p>' +
+      '</div>' +
+      '<div class="request-entry-actions">' +
+        '<button type="button" class="btn btn-primary" data-action="open-buyer-request">' + icon('plus', 15) + 'Создать запрос</button>' +
+        '<a class="request-entry-link" href="#/requests">Мои запросы ' + icon('arrowRight', 13) + '</a>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function buyerRequestCardHtml(req, opts) {
+    opts = opts || {};
+    if (!req) return '';
+    var own = req.buyerId === 'me';
+    var offers = offersForRequest(req.id);
+    var sentOffers = offers.filter(function (o) { return o.status === 'sent'; });
+    var myOffer = offers.filter(function (o) { return o.sellerId === 'me'; })[0];
+    var open = buyerRequestIsOpen(req);
+    var meta = buyerRequestStatusInfo(req);
+    var actions = '';
+    if (own) {
+      actions = '<a class="btn btn-secondary" href="#/requests/' + encodeURIComponent(req.id) + '">Открыть запрос ' + icon('arrowRight', 13) + '</a>' +
+        (open ? '<button type="button" class="btn btn-ghost" data-action="open-close-buyer-request" data-request="' + esc(req.id) + '">Закрыть</button>' : '');
+    } else if (open) {
+      if (myOffer) {
+        actions = '<span class="brq-my-offer">' + buyerOfferStatusBadge(myOffer) + '<strong>' + rubles(myOffer.totalRub) + '</strong></span>' +
+          (myOffer.status === 'sent' ? '<button type="button" class="btn btn-ghost" data-action="withdraw-buyer-offer" data-offer="' + esc(myOffer.id) + '">Отозвать</button>' : '');
+      } else {
+        actions = '<button type="button" class="btn btn-primary" data-action="open-buyer-offer" data-request="' + esc(req.id) + '">' + icon('plus', 14) + 'Предложить лот</button>';
+      }
+    }
+    var statusNote = '';
+    if (req.status === 'moderation') statusNote = 'Проверяем запрос перед публикацией. Продавцы пока его не видят.';
+    if (req.status === 'ordered') statusNote = 'Покупатель выбрал предложение и оформил заказ. Запрос закрыт.';
+    if (req.status === 'closed') statusNote = 'Покупатель закрыл запрос. Новые предложения не принимаются.';
+    if (req.status === 'expired') statusNote = 'Срок запроса истёк. Покупатель может создать новый.';
+    if (req.status === 'rejected') statusNote = 'Запрос отклонён модератором. Причина будет видна покупателю в карточке.';
+    return '<article class="brq-card is-' + meta.tone + '" data-request-card="' + esc(req.id) + '">' +
+      '<div class="brq-card-head">' +
+        '<div class="brq-kicker">' + icon('user', 14) + '<span>' + (own ? 'Мой запрос' : 'Запрос покупателя') + '</span></div>' +
+        buyerRequestStatusBadge(req) +
+      '</div>' +
+      '<div class="brq-title-row"><h2>' + esc(buyerRequestCategoryLabel(req)) + '</h2><strong class="brq-budget">до ' + rubles(req.budgetRub) + '</strong></div>' +
+      '<div class="brq-buyer-line">' + icon('mapPin', 12) + '<span>' + esc(req.city) + '</span>' +
+        (!own && req.buyerName ? '<span class="brq-dot">·</span><span>Покупатель ' + esc(req.buyerName) + '</span>' : '') +
+      '</div>' +
+      (buyerRequestParamChips(req) ? '<div class="brq-chips">' + buyerRequestParamChips(req) + '</div>' : '') +
+      (req.comment ? '<p class="brq-comment">«' + esc(req.comment) + '»</p>' : '') +
+      '<div class="brq-meta">' +
+        '<span>' + icon('truck', 13) + (req.service ? esc(deliveryServiceLabel(req.service)) : 'Служба доставки не выбрана') + '</span>' +
+        (req.pickupPoint ? '<span>' + icon('mapPin', 13) + esc(req.pickupPoint) + '</span>' : '') +
+        '<span>' + icon('clock', 13) + 'до ' + esc(formatDateShort(req.expiresAt)) + '</span>' +
+      '</div>' +
+      (own && offers.length ? '<div class="brq-offers-note">' + icon('message', 14) + '<strong>' + offers.length + '</strong> ' + plural(offers.length, ['предложение', 'предложения', 'предложений']) + (sentOffers.length ? ' · активных: ' + sentOffers.length : '') + '</div>' : '') +
+      (statusNote ? '<div class="brq-note">' + icon(meta.icon, 13) + '<span>' + esc(statusNote) + '</span></div>' : '') +
+      (actions ? '<div class="brq-actions">' + actions + '</div>' : '') +
+    '</article>';
+  }
+
+  function buyerOfferCardHtml(offer, opts) {
+    opts = opts || {};
+    if (!offer) return '';
+    var req = buyerRequestById(offer.requestId);
+    var meta = buyerOfferStatusInfo(offer);
+    var canBuyer = req && req.buyerId === 'me' && !opts.sellerView;
+    var isSeller = offer.sellerId === 'me';
+    var requestClosed = req && ['ordered', 'closed', 'expired', 'rejected'].indexOf(req.status) !== -1;
+    var canAct = meta.tone === 'sent' && !requestClosed;
+    var actions = '';
+    if (canBuyer && canAct) {
+      actions = '<button type="button" class="btn btn-primary" data-action="accept-buyer-offer" data-offer="' + esc(offer.id) + '">' + icon('check', 14) + 'Принять предложение</button>' +
+        '<button type="button" class="btn btn-secondary" data-action="decline-buyer-offer" data-offer="' + esc(offer.id) + '">Отказаться</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="ask-buyer-offer" data-offer="' + esc(offer.id) + '">' + icon('message', 14) + 'Задать вопрос</button>';
+    } else if (isSeller && meta.tone === 'sent') {
+      actions = '<button type="button" class="btn btn-ghost" data-action="withdraw-buyer-offer" data-offer="' + esc(offer.id) + '">Отозвать предложение</button>';
+    }
+    if (offer.status === 'accepted' && offer.orderId) {
+      actions = '<a class="btn btn-primary" href="#/order/' + encodeURIComponent(offer.orderId) + '">Открыть заказ №' + esc(offer.orderId) + ' ' + icon('arrowRight', 13) + '</a>' + actions;
+    }
+    if (offer.chatId) actions += '<a class="btn btn-ghost" href="#/messages/' + encodeURIComponent(offer.chatId) + '">' + icon('message', 13) + 'Чат с продавцом</a>';
+    var method = deliveryServiceLabel(offer.service) + (offer.pickupPoint ? ' · ' + offer.pickupPoint : ' · пункт уточняется');
+    var lineCopy = offer.status === 'declined'
+      ? (offer.declineReason === 'request_closed' ? 'Запрос закрыт: покупатель выбрал другое предложение.' : 'Покупатель отказался от этого предложения.')
+      : offer.status === 'expired' ? 'Срок действия предложения истёк.'
+      : offer.status === 'withdrawn' ? 'Продавец отозвал предложение.'
+      : '';
+    return '<article class="brq-offer' + (opts.chat ? ' is-chat' : '') + '" data-offer-card="' + esc(offer.id) + '">' +
+      '<div class="brq-offer-head">' +
+        '<div class="brq-kicker">' + icon('tag', 14) + '<span>Предложение продавца</span></div>' +
+        buyerOfferStatusBadge(offer) +
+      '</div>' +
+      '<a class="brq-offer-lot" href="#/product/' + encodeURIComponent(offer.lotId) + '">' + esc(offer.lotTitle) + '</a>' +
+      '<div class="brq-offer-seller">' + icon('hanger', 12) + esc(offer.sellerName || 'Продавец') + (offer.note ? '<span>· ' + esc(offer.note) + '</span>' : '') + '</div>' +
+      '<div class="brq-offer-lines">' +
+        '<div class="brq-line"><span>Товар</span><strong>' + rubles(offer.itemRub) + '</strong></div>' +
+        '<div class="brq-line"><span>Доставка</span><strong>' + rubles(offer.deliveryRub) + '</strong></div>' +
+        '<div class="brq-line is-total"><span>Итого</span><strong>' + rubles(offer.totalRub) + '</strong></div>' +
+      '</div>' +
+      '<div class="brq-offer-method"><span>Служба и пункт выдачи</span><strong>' + esc(method) + '</strong></div>' +
+      (meta.tone === 'sent' ? '<div class="brq-offer-expiry">' + icon('clock', 12) + 'Действительно до ' + esc(buyerOfferExpiryLabel(offer)) + '</div>' : '') +
+      (lineCopy ? '<div class="brq-offer-state">' + esc(lineCopy) + '</div>' : '') +
+      (actions ? '<div class="brq-offer-actions">' + actions + '</div>' : '') +
+      (opts.chat ? '<div class="brq-offer-time">' + esc(formatTimeHM(offer.createdAt)) + '</div>' : '') +
+    '</article>';
+  }
+
+  function buyerOfferMessageHtml(msg) {
+    var offer = buyerOfferById(msg.offerId);
+    if (!offer) {
+      return '<div class="system-row"><div class="system-card"><span class="system-icon">' + icon('alert', 12) + '</span><div>Предложение по запросу больше недоступно.<span class="system-time">' + formatTimeHM(msg.ts) + '</span></div></div></div>';
+    }
+    return '<div class="brq-message-row">' + buyerOfferCardHtml(offer, { chat: true }) + '</div>';
+  }
+
+  function buyerRequestsTabsHtml() {
+    var seller = currentUserIsSeller();
+    if (buyerRequestsTab === 'seller' && !seller) buyerRequestsTab = 'buyer';
+    var mine = myBuyerRequests();
+    var published = (state.buyerRequests || []).filter(function (r) { return r && r.buyerId !== 'me' && ['published', 'offers'].indexOf(r.status) !== -1; });
+    return '<div class="brq-tabs" role="tablist" aria-label="Запросы">' +
+      '<button type="button" class="brq-tab' + (buyerRequestsTab === 'buyer' ? ' is-active' : '') + '" data-action="request-tab" data-tab="buyer" role="tab" aria-selected="' + (buyerRequestsTab === 'buyer') + '">Мои запросы<span>' + mine.length + '</span></button>' +
+      (seller ? '<button type="button" class="brq-tab' + (buyerRequestsTab === 'seller' ? ' is-active' : '') + '" data-action="request-tab" data-tab="seller" role="tab" aria-selected="' + (buyerRequestsTab === 'seller') + '">Запросы покупателей<span>' + published.length + '</span></button>' : '') +
+    '</div>';
+  }
+
+  function buyerRequestDetailHtml(req) {
+    var offers = offersForRequest(req.id);
+    var sent = offers.filter(function (o) { return o.status === 'sent'; });
+    var open = buyerRequestIsOpen(req);
+    var status = buyerRequestStatusInfo(req);
+    var orders = req.orderId ? state.orders.filter(function (o) { return String(o.id) === String(req.orderId); })[0] : null;
+    var offersHtml = offers.length
+      ? offers.map(function (offer) { return buyerOfferCardHtml(offer, { sellerView: false }); }).join('')
+      : '<div class="brq-empty-offers">' + icon('message', 24) + '<strong>Пока нет предложений</strong><p>Как только продавец ответит, предложение появится здесь и в чате. Мы пришлём уведомление.</p></div>';
+    var modNote = req.status === 'moderation' ? '<div class="brq-review-note">' + icon('clock', 16) + '<div><strong>Запрос на проверке</strong><span>Проверяем текст и параметры. Пока запрос не видят продавцы. Это демо-проверка, она занимает несколько секунд.</span><button type="button" class="brq-demo-action" data-action="demo-reject-buyer-request" data-request="' + esc(req.id) + '">Демо-модерация: отклонить</button></div></div>' : '';
+    var orderNote = orders ? '<a class="brq-order-link" href="#/order/' + encodeURIComponent(orders.id) + '">' + icon('package', 16) + '<div><strong>Заказ №' + esc(orders.id) + ' оформлен</strong><span>Цена товара и доставки зафиксирована. Открыть заказ ' + icon('arrowRight', 12) + '</span></div></a>' : '';
+    return '<div class="brq-detail">' +
+      '<a class="brq-back" href="#/requests">' + icon('arrowLeft', 14) + 'Все запросы</a>' +
+      '<div class="brq-detail-head">' +
+        '<div><span class="brq-kicker">' + icon('user', 14) + '<span>Мой запрос</span></span><h1>' + esc(buyerRequestCategoryLabel(req)) + '</h1><p class="page-subtitle">Создан ' + esc(formatDate(req.createdAt)) + ' · действует до ' + esc(formatDate(req.expiresAt)) + '</p></div>' +
+        buyerRequestStatusBadge(req) +
+      '</div>' +
+      modNote + orderNote +
+      '<div class="brq-detail-grid">' +
+        '<div class="brq-detail-card"><span>Бюджет за товар</span><strong>до ' + rubles(req.budgetRub) + '</strong><small>без доставки</small></div>' +
+        '<div class="brq-detail-card"><span>Город получения</span><strong>' + esc(req.city) + '</strong><small>точный адрес не публикуется</small></div>' +
+        '<div class="brq-detail-card"><span>Предложений</span><strong>' + offers.length + '</strong><small>активных: ' + sent.length + '</small></div>' +
+      '</div>' +
+      '<div class="brq-detail-panel">' +
+        '<div class="brq-detail-row"><span>Параметры</span><div>' + (buyerRequestParamChips(req) || '<em>Не указаны</em>') + '</div></div>' +
+        '<div class="brq-detail-row"><span>Доставка</span><div>' + (req.service ? esc(deliveryServiceLabel(req.service)) : '<em>Любая служба</em>') + (req.pickupPoint ? ' · ' + esc(req.pickupPoint) : '') + '</div></div>' +
+        (req.comment ? '<div class="brq-detail-row is-comment"><span>Комментарий</span><p>' + esc(req.comment) + '</p></div>' : '') +
+      '</div>' +
+      '<div class="brq-section-head"><h2>Предложения продавцов</h2><span>' + offers.length + '</span></div>' +
+      '<div class="brq-offer-list">' + offersHtml + '</div>' +
+      buyerRequestHistoryHtml(req) +
+      (open ? '<div class="brq-detail-actions"><button type="button" class="btn btn-ghost" data-action="open-close-buyer-request" data-request="' + esc(req.id) + '">Закрыть запрос</button></div>' : '') +
+      (req.status === 'closed' ? '<div class="brq-note is-closed">' + icon('x', 14) + '<span>Запрос закрыт покупателем. Предложения больше не принимаются.</span></div>' : '') +
+      (req.status === 'expired' ? '<div class="brq-note is-expired">' + icon('clock', 14) + '<span>Срок запроса истёк. Создайте новый запрос, чтобы продавцы снова увидели его.</span><button type="button" class="btn btn-secondary" data-action="open-buyer-request">Создать запрос</button></div>' : '') +
+      (req.status === 'rejected' ? '<div class="brq-note is-rejected">' + icon('alert', 14) + '<span>Запрос отклонён модератором: контакты, ссылки и точный адрес указывать нельзя. Проверьте формулировку и создайте новый запрос.</span><button type="button" class="btn btn-secondary" data-action="open-buyer-request">Создать новый запрос</button></div>' : '') +
+    '</div>';
+  }
+
+  function buyerRequestsBuyerTabHtml() {
+    var list = myBuyerRequests();
+    var allOffers = 0;
+    list.forEach(function (r) { allOffers += offersForRequest(r.id).length; });
+    var ordered = list.filter(function (r) { return r.status === 'ordered'; }).length;
+    var listHtml = list.length
+      ? '<div class="brq-list">' + list.map(function (req) { return buyerRequestCardHtml(req, { own: true }); }).join('') + '</div>'
+      : '<div class="empty-state compact brq-empty"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Запросов пока нет</h2><p class="empty-text">Создайте запрос, если не нашли подходящий лот. Продавцы увидят его после проверки и смогут прислать предложение.</p><div class="empty-actions"><button type="button" class="btn btn-primary" data-action="open-buyer-request">' + icon('plus', 15) + 'Создать запрос</button><a class="btn btn-secondary" href="#/catalog">В каталог</a></div></div>';
+    return '<div class="brq-overview">' +
+      '<div class="brq-head"><div><span class="brq-eyebrow">Личный выбор</span><h1>Мои запросы</h1><p class="page-subtitle">Скажите, что ищете — продавцы предложат подходящий лот.</p></div><button type="button" class="btn btn-primary" data-action="open-buyer-request">' + icon('plus', 15) + 'Создать запрос</button></div>' +
+      '<div class="brq-stats">' +
+        '<div class="brq-stat"><span>Активных</span><strong>' + activeBuyerRequestCount() + '</strong></div>' +
+        '<div class="brq-stat"><span>Предложений</span><strong>' + allOffers + '</strong></div>' +
+        '<div class="brq-stat"><span>Оформлено</span><strong>' + ordered + '</strong></div>' +
+      '</div>' +
+      listHtml +
+    '</div>';
+  }
+
+  function buyerRequestsSellerTabHtml() {
+    if (!currentUserIsSeller()) {
+      return '<div class="empty-state compact"><div class="empty-orbit">' + icon('store', 26) + '</div><h2 class="empty-title">Раздел для продавцов</h2><p class="empty-text">Запросы покупателей доступны продавцам с опубликованными лотами.</p><div class="empty-actions"><button type="button" class="btn btn-primary" data-action="open-publish">Стать продавцом</button></div></div>';
+    }
+    var published = (state.buyerRequests || []).filter(function (r) {
+      return r && r.buyerId !== 'me' && ['published', 'offers'].indexOf(r.status) !== -1;
+    });
+    var cities = [];
+    published.forEach(function (r) { if (r.city && cities.indexOf(r.city) === -1) cities.push(r.city); });
+    cities.sort();
+    var f = buyerRequestFilters;
+    var filtered = published.filter(function (r) {
+      if (f.category && r.category !== f.category) return false;
+      if (f.size && r.size !== f.size && r.footSize !== f.size) return false;
+      if (f.city && r.city !== f.city) return false;
+      return true;
+    });
+    var hasFilters = !!(f.category || f.size || f.city);
+    var categoryOptions = '<option value="">Все категории</option>' + CATEGORIES.map(function (c) {
+      return '<option value="' + c.id + '"' + (f.category === c.id ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+    }).join('');
+    var sizeOptions = '<option value="">Любой размер</option>' + PUBLISH_SIZES.concat(PUBLISH_FOOT_SIZES).map(function (sz) {
+      return '<option value="' + sz + '"' + (f.size === sz ? ' selected' : '') + '>' + sz + '</option>';
+    }).join('');
+    var cityOptions = '<option value="">Все города</option>' + cities.map(function (city) {
+      return '<option value="' + esc(city) + '"' + (f.city === city ? ' selected' : '') + '>' + esc(city) + '</option>';
+    }).join('');
+    var cards = filtered.length
+      ? '<div class="brq-list">' + filtered.map(function (req) { return buyerRequestCardHtml(req, { seller: true }); }).join('') + '</div>'
+      : '<div class="empty-state compact brq-empty"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Подходящих запросов нет</h2><p class="empty-text">Попробуйте изменить фильтры. Новые запросы появляются после проверки.</p>' + (hasFilters ? '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="request-filter-reset">Сбросить фильтры</button></div>' : '') + '</div>';
+    return '<div class="brq-overview brq-seller-board">' +
+      '<div class="brq-head"><div><span class="brq-eyebrow">Для продавцов</span><h1>Запросы покупателей</h1><p class="page-subtitle">Только опубликованные запросы. Покупатель показывает город, параметры и бюджет — без адреса и контактов.</p></div></div>' +
+      '<div class="brq-privacy"><span class="brq-privacy-icon">' + icon('lock', 16) + '</span><div><strong>Приватность покупателя</strong><span>Точный адрес, телефон и почта не публикуются. Общение и уточнения — внутри платформы.</span></div></div>' +
+      '<div class="brq-filters">' +
+        '<label><span>Категория</span><select class="input" data-buyer-filter="category">' + categoryOptions + '</select></label>' +
+        '<label><span>Размер</span><select class="input" data-buyer-filter="size">' + sizeOptions + '</select></label>' +
+        '<label><span>Город</span><select class="input" data-buyer-filter="city">' + cityOptions + '</select></label>' +
+        '<button type="button" class="brq-filter-reset' + (hasFilters ? ' is-visible' : '') + '" data-action="request-filter-reset">Сбросить</button>' +
+      '</div>' +
+      '<div class="brq-found">' + (filtered.length ? 'Найдено: ' + filtered.length + ' ' + plural(filtered.length, ['запрос', 'запроса', 'запросов']) : 'Ничего не найдено') + '</div>' +
+      cards +
+    '</div>';
+  }
+
+  function renderBuyerRequestsPage(id) {
+    processBuyerRequestTimers();
+    if (id) {
+      var req = buyerRequestById(id);
+      if (!req || req.buyerId !== 'me') {
+        return '<div class="account-layout">' + accountSidebar('requests') + '<div class="account-main"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Запрос не найден</h2><p class="empty-text">Возможно, запрос закрыт или создан в другом аккаунте.</p><div class="empty-actions"><a class="btn btn-primary" href="#/requests">К моим запросам</a></div></div></div></div>';
+      }
+      return '<div class="account-layout requests-layout">' + accountSidebar('requests') + '<div class="account-main brq-main">' + buyerRequestDetailHtml(req) + '</div></div>';
+    }
+    return '<div class="account-layout requests-layout">' + accountSidebar(buyerRequestsTab === 'seller' ? 'requests-seller' : 'requests') +
+      '<div class="account-main brq-main">' + buyerRequestsTabsHtml() + (buyerRequestsTab === 'seller' ? buyerRequestsSellerTabHtml() : buyerRequestsBuyerTabHtml()) + '</div>' +
+    '</div>';
+  }
+
+  function buyerRequestCityList() {
+    return ['Москва', 'Санкт-Петербург', 'Пенза', 'Казань', 'Екатеринбург', 'Новосибирск', 'Нижний Новгород', 'Самара', 'Краснодар', 'Ростов-на-Дону', 'Уфа', 'Пермь', 'Воронеж', 'Волгоград', 'Красноярск', 'Омск', 'Тюмень', 'Сочи'];
+  }
+
+  function openBuyerRequestModal() {
+    if (guardAuth({ type: 'buyer-request', href: location.hash || '#/catalog' }, 'Войдите, чтобы создать запрос покупателя.') ) return;
+    var categoryOptions = CATEGORIES.map(function (c) {
+      return '<option value="' + c.id + '">' + esc(c.label) + '</option>';
+    }).join('');
+    var wearOptions = WEAR_SCALE.map(function (w) {
+      return '<option value="' + w.id + '">' + esc(w.label) + '</option>';
+    }).join('');
+    var scentOptions = SCENTS.map(function (s) {
+      return '<option value="' + s.id + '">' + esc(s.label) + '</option>';
+    }).join('');
+    var serviceOptions = '<option value="">Не важно</option>' +
+      ['cdek', 'ozon', '5post', 'yandex', 'russianpost'].map(function (key) {
+        return '<option value="' + key + '">' + esc(deliveryServiceLabel(key)) + '</option>';
+      }).join('');
+    var cityOptions = buyerRequestCityList().map(function (city) {
+      return '<option value="' + esc(city) + '"></option>';
+    }).join('');
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Что вы ищете?</div><div class="modal-sub">Опишите желаемый лот — продавцы предложат подходящий вариант.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="buyer-request" novalidate>' +
+        '<div class="modal-body brq-form">' +
+          '<div class="brq-form-note">' + icon('shield', 15) + '<span>Запрос увидят только зарегистрированные продавцы после проверки. Город виден, точный адрес и контакты — нет.</span></div>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Категория</span><select class="input" name="category" id="brqCategory">' + categoryOptions + '</select></label>' +
+            '<label class="brq-field"><span>Тип товара</span><select class="input" name="subcategory" id="brqSubcategory"></select></label>' +
+          '</div>' +
+          '<div class="brq-form-grid" id="brqSizeGroup"><label class="brq-field"><span>Размер</span><select class="input" name="size"><option value="">Не важно</option>' + PUBLISH_SIZES.map(function (x) { return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></label><div class="brq-field-spacer"></div></div>' +
+          '<div class="brq-form-grid hidden" id="brqFootGroup"><label class="brq-field"><span>Размер ноги</span><select class="input" name="footSize"><option value="">Не важно</option>' + PUBLISH_FOOT_SIZES.map(function (x) { return '<option value="' + x + '">' + x + '</option>'; }).join('') + '</select></label><div class="brq-field-spacer"></div></div>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Срок носки</span><select class="input" name="wear">' + wearOptions + '</select></label>' +
+            '<label class="brq-field"><span>Аромат</span><select class="input" name="scent">' + scentOptions + '</select></label>' +
+          '</div>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Максимальный бюджет за товар, ₽</span><input class="input" type="number" name="budget" min="350" max="99000" step="50" inputmode="numeric" placeholder="Например, 6 000" required><small>Без стоимости доставки. От 350 до 99 000 ₽.</small></label>' +
+            '<label class="brq-field"><span>Город получения</span><input class="input" type="text" name="city" list="brqCities" maxlength="60" placeholder="Например, Пенза" required><datalist id="brqCities">' + cityOptions + '</datalist><small>Продавцы увидят только город.</small></label>' +
+          '</div>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Служба доставки <em>необязательно</em></span><select class="input" name="service">' + serviceOptions + '</select></label>' +
+            '<label class="brq-field"><span>Пункт выдачи <em>необязательно</em></span><input class="input" type="text" name="pickup" maxlength="120" placeholder="Например, СДЭК на Московской"></label>' +
+          '</div>' +
+          '<label class="brq-field"><span>Комментарий <em>необязательно</em></span><textarea class="input brq-textarea" name="comment" id="brqComment" maxlength="300" rows="4" placeholder="Цвет, фактура, детали, которые важны. Без контактов, ссылок и точного адреса."></textarea><small class="brq-counter" id="brqCommentCount">0 / 300</small></label>' +
+          '<div class="brq-form-error" id="brqError" role="alert"></div>' +
+        '</div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить на проверку</button></div>' +
+      '</form>';
+    openModal(html, { className: 'brq-modal', wide: true });
+    var form = document.querySelector('form[data-form="buyer-request"]');
+    if (!form) return;
+    function syncFields() {
+      var catId = form.elements.category.value;
+      var cat = buyerRequestCategory(catId);
+      form.elements.subcategory.innerHTML = cat.subs.map(function (sub) {
+        return '<option value="' + esc(sub) + '">' + esc(sub) + '</option>';
+      }).join('');
+      var sizeGroup = $('#brqSizeGroup');
+      var footGroup = $('#brqFootGroup');
+      if (sizeGroup) sizeGroup.classList.toggle('hidden', catId === 'other' || catId === 'stockings' || catId === 'socks');
+      if (footGroup) footGroup.classList.toggle('hidden', !(catId === 'stockings' || catId === 'socks'));
+    }
+    form.elements.category.addEventListener('change', syncFields);
+    var comment = $('#brqComment');
+    if (comment) comment.addEventListener('input', function () {
+      var out = $('#brqCommentCount');
+      if (out) out.textContent = comment.value.length + ' / 300';
+    });
+    syncFields();
+    setTimeout(function () { var first = $('#brqCategory'); if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} } }, 80);
+  }
+
+  function submitBuyerRequest(form) {
+    var errorBox = $('#brqError');
+    function fail(message, field) {
+      if (errorBox) { errorBox.textContent = message; errorBox.classList.add('show'); }
+      if (field) { field.classList.add('is-error'); try { field.focus(); } catch (e) {} }
+      toast(message, 'error');
+    }
+    var category = canonicalCategoryId(form.elements.category.value, form.elements.subcategory.value);
+    var requestedCategory = buyerRequestCategory(category);
+    if (!category || !CATEGORY_IDS[category]) { fail('Выберите категорию', form.elements.category); return; }
+    var subcategory = canonicalSubcategory(category, form.elements.subcategory.value);
+    var footSize = (category === 'stockings' || category === 'socks') ? String(form.elements.footSize.value || '') : '';
+    var size = footSize ? '' : String(form.elements.size.value || '');
+    var budgetRub = Math.round(Number(String(form.elements.budget.value || '').replace(/[^0-9]/g, '')));
+    if (!budgetRub || budgetRub < MIN_FILTER_PRICE_RUB || budgetRub > MAX_FILTER_PRICE_RUB) {
+      fail('Бюджет: от 350 до 99 000 ₽ за товар', form.elements.budget);
+      return;
+    }
+    var city = String(form.elements.city.value || '').trim();
+    if (city.length < 2 || city.length > 60) { fail('Укажите город получения', form.elements.city); return; }
+    if (/[0-9]|,|\b(?:ул\.?|улица|проспект|квартира|кв\.?|дом|д\.)\b/i.test(city)) { fail('Укажите только город — без улицы, дома и квартиры', form.elements.city); return; }
+    var comment = String(form.elements.comment.value || '').trim();
+    if (comment.length > 300) { fail('Комментарий: не больше 300 символов', form.elements.comment); return; }
+    var contactProblem = requestContactProblem(comment);
+    if (contactProblem) { fail(contactProblem, form.elements.comment); return; }
+    budgetRub = Math.round(budgetRub / 50) * 50;
+    var now = Date.now();
+    var req = {
+      id: uid('brq'),
+      buyerId: 'me',
+      buyerName: state.user.nickname,
+      category: category,
+      subcategory: subcategory || requestedCategory.subs[0],
+      size: size,
+      footSize: footSize,
+      wear: canonicalWear(form.elements.wear.value),
+      scent: canonicalScent(form.elements.scent.value),
+      budgetRub: budgetRub,
+      city: city,
+      service: String(form.elements.service.value || ''),
+      pickupPoint: String(form.elements.pickup.value || '').trim().slice(0, 120),
+      comment: comment,
+      status: 'moderation',
+      createdAt: now,
+      publishedAt: null,
+      expiresAt: now + BUYER_REQUEST_DAYS * 24 * 3600 * 1000,
+      log: []
+    };
+    buyerRequestLog(req, 'Запрос создан и отправлен на проверку');
+    state.buyerRequests.unshift(req);
+    saveState();
+    closeModal();
+    updateHeader();
+    navigateTo('#/requests/' + req.id);
+    toast('Запрос отправлен на проверку', 'success');
+    setTimeout(function () {
+      processBuyerRequestTimers();
+      if (currentRoute.name === 'requests') render();
+      updateHeader();
+    }, 4900);
+    setTimeout(function () {
+      simulateSellerOfferForRequest(req.id);
+    }, 10200);
+  }
+
+  function openBuyerOfferModal(requestId) {
+    if (guardAuth({ type: 'buyer-request', href: location.hash || '#/requests' }, 'Войдите, чтобы предложить лот.')) return;
+    if (!currentUserIsSeller()) {
+      toast('Сначала разместите объявление — после проверки сможете отвечать на запросы', 'info');
+      return;
+    }
+    var req = buyerRequestById(requestId);
+    if (!req) { toast('Запрос не найден', 'error'); return; }
+    if (!buyerRequestIsOpen(req)) { toast('Запрос уже закрыт или истёк', 'info'); return; }
+    var existing = offersForRequest(req.id).filter(function (o) { return o.sellerId === 'me'; })[0];
+    if (existing) { toast('Вы уже отправили предложение по этому запросу', 'info'); return; }
+    var lots = state.lots.filter(function (lot) {
+      return lot && (lot.status || 'active') === 'active' && !lotIsUnavailable(lot) && !lot.reserved;
+    }).sort(function (a, b) {
+      var am = a.category === req.category ? 0 : 1;
+      var bm = b.category === req.category ? 0 : 1;
+      if (am !== bm) return am - bm;
+      return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+    });
+    if (!lots.length) {
+      openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Нужен опубликованный лот</div><div class="modal-sub">Ответить на запрос можно только своим опубликованным и доступным объявлением.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+        '<div class="modal-body"><div class="brq-no-lot">' + icon('package', 24) + '<div><strong>У вас пока нет подходящего опубликованного лота</strong><p>Разместите обычное объявление. После проверки оно станет доступно для предложений по запросам.</p></div></div></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Разместить объявление</button></div>', { className: 'brq-modal', narrow: true });
+      return;
+    }
+    var lotOptions = lots.map(function (lot) {
+      var priceRub = Math.round((Number(lot.price) || 0) * RUB_RATE);
+      return '<option value="' + esc(lot.id) + '">' + esc(lot.title) + ' · ' + rubles(priceRub) + '</option>';
+    }).join('');
+    var serviceOptions = ['cdek', 'ozon', '5post', 'yandex', 'russianpost'].map(function (key) {
+      return '<option value="' + key + '"' + ((req.service || 'cdek') === key ? ' selected' : '') + '>' + esc(deliveryServiceLabel(key)) + '</option>';
+    }).join('');
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Предложить лот</div><div class="modal-sub">' + esc(buyerRequestCategoryLabel(req)) + ' · бюджет покупателя до ' + rubles(req.budgetRub) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<form data-form="buyer-offer" data-id="' + esc(req.id) + '" novalidate>' +
+        '<div class="modal-body brq-form">' +
+          '<div class="brq-offer-request-strip"><span>Запрос покупателя</span><strong>' + esc(buyerRequestCategoryLabel(req)) + '</strong><small>' + esc(req.city) + (req.size ? ' · размер ' + esc(req.size) : '') + (req.footSize ? ' · размер ноги ' + esc(req.footSize) : '') + '</small></div>' +
+          '<label class="brq-field"><span>Ваш опубликованный лот</span><select class="input" name="lotId" id="brqOfferLot">' + lotOptions + '</select><small>Можно прикрепить только своё опубликованное и доступное объявление.</small></label>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Цена товара</span><div class="brq-fixed-price" id="brqOfferItem">—</div><small>Берётся из объявления и не редактируется.</small></label>' +
+            '<label class="brq-field"><span>Стоимость доставки, ₽</span><input class="input" type="number" name="delivery" id="brqOfferDelivery" min="0" max="10000" step="10" value="350" inputmode="numeric" required><small>Введите расчёт по выбранной службе.</small></label>' +
+          '</div>' +
+          '<div class="brq-form-grid">' +
+            '<label class="brq-field"><span>Служба доставки</span><select class="input" name="service" id="brqOfferService">' + serviceOptions + '</select></label>' +
+            '<label class="brq-field"><span>Пункт выдачи</span><input class="input" type="text" name="pickup" maxlength="120" value="' + esc(req.pickupPoint || '') + '" placeholder="Адрес или название пункта"></label>' +
+          '</div>' +
+          '<div class="brq-calc" aria-live="polite">' +
+            '<div class="brq-calc-line"><span>Товар</span><strong id="brqCalcItem">—</strong></div>' +
+            '<div class="brq-calc-line"><span>Доставка</span><strong id="brqCalcDelivery">—</strong></div>' +
+            '<div class="brq-calc-line is-total"><span>Итого</span><strong id="brqCalcTotal">—</strong></div>' +
+            '<div class="brq-calc-expiry">' + icon('clock', 12) + 'Действительно до ' + esc(formatDate(Date.now() + 24 * 3600 * 1000)) + '</div>' +
+          '</div>' +
+          '<div class="brq-form-note is-soft">' + icon('lock', 15) + '<span>Лот резервируется только после того, как покупатель примет предложение. Остальные предложения станут недоступны.</span></div>' +
+          '<div class="brq-form-error" id="brqOfferError" role="alert"></div>' +
+        '</div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-primary">' + icon('send', 14) + 'Отправить предложение</button></div>' +
+      '</form>';
+    openModal(html, { className: 'brq-modal', wide: true });
+    var lotSelect = $('#brqOfferLot');
+    var deliveryInput = $('#brqOfferDelivery');
+    function lotById(id) { return lots.filter(function (l) { return String(l.id) === String(id); })[0] || lots[0]; }
+    function refreshCalc() {
+      var lot = lotById(lotSelect ? lotSelect.value : '');
+      var itemRub = lot ? Math.round((Number(lot.price) || 0) * RUB_RATE) : 0;
+      var deliveryRub = Math.max(0, Math.round(Number(deliveryInput && deliveryInput.value) || 0));
+      var itemEl = $('#brqOfferItem');
+      var calcItem = $('#brqCalcItem');
+      var calcDelivery = $('#brqCalcDelivery');
+      var calcTotal = $('#brqCalcTotal');
+      if (itemEl) itemEl.textContent = rubles(itemRub);
+      if (calcItem) calcItem.textContent = rubles(itemRub);
+      if (calcDelivery) calcDelivery.textContent = rubles(deliveryRub);
+      if (calcTotal) calcTotal.textContent = rubles(itemRub + deliveryRub);
+    }
+    if (lotSelect) lotSelect.addEventListener('change', refreshCalc);
+    if (deliveryInput) deliveryInput.addEventListener('input', refreshCalc);
+    refreshCalc();
+  }
+
+  function submitBuyerOffer(form) {
+    var req = buyerRequestById(form.getAttribute('data-id'));
+    if (!req || !buyerRequestIsOpen(req)) { toast('Запрос уже закрыт', 'info'); closeModal(); return; }
+    var existing = offersForRequest(req.id).filter(function (o) { return o.sellerId === 'me'; })[0];
+    if (existing) { toast('Предложение уже отправлено', 'info'); closeModal(); return; }
+    var lot = getLotById(form.elements.lotId.value);
+    if (!lot || lot.sellerId !== 'me' || (lot.status || 'active') !== 'active' || lotIsUnavailable(lot) || lot.reserved) {
+      var err = $('#brqOfferError');
+      if (err) { err.textContent = 'Этот лот больше нельзя предложить. Выберите другой.'; err.classList.add('show'); }
+      return;
+    }
+    var deliveryRub = Math.round(Number(form.elements.delivery.value));
+    if (!isFinite(deliveryRub) || deliveryRub < 0 || deliveryRub > 10000) {
+      var errD = $('#brqOfferError');
+      if (errD) { errD.textContent = 'Укажите стоимость доставки от 0 до 10 000 ₽'; errD.classList.add('show'); }
+      return;
+    }
+    var itemRub = Math.round((Number(lot.price) || 0) * RUB_RATE);
+    var now = Date.now();
+    var offer = {
+      id: uid('bro'),
+      requestId: req.id,
+      sellerId: 'me',
+      sellerName: state.user.nickname,
+      lotId: lot.id,
+      lotTitle: lot.title,
+      lotImage: lotImages(lot)[0],
+      itemRub: itemRub,
+      deliveryRub: deliveryRub,
+      totalRub: itemRub + deliveryRub,
+      service: String(form.elements.service.value || 'cdek'),
+      pickupPoint: String(form.elements.pickup.value || '').trim().slice(0, 120),
+      createdAt: now,
+      expiresAt: now + 24 * 3600 * 1000,
+      status: 'sent'
+    };
+    state.buyerOffers.unshift(offer);
+    req.status = 'offers';
+    buyerRequestLog(req, 'Вы отправили предложение по лоту «' + lot.title + '»');
+    saveState();
+    closeModal();
+    render();
+    updateHeader();
+    toast('Предложение отправлено покупателю', 'success');
+  }
+
+  function demoRejectBuyerRequest(requestId) {
+    var req = buyerRequestById(requestId);
+    if (!req || req.buyerId !== 'me' || req.status !== 'moderation') return;
+    req.status = 'rejected';
+    req.rejectedAt = Date.now();
+    req.rejectionReason = 'Демо-проверка: текст запроса не прошёл модерацию.';
+    buyerRequestLog(req, 'Модератор отклонил запрос');
+    pushNotification({
+      type: 'buyer-request',
+      title: 'Запрос отклонён',
+      text: 'Проверьте формулировку и создайте новый запрос. Контакты, ссылки и точный адрес указывать нельзя.',
+      link: '#/requests/' + req.id
+    });
+    saveState();
+    render();
+    toast('Запрос отклонён модератором (демо)', 'info');
+  }
+
+  function openCloseBuyerRequestModal(requestId) {
+    var req = buyerRequestById(requestId);
+    if (!req || req.buyerId !== 'me') return;
+    if (!buyerRequestIsOpen(req)) { toast('Запрос уже закрыт', 'info'); return; }
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Закрыть запрос?</div><div class="modal-sub">Он останется в истории, но продавцы больше не смогут присылать предложения.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="brq-form-note is-soft">' + icon('info', 16) + '<span>Активные предложения будут отменены. Оформить заказ по ним станет нельзя.</span></div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Оставить запрос</button><button type="button" class="btn btn-danger-outline" data-action="confirm-close-buyer-request" data-request="' + esc(req.id) + '">Закрыть запрос</button></div>', { narrow: true, className: 'brq-modal' });
+  }
+
+  function confirmCloseBuyerRequest(requestId) {
+    var req = buyerRequestById(requestId);
+    if (!req || req.buyerId !== 'me') return;
+    if (!buyerRequestIsOpen(req)) { closeModal(); return; }
+    req.status = 'closed';
+    req.closedAt = Date.now();
+    var declined = 0;
+    offersForRequest(req.id).forEach(function (offer) {
+      if (offer.status === 'sent') {
+        offer.status = 'declined';
+        offer.declinedAt = Date.now();
+        offer.declineReason = 'request_closed';
+        declined++;
+        var chat = offer.chatId ? chatById(offer.chatId) : null;
+        if (chat) {
+          var ts = nextChatTs(chat);
+          chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель закрыл запрос. Предложение больше неактуально.', ts: ts });
+          chat.updatedAt = ts;
+        }
+      }
+    });
+    buyerRequestLog(req, 'Покупатель закрыл запрос' + (declined ? '. Отменено предложений: ' + declined : ''));
+    pushNotification({
+      type: 'buyer-request',
+      title: 'Запрос закрыт',
+      text: 'Продавцы больше не смогут присылать предложения по запросу «' + buyerRequestCategoryLabel(req) + '».',
+      link: '#/requests'
+    });
+    saveState();
+    closeModal();
+    updateHeader();
+    navigateTo('#/requests');
+    toast('Запрос закрыт', 'info');
+  }
+
+  function acceptBuyerOfferAction(offerId) {
+    var offer = buyerOfferById(offerId);
+    var req = offer ? buyerRequestById(offer.requestId) : null;
+    if (!offer || !req) { toast('Предложение не найдено', 'error'); return; }
+    if (req.buyerId !== 'me') { toast('Это предложение для другого покупателя', 'error'); return; }
+    if (offer.status !== 'sent' || buyerOfferStatusInfo(offer).tone !== 'sent') {
+      toast('Предложение уже неактуально', 'info');
+      return;
+    }
+    var lot = getLotById(offer.lotId);
+    if (!lot || lotIsUnavailable(lot) || lot.reserved) {
+      toast('Лот больше недоступен. Предложение не может быть принято', 'error');
+      return;
+    }
+    var order = createOrderFromBuyerOffer(offer);
+    if (!order) { toast('Не удалось создать заказ', 'error'); return; }
+    closeModal();
+    updateHeader();
+    toast('Предложение принято. Заказ №' + order.id + ' создан', 'success');
+    navigateTo('#/order/' + order.id);
+  }
+
+  function declineBuyerOfferAction(offerId) {
+    var offer = buyerOfferById(offerId);
+    var req = offer ? buyerRequestById(offer.requestId) : null;
+    if (!offer || !req || req.buyerId !== 'me') return;
+    if (offer.status !== 'sent') { toast('Предложение уже неактуально', 'info'); return; }
+    offer.status = 'declined';
+    offer.declinedAt = Date.now();
+    buyerRequestLog(req, 'Покупатель отказался от предложения по лоту «' + offer.lotTitle + '»');
+    var hasSent = offersForRequest(req.id).some(function (o) { return o.status === 'sent'; });
+    if (req.status === 'offers' && !hasSent) req.status = 'published';
+    var chat = offer.chatId ? chatById(offer.chatId) : null;
+    if (chat) {
+      var ts = nextChatTs(chat);
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель отказался от предложения. Запрос остаётся открытым.', ts: ts });
+      chat.updatedAt = ts;
+    }
+    pushNotification({
+      type: 'buyer-request',
+      ownerId: String(offer.sellerId),
+      title: 'Покупатель отказался от предложения',
+      text: 'Запрос «' + buyerRequestCategoryLabel(req) + '» снова открыт для предложений.',
+      link: '#/requests'
+    });
+    saveState();
+    render();
+    toast('От предложения отказались', 'info');
+  }
+
+  function askBuyerOfferAction(offerId) {
+    var offer = buyerOfferById(offerId);
+    if (!offer) return;
+    var chat = offer.chatId ? chatById(offer.chatId) : ensureChat(offer.sellerId, offer.lotId);
+    if (!chat) { toast('Чат недоступен', 'error'); return; }
+    offer.chatId = chat.id;
+    saveState();
+    navigateTo('#/messages/' + chat.id);
+    toast('Напишите продавцу вопрос в чате', 'info');
+  }
+
+  function withdrawBuyerOfferAction(offerId) {
+    var offer = buyerOfferById(offerId);
+    var req = offer ? buyerRequestById(offer.requestId) : null;
+    if (!offer || !req || offer.sellerId !== 'me') return;
+    if (offer.status !== 'sent') { toast('Предложение уже неактуально', 'info'); return; }
+    offer.status = 'withdrawn';
+    offer.withdrawnAt = Date.now();
+    buyerRequestLog(req, 'Вы отозвали предложение по лоту «' + offer.lotTitle + '»');
+    var hasSent = offersForRequest(req.id).some(function (o) { return o.status === 'sent'; });
+    if (req.status === 'offers' && !hasSent) req.status = 'published';
+    saveState();
+    render();
+    toast('Предложение отозвано', 'info');
   }
 
   /* ============================================================
@@ -6693,6 +7866,10 @@
     var fillPercent = isEscrow ? 0 : (isPickup || isCompleted ? 100 : 33);
     var st = orderStatusInfo(status);
     var dispute = orderSupportRequest(order);
+    var paymentPending = !!order.paymentPending;
+    var frozenPriceNote = order.totalRub
+      ? 'Товар ' + rubles(order.itemTotalRub || 0) + ' · Доставка ' + rubles(order.deliveryCostRub || 0) + ' · Итого ' + rubles(order.totalRub) + '.'
+      : '';
 
     var timeline = '' +
       '<div class="stepper">' +
@@ -6709,7 +7886,7 @@
     var providerLogo = provider === 'Ozon' ? 'OZON' : 'CDEK';
     var providerClass = provider === 'Ozon' ? 'cdek-logo' : 'cdek-logo';
     var mapBlock = isEscrow
-      ? '<div class="map-box" style="display:flex;align-items:center;justify-content:center;color:#7f7289;font-size:11px;gap:7px">' + icon('clock', 15) + 'Ожидаем отправку продавцом</div>'
+      ? '<div class="map-box is-placeholder" style="display:flex;align-items:center;justify-content:center;color:#7f7289;font-size:11px;gap:7px">' + icon('clock', 15) + 'Ожидаем отправку продавцом</div>'
       : '<div class="map-box">' + mapSvg() +
           '<div class="map-pin-label">' + esc(order.delivery.point) + '</div>' +
           '<span class="map-badge">' + icon('mapPin', 10) + 'Яндекс Карты</span>' +
@@ -6743,7 +7920,7 @@
       var awaitTitle = isPickup ? 'Ожидайте получения' : (isShipped ? 'Товар в пути' : 'Ожидайте отправки');
       var warning = isPickup
         ? 'Подтвердите получение в течение 48 часов после прибытия товара в постамат'
-        : (isShipped ? 'Товар едет в постамат. Подтверждение станет доступно после прибытия.' : 'Продавец готовит и упаковывает заказ. Обычно отправка занимает до 24 часов.');
+        : (isShipped ? 'Товар едет в постамат. Подтверждение станет доступно после прибытия.' : (paymentPending ? 'Заказ создан из принятого предложения. Оплата через сайт пока не подключена; цена товара и доставки уже зафиксирована.' : 'Продавец готовит и упаковывает заказ. Обычно отправка занимает до 24 часов.'));
       var primary = isPickup
         ? '<button type="button" class="btn btn-green" data-action="open-confirm-receipt" data-id="' + esc(order.id) + '">' + icon('checkCircle', 17) + 'Подтвердить получение</button>'
         : '<button type="button" class="btn btn-secondary" disabled>' + icon('clock', 15) + (isShipped ? 'Ожидается прибытие в постамат' : 'Ожидается отправка') + '</button>';
@@ -6760,11 +7937,12 @@
       '</div>';
     }
 
-    var deliveryHead = '<div class="delivery-head">' + icon('truck', 18) + 'Доставка через ' + esc(provider) +
-      '<span class="tracking-pill">Отслеживание: <strong>#' + esc(order.delivery.tracking) + '</strong></span></div>';
-    var deliveryBody = isEscrow
-      ? '<div class="delivery-provider"><div class="' + providerClass + '">' + providerLogo + '</div><div class="pickup-info"><div class="pickup-name">' + esc(order.delivery.point) + '</div><div>' + icon('mapPin', 11) + ' ' + esc(order.delivery.address) + '</div><div class="pickup-hours">Режим работы: ' + esc(order.delivery.hours) + '</div></div></div>'
-      : '<div class="delivery-provider"><div class="' + providerClass + '">' + providerLogo + '</div><div class="pickup-info"><div class="pickup-name">' + esc(order.delivery.point) + '</div><div>' + icon('mapPin', 11) + ' ' + esc(order.delivery.address) + '</div><div class="pickup-hours">Режим работы: ' + esc(order.delivery.hours) + '</div></div></div>';
+    var trackingPill = order.delivery.tracking
+      ? '<span class="tracking-pill">Отслеживание: <strong>#' + esc(order.delivery.tracking) + '</strong></span>'
+      : '<span class="tracking-pill is-muted">Отслеживание появится после отправки</span>';
+    var deliveryHead = '<div class="delivery-head">' + icon('truck', 18) + 'Доставка через ' + esc(provider) + trackingPill + '</div>';
+    var pickupHours = order.delivery.hours ? '<div class="pickup-hours">Режим работы: ' + esc(order.delivery.hours) + '</div>' : '';
+    var deliveryBody = '<div class="delivery-provider"><div class="' + providerClass + '">' + providerLogo + '</div><div class="pickup-info"><div class="pickup-name">' + esc(order.delivery.point) + '</div><div>' + icon('mapPin', 11) + ' ' + esc(order.delivery.address) + '</div>' + pickupHours + '</div></div>';
 
     var itemsHtml = '<div class="order-items-panel panel">' +
       '<div class="panel-head" style="margin-bottom:4px"><div class="panel-title">' + icon('package', 16) + 'Состав заказа</div><span class="panel-sub">' + order.items.length + ' ' + plural(order.items.length, ['товар', 'товара', 'товаров']) + '</span></div>' +
@@ -6795,10 +7973,10 @@
               '<span class="order-price">' + icon('box', 14) + rub(order.total) + '<small>≈ ' + usd(order.total) + '</small></span>' +
             '</div>' +
           '</div>' +
-          '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + '">' + icon(isCompleted ? 'checkCircle' : 'package', 14) + (isCompleted ? 'Заказ получен' : (isDispute ? 'Обращение в поддержке' : 'Заказ на НОШЕНО')) + '</div>' +
+          '<div class="escrow-pill' + (isCompleted ? ' is-complete' : '') + (!isCompleted && paymentPending ? ' is-pending' : '') + '">' + icon(isCompleted ? 'checkCircle' : 'package', 14) + (isCompleted ? 'Заказ получен' : (isDispute ? 'Обращение в поддержке' : (paymentPending ? 'Ожидает оплаты' : 'Заказ на НОШЕНО'))) + '</div>' +
         '</div>' +
 
-        '<div class="order-direct-warning">' + icon('alert', 16) + '<span><b>Важно:</b> оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки и рассматривает возврат по правилам сервиса.</span></div>' +
+        '<div class="order-direct-warning' + (paymentPending ? ' is-pending' : '') + '">' + icon('alert', 16) + '<span><b>' + (paymentPending ? 'Цена зафиксирована.' : 'Важно:') + '</b> ' + (paymentPending ? (frozenPriceNote + ' Оплата через сайт пока не подключена — заказ сохранён, но средства не списаны.') : 'оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки и рассматривает возврат по правилам сервиса.') + '</span></div>' +
 
         timeline +
 
@@ -6831,7 +8009,7 @@
       '<form data-form="confirm-receipt" data-id="' + esc(order.id) + '">' +
         '<div class="modal-body">' +
           '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 17) + '</span><div class="receipt-text">Заказ<span>#' + esc(order.id) + ' · ' + esc(order.delivery.point) + '</span></div></div>' +
-          '<div class="receipt-row"><span class="receipt-icon">' + icon('creditCard', 17) + '</span><div class="receipt-text">Сумма заказа<span>Оплата прошла через НОШЕНО</span></div><span class="receipt-value">' + rub(order.total) + '</span></div>' +
+          '<div class="receipt-row"><span class="receipt-icon">' + icon('creditCard', 17) + '</span><div class="receipt-text">Сумма заказа<span>' + (order.paymentPending ? 'Ожидает оплаты — платёж пока не подключён' : 'Оплата прошла через НОШЕНО') + '</span></div><span class="receipt-value">' + rub(order.total) + '</span></div>' +
           '<div class="warning-box" style="margin-top:14px">' + icon('alert', 15) + 'Подтверждайте только после того, как получили товар и проверили его содержимое.</div>' +
         '</div>' +
         '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="submit" class="btn btn-green">' + icon('checkCircle', 15) + 'Да, всё получил</button></div>' +
@@ -7020,6 +8198,7 @@
       var pm = chat.messages[pi];
       if (pm.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
       if (pm.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
+      if (pm.type === 'buyer_request_offer') return { icon: 'tag', text: 'Предложение по запросу покупателя' };
       if (pm.type === 'text' && pm.from === 'seller') return { icon: 'message', text: pm.text };
     }
     var last = chat.messages[chat.messages.length - 1];
@@ -7027,6 +8206,7 @@
     if (last.type === 'blocked') return { icon: 'lock', text: 'Контакт заблокирован' };
     if (last.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
     if (last.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
+    if (last.type === 'buyer_request_offer') return { icon: 'tag', text: 'Предложение по запросу покупателя' };
     if (last.type === 'ppv') return { icon: 'lock', text: 'Пруф' };
     if (last.type === 'image') return { icon: 'image', text: 'Фото' };
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
@@ -7225,10 +8405,14 @@
   function chatReplyPreview(msg) {
     if (!msg) return '';
     if (msg.type === 'ppv') return 'Пруф'; if (msg.type === 'image') return 'Фото';
+    if (msg.type === 'buyer_request_offer') return 'Предложение по запросу';
     return String(msg.text || '').slice(0, 90);
   }
 
   function messageHtml(msg, seller, chat) {
+    if (msg.type === 'buyer_request_offer') {
+      return buyerOfferMessageHtml(msg);
+    }
     if (msg.type === 'delivery_request' || msg.type === 'delivery_offer') {
       return deliveryRequestMessageHtml(msg, chat);
     }
@@ -7472,6 +8656,14 @@
       c.messages.push({ id: uid('msg'), type: 'text', from: 'seller', text: text, ts: replyTs });
       c.updatedAt = replyTs;
       replyTimers[chatId] = null;
+      if (c.requestId) {
+        pushNotification({
+          type: 'buyer-request',
+          title: 'Продавец ответил на вопрос',
+          text: 'Ответ по запросу «' + buyerRequestCategoryLabel(buyerRequestById(c.requestId)) + '» — в чате.',
+          link: '#/messages/' + chatId
+        });
+      }
       var isOpen = currentRoute.name === 'messages' && currentRoute.id === chatId;
       if (!isOpen) c.unread = (c.unread || 0) + 1;
       saveState();
@@ -8352,7 +9544,6 @@
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('user', 16) + 'Аккаунт и сессия</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Вы вошли как <b>' + esc(state.user.nickname) + '</b></div><div class="setting-row-sub">' + (state.auth.method === 'ton' ? 'Вход через TON-кошелёк' : state.auth.method === 'telegram' ? 'Вход через Telegram' : state.auth.method === 'demo' ? 'Демо-сессия без пароля' : 'Вход по никнейму и паролю') + ' · сессия на этом устройстве</div></div><button type="button" class="btn btn-secondary" data-action="logout">' + icon('logout', 14) + 'Выйти</button></div>' +
-            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Перенос на другое устройство</div><div class="setting-row-sub">Файл или код, чтобы войти в этот аккаунт на телефоне</div></div><button type="button" class="btn btn-secondary" data-action="account-export">' + icon('download', 14) + 'Копия аккаунта</button></div>' +
             '<div class="settings-danger-block">' +
               '<div class="settings-danger-head">' + icon('alert', 16) + '<div><b>Удаление аккаунта</b><small>Профиль, чаты, корзина и платёжные данные будут стёрты без возможности восстановления. Это действие нельзя отменить.</small></div></div>' +
               '<button type="button" class="btn btn-danger-outline" data-action="delete-account">' + icon('trash', 14) + 'Удалить аккаунт</button>' +
@@ -11180,7 +12371,7 @@
       '</div>' : '') +
       '<div class="profile-settings-panel' + (profileSettingsTab === 'security' ? ' active' : '') + '" data-profile-panel="security">' +
         '<div class="profile-settings-group">' + profileSettingsLabel('key', 'Резервный ключ') + '<div class="profile-key-row"><code>' + esc(state.auth.recoveryKey || 'Ключ не создан') + '</code><button type="button" class="btn btn-secondary" data-action="profile-copy-key">' + icon('copy', 13) + 'Копировать</button></div>' +
-          '<div class="account-transfer-row"><button type="button" class="btn btn-secondary" data-action="account-export">' + icon('download', 13) + 'Перенести на другое устройство</button><small>Файл или код для входа на телефоне</small></div></div>' +
+        '</div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('lock', 'Смена пароля') +
           (state.auth.passwordHash ? '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileCurrentPassword" name="currentPassword" placeholder="Текущий пароль" autocomplete="current-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileCurrentPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' : '<div class="profile-settings-hint">Пароль ещё не установлен — можно задать новый.</div>') +
           '<div class="profile-password-field"><input class="input profile-settings-input" type="password" id="profileNewPassword" name="newPassword" placeholder="Новый пароль: минимум 8 символов, буквы и цифры" autocomplete="new-password"><button type="button" class="profile-password-eye" data-action="profile-toggle-password" data-target="profileNewPassword" aria-label="Показать пароль">' + icon('eye', 16) + '</button></div>' +
@@ -11741,6 +12932,49 @@
         break;
       case 'delivery-ask-point':
         askDeliveryPoint(el.getAttribute('data-request'));
+        break;
+      case 'demo-reject-buyer-request':
+        demoRejectBuyerRequest(el.getAttribute('data-request'));
+        break;
+      case 'open-buyer-requests':
+        buyerRequestsTab = 'buyer';
+        navigateTo('#/requests');
+        break;
+      case 'open-seller-requests':
+        buyerRequestsTab = 'seller';
+        navigateTo('#/requests');
+        break;
+      case 'open-buyer-request':
+        openBuyerRequestModal();
+        break;
+      case 'request-tab':
+        buyerRequestsTab = el.getAttribute('data-tab') === 'seller' ? 'seller' : 'buyer';
+        render();
+        break;
+      case 'request-filter-reset':
+        buyerRequestFilters = { category: '', size: '', city: '' };
+        render();
+        break;
+      case 'open-buyer-offer':
+        openBuyerOfferModal(el.getAttribute('data-request'));
+        break;
+      case 'accept-buyer-offer':
+        acceptBuyerOfferAction(el.getAttribute('data-offer'));
+        break;
+      case 'decline-buyer-offer':
+        declineBuyerOfferAction(el.getAttribute('data-offer'));
+        break;
+      case 'ask-buyer-offer':
+        askBuyerOfferAction(el.getAttribute('data-offer'));
+        break;
+      case 'withdraw-buyer-offer':
+        withdrawBuyerOfferAction(el.getAttribute('data-offer'));
+        break;
+      case 'open-close-buyer-request':
+        openCloseBuyerRequestModal(el.getAttribute('data-request'));
+        break;
+      case 'confirm-close-buyer-request':
+        confirmCloseBuyerRequest(el.getAttribute('data-request'));
         break;
       case 'order-lot':
         if (guardAuth({ type: 'checkout-lot', lotId: id, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.checkout)) break;
@@ -12375,25 +13609,6 @@
       case 'profile-copy-key':
         copyText(state.auth.recoveryKey || '', 'Резервный ключ скопирован');
         break;
-      case 'account-export':
-        openAccountExportModal();
-        break;
-      case 'account-export-download':
-        downloadAccountBackup();
-        break;
-      case 'account-export-copy': {
-        var exportCode = accountBackupPayload();
-        if (exportCode) copyText(accountBackupCode(exportCode), 'Код переноса скопирован');
-        break;
-      }
-      case 'account-import':
-        openAccountImportModal();
-        break;
-      case 'account-import-submit': {
-        var importCode = $('#accountImportCode');
-        applyAccountImport(importCode ? importCode.value : '');
-        break;
-      }
       case 'profile-copy-id': {
         var idInput = $('#profileUserId');
         var idValue = (idInput && idInput.value) || state.user.userId || '';
@@ -12811,6 +14026,10 @@
       updateHeader();
       render();
       setTimeout(function () { problemSubmittedModal(problemTicket.id); }, 90);
+    } else if (type === 'buyer-request') {
+      submitBuyerRequest(form);
+    } else if (type === 'buyer-offer') {
+      submitBuyerOffer(form);
     } else if (type === 'withdraw') {
       submitWithdraw(form);
     } else if (type === 'chat') {
@@ -13166,6 +14385,12 @@
 
   document.addEventListener('change', function (e) {
     var t = e.target;
+
+    if (t.matches && t.matches('[data-buyer-filter]')) {
+      buyerRequestFilters[t.getAttribute('data-buyer-filter')] = String(t.value || '');
+      render();
+      return;
+    }
 
     if (t.matches && t.matches('[data-price-range]')) {
       var sliderWhich = t.getAttribute('data-price-range');
@@ -13674,6 +14899,7 @@
     bindEvents();
     bindAuthViewportRefresh();
     syncAccessBlockOverlay();
+    processBuyerRequestTimers();
     render();
     hideAppSkeleton();
     startCountdownTicker();
