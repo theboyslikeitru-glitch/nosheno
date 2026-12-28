@@ -2497,23 +2497,15 @@
      Authentication & onboarding
      ============================================================ */
 
-  var AUTH_MEDIA = [
-    { src: 'assets/1.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/2.webp', type: 'image', pos: 'center 42%' },
-    { src: 'assets/3.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/4.jpg', type: 'image', pos: 'center 45%' },
-    { src: 'assets/5.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/6.jpeg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/7.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/8.jpg', type: 'image', pos: 'center 42%' },
-    { src: 'assets/9.webm', type: 'video', duration: 3.966 },
-    { src: 'assets/10.webm', type: 'video', duration: 15 },
-    { src: 'assets/11.webm', type: 'video', duration: 4.866 },
-    { src: 'assets/12.webm', type: 'video', duration: 9.166 },
-    { src: 'assets/13.mp4', type: 'video', duration: 11.567 },
-    { src: 'assets/14.jpg', type: 'image', pos: 'center 42%' }
-  ];
+  var AUTH_MEDIA_DIR = 'assets/auth/';
+  var AUTH_MEDIA_MANIFEST = AUTH_MEDIA_DIR + 'manifest.json';
+  var AUTH_MEDIA_AUTODETECT = 16;
+  var AUTH_MEDIA_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+  var AUTH_MEDIA = [];
+  var authMediaFiles = null;
+  var authMediaLoadPromise = null;
   var authMediaOrder = null;
+  var authLastFirstSrc = null;
   var AUTH_TAKEN = ['luna', 'dark', 'kitty', 'sweet', 'roses', 'ardor', 'anon48273', 'anon_48273', 'admin', 'nosheno', 'moderator', 'support', 'escrow'];
   var AUTH_DOC_TITLES = {
     terms: 'Условия использования',
@@ -2631,11 +2623,130 @@
     }
   }
 
+  function authMediaUrl(name) {
+    return AUTH_MEDIA_DIR + encodeURIComponent(String(name || '').trim());
+  }
+
+  function authMediaNameValid(name) {
+    name = String(name || '').trim();
+    return !!name && name.indexOf('/') === -1 && /\.(?:jpe?g|png|webp)$/i.test(name);
+  }
+
+  function probeAuthMediaName(name) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () { resolve(true); };
+      img.onerror = function () { resolve(false); };
+      img.src = authMediaUrl(name);
+    });
+  }
+
+  function probeAuthMediaFiles(names) {
+    return Promise.all(names.map(probeAuthMediaName)).then(function (results) {
+      return names.filter(function (_, i) { return results[i]; });
+    });
+  }
+
+  function firstAuthMediaName(names) {
+    var attempt = function (e) {
+      if (e >= names.length) return Promise.resolve(null);
+      return probeAuthMediaName(names[e]).then(function (ok) {
+        return ok ? names[e] : attempt(e + 1);
+      });
+    };
+    return attempt(0);
+  }
+
+  function discoverAuthMediaFiles() {
+    var slots = [];
+    for (var i = 1; i <= AUTH_MEDIA_AUTODETECT; i++) {
+      var names = [];
+      var padded = (i < 10 ? '0' : '') + i;
+      AUTH_MEDIA_EXTENSIONS.forEach(function (ext) { names.push(padded + '.' + ext); });
+      if (i < 10) AUTH_MEDIA_EXTENSIONS.forEach(function (ext) { names.push(i + '.' + ext); });
+      slots.push(names);
+    }
+    /* Numbered sets start at 01 (or 1); without the first frame there is
+       nothing to discover and we skip 15 × 8 extra probes. */
+    return firstAuthMediaName(slots.shift()).then(function (first) {
+      if (!first) return [];
+      return Promise.all(slots.map(firstAuthMediaName)).then(function (rest) {
+        return [first].concat(rest.filter(Boolean));
+      });
+    });
+  }
+
+  function loadAuthMedia() {
+    if (authMediaFiles) return Promise.resolve(AUTH_MEDIA);
+    if (authMediaLoadPromise) return authMediaLoadPromise;
+    var fallback = function () {
+      return discoverAuthMediaFiles();
+    };
+    var request = window.fetch ? window.fetch(AUTH_MEDIA_MANIFEST, { cache: 'no-store' }).then(function (res) {
+      return res && res.ok ? res.json() : null;
+    }).then(function (data) {
+      var declared = data && Array.isArray(data.files) ? data.files.filter(authMediaNameValid) : [];
+      return declared.length ? probeAuthMediaFiles(declared) : fallback();
+    }).catch(fallback) : fallback();
+    authMediaLoadPromise = request.then(function (files) {
+      authMediaFiles = files;
+      AUTH_MEDIA = files.map(function (name) {
+        return { src: authMediaUrl(name), type: 'image', pos: 'center 42%' };
+      });
+      authMediaOrder = null;
+      return AUTH_MEDIA;
+    });
+    return authMediaLoadPromise;
+  }
+
   function authMediaShuffled() {
-    /* A fixed order keeps the first frame deterministic: the lightest photo
-       is preloaded in <head>, so the auth page paints complete on phones. */
-    if (!authMediaOrder) authMediaOrder = AUTH_MEDIA.slice();
+    if (!authMediaOrder) {
+      authMediaOrder = AUTH_MEDIA.slice();
+      for (var i = authMediaOrder.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = authMediaOrder[i];
+        authMediaOrder[i] = authMediaOrder[j];
+        authMediaOrder[j] = tmp;
+      }
+      var previousFirst = authLastFirstSrc;
+      if (!previousFirst) {
+        try { previousFirst = sessionStorage.getItem('nosheno_auth_first_frame'); } catch (e) {}
+      }
+      if (authMediaOrder.length > 1 && authMediaOrder[0].src === previousFirst) {
+        var swap = 1 + Math.floor(Math.random() * (authMediaOrder.length - 1));
+        var keep = authMediaOrder[0];
+        authMediaOrder[0] = authMediaOrder[swap];
+        authMediaOrder[swap] = keep;
+      }
+      authLastFirstSrc = authMediaOrder.length ? authMediaOrder[0].src : null;
+      try { if (authLastFirstSrc) sessionStorage.setItem('nosheno_auth_first_frame', authLastFirstSrc); } catch (e) {}
+    }
     return authMediaOrder;
+  }
+
+  function authSlidesMarkup(media) {
+    return (media || []).map(function (shot, i) {
+      return '<div class="auth-slide auth-slide--image' + (i === 0 ? ' is-active' : '') + '">' +
+        '<div class="auth-slide-image" style="background-image:url(\'' + shot.src + '\');background-position:' + (shot.pos || 'center 42%') + '"></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function authBarsMarkup(media) {
+    return (media || []).map(function (_, i) {
+      return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
+    }).join('');
+  }
+
+  function refreshAuthMedia() {
+    var host = document.querySelector('.auth-slides[data-auth-slides]');
+    if (!host || !authMediaFiles || !authMediaFiles.length) return;
+    var media = authMediaShuffled();
+    host.classList.remove('is-empty');
+    host.innerHTML = authSlidesMarkup(media);
+    var barsHost = document.querySelector('.auth-slide-bars');
+    if (barsHost) barsHost.innerHTML = authBarsMarkup(media);
+    setAuthSlide(0);
   }
 
   function stopAuthSlider() {
@@ -2649,14 +2760,9 @@
     stopAuthSlider();
     var slide = document.querySelectorAll('.auth-slide')[index];
     if (!slide) return;
-    var video = slide.querySelector('video');
-    var duration = Number(slide.getAttribute('data-duration')) || (video ? Number(video.duration) : 0) || 0;
-    var delay = video
-      ? Math.max(1800, duration * 1000 + 5000)
-      : 6500;
     authSlideTimer = setTimeout(function () {
       setAuthSlide(authSlideIndex + 1);
-    }, delay);
+    }, 7800);
   }
 
   function setAuthSlide(index) {
@@ -2667,11 +2773,6 @@
     var next = ((index % slides.length) + slides.length) % slides.length;
     authSlideIndex = next;
     for (var i = 0; i < slides.length; i++) {
-      var slideVideo = slides[i].querySelector('video');
-      if (slideVideo) {
-        slideVideo.pause();
-        slideVideo.onended = null;
-      }
       slides[i].classList.toggle('is-active', i === next);
       if (i === next) { void slides[i].offsetWidth; }
     }
@@ -2679,24 +2780,17 @@
       bars[b].classList.toggle('is-active', b === next);
       bars[b].setAttribute('aria-current', b === next ? 'true' : 'false');
     }
-    var active = slides[next];
-    var activeVideo = active.querySelector('video');
-    if (activeVideo) {
-      activeVideo.muted = true;
-      try { activeVideo.currentTime = 0; } catch (e) {}
-      activeVideo.onended = function () {
-        if (authSlideIndex === next) setAuthSlide(next + 1);
-      };
-      var playPromise = activeVideo.play();
-      if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(function () {});
-    }
     scheduleAuthSlide(next);
   }
 
   function startAuthSlider() {
     stopAuthSlider();
-    if (document.querySelector('.auth-slides--static')) return;
-    if (!document.querySelector('.auth-slide')) return;
+    if (!document.querySelector('.auth-slides[data-auth-slides]')) return;
+    if (!authMediaFiles) {
+      loadAuthMedia().then(refreshAuthMedia);
+      return;
+    }
+    if (!AUTH_MEDIA.length) return;
     setAuthSlide(0);
   }
 
@@ -2871,23 +2965,10 @@
   function renderAuthVisual() {
     var media = authMediaShuffled();
     var compact = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
-    var slides = media.map(function (shot, i) {
-      var active = i === 0 ? ' is-active' : '';
-      if (shot.type === 'video') {
-        return '<div class="auth-slide auth-slide--video' + active + '" data-duration="' + (shot.duration || '') + '">' +
-          '<video class="auth-slide-video" src="' + shot.src + '" muted playsinline preload="none" aria-hidden="true"></video>' +
-        '</div>';
-      }
-      return '<div class="auth-slide auth-slide--image' + active + '">' +
-        '<div class="auth-slide-image" style="background-image:url(\'' + shot.src + '\');background-position:' + (shot.pos || 'center 42%') + '"></div>' +
-      '</div>';
-    }).join('');
-    var bars = media.map(function (_, i) {
-      return '<button type="button" class="auth-slide-bar' + (i === 0 ? ' is-active' : '') + '" data-action="auth-slide" data-index="' + i + '" aria-label="Кадр ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"><span></span></button>';
-    }).join('');
-    var staticVisual = '<div class="auth-slides auth-slides--static"><div class="auth-slide is-active"><img class="auth-slide-static" src="assets/auth-static.jpg" alt="" width="720" height="960" fetchpriority="high" decoding="sync"></div></div>';
-    return '<section class="auth-visual' + (compact ? ' auth-visual--static' : '') + '" aria-label="О площадке">' +
-      (compact ? staticVisual : '<div class="auth-slides">' + slides + '</div>') +
+    var slides = authSlidesMarkup(media);
+    var bars = authBarsMarkup(media);
+    return '<section class="auth-visual" aria-label="О площадке">' +
+      '<div class="auth-slides' + (media.length ? '' : ' is-empty') + '" data-auth-slides>' + slides + '</div>' +
       '<div class="auth-visual-shade"></div>' +
       '<div class="auth-brand">' + authLogoMarkup() +
         '<span class="auth-brand-tag">P2P • 18+</span>' +
@@ -3216,7 +3297,7 @@
     var newPage = renderAuthPage();
     if (oldVisual && oldPanel) {
       /* Keep the left showcase alive across registration/login switches:
-         the slides, videos and zoom animation must never restart. */
+         the photos, order and zoom animation must never restart. */
       var holder = document.createElement('div');
       holder.innerHTML = newPage;
       var nextPanel = holder.querySelector('.auth-panel');

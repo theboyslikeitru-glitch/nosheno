@@ -4941,6 +4941,19 @@ body.auth-mode #viewRoot {
   inset: 0;
 }
 
+.auth-slides {
+  background: linear-gradient(165deg, #2a1220 0%, #160d18 55%, #0a0a0f 100%);
+}
+
+.auth-slides.is-empty::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 30% 30%, rgba(255, 57, 133, .14), transparent 70%),
+    radial-gradient(45% 45% at 78% 72%, rgba(120, 48, 88, .18), transparent 70%);
+}
+
 .auth-slide {
   background-size: cover;
   background-repeat: no-repeat;
@@ -8178,7 +8191,7 @@ html[data-theme="light"] .profile-seller-status-icon { background: #fff0f6; bord
 .profile-settings-check { font-size: 10.5px; }
 html[data-theme="light"] .auctions-hero .market-tab.active { background: #fff0f6; color: #c21655; box-shadow: inset 0 0 0 1px #f0b4ca, 0 2px 7px rgba(255,57,133,.08); }
 
-/* Auth showcase: 14 uploaded photos/videos, shuffled per page load. */
+/* Auth showcase: images uploaded to assets/auth, shuffled per open with Ken Burns zoom. */
 .auth-slide { transform: none; }
 .auth-slide.is-active { animation: none; }
 .auth-slide-image {
@@ -8190,32 +8203,22 @@ html[data-theme="light"] .auctions-hero .market-tab.active { background: #fff0f6
   transform: scale(1.035);
   will-change: transform;
 }
-.auth-slide.is-active .auth-slide-image { animation: authKenBurns 9s ease-out both; }
-.auth-slide--video { background: #08070b; }
-.auth-slide-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
-  animation: none !important;
-  transform: none !important;
-  pointer-events: none;
+.auth-slide.is-active .auth-slide-image {
+  animation: authKenBurns 9s ease-out both;
+  animation-delay: .05s;
 }
 .auth-slide-bars { gap: 4px; flex-wrap: nowrap; max-width: 100%; }
 .auth-slide-bar { width: 18px; flex: 0 0 auto; }
 .auth-slide-bar.is-active { width: 24px; }
 @media (max-width: 900px) {
-  .auth-slide.is-active .auth-slide-image { animation-duration: 10s; }
+  .auth-slide.is-active .auth-slide-image { animation-duration: 12s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-slide-image,
   .auth-slide.is-active .auth-slide-image {
     animation: none !important;
     transition: none !important;
-    transform: none;
+    transform: scale(1.035);
   }
 }
 
@@ -14077,29 +14080,6 @@ html[data-theme="light"] .product-media.has-media-loader:not(.is-media-ready)::b
   .product-media.has-media-loader:not(.is-media-ready)::before { animation: none; }
   .empty-stagger > *,
   .empty-orbit-mini { animation: none; opacity: 1; }
-}
-
-/* Mobile auth: a fixed, preloaded still instead of a late video / zoom. */
-.auth-slides--static .auth-slide { transform: none; opacity: 1; transition: none; }
-.auth-slides--static .auth-slide.is-active { animation: none; }
-.auth-slide-static {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
-}
-.auth-visual--static { background: #0a0a0f; }
-.auth-visual--static .auth-visual-shade {
-  background:
-    linear-gradient(180deg, rgba(8, 7, 12, .62) 0%, rgba(8, 7, 12, .12) 42%, rgba(10, 10, 15, .9) 100%),
-    linear-gradient(90deg, rgba(8, 7, 12, .28), transparent 60%);
-}
-@media (max-width: 900px) {
-  .auth-screen--ref .auth-visual,
-  .auth-screen--ref .auth-panel--ref { animation: none; }
-  .auth-visual--static .auth-slide { filter: brightness(.58) saturate(.78); }
 }
 
 /* Verification tester shortcut. */
