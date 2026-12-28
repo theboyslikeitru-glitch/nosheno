@@ -6298,7 +6298,7 @@
     });
     (state.buyerOffers || []).forEach(function (offer) {
       if (!offer || typeof offer !== 'object') return;
-      if (offer.status === 'sent' && offer.expiresAt && Number(offer.expiresAt) - now < 6 * 3600 * 1000 && !offer.expiringNotified) {
+      if (offer.status === 'sent' && offer.expiresAt && now < Number(offer.expiresAt) && Number(offer.expiresAt) - now < 6 * 3600 * 1000 && !offer.expiringNotified) {
         offer.expiringNotified = true;
         var expReq = buyerRequestById(offer.requestId);
         if (expReq && expReq.buyerId === 'me') {
