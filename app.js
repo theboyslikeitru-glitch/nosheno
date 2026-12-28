@@ -74,6 +74,15 @@
   var SCENT_ALIASES = { sport: 'other', home: 'other' };
   var PUBLISH_SCENTS = SCENTS;
 
+  /* One shared vocabulary for the catalog filters and the buyer-request options. */
+  var SCENARIO_LABELS = { masturbation: 'Мастурбация', urinate: 'Обписанные' };
+  var SCENARIO_FILTER_OPTIONS = [
+    { id: 'masturbation', label: SCENARIO_LABELS.masturbation },
+    { id: 'urinate', label: SCENARIO_LABELS.urinate }
+  ];
+  var SCENARIO_FILTER_IDS = {};
+  SCENARIO_FILTER_OPTIONS.forEach(function (opt) { SCENARIO_FILTER_IDS[opt.id] = true; });
+
   var WEAR_FILTERS = WEAR_SCALE.concat([{ id: 'all', label: 'Любой' }]);
 
   var WEAR_LABELS = {};
@@ -136,7 +145,7 @@
   }
 
   var SELLERS = {
-    luna: { id: 'luna', userId: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg', verified: true, rating: 5.0, reviews: 12, online: true, followers: 1840 },
+    luna: { id: 'luna', userId: 'luna', name: 'LunaShop', avatar: 'assets/avatars/luna.jpg', verified: true, rating: 5.0, reviews: 12, online: true, followers: 1840, welcome: 'Здравствуйте! На связи обычно с 10:00 до 22:00 по МСК. Помогу с размером, составом и доставкой; обсуждаю только заказ и бережно отношусь к границам.' },
     dark: { id: 'dark', userId: 'dark', name: 'DarkLace', avatar: 'assets/avatars/dark.jpg', verified: true, rating: 4.9, reviews: 34, online: true, followers: 2260 },
     kitty: { id: 'kitty', userId: 'kitty', name: 'KittyDream', avatar: 'assets/avatars/kitty.jpg', verified: true, rating: 4.9, reviews: 28, online: true, followers: 3120 },
     sweet: { id: 'sweet', userId: 'sweet', name: 'SweetLace', avatar: 'assets/avatars/sweet.jpg', verified: true, rating: 4.8, reviews: 19, online: false, followers: 940 },
@@ -169,6 +178,7 @@
       tags: ['Премиум качество', 'Мягкий шёлк', 'Сексуальный дизайн'],
       description: 'Нежный розовый комплект с кружевными бантиками. Носился до 24 часов: лёгкий цветочный аромат, следы носки отсутствуют. Идеален для особых вечеров и фотосессий.\nВ комплект входят бюстгальтер и трусики. Отправка в анонимной непрозрачной упаковке.',
       options: { perfume: true, video: true },
+      extras: ['masturbation', 'urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 26
     },
     {
@@ -187,6 +197,7 @@
       tags: ['Кружево', 'Ванильный аромат', 'Анонимная доставка'],
       description: 'Классический чёрный комплект из мягкого кружева. Носился до 24 часов, аромат ванили держится на ткани до 14 дней благодаря герметичной упаковке.\nСостояние отличное, все элементы целы. Готов к отправке в день заказа.',
       options: { perfume: true, video: true },
+      extras: ['masturbation'],
       createdAt: Date.now() - 1000 * 60 * 60 * 52
     },
     {
@@ -205,6 +216,7 @@
       tags: ['Нежный образ', 'Фруктовый аромат', 'Кружево'],
       description: 'Воздушный белый комплект с бантиками и кружевными вставками. Носился 6–12 часов, лёгкий фруктовый аромат. В комплекте бюстгальтер и трусики.\nОтправляю в день оплаты, трек-код приходит в чат. Все детали на фото.',
       options: { perfume: true, video: false },
+      extras: ['urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 18
     },
     {
@@ -223,6 +235,7 @@
       tags: ['Эксклюзив', 'Без запаха', 'Долгая носка'],
       description: 'Красный кружевной комплект «Heart» с акцентными вырезами. Носился до 24 часов, без парфюма — сохранил натуральный аромат тела.\nДля коллекционеров и ценителей деталей. Упаковываю в двойную непрозрачную упаковку.',
       options: { perfume: true, video: true },
+      extras: ['masturbation', 'urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 70
     },
     {
@@ -241,6 +254,7 @@
       tags: ['Боди', 'Кружево', 'Премиум качество'],
       description: 'Чёрное кружевное боди с регулируемыми подвязками. Носилось 1–3 часа, лёгкий мускусный аромат. Размер S/M, регулируемые застёжки.\nПолный комплект, отправка в анонимной упаковке.',
       options: { perfume: true, video: true },
+      extras: ['masturbation'],
       createdAt: Date.now() - 1000 * 60 * 60 * 10
     },
     {
@@ -259,6 +273,7 @@
       tags: ['Кружево', 'Цветочный аромат', 'Размер 75B'],
       description: 'Кружевной бюстгальтер Aurora в нежном белом цвете. Носился 1–3 часа, лёгкий цветочный аромат. Размер 75B, регулируемые бретели.\nСостояние идеальное, без затяжек. Отправка в анонимной упаковке.',
       options: { perfume: true, video: true },
+      extras: ['urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 8
     },
     {
@@ -319,6 +334,7 @@
       tags: ['Красное кружево', 'Цветочный аромат', 'Размер S'],
       description: 'Алый кружевной комплект: бралетт и трусики с мягкой резинкой. Носился до 24 часов, лёгкий цветочный аромат. Размер S, посадка свободная.\nВ комплекте обе части, бирки сохранены. Отправляю в анонимной непрозрачной упаковке.',
       options: { perfume: true, video: true },
+      extras: ['masturbation', 'urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 4
     },
     {
@@ -365,6 +381,7 @@
         { title: 'Дополнительное фото', price: 4, on: true }
       ],
       options: { perfume: true, video: true },
+      extras: ['masturbation'],
       createdAt: Date.now() - 1000 * 60 * 60 * 2
     },
     {
@@ -551,6 +568,7 @@
   };
 
   var DLP_REGEX = /(?:\+7|8)[\s\-()]?\d{3}[\s\-()]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}|@[\w\d_]{3,}|(?:t\.me|telegram|телеграм|телега|(?<![0-9A-Za-zА-Яа-яЁё])тг(?![0-9A-Za-zА-Яа-яЁё])|whatsapp|ватсап|vk\.com|вконтакте|instagram|инстаграм|onlyfans)|https?:\/\/|www\./i;
+  var WELCOME_FORBIDDEN_REGEX = /(?:https?:\/\/|www\.|(?:[a-z0-9-]+\.)+(?:ru|com|net|org|io|me|app|site|shop|xyz)\b|t\.me|telegram|телеграм|whatsapp|ватсап|instagram|инстаграм|onlyfans|tiktok|тикток|youtube|ютуб|discord|дискорд|(?<![0-9A-Za-zА-Яа-яЁё])(?:вк|vk)(?![0-9A-Za-zА-Яа-яЁё]))/i;
 
   var AVATAR_COLORS = ['#ff4d8d', '#c026d3', '#7c3aed', '#2563eb', '#0d9488', '#e11d48'];
 
@@ -1376,6 +1394,7 @@
         avatar: null,
         banner: null,
         bio: 'Красивое бельё, быстрая доставка',
+        welcomeMessage: '',
         verified: true,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
@@ -1447,7 +1466,7 @@
         sort: 'all',
         view: 'grid',
         page: 1,
-        filters: { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' },
+        filters: { wear: 'all', categories: [], scents: [], extras: [], priceMin: '', priceMax: '' },
         orderFilter: 'all',
         chatQuery: '',
         scentFilterOpen: true,
@@ -1463,6 +1482,7 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
+    s.user.welcomeMessage = String(s.user.welcomeMessage || '').slice(0, 500);
     s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
     var normalizedUserId = normalizeUserId(s.user.userId);
     if (!userIdLooksValid(normalizedUserId) || userIdIsTaken(normalizedUserId)) normalizedUserId = generateUserId();
@@ -1608,6 +1628,9 @@
       if (Array.isArray(s.ui.filters.scents)) {
         s.ui.filters.scents = s.ui.filters.scents.map(canonicalScent).filter(function (id, i, arr) { return arr.indexOf(id) === i; });
       }
+      s.ui.filters.extras = Array.isArray(s.ui.filters.extras)
+        ? s.ui.filters.extras.filter(function (id, i, arr) { return SCENARIO_FILTER_IDS[id] && arr.indexOf(id) === i; })
+        : [];
     }
     if (s.ui && s.ui.filters && Array.isArray(s.ui.filters.categories)) {
       var oldCategoryFilters = s.ui.filters.categories.join('|');
@@ -4525,6 +4548,7 @@
     return (f.wear && f.wear !== 'all') ||
       (Array.isArray(f.categories) && f.categories.length > 0) ||
       (Array.isArray(f.scents) && f.scents.length > 0) ||
+      (Array.isArray(f.extras) && f.extras.length > 0) ||
       String(f.priceMin || '').trim() !== '' ||
       String(f.priceMax || '').trim() !== '';
   }
@@ -4533,11 +4557,16 @@
     var lots = allLots();
     var catCounts = {};
     var scentCounts = {};
+    var extraCounts = {};
     CATEGORIES.forEach(function (c) { catCounts[c.id] = 0; });
     SCENTS.forEach(function (s) { scentCounts[s.id] = 0; });
+    SCENARIO_FILTER_OPTIONS.forEach(function (opt) { extraCounts[opt.id] = 0; });
     lots.forEach(function (lot) {
       if (catCounts[lot.category] != null) catCounts[lot.category]++;
       if (scentCounts[lot.scent] != null) scentCounts[lot.scent]++;
+      (lot.extras || []).forEach(function (key) {
+        if (extraCounts[key] != null) extraCounts[key]++;
+      });
     });
     var filters = state.ui.filters;
     var sliderMinRub = filters.priceMin === '' || filters.priceMin == null ? MIN_FILTER_PRICE_RUB : Math.round(Number(filters.priceMin) * RUB_RATE);
@@ -4570,6 +4599,17 @@
           '<span class="check-box">' + icon('check', 10, '', 2.4) + '</span>' +
           '<span class="check-label">' + esc(s.label) + '</span>' +
           '<span class="check-count">' + scentCounts[s.id] + '</span>' +
+        '</label>';
+    }).join('');
+
+    var extraHtml = SCENARIO_FILTER_OPTIONS.map(function (opt) {
+      var checked = (filters.extras || []).indexOf(opt.id) !== -1;
+      return '' +
+        '<label class="check-row">' +
+          '<input type="checkbox" data-filter-extra="' + opt.id + '" ' + (checked ? 'checked' : '') + '>' +
+          '<span class="check-box">' + icon('check', 10, '', 2.4) + '</span>' +
+          '<span class="check-label">' + esc(opt.label) + '</span>' +
+          '<span class="check-count">' + (extraCounts[opt.id] || 0) + '</span>' +
         '</label>';
     }).join('');
 
@@ -4614,6 +4654,10 @@
             icon('chevronDown', 14, 'filter-collapse-chevron') +
           '</button>' +
           '<div class="filter-collapse-body" id="scentFilterBody"><div class="filter-collapse-inner"><div class="check-list">' + scentHtml + '</div></div></div>' +
+        '</div>' +
+        '<div class="filter-group">' +
+          '<div class="filter-label">' + icon('heart', 15) + 'Опции</div>' +
+          '<div class="check-list">' + extraHtml + '</div>' +
         '</div>' +
         '<button type="button" class="filter-show-btn" data-action="apply-filters">Показать ' + (Number(total) || 0) + ' ' + plural(Number(total) || 0, ['товар', 'товара', 'товаров']) + '</button>' +
       '</aside>';
@@ -5190,6 +5234,7 @@
       if (f.wear !== 'all' && lot.wear !== f.wear) return false;
       if (f.categories.length && f.categories.indexOf(lot.category) === -1) return false;
       if (f.scents.length && f.scents.indexOf(lot.scent) === -1) return false;
+      if (Array.isArray(f.extras) && f.extras.length && !(lot.extras || []).some(function (key) { return f.extras.indexOf(key) !== -1; })) return false;
       var pMin = f.priceMin === '' || f.priceMin == null ? null : Number(f.priceMin);
       var pMax = f.priceMax === '' || f.priceMax == null ? null : Number(f.priceMax);
       if (pMin != null && !isNaN(pMin) && lot.price < pMin) return false;
@@ -5272,7 +5317,7 @@
     var page = state.ui.page;
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     var hasAnyLots = allLots().length > 0;
-    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
+    var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.extras.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
     var isHomeView = !hasFilters && page === 1;
 
     var sortItems = [
@@ -6324,10 +6369,7 @@
   var BUYER_REQUEST_REWARD_MIN = 1000;
   var BUYER_REQUEST_REWARD_MAX = 99000;
   var BUYER_REQUEST_COMMISSION = 0.1;
-  var BUYER_REQUEST_EXTRA_LABELS = {
-    masturbation: 'Мастурбация',
-    urinate: 'Писание'
-  };
+  var BUYER_REQUEST_EXTRA_LABELS = SCENARIO_LABELS;
   var BUYER_REQUEST_DELIVERY_PAYERS = {
     buyer: 'Доставку оплачивает покупатель',
     seller: 'Доставку оплачивает продавец'
@@ -7198,8 +7240,8 @@
         '<div class="brq-form-note is-soft">' + icon('info', 15) + '<span>' + (isFootCategory() ? 'Для чулок и носков укажите размер ноги.' : 'Если размер не принципиален, выберите «Не важно».') + '</span></div>';
       } else if (currentStep === 2) {
         var options = [
-          { key: 'masturbation', title: 'Мастурбация', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'heart' },
-          { key: 'urinate', title: 'Писание', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'sparkles' }
+          { key: 'masturbation', title: SCENARIO_LABELS.masturbation, text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'heart' },
+          { key: 'urinate', title: SCENARIO_LABELS.urinate, text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'sparkles' }
         ];
         body = '<div class="brq-option-list">' +
           options.map(function (option) {
@@ -8978,6 +9020,7 @@
     var chats = state.chats.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
     var activeChat = chatId ? chatById(chatId) : null;
     if (activeChat && activeChat.unread) { activeChat.unread = 0; saveState(); }
+    if (activeChat && ensureChatWelcome(activeChat, activeChat.sellerId)) { saveState(); updateHeader(); }
     var q = (state.ui.chatQuery || '').trim().toLowerCase();
 
     var chatListHtml = chats.map(function (chat) {
@@ -9230,6 +9273,37 @@
     if (strip) strip.classList.add('hidden');
   }
 
+  function sellerWelcomeText(sellerId) {
+    if (sellerId === 'me') return String(state.user.welcomeMessage || '').trim();
+    var seller = SELLERS[sellerId];
+    return String(seller && seller.welcome || '').trim();
+  }
+
+  /* One automatic greeting per saved text. It is sent when a buyer opens a new
+     chat or when an order creates their thread, and is not repeated on rerender. */
+  function ensureChatWelcome(chat, sellerId) {
+    if (!chat) return false;
+    var welcome = sellerWelcomeText(sellerId);
+    if (!welcome) return false;
+    if (chat.welcomeText === welcome) return false;
+    var alreadyThere = chat.messages.some(function (m) {
+      return m && m.type === 'text' && m.from === 'seller' && String(m.text || '').trim() === welcome;
+    });
+    chat.welcomeText = welcome;
+    if (alreadyThere) return false;
+    var ts = nextChatTs(chat);
+    chat.messages.push({
+      id: uid('msg'),
+      type: 'text',
+      from: 'seller',
+      text: welcome,
+      ts: ts,
+      autoWelcome: true
+    });
+    chat.updatedAt = ts;
+    return true;
+  }
+
   function ensureChat(sellerId, lotId) {
     var seller = SELLERS[sellerId];
     if (!seller) return null;
@@ -9242,19 +9316,27 @@
         unread: 0,
         updatedAt: Date.now(),
         bannerDismissed: false,
-        messages: [
-          { id: uid('msg'), type: 'text', from: 'seller', text: 'Привет! Спасибо, что написали ♡ Чем могу помочь?', ts: Date.now() }
-        ]
+        messages: []
       };
       state.chats.unshift(chat);
+      var welcomed = ensureChatWelcome(chat, sellerId);
+      if (!welcomed) {
+        chat.messages.push({ id: uid('msg'), type: 'text', from: 'seller', text: 'Привет! Спасибо, что написали ♡ Чем могу помочь?', ts: Date.now() });
+      }
       saveState();
       updateHeader();
-    } else if (lotId && chat.lotId !== lotId) {
-      /* An explicit entry from a product page always carries that lot,
-         even if the thread was previously linked to an older order. */
-      chat.lotId = lotId;
-      chat.orderId = null;
-      saveState();
+    } else {
+      if (lotId && chat.lotId !== lotId) {
+        /* An explicit entry from a product page always carries that lot,
+           even if the thread was previously linked to an older order. */
+        chat.lotId = lotId;
+        chat.orderId = null;
+        saveState();
+      }
+      if (ensureChatWelcome(chat, sellerId)) {
+        saveState();
+        updateHeader();
+      }
     }
     return chat;
   }
@@ -12857,6 +12939,10 @@
           '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
           '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
         '</div>' : '') +
+        (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('message', 'Приветственное сообщение', '<span class="profile-settings-counter" id="profileWelcomeCount">' + String(user.welcomeMessage || '').length + '/500</span>') +
+          '<textarea class="textarea profile-settings-textarea profile-welcome-textarea" name="welcomeMessage" maxlength="500" rows="4" placeholder="Например: на связи с 10:00 до 22:00, обсуждаю только заказ и доставку">' + esc(user.welcomeMessage || '') + '</textarea>' +
+          '<div class="profile-settings-hint">До 500 символов. Отправляется автоматически при открытии чата и после оформления заказа. Без ссылок, контактов и упоминаний соцсетей.</div>' +
+        '</div>' : '') +
       '</div>' +
       (isSeller ? '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
         '<div class="profile-settings-group delivery-settings-group">' +
@@ -12886,7 +12972,7 @@
   }
 
   function profileSettingsHtml() {
-    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">' + (currentUserIsSeller() ? 'Баннер, описание, способы доставки и безопасность' : 'Баннер и безопасность') + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
+    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">' + (currentUserIsSeller() ? 'Баннер, описание, приветствие и безопасность' : 'Баннер и безопасность') + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
       '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
       '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
       '</div>' +
@@ -12920,6 +13006,7 @@
     var nickname = String((form.nickname || {}).value || '').trim();
     var userId = normalizeUserId((form.userId || {}).value);
     var bio = String((form.bio || {}).value || '').trim();
+    var welcomeMessage = String((form.welcomeMessage || {}).value || '').trim();
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
     if (!/^[0-9A-Za-zА-Яа-яЁё]{3,24}$/.test(nickname)) return profileSettingsError('Никнейм: 3–24 символов, только буквы и цифры');
     if (!userIdLooksValid(userId)) return profileSettingsError('ID пользователя: 4–20 символов, только латиница, цифры, дефис и подчёркивание');
@@ -12931,6 +13018,8 @@
     if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
     if (nickname !== state.user.nickname && accountNicknameTaken(nickname)) return profileSettingsError('Никнейм уже занят другим аккаунтом на этом устройстве');
     if (bio.length > 160) return profileSettingsError('О себе: не больше 160 символов');
+    if (currentUserIsSeller() && welcomeMessage.length > 500) return profileSettingsError('Приветственное сообщение: не больше 500 символов');
+    if (currentUserIsSeller() && welcomeMessage && (DLP_REGEX.test(welcomeMessage) || WELCOME_FORBIDDEN_REGEX.test(welcomeMessage))) return profileSettingsError('Приветственное сообщение: уберите ссылки, контакты и упоминания соцсетей');
     var newPassword = String((form.newPassword || {}).value || '');
     if (newPassword) {
       if (newPassword.length < 8 || !/[A-Za-zА-Яа-я]/.test(newPassword) || !/\d/.test(newPassword)) return profileSettingsError('Новый пароль: минимум 8 символов, буквы и цифры');
@@ -12949,7 +13038,10 @@
     state.user.nickname = nickname;
     state.user.userId = userId;
     if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
-    if (currentUserIsSeller()) state.user.bio = bio;
+    if (currentUserIsSeller()) {
+      state.user.bio = bio;
+      state.user.welcomeMessage = welcomeMessage;
+    }
     if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
     if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
     if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
@@ -13249,7 +13341,7 @@
       case 'reset-filters':
         if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
         if (priceSliderTimer) { clearTimeout(priceSliderTimer); priceSliderTimer = null; }
-        state.ui.filters = { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' };
+        state.ui.filters = { wear: 'all', categories: [], scents: [], extras: [], priceMin: '', priceMax: '' };
         bumpAnim();
         state.ui.query = '';
         state.ui.page = 1;
@@ -14653,6 +14745,10 @@
         var bioCount = $('#profileBioCount');
         if (bioCount) bioCount.textContent = String(t.value || '').length + '/160';
       }
+      if (t.name === 'welcomeMessage') {
+        var welcomeCount = $('#profileWelcomeCount');
+        if (welcomeCount) welcomeCount.textContent = String(t.value || '').length + '/500';
+      }
       return;
     }
 
@@ -14978,6 +15074,19 @@
       var si = scents.indexOf(scent);
       if (t.checked && si === -1) scents.push(scent);
       if (!t.checked && si !== -1) scents.splice(si, 1);
+      bumpAnim();
+      state.ui.page = 1;
+      saveState();
+      rerenderKeepingFilters();
+      return;
+    }
+
+    if (t.matches('[data-filter-extra]')) {
+      var extra = t.getAttribute('data-filter-extra');
+      var extras = state.ui.filters.extras || (state.ui.filters.extras = []);
+      var ei = extras.indexOf(extra);
+      if (t.checked && ei === -1) extras.push(extra);
+      if (!t.checked && ei !== -1) extras.splice(ei, 1);
       bumpAnim();
       state.ui.page = 1;
       saveState();
