@@ -2499,7 +2499,7 @@
 
   var AUTH_MEDIA_DIR = 'assets/auth/';
   var AUTH_MEDIA_MANIFEST = AUTH_MEDIA_DIR + 'manifest.json';
-  var AUTH_MEDIA_AUTODETECT = 16;
+  var AUTH_MEDIA_AUTODETECT = 23;
   var AUTH_MEDIA_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
   var AUTH_MEDIA = [];
   var authMediaFiles = null;
@@ -2657,19 +2657,29 @@
     return attempt(0);
   }
 
+  function authMediaNumber(i, padded) {
+    return (padded && i < 10 ? '0' : '') + i;
+  }
+
+  function authMediaSlotNames(i, padded) {
+    var base = authMediaNumber(i, padded);
+    return AUTH_MEDIA_EXTENSIONS.map(function (ext) { return base + '.' + ext; });
+  }
+
   function discoverAuthMediaFiles() {
-    var slots = [];
-    for (var i = 1; i <= AUTH_MEDIA_AUTODETECT; i++) {
-      var names = [];
-      var padded = (i < 10 ? '0' : '') + i;
-      AUTH_MEDIA_EXTENSIONS.forEach(function (ext) { names.push(padded + '.' + ext); });
-      if (i < 10) AUTH_MEDIA_EXTENSIONS.forEach(function (ext) { names.push(i + '.' + ext); });
-      slots.push(names);
-    }
-    /* Numbered sets start at 01 (or 1); without the first frame there is
-       nothing to discover and we skip 15 × 8 extra probes. */
-    return firstAuthMediaName(slots.shift()).then(function (first) {
+    var firstNames = [];
+    AUTH_MEDIA_EXTENSIONS.forEach(function (ext) {
+      firstNames.push('01.' + ext, '1.' + ext);
+    });
+    /* Numbered sets start at 01 or 1. The first frame reveals the naming
+       style, so the other slots are probed with one pattern only. */
+    return firstAuthMediaName(firstNames).then(function (first) {
       if (!first) return [];
+      var padded = first.charAt(0) === '0';
+      var slots = [];
+      for (var i = 2; i <= AUTH_MEDIA_AUTODETECT; i++) {
+        slots.push(authMediaSlotNames(i, padded));
+      }
       return Promise.all(slots.map(firstAuthMediaName)).then(function (rest) {
         return [first].concat(rest.filter(Boolean));
       });
