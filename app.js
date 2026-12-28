@@ -5138,11 +5138,12 @@
     }).join('');
     return '<div class="journal-page">' +
       '<section class="journal-hero">' +
-        '<div class="journal-hero-copy"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><h1>Журнал НОШЕНО</h1><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p><a class="journal-hero-link" href="#/journal/' + encodeURIComponent(featured.slug) + '">' + icon('arrowRight', 14) + 'Начать с главного текста</a></div>' +
+        '<div class="journal-hero-copy"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><h1>Журнал НОШЕНО</h1><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p></div>' +
       '</section>' +
       '<section class="journal-feature">' + journalArticleCardHtml(featured, true) + '</section>' +
       '<div class="journal-themes">' + sections + '</div>' +
       '<div class="journal-disclaimer">' + icon('info', 14) + '<span>Материалы журнала — редакционные тексты, а не медицинская или психологическая рекомендация. Мы не приводим выдуманную статистику и не ставим диагнозы.</span></div>' +
+      journalAboutHtml() +
     '</div>';
   }
 
@@ -5152,27 +5153,21 @@
       return '<div class="page-wrap"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Статья не найдена</h2><p class="empty-text">Возможно, текст переехал или ссылка устарела.</p><div class="empty-actions"><a class="btn btn-primary" href="#/journal">В журнал</a></div></div></div>';
     }
     var theme = journalThemeById(article.theme);
-    var others = JOURNAL_ARTICLES.filter(function (a) { return a.slug !== article.slug; }).slice(0, 2);
     return '<article class="journal-article">' +
       '<div class="journal-article-crumbs"><a href="#/journal">Журнал</a><span>' + icon('chevronRight', 11) + '</span><span>' + esc(theme.title) + '</span></div>' +
       '<header class="journal-article-head"><span class="journal-eyebrow">' + esc(theme.title) + ' · ' + esc(article.read) + '</span><h1>' + esc(article.title) + '</h1><p>' + esc(article.excerpt) + '</p></header>' +
-      '<figure class="journal-article-media">' + journalCoverImgHtml(article, 'alt=""') + '<figcaption>НОШЕНО · иллюстрация к материалу</figcaption></figure>' +
       '<div class="journal-article-body">' + journalBodyHtml(article) + '</div>' +
       '<div class="journal-article-foot"><a class="btn btn-secondary" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
-      (others.length ? '<section class="journal-more"><h2>Ещё в журнале</h2><div class="journal-grid">' + others.map(function (a) { return journalArticleCardHtml(a); }).join('') + '</div></section>' : '') +
     '</article>';
   }
 
-  function homeEditorialHtml() {
-    return '<section class="home-editorial" aria-labelledby="homeEditorialTitle">' +
-      '<div class="home-editorial-copy">' +
-        '<span class="home-editorial-eyebrow">' + icon('sparkles', 13) + 'Приватный маркетплейс · 18+</span>' +
-        '<h1 id="homeEditorialTitle">Для взрослых, которые знают, что ищут.</h1>' +
-        '<p>НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
-        '<div class="home-editorial-actions"><a class="btn btn-primary" href="#/catalog">Смотреть лоты ' + icon('arrowRight', 14) + '</a><a class="home-editorial-link" href="#/journal">Читать журнал ' + icon('arrowRight', 12) + '</a></div>' +
-        '<div class="home-editorial-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Проверенные продавцы</span></div>' +
-      '</div>' +
-      '<div class="home-editorial-media"><img src="assets/journal/fabric-hero.jpg" alt="Глубокая сливовая ткань с мягким боковым светом"><span class="home-editorial-caption">Тишина. Фактура. Личный выбор.</span></div>' +
+  function journalAboutHtml() {
+    return '<section class="journal-about" aria-labelledby="journalAboutTitle">' +
+      '<span class="journal-eyebrow">' + icon('sparkles', 13) + 'Приватный маркетплейс · 18+</span>' +
+      '<h2 id="journalAboutTitle">Для взрослых, которые знают, что ищут.</h2>' +
+      '<p>НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
+      '<div class="journal-about-actions"><a class="btn btn-primary" href="#/catalog">Смотреть лоты ' + icon('arrowRight', 14) + '</a></div>' +
+      '<div class="journal-about-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Проверенные продавцы</span></div>' +
     '</section>';
   }
 
@@ -5344,7 +5339,6 @@
       '</div>' : '';
 
     return '' +
-      (isHomeView ? homeEditorialHtml() : '') +
       '<div class="catalog-layout">' +
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar(total) +
@@ -6342,11 +6336,12 @@
     { tag: 'Категория', title: 'Что именно ищете?', text: 'Выберите категорию и тип товара — запрос увидят продавцы нужного раздела.', image: 'assets/products/pink1.jpg' },
     { tag: 'Размер', title: 'Подходящий размер', text: 'Укажите размер, который вам нужен, или отметьте «Не важно».', noMedia: true },
     { tag: 'Опции', title: 'Дополнительные опции', text: 'Включите то, что для вас важно. Эти пункты увидят продавцы.', noMedia: true },
-    { tag: 'Носка и аромат', title: 'Срок носки и аромат', text: 'Поставьте срок носки от 1 до 7 дней и выберите аромат.', image: 'assets/products/lilac1.jpg' },
+    { tag: 'Носка и аромат', title: 'Срок носки и аромат', text: 'Поставьте срок носки от 1 до 7 дней и выберите аромат.', noMedia: true },
     { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', noMedia: true },
     { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', noMedia: true }
   ];
   var BRQ_CATEGORY_IMAGES = {
+    'panties': ['assets/panties/Слипы.png', 'assets/panties/slipy.jpg'],
     'bras': ['assets/panties/Бюстгалтер.png', 'assets/panties/Бюстгальтер.png', 'assets/panties/Бюстгальтеры и бралетты.png'],
     'sets': ['assets/panties/Комплект белья.webp', 'assets/panties/Комплект белья.png', 'assets/panties/Комплекты белья.png'],
     'tops': ['assets/panties/Топы и майки.png', 'assets/panties/Топы и майки.webp'],
@@ -7128,9 +7123,8 @@
     function stepMediaCandidates(step) {
       var sources = [];
       if (currentStep === 0) {
-        sources = draft.category === 'panties'
-          ? (PANTY_TYPE_IMAGES[draft.subcategory] || []).slice()
-          : (BRQ_CATEGORY_IMAGES[draft.category] || []).slice();
+        if (draft.category === 'panties') sources = (PANTY_TYPE_IMAGES[draft.subcategory] || []).slice();
+        if (!sources.length) sources = (BRQ_CATEGORY_IMAGES[draft.category] || []).slice();
       }
       if (!sources.length) sources = [(step && step.image) || BRQ_WIZARD_FALLBACK_IMAGE];
       if (sources.indexOf(BRQ_WIZARD_FALLBACK_IMAGE) === -1) sources.push(BRQ_WIZARD_FALLBACK_IMAGE);
@@ -7186,7 +7180,7 @@
     function renderStep() {
       var body = '';
       if (currentStep === 0) {
-        var subs = buyerRequestCategory(draft.category).subs.map(function (sub) { return { value: sub, label: sub }; });
+        var subs = [{ value: '', label: 'Не указывать' }].concat(buyerRequestCategory(draft.category).subs.map(function (sub) { return { value: sub, label: sub }; }));
         body = '<div class="brq-step-fields">' +
           '<div class="brq-field"><span>Категория</span>' + brqWizardSelectHtml('category', draft.category, categoryOptions) + '</div>' +
           '<div class="brq-field"><span>Тип товара</span>' + brqWizardSelectHtml('subcategory', draft.subcategory, subs) + '</div>' +
@@ -7204,7 +7198,7 @@
         '<div class="brq-form-note is-soft">' + icon('info', 15) + '<span>' + (isFootCategory() ? 'Для чулок и носков укажите размер ноги.' : 'Если размер не принципиален, выберите «Не важно».') + '</span></div>';
       } else if (currentStep === 2) {
         var options = [
-          { key: 'masturbation', title: 'Мастурбация', text: 'Разрешаю продавцу снимать или описывать этот сценарий.', icon: 'heart' },
+          { key: 'masturbation', title: 'Мастурбация', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'heart' },
           { key: 'urinate', title: 'Писание', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'sparkles' }
         ];
         body = '<div class="brq-option-list">' +
@@ -7216,8 +7210,7 @@
               '<span class="brq-switch" aria-hidden="true"><span></span></span>' +
             '</button>';
           }).join('') +
-        '</div>' +
-        '<div class="brq-form-note is-soft">' + icon('lock', 15) + '<span>Опции видят только продавцы после проверки запроса. Их можно не выбирать.</span></div>';
+        '</div>';
       } else if (currentStep === 3) {
         var wearDays = Math.max(1, Math.min(7, Math.round(Number(draft.wearDays) || 3)));
         body = '<div class="brq-wear-block">' +
@@ -7230,7 +7223,7 @@
             return '<button type="button" class="brq-scent-chip' + (draft.scent === scent.id ? ' is-active' : '') + '" data-brq-scent="' + scent.id + '" aria-pressed="' + (draft.scent === scent.id) + '">' + esc(scent.label) + '</button>';
           }).join('') +
         '</div></div>' +
-        '<label class="brq-field brq-scent-note-field"><span>Описать аромат вручную <em>(необязательно)</em></span><textarea class="input brq-textarea" id="brqScentNote" maxlength="250" rows="3" placeholder="Например: лёгкий ванильный, без резких нот">' + esc(draft.scentNote) + '</textarea><small class="brq-counter" id="brqScentCount">' + String(draft.scentNote || '').length + ' / 250</small></label>';
+        '<label class="brq-field brq-scent-note-field"><span>Описать аромат вручную <em>(необязательно)</em></span><span class="brq-textarea-wrap"><textarea class="input brq-textarea" id="brqScentNote" maxlength="250" rows="3" placeholder="Легкий, ванильный без резких нот">' + esc(draft.scentNote) + '</textarea><span class="brq-scent-placeholder" aria-hidden="true">Легкий, ванильный без резких нот</span></span><small class="brq-counter" id="brqScentCount">' + String(draft.scentNote || '').length + ' / 250</small></label>';
       } else if (currentStep === 4) {
         var reward = Math.max(0, Math.round(Number(draft.rewardRub) || 0));
         var commission = Math.round(reward * BUYER_REQUEST_COMMISSION);
@@ -7515,9 +7508,8 @@
     var issue = brqDraftValidationIssue(draft, 1) || brqDraftValidationIssue(draft, 3) || brqDraftValidationIssue(draft, 4);
     if (issue) { toast(issue, 'error'); return; }
     var category = canonicalCategoryId(draft.category, draft.subcategory);
-    var requestedCategory = buyerRequestCategory(category);
     if (!category || !CATEGORY_IDS[category]) { toast('Выберите категорию', 'error'); return; }
-    var subcategory = canonicalSubcategory(category, draft.subcategory);
+    var subcategory = String(draft.subcategory || '') ? canonicalSubcategory(category, draft.subcategory) : '';
     var footCategory = category === 'stockings' || category === 'socks';
     var footSize = footCategory ? String(draft.footSize || '') : '';
     var size = footCategory ? '' : String(draft.size || '');
@@ -7535,7 +7527,7 @@
       buyerId: 'me',
       buyerName: state.user.nickname,
       category: category,
-      subcategory: subcategory || requestedCategory.subs[0],
+      subcategory: subcategory,
       size: size,
       footSize: footSize,
       wear: brqWearIdFromDays(wearDays),
@@ -7576,31 +7568,11 @@
 
   function openBuyerRequestSuccess(req) {
     if (!req) return;
-    var reward = buyerRequestRewardRub(req);
-    var commission = buyerRequestCommissionRub(req);
-    var payout = buyerRequestSellerPayoutRub(req);
-    var rows = [
-      ['Категория', buyerRequestCategoryLabel(req)],
-      [req.footSize ? 'Размер ноги' : 'Размер', req.footSize || req.size || 'Не важно']
-    ];
-    if (buyerRequestExtrasLabel(req)) rows.push(['Опции', buyerRequestExtrasLabel(req)]);
-    rows.push(['Срок носки', buyerRequestWearText(req)]);
-    rows.push(['Аромат', scentLabel(req.scent)]);
-    if (String(req.scentNote || '').trim()) rows.push(['Свой аромат', req.scentNote]);
-    rows = rows.concat([
-      ['Вознаграждение', rubles(reward)],
-      ['Комиссия сервису 10%', rubles(commission)],
-      ['Продавец получит', rubles(payout)],
-      ['Доставка', buyerRequestDeliveryPayerLabel(req)]
-    ]);
     openModal('<div class="brq-success">' +
       '<div class="brq-success-icon">' + icon('checkCircle', 30) + '</div>' +
       '<span class="brq-success-kicker">Заявка отправлена</span>' +
       '<h2>Запрос отправлен на проверку</h2>' +
       '<p>Мы проверим текст и параметры. Обычно это занимает несколько секунд. После публикации продавцы смогут прислать предложения.</p>' +
-      '<div class="brq-success-summary">' +
-        rows.map(function (row) { return '<div><span>' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>'; }).join('') +
-      '</div>' +
       '</div>' +
       '<div class="modal-foot"><a class="btn btn-primary" href="#/requests/' + encodeURIComponent(req.id) + '" data-action="close-modal">Открыть запрос</a><a class="btn btn-secondary" href="#/requests" data-action="close-modal">Мои запросы</a></div>', { className: 'brq-modal brq-success-modal', narrow: true });
   }
