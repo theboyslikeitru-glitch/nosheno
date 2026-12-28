@@ -6346,6 +6346,17 @@
     { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', noMedia: true },
     { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', noMedia: true }
   ];
+  var BRQ_CATEGORY_IMAGES = {
+    'bras': ['assets/panties/Бюстгалтер.png', 'assets/panties/Бюстгальтер.png', 'assets/panties/Бюстгальтеры и бралетты.png'],
+    'sets': ['assets/panties/Комплект белья.webp', 'assets/panties/Комплект белья.png', 'assets/panties/Комплекты белья.png'],
+    'tops': ['assets/panties/Топы и майки.png', 'assets/panties/Топы и майки.webp'],
+    'bodysuits': ['assets/panties/Боди и корсеты.webp', 'assets/panties/Боди и корсеты.png'],
+    'stockings': ['assets/panties/Чулки и колготки.png', 'assets/panties/Чулки и колготки.webp'],
+    'socks': ['assets/panties/Носки и гольфы.png', 'assets/panties/Носки и гольфы.webp'],
+    'swim': ['assets/panties/Купальники.png', 'assets/panties/Купальники.webp', 'assets/panties/Купальник.png'],
+    'accessories': ['assets/panties/Аксессуары к белью.png', 'assets/panties/Аксессуары.png', 'assets/panties/Аксессуары к белью.webp'],
+    'other': ['assets/panties/Другое.png', 'assets/panties/Другое.webp']
+  };
   var PANTY_TYPE_IMAGES = {
     'Слипы': ['assets/panties/Слипы.png', 'assets/panties/slipy.jpg'],
     'Бразильяна': ['assets/panties/Бразильяна.png', 'assets/panties/brazilyana.jpg'],
@@ -7116,8 +7127,10 @@
 
     function stepMediaCandidates(step) {
       var sources = [];
-      if (currentStep === 0 && draft.category === 'panties') {
-        sources = (PANTY_TYPE_IMAGES[draft.subcategory] || []).slice();
+      if (currentStep === 0) {
+        sources = draft.category === 'panties'
+          ? (PANTY_TYPE_IMAGES[draft.subcategory] || []).slice()
+          : (BRQ_CATEGORY_IMAGES[draft.category] || []).slice();
       }
       if (!sources.length) sources = [(step && step.image) || BRQ_WIZARD_FALLBACK_IMAGE];
       if (sources.indexOf(BRQ_WIZARD_FALLBACK_IMAGE) === -1) sources.push(BRQ_WIZARD_FALLBACK_IMAGE);
