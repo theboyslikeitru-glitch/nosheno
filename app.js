@@ -6318,11 +6318,11 @@
     { tag: 'Вознаграждение', title: 'Вознаграждение продавцу', text: 'Предложите вознаграждение и решите, кто оплатит доставку.', noMedia: true },
     { tag: 'Проверка', title: 'Всё верно?', text: 'Проверьте запрос перед отправкой продавцам.', noMedia: true }
   ];
-  var PANTY_TYPE_IMAGE_BASENAMES = {
-    'Слипы': 'slipy',
-    'Бразильяна': 'brazilyana',
-    'Стринги': 'stringi',
-    'Танга': 'tanga'
+  var PANTY_TYPE_IMAGES = {
+    'Слипы': ['assets/panties/Слипы.png', 'assets/panties/slipy.jpg'],
+    'Бразильяна': ['assets/panties/Бразильяна.png', 'assets/panties/brazilyana.jpg'],
+    'Стринги': ['assets/panties/Стринги.png', 'assets/panties/stringi.jpg'],
+    'Танга': ['assets/panties/Танга.png', 'assets/panties/tanga.jpg']
   };
   var BRQ_WIZARD_FALLBACK_IMAGE = 'assets/products/pink1.jpg';
 
@@ -7086,18 +7086,34 @@
       return isFootCategory() ? draft.footSize : draft.size;
     }
 
-    function stepMediaSrc(step) {
+    function stepMediaCandidates(step) {
+      var sources = [];
       if (currentStep === 0 && draft.category === 'panties') {
-        var base = PANTY_TYPE_IMAGE_BASENAMES[draft.subcategory];
-        if (base) return 'assets/panties/' + base + '.jpg';
+        sources = (PANTY_TYPE_IMAGES[draft.subcategory] || []).slice();
       }
-      return (step && step.image) || BRQ_WIZARD_FALLBACK_IMAGE;
+      if (!sources.length) sources = [(step && step.image) || BRQ_WIZARD_FALLBACK_IMAGE];
+      if (sources.indexOf(BRQ_WIZARD_FALLBACK_IMAGE) === -1) sources.push(BRQ_WIZARD_FALLBACK_IMAGE);
+      return sources;
+    }
+
+    function stepMediaSrc(step) {
+      return stepMediaCandidates(step)[0];
     }
 
     function bindStepMediaFallback() {
       var img = document.querySelector('#brqWizard .brq-step-media img');
       if (!img) return;
-      img.onerror = function () { this.onerror = null; this.src = BRQ_WIZARD_FALLBACK_IMAGE; };
+      img.onerror = function () {
+        var sources = stepMediaCandidates(BRQ_WIZARD_STEPS[currentStep]);
+        var index = sources.indexOf(this.getAttribute('src'));
+        var next = index === -1 ? sources[1] : sources[index + 1];
+        if (next) {
+          this.src = next;
+        } else {
+          this.onerror = null;
+          this.src = BRQ_WIZARD_FALLBACK_IMAGE;
+        }
+      };
     }
 
     function refreshStepMedia() {
@@ -7114,7 +7130,7 @@
       var hasMedia = !step.noMedia && mediaSrc;
       return '<div class="brq-step' + (hasMedia ? '' : ' brq-step--no-media') + '">' +
         (hasMedia ? '<aside class="brq-step-media">' +
-          '<img src="' + esc(mediaSrc) + '" alt="" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'assets/products/pink1.jpg\'">' +
+          '<img src="' + esc(mediaSrc) + '" alt="" loading="eager" decoding="async">' +
           '<div class="brq-step-media-shade"></div>' +
           '<div class="brq-step-media-copy"><span>Шаг ' + (currentStep + 1) + ' из ' + BRQ_WIZARD_STEPS.length + '</span><strong>' + esc(step.tag) + '</strong></div>' +
         '</aside>' : '') +
