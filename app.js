@@ -4314,6 +4314,8 @@
       updateProductTotals(false);
     }
 
+    if (route.name === 'journal') bindJournalCoverFallback();
+
     if (route.name === 'messages') {
       if (chatReplyTo && (!route.id || chatReplyTo.chatId !== route.id)) chatReplyTo = null;
       var chat = route.id ? chatById(route.id) : null;
@@ -4998,7 +5000,7 @@
     {
       slug: 'personal-preferences', theme: 'preferences', title: 'Это нормально — интересоваться ношеными вещами?',
       excerpt: 'Короткий ответ: да, если это остаётся личным выбором взрослых людей и не нарушает чужих границ.',
-      read: '4 мин', image: 'assets/journal/fabric-blush.jpg',
+      read: '4 мин', image: 'assets/Ношено.jpg', imageFallbacks: ['assets/Ношено.png', 'assets/Ношено.webp', 'assets/Ношено.jpeg'],
       body: [
         { type: 'p', text: 'Если вам интересны ношеные вещи, это не делает вас странным, больным или «неправильным». Взрослые люди устроены по-разному: одним важен вид ткани, другим — запах, третьим — ощущение близости или приватности. У каждого может быть своя причина, и она не обязана совпадать с чужой.' },
         { type: 'h', text: 'Возможные причины — не универсальный список' },
@@ -5013,7 +5015,7 @@
     {
       slug: 'texture-and-story', theme: 'preferences', title: 'Фактура, запах и личная история',
       excerpt: 'Вещь может быть интересна не только внешне. Иногда важны материал, следы носки и ощущение личной истории.',
-      read: '3 мин', image: 'assets/journal/fabric-plum.jpg',
+      read: '3 мин', image: 'assets/Фактура.jpg',
       body: [
         { type: 'p', text: 'В разговорах о ношеных вещах часто остаётся только одна тема — запах. Но впечатление складывается из многого: как ткань лежит на теле, насколько она мягкая, что осталось от прежней носки, как вещь упакована и что о ней честно рассказал продавец.' },
         { type: 'p', text: 'Кому-то важен именно натуральный аромат. Кому-то — нейтральный, без парфюма. Кому-то — только фактура и посадка. Это разные предпочтения, и ни одно из них не делает человека лучше или хуже.' },
@@ -5025,7 +5027,7 @@
     {
       slug: 'consent-and-boundaries', theme: 'boundaries', title: 'Согласие начинается с разговора',
       excerpt: 'Как обсуждать желания, задавать вопросы и слышать «нет» — без давления и лишних подробностей.',
-      read: '4 мин', image: 'assets/journal/fabric-plum.jpg',
+      read: '4 мин', image: 'assets/Чат.png',
       body: [
         { type: 'p', text: 'Согласие — это не один формальный вопрос в начале. Это возможность каждого взрослого участника понимать, что происходит, и в любой момент изменить решение. В покупке вещи тоже есть границы: что человек готов рассказать, что готов отправить и на что не согласен.' },
         { type: 'h', text: 'Что помогает разговору' },
@@ -5037,7 +5039,7 @@
     {
       slug: 'privacy-as-respect', theme: 'boundaries', title: 'Приватность — часть уважения',
       excerpt: 'Почему на площадке нет телефонов и точных адресов — и как это защищает обе стороны.',
-      read: '3 мин', image: 'assets/journal/fabric-hero.jpg',
+      read: '3 мин', image: 'assets/Приватность.png',
       body: [
         { type: 'p', text: 'Приватность нужна не для того, чтобы что-то скрыть. Она даёт человеку возможность выбирать, что о нём знают другие. На НОШЕНО покупатель показывает продавцу город и параметры запроса, но не домашний адрес, телефон или почту.' },
         { type: 'p', text: 'Это защищает обе стороны. Покупатель не рискует получить нежелательные сообщения за пределами площадки. Продавец не берёт на себя лишнюю ответственность за чужие контакты. Общение остаётся в одном месте, где видны условия и история.' },
@@ -5049,7 +5051,7 @@
     {
       slug: 'how-price-works', theme: 'delivery', title: 'Из чего складывается цена',
       excerpt: 'Товар, доставка и итог — три разные строки. Их полезно видеть до принятия предложения.',
-      read: '3 мин', image: 'assets/journal/fabric-blush.jpg',
+      read: '3 мин', image: 'assets/Рубль.png',
       body: [
         { type: 'p', text: 'В предложении продавца есть три понятные суммы: цена товара, стоимость доставки и итог. Цена товара берётся из опубликованного лота и не меняется в момент предложения. Стоимость доставки продавец рассчитывает по службе и пункту выдачи. Итог — это сумма двух строк.' },
         { type: 'p', text: 'Пока покупатель не принял предложение, ничего не закреплено. После принятия цена товара и доставки фиксируется, другие предложения по запросу закрываются, а лот резервируется. Так покупатель видит, за что платит, а продавец — что именно откладывает.' },
@@ -5061,7 +5063,7 @@
     {
       slug: 'delivery-without-surprises', theme: 'delivery', title: 'Доставка без сюрпризов',
       excerpt: 'Как выбрать службу, что уточнить у продавца и почему анонимная упаковка — нормальная часть сервиса.',
-      read: '3 мин', image: 'assets/journal/fabric-hero.jpg',
+      read: '3 мин', image: 'assets/Доставка.png',
       body: [
         { type: 'p', text: 'Доставка начинается не с трек-номера, а с вопроса: какой способ действительно доступен. У продавца могут быть подключены СДЭК, Ozon, 5Post, Яндекс Доставка или Почта России. Если служба не указана, лучше уточнить её до принятия предложения.' },
         { type: 'p', text: 'Пункт выдачи удобнее выбирать рядом с работой или домом, но не указывать домашний адрес в публичном запросе. Для получения обычно достаточно города и выбранного пункта. Анонимная упаковка без описания содержимого — обычная практика, а не признак чего-то подозрительного.' },
@@ -5080,11 +5082,38 @@
     return JOURNAL_THEMES.filter(function (t) { return t.id === id; })[0] || JOURNAL_THEMES[0];
   }
 
+  var JOURNAL_COVER_FALLBACK = 'assets/journal/fabric-blush.jpg';
+
+  function journalCoverSources(article) {
+    if (!article) return [JOURNAL_COVER_FALLBACK];
+    var sources = [article.image].concat(article.imageFallbacks || []).filter(Boolean);
+    if (sources.indexOf(JOURNAL_COVER_FALLBACK) === -1) sources.push(JOURNAL_COVER_FALLBACK);
+    return sources;
+  }
+
+  function journalCoverImgHtml(article, attrs) {
+    return '<img src="' + esc(journalCoverSources(article)[0]) + '" data-journal-cover="' + esc(article.slug) + '"' + (attrs ? ' ' + attrs : '') + '>';
+  }
+
+  function bindJournalCoverFallback() {
+    Array.prototype.forEach.call(document.querySelectorAll('img[data-journal-cover]'), function (img) {
+      var article = journalArticleBySlug(img.getAttribute('data-journal-cover'));
+      if (!article) return;
+      img.onerror = function () {
+        var sources = journalCoverSources(article);
+        var index = sources.indexOf(this.getAttribute('src'));
+        var next = index === -1 ? sources[1] : sources[index + 1];
+        if (next) this.src = next;
+        else this.onerror = null;
+      };
+    });
+  }
+
   function journalArticleCardHtml(article, featured) {
     if (!article) return '';
     var theme = journalThemeById(article.theme);
     return '<a class="journal-card' + (featured ? ' is-featured' : '') + '" href="#/journal/' + encodeURIComponent(article.slug) + '">' +
-      '<span class="journal-card-media"><img src="' + esc(article.image) + '" alt="" loading="lazy"><span class="journal-card-theme">' + esc(theme.title) + '</span></span>' +
+      '<span class="journal-card-media">' + journalCoverImgHtml(article, 'alt="" loading="lazy"') + '<span class="journal-card-theme">' + esc(theme.title) + '</span></span>' +
       '<span class="journal-card-body"><span class="journal-card-meta">' + icon('clock', 11) + esc(article.read) + '</span><strong>' + esc(article.title) + '</strong><span class="journal-card-excerpt">' + esc(article.excerpt) + '</span><span class="journal-card-more">Читать ' + icon('arrowRight', 12) + '</span></span>' +
     '</a>';
   }
@@ -5110,7 +5139,6 @@
     return '<div class="journal-page">' +
       '<section class="journal-hero">' +
         '<div class="journal-hero-copy"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><h1>Журнал НОШЕНО</h1><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p><a class="journal-hero-link" href="#/journal/' + encodeURIComponent(featured.slug) + '">' + icon('arrowRight', 14) + 'Начать с главного текста</a></div>' +
-        '<div class="journal-hero-media"><img src="assets/journal/fabric-hero.jpg" alt="Ткань винного оттенка при мягком боковом свете"><span class="journal-hero-caption">Фактура, свет, личный выбор</span></div>' +
       '</section>' +
       '<section class="journal-feature">' + journalArticleCardHtml(featured, true) + '</section>' +
       '<div class="journal-themes">' + sections + '</div>' +
@@ -5128,7 +5156,7 @@
     return '<article class="journal-article">' +
       '<div class="journal-article-crumbs"><a href="#/journal">Журнал</a><span>' + icon('chevronRight', 11) + '</span><span>' + esc(theme.title) + '</span></div>' +
       '<header class="journal-article-head"><span class="journal-eyebrow">' + esc(theme.title) + ' · ' + esc(article.read) + '</span><h1>' + esc(article.title) + '</h1><p>' + esc(article.excerpt) + '</p></header>' +
-      '<figure class="journal-article-media"><img src="' + esc(article.image) + '" alt=""><figcaption>НОШЕНО · редакционная фотография фактуры</figcaption></figure>' +
+      '<figure class="journal-article-media">' + journalCoverImgHtml(article, 'alt=""') + '<figcaption>НОШЕНО · иллюстрация к материалу</figcaption></figure>' +
       '<div class="journal-article-body">' + journalBodyHtml(article) + '</div>' +
       '<div class="journal-article-foot"><a class="btn btn-secondary" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
       (others.length ? '<section class="journal-more"><h2>Ещё в журнале</h2><div class="journal-grid">' + others.map(function (a) { return journalArticleCardHtml(a); }).join('') + '</div></section>' : '') +
