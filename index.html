@@ -50,7 +50,7 @@
       var auth = saved && saved.v === 1 && saved.auth ? saved.auth : null;
       var authed = saved && saved.v === 1 ? (saved.auth ? !!saved.auth.authenticated : true) : false;
       var routeName = (location.hash || '').replace(/^#\/?/, '').split('/')[0] || 'catalog';
-      var guarded = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
+      var guarded = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
       var pendingKey = !!(auth && auth.pendingKey);
       var ephemeralEnded = !!(auth && auth.ephemeral && auth.authenticated);
       if (pendingKey || ephemeralEnded || (!authed && guarded.indexOf(routeName) !== -1)) {
@@ -58,7 +58,7 @@
       }
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=43">
+  <link rel="stylesheet" href="styles.css?v=44">
 </head>
 <body>
   <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
@@ -101,6 +101,10 @@
         <a class="nav-link" data-nav="journal" href="#/journal">
           <span>Журнал</span>
         </a>
+        <a class="nav-link hidden" data-nav="requests" id="navRequests" href="#/requests">
+          <span id="navRequestsLabel">Запросы покупателей</span>
+          <span class="nav-badge hidden" id="navRequestsBadge">0</span>
+        </a>
         <a class="nav-link" data-nav="profile" href="#/profile">
           <span>Профиль</span>
         </a>
@@ -118,6 +122,16 @@
         <a class="header-sell" id="headerSellButton" href="#/catalog" data-action="open-publish" title="Разместить объявление">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>Разместить</span>
+        </a>
+
+        <button type="button" class="header-request hidden" id="headerRequestButton" data-action="open-buyer-request" title="Создать индивидуальный запрос" aria-label="Создать индивидуальный запрос">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12.6 21.4a2 2 0 0 1-2.8 0L3.6 15.2a2 2 0 0 1-.6-1.4V4.5A1.5 1.5 0 0 1 4.5 3h9.3a2 2 0 0 1 1.4.6l5.4 5.4a2 2 0 0 1 0 2.8Z"/><circle cx="8" cy="8" r="1.4"/><path d="M12 11v6M9 14h6"/></svg>
+          <span class="header-request-label">Запрос</span>
+        </button>
+
+        <a class="header-request header-seller-requests hidden" id="headerSellerRequests" href="#/requests" data-action="open-seller-requests" title="Запросы покупателей" aria-label="Запросы покупателей">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+          <span class="header-request-label">Запросы</span>
         </a>
 
         <button type="button" class="cart-button" id="cartButton" aria-label="Корзина" title="Корзина">
@@ -204,6 +218,6 @@
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
   <script src="access-blocks.js?v=1"></script>
-  <script src="app.js?v=43"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

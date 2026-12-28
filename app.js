@@ -591,6 +591,7 @@
     unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
     share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/>',
+    link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.4.3l2.4-2.4a4.5 4.5 0 0 0-6.4-6.4L11 6.4"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.3l-2.4 2.4a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4"/>',
     flag: '<path d="M5 21V3"/><path d="M5 4h11l-2.2 4L16 12H5"/>',
     more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
     play: '<path d="M7 4.5 19 12 7 19.5V4.5Z"/>',
@@ -1447,10 +1448,7 @@
         view: 'grid',
         page: 1,
         filters: { wear: 'all', categories: [], scents: [], priceMin: '', priceMax: '' },
-        depositNetwork: 'TRC20',
-        withdrawNetwork: 'TRC20',
         orderFilter: 'all',
-        txFilter: 'all',
         chatQuery: '',
         scentFilterOpen: true,
         auctionNew: false,
@@ -2299,7 +2297,7 @@
       name = 'how-orders-work';
       try { history.replaceState(null, '', '#/how-orders-work'); } catch (e) {}
     }
-    var known = ['catalog', 'product', 'favorites', 'messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -2348,6 +2346,7 @@
     if (name === 'auctions' || name === 'auction') return 'auctions';
     if (name === 'favorites') return 'favorites';
     if (name === 'messages') return 'messages';
+    if (name === 'requests') return 'requests';
     return 'profile';
   }
 
@@ -2361,6 +2360,31 @@
     });
 
     var authed = isAuthenticated();
+    var sellerMode = authed && currentUserIsSeller();
+    var requestsNav = $('#navRequests');
+    if (requestsNav) {
+      requestsNav.classList.toggle('hidden', !authed);
+      if (authed) {
+        var requestsLabel = $('#navRequestsLabel');
+        if (requestsLabel) requestsLabel.textContent = sellerMode ? 'Запросы покупателей' : 'Мои запросы';
+        requestsNav.setAttribute('data-action', sellerMode ? 'open-seller-requests' : 'open-buyer-requests');
+        requestsNav.setAttribute('aria-label', sellerMode ? 'Запросы покупателей' : 'Мои запросы');
+        var publishedRequests = (state.buyerRequests || []).filter(function (r) {
+          return r && r.buyerId !== 'me' && ['published', 'offers'].indexOf(r.status) !== -1;
+        }).length;
+        var requestsBadge = $('#navRequestsBadge');
+        if (requestsBadge) {
+          var requestsCount = sellerMode ? publishedRequests : activeBuyerRequestCount();
+          requestsBadge.textContent = requestsCount;
+          requestsBadge.classList.toggle('hidden', requestsCount === 0);
+          requestsBadge.classList.toggle('is-on', requestsCount > 0);
+        }
+      }
+    }
+    var headerRequest = $('#headerRequestButton');
+    if (headerRequest) headerRequest.classList.toggle('hidden', !authed || sellerMode);
+    var headerSellerRequests = $('#headerSellerRequests');
+    if (headerSellerRequests) headerSellerRequests.classList.toggle('hidden', !authed || !sellerMode);
     var loginBtn = $('#headerLoginButton');
     if (loginBtn) loginBtn.classList.toggle('hidden', authed);
     var avatarBtn = $('#avatarButton');
@@ -2518,7 +2542,7 @@
     return !!(state.auth && state.auth.authenticated);
   }
 
-  var AUTH_ROUTE_GUARDS = ['messages', 'wallet', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
+  var AUTH_ROUTE_GUARDS = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
   var AUTH_GATE_COPY = {
     checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
     delivery: 'Войдите, чтобы отправить продавцу запрос на расчёт доставки.',
@@ -2542,7 +2566,7 @@
     authUi.open = true;
     authUi.started = true;
     authUi.mode = state.auth.hasAccount ? 'login' : 'signup';
-    authUi.loginFormOpen = authUi.mode === 'login';
+    authUi.loginFormOpen = false;
     authUi.step = 'form';
     authUi.signupStep = 'form';
     authUi.error = '';
@@ -3022,7 +3046,7 @@
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
         '<h1>Приватный маркетплейс<br>с <em>оплатой через НОШЕНО</em></h1>' +
         '<div class="auth-benefits">' +
-          '<div class="auth-benefit">' + icon('checkCircle', 17) + '<span>Безопасная сделка<br><b>в USDT</b></span></div>' +
+          '<div class="auth-benefit">' + icon('checkCircle', 17) + '<span>Оплата рублями<br><b>или USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
           '<div class="auth-benefit">' + icon('truck', 17) + '<span>Доставка<br><b>по всей России</b></span></div>' +
         '</div>' +
@@ -4142,6 +4166,10 @@
     document.body.classList.remove('age-gate-mode', 'age-gate-blocked');
 
     var route = parseRoute();
+    if (/^#\/wallet(?:\/|$)/.test(location.hash || '')) {
+      try { history.replaceState(null, '', '#/catalog'); } catch (e) { location.hash = '#/catalog'; }
+      route = parseRoute();
+    }
     currentRoute = route;
     syncRobotsMeta(route.name);
     setPage(route.name);
@@ -4213,7 +4241,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? 'Запросы покупателей — NOSHENO' : 'NOSHENO — приватный P2P-маркетплейс';
+    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : 'NOSHENO — приватный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -4229,7 +4257,6 @@
       case 'product': html = renderProductPage(route.id); break;
       case 'favorites': html = renderFavoritesPage(); break;
       case 'messages': html = renderMessagesPage(route.id); break;
-      case 'wallet': html = renderWalletPage(); break;
       case 'orders': html = renderOrdersPage(); break;
       case 'order': html = renderOrderPage(route.id); break;
       case 'disputes': html = renderDisputesPage(); break;
@@ -4369,9 +4396,6 @@
         '<nav class="account-nav">' +
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
-          '<a class="account-link ' + (active === 'requests' ? 'active' : '') + '" href="#/requests" data-action="open-buyer-requests">' + icon('tag', 18) + '<span>Мои запросы</span><span class="link-count ' + (activeBuyerRequestCount() ? '' : 'hidden') + '">' + activeBuyerRequestCount() + '</span></a>' +
-          (currentUserIsSeller() ? '<a class="account-link ' + (active === 'requests-seller' ? 'active' : '') + '" href="#/requests" data-action="open-seller-requests">' + icon('users', 18) + '<span>Запросы покупателей</span></a>' : '') +
-          '<a class="account-link ' + (active === 'wallet' ? 'active' : '') + '" href="#/wallet">' + icon('wallet', 18) + '<span>Кошелёк</span></a>' +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
           '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Поддержка</span></a>' +
         '</nav>' +
@@ -5293,7 +5317,6 @@
 
     return '' +
       (isHomeView ? homeEditorialHtml() : '') +
-      buyerRequestEntryHtml() +
       '<div class="catalog-layout">' +
         '<div class="filter-backdrop" data-action="close-filters"></div>' +
         filterSidebar(total) +
@@ -5329,6 +5352,7 @@
             : '') +
         '</section>' +
       '</div>' +
+      buyerRequestEntryHtml() +
       (isHomeView ? homeJournalBlockHtml() : '');
   }
 
@@ -5509,21 +5533,55 @@
     var box = $('.gallery-main');
     if (!box || box.getAttribute('data-zoom-bound')) return;
     box.setAttribute('data-zoom-bound', '1');
-    var move = function (ev) {
-      if (ev.pointerType === 'touch') return;
+    var target = 1;
+    var resetTimer = 0;
+
+    function paint() {
+      box.style.setProperty('--zoom-scale', target.toFixed(3));
+      box.classList.toggle('is-zooming', target > 1.005);
+    }
+    function setOrigin(ev) {
       var r = box.getBoundingClientRect();
       if (!r.width || !r.height) return;
       var x = Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100));
       var y = Math.max(0, Math.min(100, ((ev.clientY - r.top) / r.height) * 100));
-      box.style.setProperty('--zoom-x', x + '%');
-      box.style.setProperty('--zoom-y', y + '%');
-      if (!box.classList.contains('is-zooming')) box.classList.add('is-zooming');
+      box.style.setProperty('--zoom-x', x.toFixed(2) + '%');
+      box.style.setProperty('--zoom-y', y.toFixed(2) + '%');
+    }
+    function resetZoom() {
+      target = 1;
+      paint();
+    }
+
+    box.__resetZoom = function () {
+      clearTimeout(resetTimer);
+      resetZoom();
     };
-    box.addEventListener('pointermove', move);
-    box.addEventListener('pointerenter', move);
-    box.addEventListener('pointerleave', function () {
-      box.classList.remove('is-zooming');
+
+    box.addEventListener('pointermove', function (ev) {
+      if (ev.pointerType === 'touch') return;
+      setOrigin(ev);
     });
+    box.addEventListener('pointerenter', function (ev) {
+      clearTimeout(resetTimer);
+      if (ev.pointerType !== 'touch') setOrigin(ev);
+    });
+    box.addEventListener('pointerleave', function () {
+      if (target <= 1.005) return;
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(resetZoom, 420);
+    });
+    box.addEventListener('wheel', function (ev) {
+      var video = $('#galleryMainVideo');
+      if (video && video.style.display !== 'none') return;
+      /* At normal size a downward wheel leaves the page scroll untouched. */
+      if (target <= 1.005 && ev.deltaY > 0 && !ev.ctrlKey) return;
+      ev.preventDefault();
+      setOrigin(ev);
+      var next = target * Math.exp(-ev.deltaY * 0.00115);
+      target = Math.max(1, Math.min(2.35, Math.round(next * 1000) / 1000));
+      paint();
+    }, { passive: false });
   }
 
   function animateNumber(el, from, to, render, duration) {
@@ -5615,6 +5673,8 @@
     var index = (i + mediaCount) % mediaCount;
     var videoSlide = !!videoSrc && index === images.length;
     galleryState.index = index;
+    var stage = $('.gallery-main');
+    if (stage && stage.__resetZoom) stage.__resetZoom();
     var main = $('#galleryMainImg');
     var video = $('#galleryMainVideo');
     if (video && !videoSlide) { try { video.pause(); } catch (e) {} }
@@ -6244,7 +6304,7 @@
   var BUYER_REQUEST_COMMISSION = 0.1;
   var BUYER_REQUEST_EXTRA_LABELS = {
     masturbation: 'Мастурбация',
-    urinate: 'Пописать'
+    urinate: 'Писание'
   };
   var BUYER_REQUEST_DELIVERY_PAYERS = {
     buyer: 'Доставку оплачивает покупатель',
@@ -6697,6 +6757,7 @@
   }
 
   function buyerRequestEntryHtml() {
+    if (!isAuthenticated() || currentUserIsSeller()) return '';
     return '<section class="request-entry" aria-labelledby="requestEntryTitle">' +
       '<div class="request-entry-orbit" aria-hidden="true"></div>' +
       '<div class="request-entry-icon">' + icon('search', 22) + '</div>' +
@@ -6936,13 +6997,11 @@
     if (id) {
       var req = buyerRequestById(id);
       if (!req || req.buyerId !== 'me') {
-        return '<div class="account-layout">' + accountSidebar('requests') + '<div class="account-main"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Запрос не найден</h2><p class="empty-text">Возможно, запрос закрыт или создан в другом аккаунте.</p><div class="empty-actions"><a class="btn btn-primary" href="#/requests">К моим запросам</a></div></div></div></div>';
+        return '<div class="requests-page"><div class="brq-main"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Запрос не найден</h2><p class="empty-text">Возможно, запрос закрыт или создан в другом аккаунте.</p><div class="empty-actions"><a class="btn btn-primary" href="#/requests">К моим запросам</a></div></div></div></div>';
       }
-      return '<div class="account-layout requests-layout">' + accountSidebar('requests') + '<div class="account-main brq-main">' + buyerRequestDetailHtml(req) + '</div></div>';
+      return '<div class="requests-page"><div class="brq-main">' + buyerRequestDetailHtml(req) + '</div></div>';
     }
-    return '<div class="account-layout requests-layout">' + accountSidebar(buyerRequestsTab === 'seller' ? 'requests-seller' : 'requests') +
-      '<div class="account-main brq-main">' + buyerRequestsTabsHtml() + (buyerRequestsTab === 'seller' ? buyerRequestsSellerTabHtml() : buyerRequestsBuyerTabHtml()) + '</div>' +
-    '</div>';
+    return '<div class="requests-page"><div class="brq-main">' + buyerRequestsTabsHtml() + (buyerRequestsTab === 'seller' ? buyerRequestsSellerTabHtml() : buyerRequestsBuyerTabHtml()) + '</div></div>';
   }
 
   function buyerRequestCityList() {
@@ -7070,7 +7129,7 @@
       } else if (currentStep === 2) {
         var options = [
           { key: 'masturbation', title: 'Мастурбация', text: 'Разрешаю продавцу снимать или описывать этот сценарий.', icon: 'heart' },
-          { key: 'urinate', title: 'Пописать', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'sparkles' }
+          { key: 'urinate', title: 'Писание', text: 'Отметить, если этот сценарий допустим для заказа.', icon: 'sparkles' }
         ];
         body = '<div class="brq-option-list">' +
           options.map(function (option) {
@@ -9513,210 +9572,6 @@
   }
 
   /* ============================================================
-     Wallet
-     ============================================================ */
-
-  function transactionMeta(tx) {
-    var meta = { icon: 'download', cls: 'in', label: 'Операция' };
-    switch (tx.type) {
-      case 'deposit': meta = { icon: 'download', cls: 'in', label: 'Пополнение' }; break;
-      case 'withdraw': meta = { icon: 'upload', cls: 'out', label: 'Вывод' }; break;
-      case 'escrow_hold': meta = { icon: 'creditCard', cls: 'hold', label: 'Оплата заказа' }; break;
-      case 'escrow_release': meta = { icon: 'checkCircle', cls: 'hold', label: 'Заказ завершён' }; break;
-      case 'ppv': meta = { icon: 'image', cls: 'out', label: 'Покупка пруфа' }; break;
-      case 'purchase': meta = { icon: 'cart', cls: 'out', label: 'Покупка' }; break;
-    }
-    return meta;
-  }
-
-  function txStatusBadge(status) {
-    if (status === 'success') return '<span class="badge badge-green">Успешно</span>';
-    if (status === 'hold') return '<span class="badge badge-violet">В холде</span>';
-    if (status === 'processing') return '<span class="badge badge-gold">В обработке</span>';
-    return '<span class="badge badge-muted">' + esc(status || '—') + '</span>';
-  }
-
-  function renderWalletPage() {
-    var txFilter = state.ui.txFilter || 'all';
-    var txs = state.transactions.slice().sort(function (a, b) { return b.ts - a.ts; }).filter(function (tx) {
-      if (txFilter === 'all') return true;
-      if (txFilter === 'deposit') return tx.type === 'deposit';
-      if (txFilter === 'withdraw') return tx.type === 'withdraw';
-      if (txFilter === 'escrow') return tx.type === 'escrow_hold' || tx.type === 'escrow_release';
-      if (txFilter === 'purchase') return tx.type === 'ppv' || tx.type === 'purchase';
-      return true;
-    });
-
-    var rows = txs.map(function (tx) {
-      var meta = transactionMeta(tx);
-      var negative = tx.amount < 0;
-      var sign = negative ? '−' : '+';
-      return '<tr data-action="tx-detail" data-id="' + esc(tx.id) + '">' +
-        '<td class="tx-date">' + formatDate(tx.ts) + '</td>' +
-        '<td><div class="tx-type"><span class="tx-icon ' + meta.cls + '">' + icon(meta.icon, 12) + '</span>' + esc(tx.title) + '</div></td>' +
-        '<td class="tx-amount ' + (negative ? 'negative' : '') + '">' + sign + money(Math.abs(tx.amount)) + ' USDT</td>' +
-        '<td>' + txStatusBadge(tx.status) + '</td>' +
-        '<td class="tx-id">#' + esc(tx.id) + '</td>' +
-        '<td class="tx-open">' + icon('chevronRight', 13) + '</td>' +
-      '</tr>';
-    }).join('');
-
-    return '<div class="account-layout">' +
-      accountSidebar('wallet') +
-      '<div class="account-main">' +
-        '<div class="account-head"><div><h1>Кошелёк</h1><p class="page-subtitle">Баланс USDT, вывод средств и история операций.</p></div></div>' +
-
-        '<div class="wallet-top">' +
-          '<div class="wallet-card">' +
-            '<div class="wallet-card-icon">' + icon('wallet', 23) + '</div>' +
-            '<div class="wallet-card-main">' +
-              '<div class="wallet-card-label">Доступный баланс</div>' +
-              '<div class="wallet-card-value">' + money(state.balance) + ' <span class="cur">USDT</span></div>' +
-              '<div class="wallet-card-rub">≈ ' + rub(state.balance) + '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="wallet-card">' +
-            '<div class="wallet-card-icon locked">' + icon('lock', 23) + '</div>' +
-            '<div class="wallet-card-main">' +
-              '<div class="wallet-card-label">Сумма активных заказов</div>' +
-              '<div class="wallet-card-value">' + money(escrowTotal()) + ' <span class="cur">USDT</span></div>' +
-              '<div class="wallet-card-rub">≈ ' + rub(escrowTotal()) + '</div>' +
-            '</div>' +
-            '<div class="wallet-card-action wallet-card-actions"><button type="button" class="btn btn-outline-pink" data-action="open-withdraw">Вывести ' + icon('arrowRight', 12) + '</button><a class="btn btn-outline-pink" href="#/orders">Управление ' + icon('arrowRight', 12) + '</a></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div class="history-panel panel">' +
-          '<div class="history-head">' +
-            '<div class="history-title">' + icon('clock', 17) + 'История операций</div>' +
-            '<select class="history-filter" data-field="txFilter" aria-label="Фильтр операций">' +
-              '<option value="all" ' + (txFilter === 'all' ? 'selected' : '') + '>Все операции</option>' +
-              '<option value="withdraw" ' + (txFilter === 'withdraw' ? 'selected' : '') + '>Выводы</option>' +
-              '<option value="escrow" ' + (txFilter === 'escrow' ? 'selected' : '') + '>Заказы</option>' +
-              '<option value="purchase" ' + (txFilter === 'purchase' ? 'selected' : '') + '>Покупки</option>' +
-            '</select>' +
-          '</div>' +
-          '<div class="tx-table-wrap">' +
-            (txs.length ? '<table class="tx-table"><thead><tr><th>Дата и время</th><th>Тип</th><th>Сумма</th><th>Статус</th><th>ID транзакции</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' :
-              '<div class="empty-state compact" style="border:0;background:transparent;min-height:160px"><div class="empty-text" style="margin:0">Операций по этому фильтру пока нет</div></div>') +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }
-
-  function withdrawModal() {
-    var net = state.ui.withdrawNetwork === 'TON' ? 'TON' : 'TRC20';
-    var isTon = net === 'TON';
-    var addr = isTon ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
-    var html = '<div class="withdraw-sheet">' +
-      '<div class="withdraw-sheet-grab"><span></span></div>' +
-      '<div class="withdraw-sheet-head">' +
-        '<div class="withdraw-sheet-title">Вывод USDT <span class="withdraw-usdt-coin">₮</span></div>' +
-        '<button type="button" class="withdraw-sheet-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
-      '</div>' +
-      '<div class="withdraw-available-pill">Доступно: <b>' + money(state.balance) + ' USDT</b> · комиссия сети — по тарифам провайдера</div>' +
-      '<form data-form="withdraw" class="withdraw-sheet-form">' +
-        '<div class="withdraw-sheet-body">' +
-          '<div class="withdraw-sheet-label">Сеть вывода</div>' +
-          '<div class="withdraw-network-wrap">' +
-            '<button type="button" class="withdraw-network-row" data-action="withdraw-network-toggle" aria-expanded="false">' +
-              '<span class="withdraw-network-icon" id="withdrawNetworkIcon">' + icon(isTon ? 'ton' : 'globe', 18) + '</span>' +
-              '<span class="withdraw-network-copy"><b id="withdrawNetworkLabel">' + (isTon ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)') + '</b><small id="withdrawNetworkSub">' + (isTon ? '1–5 минут' : '1–5 минут · TRC-20') + '</small></span>' +
-              '<span class="withdraw-network-chevron">' + icon('chevronRight', 17) + '</span>' +
-            '</button>' +
-            '<div class="withdraw-network-options" id="withdrawNetworkOptions">' +
-              '<button type="button" class="withdraw-network-option' + (!isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TRC20"><span class="withdraw-network-icon">' + icon('globe', 16) + '</span><span><b>TRC-20 (Tron)</b><small>USDT в сети Tron</small></span>' + icon('check', 14) + '</button>' +
-              '<button type="button" class="withdraw-network-option' + (isTon ? ' is-active' : '') + '" data-action="withdraw-set-network" data-net="TON"><span class="withdraw-network-icon is-ton">' + icon('ton', 16) + '</span><span><b>TON (Telegram Wallet)</b><small>USDT в сети TON</small></span>' + icon('check', 14) + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<input type="hidden" name="network" value="' + net + '">' +
-          '<label class="withdraw-sheet-label" for="withdrawAddress">Адрес кошелька</label>' +
-          '<div class="withdraw-sheet-input">' +
-            '<input id="withdrawAddress" name="address" placeholder="' + addr + '" required autocomplete="off" spellcheck="false">' +
-            '<button type="button" class="withdraw-sheet-paste" data-action="withdraw-paste" aria-label="Вставить из буфера">' + icon('copy', 15) + '</button>' +
-          '</div>' +
-          '<label class="withdraw-sheet-label" for="withdrawAmount">Сумма</label>' +
-          '<div class="withdraw-sheet-amount">' +
-            '<input id="withdrawAmount" name="amount" type="number" step="0.01" min="1" max="' + money(state.balance) + '" placeholder="0.00" required>' +
-            '<span class="withdraw-sheet-unit">USDT</span>' +
-            '<button type="button" class="withdraw-sheet-max" data-action="withdraw-max">Макс</button>' +
-          '</div>' +
-          '<div class="withdraw-sheet-note">' + icon('clock', 14) + 'Вывод обрабатывается в течение 15 минут. Проверьте адрес и сеть.</div>' +
-          '<div class="modal-error" id="withdrawError"></div>' +
-        '</div>' +
-        '<div class="withdraw-sheet-foot">' +
-          '<button type="button" class="withdraw-sheet-cancel" data-action="close-modal">Отмена</button>' +
-          '<button type="submit" class="withdraw-sheet-submit">' + icon('upload', 15) + 'Вывести</button>' +
-        '</div>' +
-      '</form>' +
-    '</div>';
-    openModal(html, { className: 'withdraw-modal', noFocus: true });
-  }
-
-  function submitWithdraw(form) {
-    var amount = round2(Number(form.amount.value));
-    var address = String(form.address.value || '').trim();
-    var network = form.network.value;
-    var err = $('#withdrawError');
-    function fail(msg) {
-      if (err) { err.textContent = msg; err.classList.add('show'); }
-    }
-    if (!address || address.length < 12) return fail('Введите корректный адрес кошелька');
-    if (!amount || amount <= 0) return fail('Введите сумму больше нуля');
-    if (amount > state.balance) return fail('Недостаточно средств на балансе');
-    state.balance = round2(state.balance - amount);
-    var tx = addTransaction({ type: 'withdraw', title: 'Вывод (USDT)', amount: -amount, status: 'processing', network: network === 'TON' ? 'TON' : 'TRC-20' });
-    pushNotification({
-      type: 'withdraw',
-      title: 'Заявка на вывод принята',
-      text: 'Вывод ' + money(amount) + ' USDT · ' + (network === 'TON' ? 'TON' : 'TRC-20') + '. Заявка #' + tx.id + ' ожидает подтверждения провайдера.',
-      link: '#/wallet'
-    });
-    saveState();
-    updateHeader();
-    closeModal();
-    render();
-    toast('Заявка на вывод ' + money(amount) + ' USDT создана', 'success');
-    settleWithdrawAfterProvider(tx.id, amount);
-  }
-
-  /* A withdrawal is marked successful only by the provider callback, not by
-     the submit button. The delay below stands in for that callback. */
-  function settleWithdrawAfterProvider(txId, amount) {
-    setTimeout(function () {
-      var tx = (state.transactions || []).filter(function (t) { return t && t.id === txId; })[0];
-      if (!tx || tx.status !== 'processing') return;
-      tx.status = 'success';
-      pushNotification({
-        type: 'withdraw',
-        title: 'Выплата выполнена',
-        text: 'Провайдер подтвердил выплату ' + money(amount) + ' USDT. Заявка #' + tx.id + '.',
-        link: '#/wallet'
-      });
-      saveState();
-      updateHeader();
-      if (currentRoute.name === 'wallet') render();
-    }, 6000);
-  }
-
-  function txDetailModal(txId) {
-    var tx = state.transactions.filter(function (t) { return t.id === txId; })[0];
-    if (!tx) return;
-    var meta = transactionMeta(tx);
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Транзакция #' + esc(tx.id) + '</div><div class="modal-sub">' + esc(tx.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body">' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon(meta.icon, 16) + '</span><div class="receipt-text">Тип операции<span>' + esc(tx.title) + '</span></div><span class="receipt-value">' + (tx.amount < 0 ? '−' : '+') + money(Math.abs(tx.amount)) + ' USDT</span></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Дата и время<span>' + formatDate(tx.ts) + '</span></div>' + txStatusBadge(tx.status) + '</div>' +
-        (tx.network ? '<div class="receipt-row"><span class="receipt-icon">' + icon('globe', 16) + '</span><div class="receipt-text">Сеть<span>' + esc(tx.network) + '</span></div></div>' : '') +
-        (tx.ref ? '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Связанный заказ<span>' + esc(tx.ref) + '</span></div></div>' : '') +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('key', 16) + '</span><div class="receipt-text">ID транзакции<span>Сохраните для поддержки</span></div><button type="button" class="copy-btn" data-action="copy-tx" data-id="' + esc(tx.id) + '">' + icon('copy', 11) + 'Копировать</button></div>' +
-      '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="#/support" data-action="close-modal">Поддержка</a></div>';
-    openModal(html);
-  }
-
-  /* ============================================================
      Disputes
      ============================================================ */
 
@@ -10111,6 +9966,7 @@
   function renderSettingsPage() {
     var s = state.settings;
     var isLight = (s.theme || 'dark') === 'light';
+    var isSeller = currentUserIsSeller();
     return '<div class="settings-page">' +
       '<div class="settings-page-head"><h1>Настройки</h1><p class="page-subtitle">Профиль, приватность и уведомления</p></div>' +
       '<div class="account-layout settings-account-layout">' +
@@ -10144,7 +10000,7 @@
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('bell', 16) + 'Уведомления</div>' +
             '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Сообщения в чатах</div><div class="setting-row-sub">Push-уведомления о новых сообщениях продавцов</div></div><label class="switch"><input type="checkbox" name="notifyMessages" ' + (s.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
-            '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Статусы заказов</div><div class="setting-row-sub">Отправка, прибытие в постамат, таймер подтверждения</div></div><label class="switch"><input type="checkbox" name="notifyOrders" ' + (s.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></label></div>' +
+            (isSeller ? '<div class="setting-row"><div class="setting-row-text"><div class="setting-row-title">Статусы заказов</div><div class="setting-row-sub">Отправка, прибытие в постамат, таймер подтверждения</div></div><label class="switch"><input type="checkbox" name="notifyOrders" ' + (s.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></label></div>' : '') +
           '</div>' +
           '<div class="settings-group">' +
             '<div class="settings-group-title">' + icon('lock', 16) + 'Приватность и безопасность</div>' +
@@ -10448,13 +10304,17 @@
     var lot = getLotById(lotId);
     if (!lot) return;
     var url = 'https://nosheno.market/#/product/' + encodeURIComponent(lot.id);
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Поделиться товаром</div><div class="modal-sub">' + esc(lot.title) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body">' +
-        '<div class="address-row" style="margin-top:0"><code title="' + esc(url) + '">' + esc(url) + '</code><button type="button" class="copy-btn" data-action="copy-link" data-link="' + esc(url) + '">' + icon('copy', 11) + 'Копировать</button></div>' +
-        '<div class="deposit-note" style="margin-top:12px">' + icon('lock', 12) + 'Ссылка ведёт на защищённую страницу товара NOSHENO · 18 лет</div>' +
+    var html = '<div class="share-modal-body">' +
+      '<button type="button" class="share-modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 19) + '</button>' +
+      '<div class="share-modal-head">' +
+        '<span class="share-modal-icon">' + icon('link', 28) + '</span>' +
+        '<div class="share-modal-heading"><h2>Поделиться товаром</h2><p>' + esc(lot.title) + '</p></div>' +
       '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(lot.title) + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 14) + 'В Telegram</a></div>';
-    openModal(html);
+      '<div class="share-modal-link"><code title="' + esc(url) + '">' + esc(url) + '</code><button type="button" class="share-modal-copy" data-action="copy-link" data-link="' + esc(url) + '">' + icon('copy', 16) + '<span>Копировать</span></button></div>' +
+      '<div class="share-modal-note">' + icon('shieldCheck', 16) + '<span>Ссылка ведёт на защищённую страницу товара NOSHENO · 18 лет</span></div>' +
+      '<div class="share-modal-foot"><button type="button" class="share-modal-close-btn" data-action="close-modal">Закрыть</button><a class="share-modal-telegram" href="https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(lot.title) + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 17) + '<span>В Telegram</span></a></div>' +
+    '</div>';
+    openModal(html, { className: 'share-modal', noFocus: true });
   }
 
   function productMenuModal(lotId) {
@@ -10486,8 +10346,8 @@
   }
 
   function resetDataModal() {
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Сбросить данные?</div><div class="modal-sub">Это удалит заказы, чаты, объявления и историю кошелька.</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="warning-box" style="margin:0">' + icon('alert', 15) + 'Действие необратимо. Баланс вернётся к демо-значению 45 USDT, а витрина снова станет пустой.</div></div>' +
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Сбросить данные?</div><div class="modal-sub">Это удалит заказы, чаты и объявления.</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="warning-box" style="margin:0">' + icon('alert', 15) + 'Действие необратимо. Витрина снова станет пустой.</div></div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-danger-outline" data-action="confirm-reset">Сбросить всё</button></div>';
     openModal(html);
   }
@@ -12961,10 +12821,10 @@
         '<div class="profile-settings-group">' + profileSettingsLabel('idCard', 'ID пользователя') +
           '<div class="profile-input-shell"><input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><button type="button" class="profile-input-copy" data-action="profile-copy-id" aria-label="Скопировать ID">' + icon('copy', 18) + '</button></div><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
-        '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/160</span>') +
+        (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/160</span>') +
           '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
           '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
-        '</div>' +
+        '</div>' : '') +
       '</div>' +
       (isSeller ? '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
         '<div class="profile-settings-group delivery-settings-group">' +
@@ -12988,13 +12848,13 @@
         '</div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('bell', 'Уведомления') +
           '<label class="profile-settings-toggle"><span>Сообщения в чатах</span><span class="switch"><input type="checkbox" name="notifyMessages" ' + (state.settings.notifyMessages ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
-          '<label class="profile-settings-toggle"><span>Статусы заказов</span><span class="switch"><input type="checkbox" name="notifyOrders" ' + (state.settings.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></span></label>' +
+          (isSeller ? '<label class="profile-settings-toggle"><span>Статусы заказов</span><span class="switch"><input type="checkbox" name="notifyOrders" ' + (state.settings.notifyOrders ? 'checked' : '') + '><span class="switch-track"></span></span></label>' : '') +
         '</div>' +
       '</div>';
   }
 
   function profileSettingsHtml() {
-    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">' + (currentUserIsSeller() ? 'Баннер, описание, способы доставки и безопасность' : 'Баннер, описание и безопасность') + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
+    return '<div class="modal-head profile-settings-head"><div class="modal-head-text"><div class="modal-title">Настройки профиля</div><div class="modal-sub">' + (currentUserIsSeller() ? 'Баннер, описание, способы доставки и безопасность' : 'Баннер и безопасность') + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button></div>' +
       '<form class="profile-settings-form" data-form="profile-settings" novalidate>' + profileSettingsTabHtml() +
       '<div class="profile-settings-body">' + profileSettingsPanelsHtml() + '<div class="profile-settings-error" id="profileSettingsError"></div>' +
       '</div>' +
@@ -13057,7 +12917,7 @@
     state.user.nickname = nickname;
     state.user.userId = userId;
     if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
-    state.user.bio = bio;
+    if (currentUserIsSeller()) state.user.bio = bio;
     if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
     if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
     if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
@@ -13226,7 +13086,7 @@
         authUi.ageOk = false;
         authUi.emailSent = false;
         authUi.openEmail = false;
-        authUi.loginFormOpen = authUi.mode === 'login';
+        authUi.loginFormOpen = false;
         authUi.values = {};
         renderAuthNow();
         break;
@@ -13768,83 +13628,8 @@
       case 'copy-order':
         copyText('#' + id, 'Номер заказа скопирован');
         break;
-      case 'copy-tx':
-        copyText('#' + id, 'ID транзакции скопирован');
-        break;
       case 'copy-link':
         copyText(el.getAttribute('data-link'), 'Ссылка скопирована');
-        break;
-      case 'open-withdraw':
-        if (guardAuth({ href: '#/wallet' }, AUTH_GATE_COPY.account)) break;
-        withdrawModal();
-        break;
-      case 'withdraw-network-toggle': {
-        var netWrap = el.closest('.withdraw-network-wrap');
-        var netOpts = $('#withdrawNetworkOptions');
-        var openNet = netWrap ? netWrap.classList.toggle('is-open') : false;
-        if (netOpts) netOpts.classList.toggle('is-open', openNet);
-        el.setAttribute('aria-expanded', openNet ? 'true' : 'false');
-        break;
-      }
-      case 'withdraw-set-network': {
-        var chosenNet = el.getAttribute('data-net') === 'TON' ? 'TON' : 'TRC20';
-        state.ui.withdrawNetwork = chosenNet;
-        saveState();
-        var hiddenNet = document.querySelector('form[data-form="withdraw"] input[name="network"]');
-        if (hiddenNet) hiddenNet.value = chosenNet;
-        var netLabel = $('#withdrawNetworkLabel');
-        var netSub = $('#withdrawNetworkSub');
-        var netIcon = $('#withdrawNetworkIcon');
-        if (netLabel) netLabel.textContent = chosenNet === 'TON' ? 'TON (Telegram Wallet)' : 'TRC-20 (Tron)';
-        if (netSub) netSub.textContent = chosenNet === 'TON' ? '1–5 минут' : '1–5 минут · TRC-20';
-        if (netIcon) { netIcon.innerHTML = icon(chosenNet === 'TON' ? 'ton' : 'globe', 18); netIcon.classList.toggle('is-ton', chosenNet === 'TON'); }
-        var addrField = $('#withdrawAddress');
-        if (addrField) {
-          addrField.value = '';
-          addrField.placeholder = chosenNet === 'TON' ? 'UQ… или TQ…' : 'Вставьте адрес USDT-кошелька';
-        }
-        $$('.withdraw-network-option').forEach(function (btn) {
-          btn.classList.toggle('is-active', btn.getAttribute('data-net') === chosenNet);
-        });
-        var netWrap2 = el.closest('.withdraw-network-wrap');
-        if (netWrap2) netWrap2.classList.remove('is-open');
-        var opts = $('#withdrawNetworkOptions');
-        if (opts) opts.classList.remove('is-open');
-        var toggle = $('[data-action="withdraw-network-toggle"]');
-        if (toggle) toggle.setAttribute('aria-expanded', 'false');
-        break;
-      }
-      case 'withdraw-max': {
-        var amountInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
-        if (amountInput) {
-          amountInput.value = money(state.balance);
-          amountInput.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        break;
-      }
-      case 'withdraw-percent': {
-        var pctInput = document.querySelector('form[data-form="withdraw"] input[name="amount"]');
-        if (pctInput) {
-          pctInput.value = money(round2(state.balance * Number(el.getAttribute('data-pct') || 0) / 100));
-          pctInput.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        break;
-      }
-      case 'withdraw-paste': {
-        var addrInput = document.querySelector('form[data-form="withdraw"] input[name="address"]');
-        if (!addrInput) break;
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          navigator.clipboard.readText().then(function (txt) {
-            if (txt) { addrInput.value = txt.trim(); addrInput.dispatchEvent(new Event('input', { bubbles: true })); toast('Адрес вставлен', 'success'); }
-          }).catch(function () { addrInput.focus(); toast('Вставьте адрес вручную', 'info'); });
-        } else {
-          addrInput.focus();
-          toast('Вставьте адрес вручную', 'info');
-        }
-        break;
-      }
-      case 'tx-detail':
-        txDetailModal(id);
         break;
       case 'open-confirm-receipt':
         confirmReceiptModal(id);
@@ -14639,8 +14424,6 @@
       submitBuyerRequest(form);
     } else if (type === 'buyer-offer') {
       submitBuyerOffer(form);
-    } else if (type === 'withdraw') {
-      submitWithdraw(form);
     } else if (type === 'chat') {
       var input = form.querySelector('input[name="message"]');
       if (input && input.value.trim()) {
@@ -14686,7 +14469,7 @@
       state.user.userId = settingsUserId;
       if (state.auth && state.auth.hasAccount) state.auth.nickname = nickname;
       state.settings.notifyMessages = form.notifyMessages.checked;
-      state.settings.notifyOrders = form.notifyOrders.checked;
+      if (form.notifyOrders) state.settings.notifyOrders = form.notifyOrders.checked;
       state.settings.hideOnline = form.hideOnline.checked;
       state.settings.twoFactor = false;
       state.settings.ageConfirmed = true;
@@ -14955,15 +14738,6 @@
       return;
     }
 
-    if (t.matches && t.matches('form[data-form="withdraw"] input[name="amount"]')) {
-      var wt = $('#withdrawTotal');
-      if (wt) {
-        var wv = Number(t.value);
-        wt.textContent = (isFinite(wv) && wv > 0 ? money(wv) : '0.00') + ' USDT';
-      }
-      return;
-    }
-
     if (t.id === 'supportInput') {
       t.style.height = 'auto';
       t.style.height = Math.min(t.scrollHeight, 120) + 'px';
@@ -15184,13 +14958,6 @@
       return;
     }
 
-    if (t.getAttribute('data-field') === 'txFilter') {
-      state.ui.txFilter = t.value;
-      saveState();
-      render();
-      return;
-    }
-
     if (t.id === 'settingsAvatarFile' && t.files && t.files[0]) {
       compressImage(t.files[0], 320, 320, 0.85, function (data) {
         if (!data) { toast('Не удалось загрузить изображение', 'error'); return; }
@@ -15330,8 +15097,6 @@
       if (e.target.closest && (e.target.closest('#notifWrap') || e.target.closest('#notifBackdrop'))) return;
       closeNotificationsPanel();
     });
-    var balanceBtn = $('#balanceButton');
-    if (balanceBtn) balanceBtn.addEventListener('click', function () { navigateTo('#/wallet'); });
     var avatarBtn = $('#avatarButton');
     if (avatarBtn) avatarBtn.addEventListener('click', function () { navigateTo('#/profile'); });
     var cartBtn = $('#cartButton');
