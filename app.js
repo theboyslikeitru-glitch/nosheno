@@ -6354,7 +6354,7 @@
     'stockings': ['assets/panties/Чулки и колготки.png', 'assets/panties/Чулки и колготки.webp'],
     'socks': ['assets/panties/Носки и гольфы.png', 'assets/panties/Носки и гольфы.webp'],
     'swim': ['assets/panties/Купальники.png', 'assets/panties/Купальники.webp', 'assets/panties/Купальник.png'],
-    'accessories': ['assets/panties/Аксессуары к белью.png', 'assets/panties/Аксессуары.png', 'assets/panties/Аксессуары к белью.webp'],
+    'accessories': ['assets/panties/Аксессуары к белью.png', 'assets/panties/Акссесуары к белью.png', 'assets/panties/Аксессуары.png', 'assets/panties/Аксессуары к белью.webp'],
     'other': ['assets/panties/Другое.png', 'assets/panties/Другое.webp']
   };
   var PANTY_TYPE_IMAGES = {
