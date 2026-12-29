@@ -13668,8 +13668,8 @@
         '<div class="profile-settings-group">' + profileSettingsLabel('idCard', 'ID пользователя') +
           '<div class="profile-input-shell"><input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><button type="button" class="profile-input-copy" data-action="profile-copy-id" aria-label="Скопировать ID">' + icon('copy', 18) + '</button></div><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
-        (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/160</span>') +
-          '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
+        (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/300</span>') +
+          '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="300" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
           '<div class="profile-settings-hint">Без ссылок, контактов и форматирования.</div>' +
         '</div>' : '') +
         (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('message', 'Приветственное сообщение', '<span class="profile-settings-counter" id="profileWelcomeCount">' + String(user.welcomeMessage || '').length + '/500</span>') +
@@ -13776,7 +13776,7 @@
     if (reserved.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Этот никнейм зарезервирован администрацией');
     if (nickname !== state.user.nickname && AUTH_TAKEN.indexOf(nickname.toLowerCase()) !== -1) return profileSettingsError('Никнейм уже занят');
     if (nickname !== state.user.nickname && accountNicknameTaken(nickname)) return profileSettingsError('Никнейм уже занят другим аккаунтом на этом устройстве');
-    if (bio.length > 160) return profileSettingsError('О себе: не больше 160 символов');
+    if (bio.length > 300) return profileSettingsError('О себе: не больше 300 символов');
     if (currentUserIsSeller() && welcomeMessage.length > 500) return profileSettingsError('Приветственное сообщение: не больше 500 символов');
     if (currentUserIsSeller() && welcomeMessage && (DLP_REGEX.test(welcomeMessage) || WELCOME_FORBIDDEN_REGEX.test(welcomeMessage))) return profileSettingsError('Приветственное сообщение: уберите ссылки, контакты и упоминания соцсетей');
     var newPassword = String((form.newPassword || {}).value || '');
@@ -15581,7 +15581,7 @@
       }
       if (t.name === 'bio') {
         var bioCount = $('#profileBioCount');
-        if (bioCount) bioCount.textContent = String(t.value || '').length + '/160';
+        if (bioCount) bioCount.textContent = String(t.value || '').length + '/300';
       }
       if (t.name === 'welcomeMessage') {
         var welcomeCount = $('#profileWelcomeCount');
