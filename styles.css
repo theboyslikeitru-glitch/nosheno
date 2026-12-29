@@ -3635,6 +3635,12 @@ html, body { overflow-x: clip; }
 @media (max-width: 480px) {
   .empty-actions { width: 100%; padding-right: 58px; box-sizing: border-box; }
   .empty-actions .btn { width: 100%; padding-left: 8px; padding-right: 8px; font-size: 11.5px; }
+  .catalog-empty-actions,
+  .cart-empty .empty-actions,
+  .brq-empty .empty-actions { padding-right: 0; justify-content: center; }
+  .catalog-empty-actions .btn,
+  .cart-empty .empty-actions .btn { max-width: 100%; }
+  .brq-empty .empty-actions .btn { width: auto; min-width: 210px; }
 }
 @media (max-width: 480px) { .empty-note { padding-right: 56px; } }
 /* Tablet: move search under the header so the right cluster never clips */
@@ -4413,6 +4419,8 @@ html[data-theme="light"] .composer-inner { background: #f7f3f9; border-color: #e
 html[data-theme="light"] .composer input[type="text"] { color: #241c2a; }
 html[data-theme="light"] .composer input::placeholder { color: #9b90a4; }
 html[data-theme="light"] .composer-attach, html[data-theme="light"] .composer-emoji { color: #8b8093; }
+html[data-theme="light"] .emoji-pop { border-color: #ecddea; background: #fff; box-shadow: 0 16px 34px rgba(62, 37, 60, .18); }
+html[data-theme="light"] .emoji-pop button:hover { background: #fdf0f5; }
 html[data-theme="light"] .composer-note { color: #9a8fa3; }
 html[data-theme="light"] .chat-reply-strip { background: #f7f3f9; border-color: #e4dbe9; color: #6f6379; }
 html[data-theme="light"] .anti-leak { background: #fff1f6; border-color: #f3bed2; color: #b6466f; }
@@ -9620,6 +9628,17 @@ html[data-theme="light"] .product-card.is-boosted {
 html[data-theme="light"] .product-card.is-boosted .product-title { color: #2a1a36; }
 html[data-theme="light"] .product-card.is-boosted .product-price { color: #4b2360; }
 html[data-theme="light"] .product-card.is-boosted .btn-cart { color: #38192f; }
+html[data-theme="light"] .btn-cart.added {
+  background: #eaf8f0;
+  color: #137a4a;
+  border-color: #b9e6ce;
+  box-shadow: none;
+}
+html[data-theme="light"] .btn-cart.added:hover {
+  background: #ddf4e7;
+  color: #0f6a40;
+  border-color: #9dd9b8;
+}
 
 /* ---- Own listing: no heart, no cart, no minus ---- */
 .btn-cart.is-own-lot {
@@ -10825,6 +10844,12 @@ html[data-theme="light"] .ppv-details span { color: #e2c6d4; }
   .notif-backdrop { display: block; position: fixed; inset: 0; z-index: 110; background: rgba(4, 2, 7, .65); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .26s ease; }
   .notif-backdrop.is-open { opacity: 1; pointer-events: auto; }
   body.notif-open { overflow: hidden; }
+  html body.notif-open .site-header {
+    z-index: 130;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .notif-panel, .notif-backdrop { transition: none; }
 }
 @media (max-width: 430px) {
   .notif-button { width: 36px; height: 36px; }
@@ -13359,7 +13384,7 @@ html[data-theme="light"] .registration-age-ref-modal .registration-age-cancel { 
 .ref-star { display: inline-flex; }
 .ref-star svg { fill: currentColor; stroke: none; }
 .ref-seller-chevron { color: #7d7088; display: flex; }
-.ref-seller-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.ref-seller-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
 .ref-action-btn {
   height: 50px;
   padding: 0 12px;
@@ -13470,7 +13495,7 @@ html[data-theme="light"] .registration-age-ref-modal .registration-age-cancel { 
   .ref-gallery-tools { top: 12px; right: 12px; }
   .ref-age-chip { left: 12px; top: 12px; height: 27px; }
   .ref-seller-actions { gap: 8px; }
-  .ref-action-btn { height: 46px; font-size: 12.5px; padding: 0 8px; }
+  .ref-action-btn { width: 100%; min-width: 0; height: 46px; font-size: 12.5px; padding: 0 8px; }
   .ref-detail-label { flex-basis: 84px; }
   .ref-config-card { padding: 18px 18px 20px; }
   .ref-total-line strong { font-size: 34px; }
@@ -13815,6 +13840,12 @@ html[data-theme="light"] .pf-follow-btn.is-active { border-color: #f0b4ca; backg
   .pf-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-trust-item:nth-child(even) { border-right: 0; }
   .pf-actions .pf-follow-btn { flex: 1; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .pf-actions .btn { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 600px) {
+  .pf-actions .btn, .pf-actions .pf-follow-btn { flex: 0 0 auto; }
 }
 
 /* Fullscreen lot gallery: centred stage and finger swiping on phones. */
@@ -16792,7 +16823,7 @@ html[data-theme="light"] .ppv-card:not(.unlocked) .ppv-lock {
 .brq-filter-field { display: flex; flex-direction: column; gap: 5px; color: #b39aa6; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .brq-filter-select { position: relative; }
 .brq-filter-select .brq-select-btn { min-height: 40px; font-size: 10.5px; }
-.brq-filter-select .brq-select-menu { max-height: 236px; overflow-y: auto; }
+.brq-filter-select .brq-select-menu { max-height: none; overflow: visible; }
 html[data-theme="light"] .brq-filter-field { color: #7b6370; }
 @media (max-width: 1000px) {
   .brq-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

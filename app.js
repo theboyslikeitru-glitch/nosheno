@@ -2273,11 +2273,26 @@
     return state.disputes.filter(function (d) { return d.id === id; })[0] || null;
   }
 
+  function pruneCart() {
+    var before = (state.cart || []).length;
+    state.cart = (state.cart || []).filter(function (entry) {
+      var lot = getLotById(entry.lotId);
+      return !!lot && !lotIsUnavailable(lot) && !isOwnLot(lot);
+    });
+    if (state.cart.length !== before) {
+      saveState();
+      return true;
+    }
+    return false;
+  }
+
   function cartCount() {
+    pruneCart();
     return state.cart.reduce(function (sum, item) { return sum + (Number(item.qty) || 1); }, 0);
   }
 
   function cartItems() {
+    pruneCart();
     var out = [];
     state.cart.forEach(function (entry) {
       var lot = getLotById(entry.lotId);
@@ -2531,6 +2546,8 @@
     if (sellBtn) sellBtn.classList.toggle('hidden', blocked);
     document.body.classList.toggle('sell-blocked', blocked);
 
+    var headerOnlineDot = document.querySelector('#avatarButton .online-dot');
+    if (headerOnlineDot) headerOnlineDot.classList.toggle('hidden', !!state.settings.hideOnline);
     var media = $('#headerAvatarMedia');
     if (media) {
       if (state.user.avatar) {
@@ -5231,9 +5248,8 @@
 
   function journalArticleCardHtml(article, featured) {
     if (!article) return '';
-    var theme = journalThemeById(article.theme);
     return '<a class="journal-card' + (featured ? ' is-featured' : '') + '" href="#/journal/' + encodeURIComponent(article.slug) + '">' +
-      '<span class="journal-card-media">' + journalCoverImgHtml(article, 'alt="" loading="lazy"') + '<span class="journal-card-theme">' + esc(theme.title) + '</span></span>' +
+      '<span class="journal-card-media">' + journalCoverImgHtml(article, 'alt="" loading="lazy"') + '</span>' +
       '<span class="journal-card-body"><span class="journal-card-meta">' + icon('clock', 11) + esc(article.read) + '</span><strong>' + esc(article.title) + '</strong><span class="journal-card-excerpt">' + esc(article.excerpt) + '</span><span class="journal-card-more">Читать ' + icon('arrowRight', 12) + '</span></span>' +
     '</a>';
   }
@@ -6019,7 +6035,7 @@
     if (!lot) return true;
     if (Number(lot.stock) === 0) return true;
     if (lot.reserved) return true;
-    return ['sold', 'archived', 'draft', 'moderation'].indexOf(lot.status || 'active') !== -1;
+    return ['sold', 'archived', 'draft', 'moderation', 'hidden'].indexOf(lot.status || 'active') !== -1;
   }
 
   function renderFavoritesPage() {
@@ -6049,7 +6065,6 @@
     return '<div class="full-layout">' +
       '<div class="favorites-head">' +
         '<div><h1>Избранное</h1><div class="count">' + count + ' ' + plural(count, ['товар', 'товара', 'товаров']) + '</div></div>' +
-        (count ? '<button type="button" class="btn btn-secondary" data-action="clear-wishlist">' + icon('trash', 14) + 'Очистить избранное</button>' : '') +
       '</div>' +
       content +
     '</div>';
@@ -9737,7 +9752,6 @@
       '<div class="modal-body">' +
         '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок на НОШЕНО<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('clock', 16) + '</span><div class="receipt-text">Среднее время ответа<span>В рабочее время</span></div><span class="receipt-value">~ 12 мин</span></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('checkCircle', 16) + '</span><div class="receipt-text">Верификация<span>Фото вещи с меткой</span></div><span class="receipt-value" style="color:#59dc98">Пройдена</span></div>' +
       '</div>' +
       '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><a class="btn btn-primary" href="#/catalog" data-action="close-modal">Смотреть товары</a></div>';
@@ -10202,7 +10216,7 @@
           : '') +
       '</div>' +
       '<div class="pf-head">' +
-        '<div class="pf-avatar">' + avatar + '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span></div>' +
+        '<div class="pf-avatar">' + avatar + ((isOwner && state.settings.hideOnline) ? '' : '<span class="pf-online-dot ' + (seller.online ? 'is-online' : 'is-offline') + '" title="' + (seller.online ? 'Онлайн' : 'Не в сети') + '" aria-label="' + (seller.online ? 'Онлайн' : 'Не в сети') + '"></span>') + '</div>' +
         '<div class="pf-identity">' +
           '<div class="pf-name-row"><h1>' + esc(seller.name) + '</h1>' + role + (seller.verified ? '<span class="pf-shield" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 18) + '</span>' : '') + '</div>' +
           '<div class="pf-user-id"><span class="pf-user-id-label">ID пользователя:</span><button type="button" class="pf-user-id-copy" data-action="copy-user-id" data-user-id="' + esc(seller.userId || '') + '" title="Скопировать ID пользователя" aria-label="Скопировать ID пользователя"><span class="pf-user-id-value">' + esc(seller.userId || '—') + '</span>' + icon('copy', 11) + '</button></div>' +
@@ -13818,12 +13832,6 @@
         render();
         toast('Демо-витрина скрыта', 'info');
         break;
-      case 'clear-wishlist':
-        state.wishlist = [];
-        saveState();
-        render();
-        toast('Избранное очищено', 'info');
-        break;
       case 'toggle-wish': {
         var wid = id;
         var wishLot = getLotById(wid);
@@ -13875,7 +13883,6 @@
           var base = Math.max(0, Number(counter.getAttribute('data-follow-base')) || 0);
           counter.textContent = formatFollowerCount(base + (nowFollowing ? 1 : 0));
         });
-        toast(nowFollowing ? 'Вы подписались на продавца' : 'Вы отписались от продавца', nowFollowing ? 'success' : 'info');
         break;
       }
       case 'open-lot':
