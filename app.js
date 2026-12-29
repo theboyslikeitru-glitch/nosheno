@@ -1139,6 +1139,10 @@
   var mediaCropOverlay = null;
   var mediaCropState = null;
   var mediaCropKeyHandler = null;
+  /* The banner is 1224 × 282 at the widest profile layout. Using that exact
+     ratio for both the crop window and the rendered banner keeps the chosen
+     area pixel-for-pixel identical at every viewport width. */
+  var PROFILE_BANNER_ASPECT = 1224 / 282;
 
   function closeMediaCropper() {
     document.removeEventListener('keydown', mediaCropKeyHandler, true);
@@ -1149,6 +1153,75 @@
     document.body.classList.remove('media-crop-open');
   }
 
+  /* Round 54: a very light confetti burst behind a freshly saved avatar.
+     One short canvas, 18 particles, removed as soon as the animation ends. */
+  function playAvatarConfetti(host) {
+    if (!host) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var hostRect = host.getBoundingClientRect();
+    if (!hostRect.width || !hostRect.height) return;
+    var old = document.querySelector('.avatar-confetti');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var pad = Math.max(20, Math.round(hostRect.width * 0.32));
+    var width = Math.round(hostRect.width + pad * 2);
+    var height = Math.round(hostRect.height + pad * 2);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var canvas = document.createElement('canvas');
+    canvas.className = 'avatar-confetti';
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.left = Math.round(hostRect.left - pad) + 'px';
+    canvas.style.top = Math.round(hostRect.top - pad) + 'px';
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var colors = ['#ff5c9a', '#ffd36e', '#9d7bff', '#63e6c3', '#ff8fbf'];
+    var cx = width / 2;
+    var cy = height / 2;
+    var radius = Math.min(hostRect.width, hostRect.height) / 2;
+    var particles = [];
+    for (var i = 0; i < 20; i++) {
+      var angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.35;
+      var speed = 46 + Math.random() * 62;
+      var start = radius * (1.04 + Math.random() * 0.14);
+      particles.push({
+        x: cx + Math.cos(angle) * start,
+        y: cy + Math.sin(angle) * start,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 24,
+        size: 2.8 + Math.random() * 2.2,
+        spin: (Math.random() - 0.5) * 9,
+        color: colors[i % colors.length]
+      });
+    }
+    var startedAt = null;
+    var duration = 820;
+    function frame(now) {
+      if (startedAt === null) startedAt = now;
+      var t = (now - startedAt) / duration;
+      if (t >= 1 || !canvas.parentNode) { canvas.remove(); return; }
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalAlpha = 1 - Math.pow(t, 2.2);
+      for (var p = 0; p < particles.length; p++) {
+        var part = particles[p];
+        var x = part.x + part.vx * t;
+        var y = part.y + part.vy * t + 74 * t * t;
+        if (Math.hypot(x - cx, y - cy) < radius + 1) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(part.spin * t);
+        ctx.fillStyle = part.color;
+        ctx.fillRect(-part.size / 2, -part.size / 2, part.size, part.size * 0.62);
+        ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
   function openMediaCropper(kind, file, onApply) {
     if (!file || !/^image\//.test(file.type || '')) {
       toast('Выберите файл изображения', 'error');
@@ -1156,12 +1229,7 @@
     }
     closeMediaCropper();
     var isBanner = kind === 'banner';
-    var bannerRatio = 3.4;
-    if (isBanner) {
-      var bannerPreview = document.getElementById('profileBannerPreview');
-      var bannerRect = bannerPreview ? bannerPreview.getBoundingClientRect() : null;
-      if (bannerRect && bannerRect.width > 0 && bannerRect.height > 0) bannerRatio = bannerRect.width / bannerRect.height;
-    }
+    var bannerRatio = PROFILE_BANNER_ASPECT;
     var reader = new FileReader();
     reader.onload = function (ev) {
       var img = new Image();
@@ -1182,7 +1250,7 @@
             '</div>' +
             '<div class="media-crop-stage ' + (isBanner ? 'banner' : 'avatar') + '" id="mediaCropStage"' + (isBanner ? ' style="aspect-ratio:' + bannerRatio.toFixed(4) + '"' : '') + '>' +
               '<img id="mediaCropImage" alt="Выбранное фото" draggable="false">' +
-              '<span class="media-crop-hint">' + (isBanner ? 'Перетащите фото, чтобы выбрать область' : 'Перетащите фото внутри круга') + '</span>' +
+              (isBanner ? '<span class="media-crop-hint">Перетащите фото, чтобы выбрать область</span>' : '') +
             '</div>' +
             '<div class="media-crop-controls">' +
               '<span class="media-crop-zoom-icon">' + icon('search', 16) + '</span>' +
@@ -1296,7 +1364,7 @@
         });
         overlay.querySelector('.media-crop-apply').addEventListener('click', function () {
           var state = mediaCropState;
-          if (!state) return;
+          if (!state || overlay.classList.contains('is-closing')) return;
           var viewW = stage.clientWidth;
           var viewH = stage.clientHeight;
           var scale = state.baseScale * state.zoom;
@@ -1317,8 +1385,11 @@
             ctx.fillRect(0, 0, outW, outH);
             ctx.drawImage(state.img, sourceX, sourceY, sourceW, sourceH, 0, 0, outW, outH);
             var data = canvas.toDataURL('image/jpeg', 0.9);
-            closeMediaCropper();
-            if (typeof onApply === 'function') onApply(data);
+            overlay.classList.add('is-closing');
+            setTimeout(function () {
+              closeMediaCropper();
+              if (typeof onApply === 'function') onApply(data, { width: outW, height: outH, aspect: outW / outH });
+            }, 230);
           } catch (err) {
             toast('Не удалось сохранить кадрирование', 'error');
           }
@@ -5788,6 +5859,7 @@
     var wished = state.wishlist.indexOf(lot.id) !== -1;
     var followed = (state.follows || []).indexOf(seller.id) !== -1;
     var ownLot = isOwnLot(lot);
+    var canChat = !ownLot && canMessageSeller(seller.id);
     var category = CATEGORY_LABELS[lot.category] || 'Каталог';
     var sub = lot.subcategory || (CATEGORIES.filter(function (c) { return c.id === lot.category; })[0] || {}).subs[0] || 'Другое';
     var tags = lot.tags || [];
@@ -5879,7 +5951,7 @@
               (ownLot
                 ? '<a class="ref-action-btn" href="#/profile">' + icon('settings', 16) + '<span>Управлять объявлением</span></a>' +
                   '<button type="button" class="ref-action-btn" data-action="share-product" data-id="' + esc(lot.id) + '">' + icon('share', 16) + '<span>Поделиться</span></button>'
-                : '<button type="button" class="ref-action-btn" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 16) + '<span>Написать продавцу</span></button>' +
+                : (canChat ? '<button type="button" class="ref-action-btn" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 16) + '<span>Написать продавцу</span></button>' : '') +
                   '<button type="button" class="ref-action-btn ref-follow-btn' + (followed ? ' is-active' : '') + '" data-action="toggle-follow" data-seller="' + esc(seller.id) + '">' + icon('heart', 16) + '<span class="ref-follow-label">' + (followed ? 'Вы подписаны' : 'Подписаться') + '</span></button>') +
             '</div>' +
 
@@ -5913,8 +5985,8 @@
               (ownLot
                 ? '<a class="ref-order-btn is-owner" href="#/profile">' + icon('settings', 16) + 'Перейти в профиль</a>'
                 : '<button type="button" class="ref-order-btn" data-action="request-order" data-id="' + esc(lot.id) + '">Запросить заказ ' + icon('arrowRight', 17) + '</button>' +
-                  '<div class="ref-order-hint">Сначала продавец рассчитает доставку и пришлёт итоговую стоимость. Отправка запроса не обязывает к оплате.</div>' +
-                  '<button type="button" class="ref-order-chat" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 15) + 'Написать продавцу</button>') +
+                  '<div class="ref-order-hint">Сначала продавец рассчитает доставку и пришлёт итоговую стоимость. Отправка запроса не обязывает к оплате.' + (canChat ? '' : ' Чат с продавцом откроется после отправки запроса.') + '</div>' +
+                  (canChat ? '<button type="button" class="ref-order-chat" data-action="chat-seller" data-seller="' + esc(seller.id) + '" data-lot="' + esc(lot.id) + '">' + icon('message', 15) + 'Написать продавцу</button>' : '')) +
             '</div>' +
 
             '<div class="ref-actions-card">' +
@@ -9777,6 +9849,22 @@
     return true;
   }
 
+  /* Round 54: a buyer can open a seller chat only after a purchase request,
+     an order or a seller offer already exists for that seller. */
+  function canMessageSeller(sellerId) {
+    if (!sellerId || sellerId === 'me') return false;
+    var id = String(sellerId);
+    if ((state.deliveryRequests || []).some(function (r) { return String(r.sellerId) === id; })) return true;
+    if ((state.orders || []).some(function (o) { return o && o.seller && String(o.seller.id) === id; })) return true;
+    if ((state.buyerOffers || []).some(function (o) { return o && String(o.sellerId) === id; })) return true;
+    return (state.chats || []).some(function (c) {
+      if (String(c.sellerId) !== id) return false;
+      return (c.messages || []).some(function (m) {
+        return m && (m.type === 'delivery_request' || m.type === 'order' || m.type === 'buyer_request_offer');
+      });
+    });
+  }
+
   function ensureChat(sellerId, lotId) {
     var seller = SELLERS[sellerId];
     if (!seller) return null;
@@ -9816,6 +9904,10 @@
 
   function openChatWithSeller(sellerId, lotId) {
     if (sellerId === 'me') { toast('Это ваше объявление', 'info'); return; }
+    if (!canMessageSeller(sellerId)) {
+      toast('Чат с продавцом откроется после отправки запроса на покупку', 'info');
+      return;
+    }
     var chat = ensureChat(sellerId, lotId);
     if (!chat) return;
     closeModal();
@@ -10303,6 +10395,7 @@
       avatar: state.user.avatar,
       banner: state.user.banner || '',
       bannerPosition: Number(state.user.bannerPosition) || 50,
+      bannerAspect: Number(state.user.bannerAspect) || 0,
       bio: state.user.bio || '',
       verified: !!state.user.verified || verificationStatus() === 'approved',
       rating: Number(state.user.rating) || 5,
@@ -10453,7 +10546,8 @@
 
   function profileHeroHtml(seller, isOwner, lots, reviewsCount, isSeller) {
     var activeLots = lots.filter(function (l) { return (l.status || 'active') === 'active'; }).length;
-    var banner = seller.banner ? ' style="background-image:linear-gradient(180deg, rgba(10,8,12,.05), rgba(20,19,26,.82)),url(' + "'" + esc(safeImage(seller.banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + (Number(seller.bannerPosition) || 50) + '%"' : '';
+    var bannerAspect = Number(seller.bannerAspect) || 0;
+    var banner = seller.banner ? ' style="background-image:linear-gradient(180deg, rgba(10,8,12,.05), rgba(20,19,26,.82)),url(' + "'" + esc(safeImage(seller.banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + (Number(seller.bannerPosition) || 50) + '%' + (bannerAspect > 1 ? ';aspect-ratio:' + bannerAspect + ';height:auto' : '') + '"' : '';
     var role = isSeller ? '<span class="pf-role seller">Продавец</span>' : '<span class="pf-role">Покупатель</span>';
     var followed = !isOwner && (state.follows || []).indexOf(seller.id) !== -1;
     var followerBase = Math.max(0, Number(seller.followers) || 0);
@@ -10462,7 +10556,7 @@
       actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="open-publish">' + icon('plus', 15) + (isSeller ? 'Создать объявление' : 'Стать продавцом') + '</button>' +
         '<button type="button" class="btn btn-secondary" data-action="open-profile-settings">' + icon('settings', 14) + 'Редактировать профиль</button>';
     } else {
-      actions = '<button type="button" class="btn btn-primary pf-main-action" data-action="start-chat" data-seller="' + esc(seller.id) + '">' + icon('message', 15) + 'Написать продавцу</button>' +
+      actions = (canMessageSeller(seller.id) ? '<button type="button" class="btn btn-primary pf-main-action" data-action="start-chat" data-seller="' + esc(seller.id) + '">' + icon('message', 15) + 'Написать продавцу</button>' : '') +
         '<button type="button" class="btn btn-secondary pf-follow-btn' + (followed ? ' is-active' : '') + '" data-action="toggle-follow" data-seller="' + esc(seller.id) + '" aria-pressed="' + (followed ? 'true' : 'false') + '">' + icon('heart', 15) + '<span class="ref-follow-label">' + (followed ? 'Вы подписаны' : 'Подписаться') + '</span></button>';
     }
     var avatar = seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name || 'N').charAt(0).toUpperCase()) + '</span>';
@@ -12109,7 +12203,7 @@
       listingsPanel + reviewsPanel + infoPanel + statsPanel +
       '<div class="sp-trust"><span>' + icon('checkCircle', 16) + '<strong>Продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Оплата через НОШЕНО</strong><small>Средства на платформе</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
       '<div class="sp-foot">' +
-        (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
+        (isSelf || !canMessageSeller(sellerId) ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
         (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
       '</div>' +
     '</div>';
@@ -12154,6 +12248,7 @@
   var profileSettingsTab = 'appearance';
   var profileBannerTemp = undefined;
   var profileBannerPosTemp = undefined;
+  var profileBannerAspectTemp = undefined;
   var profileAvatarTemp = undefined;
   var profileWelcomePhotoTemp = undefined;
 
@@ -13644,6 +13739,8 @@
     var user = state.user;
     var banner = profileBannerTemp === undefined ? (user.banner || '') : profileBannerTemp;
     var bannerPos = profileBannerPosTemp === undefined ? (Number(user.bannerPosition) || 50) : profileBannerPosTemp;
+    var bannerAspect = profileBannerAspectTemp === undefined ? (Number(user.bannerAspect) || 0) : profileBannerAspectTemp;
+    var bannerAspectStyle = banner && bannerAspect > 1 ? ';aspect-ratio:' + bannerAspect + ';height:auto' : '';
     var avatar = profileAvatarTemp === undefined ? (user.avatar || '') : profileAvatarTemp;
     var welcomePhoto = profileWelcomePhotoTemp === undefined ? (user.welcomePhoto || '') : profileWelcomePhotoTemp;
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
@@ -13652,7 +13749,7 @@
     var delivery = user.delivery || {};
     return '<div class="profile-settings-panel' + (profileSettingsTab === 'appearance' ? ' active' : '') + '" data-profile-panel="appearance">' +
         '<div class="profile-settings-group">' + profileSettingsLabel('image', 'Баннер профиля') +
-          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%"' : '') + '><span>' + icon('image', 24) + '<small>JPG, PNG, WEBP · до 4 МБ</small></span>' +
+          '<div class="profile-banner-preview' + (banner ? ' has-image' : '') + '" id="profileBannerPreview"' + (banner ? ' style="background-image:url(' + "'" + esc(safeImage(banner, PROFILE_BANNER_FALLBACK)) + "'" + ');background-position:center ' + bannerPos + '%' + bannerAspectStyle + '"' : '') + '><span>' + icon('image', 24) + '<small>JPG, PNG, WEBP · до 4 МБ</small></span>' +
             '<div class="profile-banner-actions"><button type="button" class="btn btn-secondary" data-action="profile-banner-choose">' + icon('upload', 15) + 'Загрузить баннер</button><button type="button" class="btn btn-secondary" data-action="profile-banner-remove"' + (banner ? '' : ' hidden') + '>' + icon('trash', 15) + 'Удалить баннер</button></div>' +
           '</div>' +
           '<input type="file" id="profileBannerInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
@@ -13726,6 +13823,7 @@
     profileSettingsTab = 'appearance';
     profileBannerTemp = undefined;
     profileBannerPosTemp = undefined;
+    profileBannerAspectTemp = undefined;
     profileAvatarTemp = undefined;
     profileWelcomePhotoTemp = undefined;
     profileSettingsDirty = false;
@@ -13803,6 +13901,8 @@
     }
     if (profileBannerTemp !== undefined) {
       state.user.banner = profileBannerTemp || null;
+      if (!state.user.banner) state.user.bannerAspect = 0;
+      else if (profileBannerAspectTemp !== undefined && Number(profileBannerAspectTemp) > 1) state.user.bannerAspect = Number(profileBannerAspectTemp);
       if (profileBannerPosTemp !== undefined) state.user.bannerPosition = clamp(Number(profileBannerPosTemp) || 50, 0, 100);
     }
     if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
@@ -14868,9 +14968,10 @@
       }
       case 'profile-banner-remove':
         profileBannerTemp = '';
+        profileBannerAspectTemp = 0;
         markProfileSettingsDirty();
         var pbPreview = $('#profileBannerPreview');
-        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; pbPreview.style.backgroundPosition = ''; }
+        if (pbPreview) { pbPreview.classList.remove('has-image'); pbPreview.style.backgroundImage = ''; pbPreview.style.backgroundPosition = ''; pbPreview.style.aspectRatio = ''; pbPreview.style.height = ''; }
         el.hidden = true;
         break;
       case 'profile-avatar-choose': {
@@ -15785,16 +15886,19 @@
     if (t.id === 'profileBannerInput' && t.files && t.files[0]) {
       var bannerFile = t.files[0];
       if (bannerFile.size > 4 * 1024 * 1024) { toast('Баннер больше 4 МБ', 'error'); t.value = ''; return; }
-      openMediaCropper('banner', bannerFile, function (data) {
+      openMediaCropper('banner', bannerFile, function (data, meta) {
         if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
         profileBannerTemp = data;
         profileBannerPosTemp = 50;
+        profileBannerAspectTemp = meta && meta.aspect > 1 ? meta.aspect : PROFILE_BANNER_ASPECT;
         markProfileSettingsDirty();
         var prev = $('#profileBannerPreview');
         if (prev) {
           prev.classList.add('has-image');
           prev.style.backgroundImage = 'url(' + JSON.stringify(data) + ')';
           prev.style.backgroundPosition = 'center 50%';
+          prev.style.aspectRatio = String(profileBannerAspectTemp);
+          prev.style.height = 'auto';
         }
         var bannerRemoveBtn = document.querySelector('[data-action="profile-banner-remove"]');
         if (bannerRemoveBtn) bannerRemoveBtn.hidden = false;
@@ -15817,6 +15921,7 @@
           void prev.offsetWidth;
           prev.classList.add('is-fresh-avatar');
           setTimeout(function () { prev.classList.remove('is-fresh-avatar'); }, 2050);
+          playAvatarConfetti(prev);
         }
         var avatarRemoveBtn = document.querySelector('[data-action="profile-avatar-reset"]');
         if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
@@ -15949,7 +16054,10 @@
         saveState();
         updateHeader();
         var av = $('#settingsAvatar');
-        if (av) av.innerHTML = '<img src="' + esc(data) + '" alt="">';
+        if (av) {
+          av.innerHTML = '<img src="' + esc(data) + '" alt="">';
+          playAvatarConfetti(av);
+        }
       });
       t.value = '';
       return;

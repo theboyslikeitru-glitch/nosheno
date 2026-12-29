@@ -17278,6 +17278,23 @@ html[data-theme="light"] .pf-moderation-note-action { border-color: #e4d8e1; col
 html[data-theme="light"] .auction-pill.pending { border-color: rgba(154, 95, 10, .28); background: rgba(154, 95, 10, .08); color: #7b4a04; }
 html[data-theme="light"] .auction-pill.ended { border-color: rgba(93, 75, 101, .16); background: rgba(93, 75, 101, .06); color: #5f5268; }
 
+/* Round 54: smooth cropper dismissal and light avatar confetti */
+.media-crop-backdrop.is-closing {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .23s ease;
+}
+.media-crop-backdrop.is-closing .media-crop-modal {
+  opacity: .35;
+  transform: scale(.965);
+  transition: opacity .23s ease, transform .23s ease;
+}
+.avatar-confetti {
+  position: fixed;
+  z-index: 260;
+  display: block;
+  pointer-events: none;
+}
 /* Round 52: avatar/banner cropper and welcome photo */
 body.media-crop-open { overflow: hidden; }
 .media-crop-backdrop {
@@ -17483,6 +17500,7 @@ html[data-theme="light"] .profile-welcome-photo-actions .btn:hover { border-colo
 
 @media (max-width: 620px) {
   .media-crop-backdrop { align-items: flex-start; padding: 12px; }
+  .media-crop-stage.banner .media-crop-hint { display: none; }
   .media-crop-modal { padding: 16px; border-radius: 18px; }
   .media-crop-head { margin-bottom: 14px; }
   .media-crop-head h3 { font-size: 17px; }
