@@ -46,7 +46,6 @@
   var REPORT_STATUS = {
     new: { label: 'Новая', tone: 'new' },
     review: { label: 'На рассмотрении', tone: 'review' },
-    needs_info: { label: 'Нужна информация', tone: 'changes' },
     resolved: { label: 'Решена', tone: 'approved' },
     dismissed: { label: 'Нарушение не подтверждено', tone: 'muted' }
   };
@@ -69,11 +68,10 @@
   var ui = {
     section: 'home',
     authMode: 'login',
-    lots: { query: '', status: '', category: '', date: '', video: '' },
+    lots: { query: '', status: '', category: '', date: '' },
     reports: { status: '' },
     applications: { status: '' },
     users: { query: '', result: null, notFound: false },
-    history: { entity: '' },
     appChecks: {}
   };
   var staff = null;
@@ -181,12 +179,12 @@
 
   function sectionAllowed(section) {
     if (!staff) return false;
-    if (section === 'home' || section === 'history') return true;
+    if (section === 'home') return true;
     if (section === 'lots') return can('lots');
     if (section === 'reports') return can('reports');
     if (section === 'applications') return can('applications');
     if (section === 'users') return can('restrictions') || can('blocks') || can('lots') || can('admin');
-    return true;
+    return false;
   }
 
   async function hashPassword(value) {
@@ -256,31 +254,31 @@
       lots: [
         {
           id: 'MOD-1042', title: 'Кружевной комплект Aurora', category: 'Комплекты белья', seller: 'nsh-luna88',
-          submittedAt: now - 48 * 60000, photos: 4, video: true, price: 68, size: 'M', wear: '1–2 дня',
+          submittedAt: now - 48 * 60000, photos: 4, video: true, videoUrl: 'assets/9.webm', price: 68, size: 'M', wear: '1–2 дня',
           desc: 'Комплект из мягкого кружева: бралетт и трусики. Носился один раз, следов носки нет. Отправка в непрозрачной упаковке.',
           images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/pink1.jpg', 'assets/products/white1.jpg'],
-          status: 'pending', history: []
+          status: 'pending'
         },
         {
           id: 'MOD-1041', title: 'Атласное боди Midnight', category: 'Боди и корсеты', seller: 'nsh-velvet23',
           submittedAt: now - 3 * 3600000, photos: 3, video: false, price: 54, size: 'S', wear: 'до 24 часов',
           desc: 'Гладкое атласное боди с регулируемыми бретелями. Примерялось дома, на улице не носилось. Цвет — глубокий чёрный.',
           images: ['assets/products/black1.jpg', 'assets/products/black1-zoom.jpg', 'assets/products/black2.jpg'],
-          status: 'pending', history: []
+          status: 'pending'
         },
         {
           id: 'MOD-1039', title: 'Чулки с кружевной резинкой', category: 'Чулки и колготки', seller: 'nsh-mira_07',
-          submittedAt: now - 26 * 3600000, photos: 2, video: true, price: 29, size: 'M', wear: '1–2 дня',
+          submittedAt: now - 26 * 3600000, photos: 2, video: true, videoUrl: 'assets/11.webm', price: 29, size: 'M', wear: '1–2 дня',
           desc: 'Тонкие чулки с широкой кружевной резинкой. Без зацепок и затяжек, фото при дневном свете. Видео показывает посадку.',
           images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg'],
-          status: 'pending', history: []
+          status: 'pending'
         },
         {
           id: 'MOD-1037', title: 'Кроп-топ Soft Pink', category: 'Топы и майки', seller: 'nsh-peach',
           submittedAt: now - 31 * 3600000, photos: 2, video: false, price: 22, size: 'XS', wear: 'до 24 часов',
           desc: 'Мягкий хлопковый кроп-топ в пудрово-розовом оттенке. Носился пару часов, стиран при 30°. Без дефектов.',
           images: ['assets/products/pink2.jpg', 'assets/products/pink1.jpg'],
-          status: 'pending', history: []
+          status: 'pending'
         }
       ],
       reports: [
@@ -288,25 +286,25 @@
           id: 'RPT-2214', createdAt: now - 2 * 3600000, applicant: 'nsh-peach', targetType: 'lot', targetId: 'MOD-1042',
           targetTitle: 'Кружевной комплект Aurora', seller: 'nsh-luna88', category: 'Фото не соответствует товару',
           text: 'В карточке заявлено состояние «как новое», но на фото видны затяжки на чашке. Прошу проверить описание и фотографии.',
-          attachments: 1, status: 'new', history: []
+          attachments: 1, status: 'new'
         },
         {
           id: 'RPT-2211', createdAt: now - 7 * 3600000, applicant: 'nsh-mira_07', targetType: 'lot', targetId: 'MOD-1041',
           targetTitle: 'Атласное боди Midnight', seller: 'nsh-velvet23', category: 'Контакты в описании',
           text: 'В описании указан сторонний мессенджер для «быстрой связи». Это нарушает правила площадки.',
-          attachments: 0, status: 'review', history: []
+          attachments: 0, status: 'review'
         },
         {
           id: 'RPT-2207', createdAt: now - 30 * 3600000, applicant: 'nsh-luna88', targetType: 'profile', targetId: 'nsh-ardor',
           targetTitle: 'Профиль nsh-ardor', seller: 'nsh-ardor', category: 'Поведение на площадке',
           text: 'В сообщениях продавец настаивает на оплате вне платформы и просит перейти в другой мессенджер.',
-          attachments: 2, status: 'needs_info', history: []
+          attachments: 2, status: 'review'
         },
         {
           id: 'RPT-2203', createdAt: now - 52 * 3600000, applicant: 'nsh-peach', targetType: 'lot', targetId: 'MOD-1037',
           targetTitle: 'Кроп-топ Soft Pink', seller: 'nsh-peach', category: 'Повторяющиеся фото',
           text: 'Часть фотографий повторяет изображения из другого объявления.',
-          attachments: 0, status: 'dismissed', history: []
+          attachments: 0, status: 'dismissed'
         }
       ],
       applications: [
@@ -314,39 +312,26 @@
           id: 'SAP-1048', userId: 'nsh-482731', nickname: 'Peach', submittedAt: now - 42 * 60000,
           documentType: 'passport', photo: 'assets/moderation/demo-passport.svg',
           address: 'г. Пенза, ул. Московская, д. 12', birthDate: '2001-04-18', citizenship: 'РФ',
-          ageChecked: true, citizenshipChecked: false, status: 'pending', reason: '', internalNote: '', history: []
+          ageChecked: true, citizenshipChecked: false, status: 'pending', reason: ''
         },
         {
           id: 'SAP-1046', userId: 'nsh-771904', nickname: 'Mira', submittedAt: now - 5 * 3600000,
           documentType: 'passport', photo: 'assets/moderation/demo-passport.svg',
           address: 'г. Казань, ул. Баумана, д. 7', birthDate: '2003-09-02', citizenship: 'РФ',
-          ageChecked: false, citizenshipChecked: false, status: 'clarify', reason: 'Не удалось прочитать дату рождения: загрузите более чёткое фото страницы паспорта.', internalNote: '', history: []
+          ageChecked: false, citizenshipChecked: false, status: 'clarify', reason: 'Не удалось прочитать дату рождения: загрузите более чёткое фото страницы паспорта.'
         },
         {
           id: 'SAP-1042', userId: 'nsh-550213', nickname: 'Noir', submittedAt: now - 20 * 3600000,
           documentType: 'foreign', photo: 'assets/moderation/demo-passport.svg',
           address: 'г. Москва, ул. Тверская, д. 9', birthDate: '1998-01-27', citizenship: 'РФ',
-          ageChecked: true, citizenshipChecked: true, status: 'review', reason: '', internalNote: 'Передано старшему модератору: документ с истёкшим сроком.', history: []
+          ageChecked: true, citizenshipChecked: true, status: 'review', reason: ''
         }
       ],
       restrictions: [
         {
           id: 'RES-2081', userId: 'nsh-ardor', nickname: 'Ardor', accountId: '', area: 'messages',
           reason: 'Просьбы об оплате вне платформы и переходе в сторонний мессенджер.', startAt: now - DAY,
-          endAt: now + 6 * DAY, createdAt: now - DAY, status: 'active', staffId: 'demo', staffName: 'Система',
-          internalNote: 'Демонстрационное ограничение.'
-        }
-      ],
-      history: [
-        {
-          id: 'HIS-9002', entity: 'application', entityId: 'SAP-1042', action: 'review',
-          from: 'pending', to: 'review', at: now - 18 * 3600000, staffId: 'demo', staffName: 'Мария К.',
-          staffRole: 'senior', reason: '', userText: '', internalNote: 'Документ передан на дополнительную проверку.'
-        },
-        {
-          id: 'HIS-9001', entity: 'lot', entityId: 'MOD-1037', action: 'approve',
-          from: 'pending', to: 'approved', at: now - 26 * 3600000, staffId: 'demo', staffName: 'Мария К.',
-          staffRole: 'lots', reason: '', userText: 'Объявление одобрено и опубликовано.', internalNote: ''
+          endAt: now + 6 * DAY, createdAt: now - DAY, status: 'active', staffId: 'demo', staffName: 'Система'
         }
       ]
     };
@@ -355,27 +340,21 @@
   function loadStore() {
     var data = readJSON(STORE_KEY, null);
     if (!data || data.v !== 1) data = seedStore();
-    ['lots', 'reports', 'applications', 'restrictions', 'history'].forEach(function (key) {
+    ['lots', 'reports', 'applications', 'restrictions'].forEach(function (key) {
       if (!Array.isArray(data[key])) data[key] = [];
     });
+    delete data.history;
+    data.applications.forEach(function (item) { delete item.internalNote; delete item.history; });
+    data.reports.forEach(function (item) {
+      delete item.internalNote;
+      if (item.status === 'needs_info') item.status = 'review';
+    });
+    data.restrictions.forEach(function (item) { delete item.internalNote; });
     data.v = 1;
     return data;
   }
 
   function saveStore() { writeJSON(STORE_KEY, store); }
-
-  function recordHistory(entry) {
-    var record = Object.assign({
-      id: uid('HIS'),
-      at: Date.now(),
-      staffId: staff ? staff.id : '',
-      staffName: staff ? staff.login : '',
-      staffRole: staff ? staff.role : ''
-    }, entry || {});
-    store.history.unshift(record);
-    saveStore();
-    return record;
-  }
 
   /* ============================================================
      Theme and staff auth
@@ -572,13 +551,13 @@
             submittedAt: lot.submittedAt || lot.createdAt || Date.now(),
             photos: (lot.images || []).length,
             video: !!(lot.video || lot.videoCover),
+            videoUrl: typeof lot.video === 'string' ? lot.video : (typeof lot.videoCover === 'string' ? lot.videoCover : ''),
             price: Number(lot.price || 0),
             size: lot.size || '—',
             wear: lot.wear || '—',
             desc: lot.description || lot.desc || '',
             images: (lot.images || []).slice(),
             status: normalizedLotStatus(lot.status),
-            history: [],
             targets: []
           };
         }
@@ -612,8 +591,6 @@
             citizenshipChecked: !!app.citizenshipChecked,
             status: app.status,
             reason: app.reason || '',
-            internalNote: app.internalNote || '',
-            history: Array.isArray(app.history) ? app.history.slice() : [],
             targets: []
           };
         }
@@ -640,7 +617,7 @@
 
   function counts() {
     var lots = allLots().filter(function (item) { return item.status === 'pending'; }).length;
-    var reports = store.reports.filter(function (item) { return ['new', 'review', 'needs_info'].indexOf(item.status) !== -1; }).length;
+    var reports = store.reports.filter(function (item) { return ['new', 'review'].indexOf(item.status) !== -1; }).length;
     var apps = allApplications().filter(function (item) { return ['pending', 'clarify', 'review'].indexOf(item.status) !== -1; }).length;
     return { lots: lots, reports: reports, applications: apps, restrictions: activeRestrictions().length };
   }
@@ -680,7 +657,7 @@
       button.classList.toggle('is-active', section === ui.section);
       var counter = button.querySelector('[data-count]');
       if (counter) {
-        var value = section === 'home' || section === 'history' ? 0 : (c[section] || 0);
+        var value = section === 'home' ? 0 : (c[section] || 0);
         counter.textContent = value ? String(value) : '';
         counter.classList.toggle('has-count', value > 0);
       }
@@ -695,7 +672,10 @@
     else if (ui.section === 'reports') pageEl.innerHTML = renderReports();
     else if (ui.section === 'applications') pageEl.innerHTML = renderApplications();
     else if (ui.section === 'users') pageEl.innerHTML = renderUsers();
-    else pageEl.innerHTML = renderHistory();
+    else pageEl.innerHTML = renderHome();
+    pageEl.classList.remove('mdr-page-enter');
+    void pageEl.offsetWidth;
+    pageEl.classList.add('mdr-page-enter');
     renderNav();
     var focused = document.activeElement;
     if (focused && focused.getAttribute && focused.getAttribute('data-mdr-search') && document.body.contains(focused)) {
@@ -709,7 +689,6 @@
     var c = counts();
     var lots = allLots().filter(function (item) { return item.status === 'pending'; }).slice(0, 3);
     var apps = allApplications().filter(function (item) { return ['pending', 'clarify', 'review'].indexOf(item.status) !== -1; }).slice(0, 3);
-    var history = store.history.slice(0, 5);
     var stats = [
       { section: 'lots', label: 'Объявлений на проверке', value: c.lots, icon: 'image', note: 'Очередь публикаций' },
       { section: 'reports', label: 'Активных жалоб', value: c.reports, icon: 'flag', note: 'Включая ожидающие ответа' },
@@ -743,26 +722,8 @@
             return '<button type="button" class="mdr-mini-row" data-open-app="' + esc(item.id) + '"><span class="mdr-mini-avatar">' + esc(String(item.nickname || '?').slice(0, 1).toUpperCase()) + '</span><span class="mdr-mini-main"><strong>' + esc(item.nickname) + '</strong><small>' + esc(item.userId) + ' · ' + formatDT(item.submittedAt) + '</small></span>' + statusChip(item.status, APP_STATUS) + '</button>';
           }).join('') + '</div>' : emptyState('Новых заявок нет', 'Заявки на статус продавца появятся здесь.', 'id')) +
         '</section>' : '') +
-        '<section class="mdr-card mdr-card-wide"><div class="mdr-card-head"><h2>Последние решения</h2><button type="button" class="mdr-text-link" data-section-link="history">История ' + ico('arrow', 14) + '</button></div>' +
-          (history.length ? '<div class="mdr-history-mini">' + history.map(historyRowInner).join('') + '</div>' : emptyState('Решений пока нет', 'Каждое действие модератора появится в истории.', 'file')) +
-        '</section>' +
-        (quickActions ? '<section class="mdr-card"><div class="mdr-card-head"><h2>Быстрые действия</h2></div><div class="mdr-quick-actions">' + quickActions + '</div></section>' : '') +
+        (quickActions ? '<section class="mdr-card mdr-card-full"><div class="mdr-card-head"><h2>Быстрые действия</h2></div><div class="mdr-quick-actions">' + quickActions + '</div></section>' : '') +
       '</div>';
-  }
-
-  function historyRowInner(item) {
-    var entity = item.entity === 'lot' ? 'Объявление' : item.entity === 'application' ? 'Заявка' : item.entity === 'restriction' ? 'Ограничение' : item.entity === 'staff' ? 'Сотрудник' : 'Жалоба';
-    return '<div class="mdr-history-mini-row"><span class="mdr-history-mini-dot"></span><span class="mdr-history-mini-main"><strong>' + esc(entity) + ' ' + esc(item.entityId) + '</strong><small>' + esc(actionLabel(item)) + ' · ' + formatDT(item.at) + '</small></span><span class="mdr-history-mini-staff">' + esc(item.staffName || '—') + '</span></div>';
-  }
-
-  function actionLabel(item) {
-    var labels = {
-      approve: 'одобрено и опубликовано', reject: 'отклонено', changes: 'запрошены исправления',
-      hide: 'скрыто с публикации', review: 'передано на дополнительную проверку',
-      clarify: 'запрошено уточнение', resolved: 'жалоба решена', dismissed: 'нарушение не подтверждено',
-      restrict: 'выдано ограничение', lift: 'ограничение снято', block: 'аккаунт заблокирован', role: 'изменена роль'
-    };
-    return labels[item.action] || item.action || 'решение';
   }
 
   function renderLots() {
@@ -786,7 +747,6 @@
       if (f.status && item.status !== f.status) return false;
       if (f.category && item.categoryKey !== f.category && item.category !== f.category) return false;
       if (dateCutoff && Number(item.submittedAt) < dateCutoff) return false;
-      if (f.video && !item.video) return false;
       if (!query) return true;
       return (item.title + ' ' + item.id + ' ' + item.seller + ' ' + (item.userId || '')).toLowerCase().indexOf(query) !== -1;
     }).sort(function (a, b) { return Number(b.submittedAt) - Number(a.submittedAt); });
@@ -799,7 +759,6 @@
         '<select class="mdr-select" data-lot-filter="status" aria-label="Статус объявления">' + statusOptions.map(function (opt) { return '<option value="' + opt[0] + '"' + (f.status === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>'; }).join('') + '</select>' +
         '<select class="mdr-select" data-lot-filter="category" aria-label="Категория">' + catOptions.map(function (opt) { return '<option value="' + opt[0] + '"' + (f.category === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>'; }).join('') + '</select>' +
         '<select class="mdr-select" data-lot-filter="date" aria-label="Дата отправки"><option value="">Любая дата</option><option value="today"' + (f.date === 'today' ? ' selected' : '') + '>Сегодня</option><option value="3d"' + (f.date === '3d' ? ' selected' : '') + '>За 3 дня</option><option value="7d"' + (f.date === '7d' ? ' selected' : '') + '>За 7 дней</option><option value="30d"' + (f.date === '30d' ? ' selected' : '') + '>За 30 дней</option></select>' +
-        '<label class="mdr-check"><input type="checkbox" data-lot-filter="video"' + (f.video ? ' checked' : '') + '><span>Только с видео</span></label>' +
         '<button type="button" class="mdr-btn mdr-btn-ghost" data-refresh="lots">' + ico('refresh', 15) + 'Обновить</button>' +
       '</div>' +
       (lots.length ? '<div class="mdr-table mdr-table-lots">' +
@@ -814,14 +773,14 @@
             '<span class="mdr-row-arrow">' + ico('arrow', 16) + '</span>' +
           '</button>';
         }).join('') + '</div>'
-      : emptyState(query || f.status || f.category || f.date || f.video ? 'Ничего не найдено' : 'Новых объявлений нет', query || f.status || f.category || f.date || f.video ? 'Измените запрос или сбросьте фильтры.' : 'Все опубликованные объявления уже проверены.', 'image'));
+      : emptyState(query || f.status || f.category || f.date ? 'Ничего не найдено' : 'Новых объявлений нет', query || f.status || f.category || f.date ? 'Измените запрос или сбросьте фильтры.' : 'Все опубликованные объявления уже проверены.', 'image'));
   }
 
   function renderReports() {
     var f = ui.reports;
     var reports = store.reports.filter(function (item) { return !f.status || item.status === f.status; }).sort(function (a, b) { return Number(b.createdAt) - Number(a.createdAt); });
-    var statusOptions = [['', 'Все статусы'], ['new', 'Новые'], ['review', 'На рассмотрении'], ['needs_info', 'Нужна информация'], ['resolved', 'Решённые'], ['dismissed', 'Нарушение не подтверждено']];
-    return sectionHead('Жалобы', 'Обращения пользователей по объявлениям и профилям. Внутренние заметки не показываются заявителю.', '') +
+    var statusOptions = [['', 'Все статусы'], ['new', 'Новые'], ['review', 'На рассмотрении'], ['resolved', 'Решённые'], ['dismissed', 'Нарушение не подтверждено']];
+    return sectionHead('Жалобы', 'Обращения пользователей по объявлениям и профилям. Заявитель видит только текст решения.', '') +
       '<div class="mdr-toolbar">' +
         '<select class="mdr-select" data-report-filter="status" aria-label="Статус жалобы">' + statusOptions.map(function (opt) { return '<option value="' + opt[0] + '"' + (f.status === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="mdr-btn mdr-btn-ghost" data-refresh="reports">' + ico('refresh', 15) + 'Обновить</button>' +
@@ -974,20 +933,6 @@
     '</div>';
   }
 
-  function renderHistory() {
-    var f = ui.history;
-    var items = store.history.filter(function (item) { return !f.entity || item.entity === f.entity; });
-    var types = [['', 'Все решения'], ['lot', 'Объявления'], ['report', 'Жалобы'], ['application', 'Заявки'], ['restriction', 'Ограничения'], ['staff', 'Сотрудники']];
-    return sectionHead('История решений', 'Кто, когда и почему изменил статус. Текст для пользователя хранится отдельно от внутренней заметки.', '') +
-      '<div class="mdr-toolbar"><select class="mdr-select" data-history-filter="entity" aria-label="Тип решения">' + types.map(function (opt) { return '<option value="' + opt[0] + '"' + (f.entity === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>'; }).join('') + '</select><span class="mdr-toolbar-note">' + items.length + ' ' + plural(items.length, ['запись', 'записи', 'записей']) + '</span></div>' +
-      (items.length ? '<div class="mdr-table mdr-table-history"><div class="mdr-row-head"><span>Объект</span><span>Решение</span><span>Было → стало</span><span>Модератор</span><span>Дата</span><span></span></div>' +
-        items.map(function (item) {
-          var entity = item.entity === 'lot' ? 'Объявление' : item.entity === 'application' ? 'Заявка' : item.entity === 'restriction' ? 'Ограничение' : item.entity === 'staff' ? 'Сотрудник' : 'Жалоба';
-          return '<button type="button" class="mdr-row" data-open-history="' + esc(item.id) + '"><span class="mdr-cell-main"><span class="mdr-report-icon">' + ico(item.entity === 'application' ? 'id' : item.entity === 'restriction' ? 'shield' : item.entity === 'report' ? 'flag' : item.entity === 'staff' ? 'users' : 'image', 16) + '</span><span><strong>' + esc(entity) + ' ' + esc(item.entityId) + '</strong><small>' + esc(item.id) + '</small></span></span><span class="mdr-cell-muted">' + esc(actionLabel(item)) + '</span><span class="mdr-cell-muted">' + esc(item.from || '—') + ' → ' + esc(item.to || '—') + '</span><span class="mdr-cell-muted">' + esc(item.staffName || '—') + '<small>' + esc(ROLE_LABELS[item.staffRole] || '') + '</small></span><span class="mdr-cell-date">' + formatDT(item.at) + '</span><span class="mdr-row-arrow">' + ico('arrow', 16) + '</span></button>';
-        }).join('') + '</div>'
-      : emptyState('История пуста', 'Решения модераторов будут записываться сюда автоматически.', 'file'));
-  }
-
   /* ============================================================
      Modals and record details
      ============================================================ */
@@ -1012,15 +957,172 @@
     return '<div class="mod-modal-head mdr-modal-head"><div><span class="mdr-kicker">' + esc(kicker) + '</span><h2>' + esc(title) + '</h2>' + (subtitle ? '<p>' + esc(subtitle) + '</p>' : '') + '</div><button type="button" class="mdr-modal-close" data-modal-close aria-label="Закрыть">' + ico('x', 18) + '</button></div>';
   }
 
-  function lotHistory(id) {
-    return store.history.filter(function (item) { return String(item.entityId) === String(id); });
+  function setFieldInvalid(fieldId, errorId, message) {
+    var field = document.getElementById(fieldId);
+    if (!field) return;
+    field.classList.add('is-invalid');
+    var input = field.querySelector('textarea, input, select');
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      try { input.focus({ preventScroll: false }); } catch (e) { input.focus(); }
+    }
+    var error = document.getElementById(errorId);
+    if (error) {
+      error.textContent = message || 'Заполните это поле';
+      error.hidden = false;
+    }
   }
 
-  function historyBlock(items) {
-    if (!items.length) return '<p class="mdr-muted-note">Решений по этой записи ещё не было.</p>';
-    return '<div class="mdr-detail-history">' + items.map(function (item) {
-      return '<div class="mdr-detail-history-row"><span></span><div><strong>' + esc(actionLabel(item)) + '</strong><small>' + formatDT(item.at) + ' · ' + esc(item.staffName || '—') + '</small>' + (item.userText ? '<p>Пользователю: ' + esc(item.userText) + '</p>' : '') + (item.internalNote ? '<p class="is-internal">Внутренне: ' + esc(item.internalNote) + '</p>' : '') + '</div></div>';
-    }).join('') + '</div>';
+  function clearFieldInvalid(fieldId, errorId) {
+    var field = document.getElementById(fieldId);
+    if (field) field.classList.remove('is-invalid');
+    var input = field ? field.querySelector('textarea, input, select') : null;
+    if (input) input.removeAttribute('aria-invalid');
+    var error = document.getElementById(errorId);
+    if (error) error.hidden = true;
+  }
+
+  function bindDocumentZoom() {
+    var view = modalRoot.querySelector('[data-document-view]');
+    if (!view) return;
+    var img = view.querySelector('img');
+    if (!img) return;
+    var zoomed = false;
+    var touchOnly = window.matchMedia ? window.matchMedia('(hover: none)').matches : false;
+    function setOrigin(clientX, clientY) {
+      var box = view.getBoundingClientRect();
+      var x = box.width ? ((clientX - box.left) / box.width) * 100 : 50;
+      var y = box.height ? ((clientY - box.top) / box.height) * 100 : 50;
+      view.style.setProperty('--mdr-zoom-x', Math.max(0, Math.min(100, x)).toFixed(2) + '%');
+      view.style.setProperty('--mdr-zoom-y', Math.max(0, Math.min(100, y)).toFixed(2) + '%');
+    }
+    function zoomOn(event) {
+      if (event && event.clientX != null) setOrigin(event.clientX, event.clientY);
+      zoomed = true;
+      view.classList.add('is-zoomed');
+    }
+    function zoomOff() {
+      zoomed = false;
+      view.classList.remove('is-zoomed');
+    }
+    view.addEventListener('pointerenter', function (event) {
+      if (event.pointerType === 'touch') return;
+      zoomOn(event);
+    });
+    view.addEventListener('pointermove', function (event) {
+      if (event.pointerType === 'touch') return;
+      if (!zoomed) return;
+      setOrigin(event.clientX, event.clientY);
+    });
+    view.addEventListener('pointerleave', function (event) {
+      if (event.pointerType === 'touch') return;
+      zoomOff();
+    });
+    view.addEventListener('click', function (event) {
+      if (!touchOnly) return;
+      if (zoomed) zoomOff();
+      else zoomOn(event);
+    });
+    view.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (zoomed) {
+        zoomOff();
+      } else {
+        view.style.setProperty('--mdr-zoom-x', '50%');
+        view.style.setProperty('--mdr-zoom-y', '50%');
+        zoomOn(null);
+      }
+    });
+  }
+
+  function lotMediaGalleryHtml(lot) {
+    var images = (lot.images || []).filter(Boolean);
+    var media = images.map(function (src) { return { type: 'image', src: src }; });
+    var videoSrc = typeof lot.videoUrl === 'string' && lot.videoUrl
+      ? lot.videoUrl
+      : (typeof lot.video === 'string' && lot.video ? lot.video : '');
+    if (videoSrc) media.push({ type: 'video', src: videoSrc });
+    if (!media.length) {
+      return '<div class="mdr-gallery"><div class="mdr-gallery-main"><span class="mdr-media-placeholder">' + ico('image', 32) + 'Нет фотографий</span></div></div>';
+    }
+    var panels = media.map(function (item, index) {
+      if (item.type === 'video') {
+        return '<video data-lot-media-panel="' + index + '" src="' + esc(item.src) + '" controls playsinline preload="metadata"' + (index === 0 ? '' : ' hidden') + '></video>';
+      }
+      return '<img data-lot-media-panel="' + index + '" src="' + esc(item.src) + '" alt="' + esc(lot.title) + ' — фото ' + (index + 1) + '"' + (index === 0 ? '' : ' hidden') + '>';
+    }).join('');
+    var thumbs = media.map(function (item, index) {
+      var body = item.type === 'video'
+        ? '<span class="mdr-gallery-thumb-type">' + ico('video', 22) + '</span><span class="mdr-gallery-thumb-video">' + ico('video', 9) + 'Видео</span>'
+        : '<img src="' + esc(item.src) + '" alt="">';
+      return '<button type="button" class="mdr-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" data-lot-media-index="' + index + '" aria-label="' + (item.type === 'video' ? 'Видео' : 'Фото ' + (index + 1)) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' + body + '</button>';
+    }).join('');
+    var nav = media.length > 1
+      ? '<button type="button" class="mdr-gallery-nav is-prev" data-lot-media-prev aria-label="Предыдущее медиа">' + ico('arrow', 17) + '</button>' +
+        '<button type="button" class="mdr-gallery-nav is-next" data-lot-media-next aria-label="Следующее медиа">' + ico('arrow', 17) + '</button>'
+      : '';
+    return '<div class="mdr-gallery" data-lot-gallery>' +
+      '<div class="mdr-gallery-main">' + panels +
+        '<span class="mdr-gallery-counter" data-lot-media-counter>1 / ' + media.length + '</span>' + nav +
+      '</div>' +
+      (media.length > 1 ? '<div class="mdr-gallery-thumbs">' + thumbs + '</div>' : '') +
+    '</div>';
+  }
+
+  function bindLotGallery() {
+    var root = modalRoot.querySelector('[data-lot-gallery]');
+    if (!root) return;
+    var panels = Array.prototype.slice.call(root.querySelectorAll('[data-lot-media-panel]'));
+    var thumbs = Array.prototype.slice.call(root.querySelectorAll('[data-lot-media-index]'));
+    var counter = root.querySelector('[data-lot-media-counter]');
+    if (!panels.length) return;
+    var current = 0;
+    function show(index) {
+      current = (index + panels.length) % panels.length;
+      panels.forEach(function (panel, i) {
+        panel.hidden = i !== current;
+        if (panel.tagName === 'VIDEO' && i !== current) {
+          try { panel.pause(); } catch (e) {}
+        }
+      });
+      thumbs.forEach(function (thumb, i) {
+        thumb.classList.toggle('is-active', i === current);
+        thumb.setAttribute('aria-pressed', i === current ? 'true' : 'false');
+      });
+      if (counter) counter.textContent = (current + 1) + ' / ' + panels.length;
+      var activeThumb = thumbs[current];
+      if (activeThumb && activeThumb.scrollIntoView) {
+        try { activeThumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }
+    }
+    thumbs.forEach(function (thumb, index) {
+      thumb.addEventListener('click', function () { show(index); });
+    });
+    var prev = root.querySelector('[data-lot-media-prev]');
+    var next = root.querySelector('[data-lot-media-next]');
+    if (prev) prev.addEventListener('click', function () { show(current - 1); });
+    if (next) next.addEventListener('click', function () { show(current + 1); });
+    var stage = root.querySelector('.mdr-gallery-main');
+    var touchStartX = null;
+    if (stage) {
+      stage.addEventListener('touchstart', function (event) {
+        if (!event.touches || !event.touches.length) return;
+        touchStartX = event.target && event.target.tagName === 'VIDEO' ? null : event.touches[0].clientX;
+      }, { passive: true });
+      stage.addEventListener('touchend', function (event) {
+        if (touchStartX === null || !event.changedTouches || !event.changedTouches.length) return;
+        var delta = event.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(delta) < 38) return;
+        show(current + (delta < 0 ? 1 : -1));
+      }, { passive: true });
+      stage.addEventListener('touchcancel', function () { touchStartX = null; }, { passive: true });
+    }
+    root.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); show(current - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); show(current + 1); }
+    });
   }
 
   function openLot(id) {
@@ -1031,10 +1133,7 @@
     var images = lot.images && lot.images.length ? lot.images : [];
     var body = '<div class="mdr-detail-grid">' +
       '<div class="mdr-detail-main">' +
-        '<div class="mdr-gallery">' +
-          '<div class="mdr-gallery-main">' + (images[0] ? '<img src="' + esc(images[0]) + '" alt="' + esc(lot.title) + '">' : '<span class="mdr-media-placeholder">' + ico('image', 32) + 'Нет фотографий</span>') + (lot.video ? '<span class="mdr-media-badge">' + ico('video', 13) + 'Видео</span>' : '') + '</div>' +
-          (images.length > 1 ? '<div class="mdr-gallery-thumbs">' + images.slice(1, 4).map(function (src) { return '<span><img src="' + esc(src) + '" alt=""></span>'; }).join('') + '</div>' : '') +
-        '</div>' +
+        lotMediaGalleryHtml(lot) +
         '<div class="mdr-detail-facts">' +
           '<div><span>Категория</span><strong>' + esc(lot.category) + '</strong></div>' +
           '<div><span>Размер</span><strong>' + esc(lot.size) + '</strong></div>' +
@@ -1047,23 +1146,22 @@
         '</div>' +
         '<div class="mdr-detail-section"><h3>Описание продавца</h3><p class="mdr-desc">' + esc(lot.desc) + '</p></div>' +
         (lot.moderationNote ? '<div class="mdr-detail-section"><h3>Комментарий модератора</h3><p class="mdr-desc">' + esc(lot.moderationNote) + '</p></div>' : '') +
-        '<div class="mdr-detail-section"><h3>История решения</h3>' + historyBlock(lotHistory(lot.id)) + '</div>' +
       '</div>' +
       '<aside class="mdr-decision">' +
         '<div class="mdr-decision-head"><span class="mdr-kicker">Решение</span>' + statusChip(lot.status, LOT_STATUS) + '</div>' +
-        (canDecide ? '<label class="mdr-field"><span>Текст для продавца</span><textarea id="mdrLotUserText" rows="4" placeholder="Что увидит продавец в уведомлении"></textarea></label>' +
-          '<label class="mdr-field"><span>Внутренняя заметка <small>не показывается</small></span><textarea id="mdrLotInternal" rows="3" placeholder="Только для команды"></textarea></label>' +
+        (canDecide ? '<label class="mdr-field" id="mdrLotUserField"><span>Текст для продавца</span><textarea id="mdrLotUserText" rows="4" placeholder="Что увидит продавец в уведомлении" aria-describedby="mdrLotUserError"></textarea><small class="mdr-field-error" id="mdrLotUserError" hidden></small></label>' +
           '<div class="mdr-action-stack">' +
             (lot.status !== 'approved' ? '<button type="button" class="mdr-btn mdr-btn-success" data-lot-action="approve" data-id="' + esc(lot.id) + '">' + ico('check', 16) + 'Одобрить и опубликовать</button>' : '') +
             '<button type="button" class="mdr-btn mdr-btn-warning" data-lot-action="changes" data-id="' + esc(lot.id) + '">' + ico('alert', 16) + 'Запросить исправления</button>' +
             '<button type="button" class="mdr-btn mdr-btn-danger" data-lot-action="reject" data-id="' + esc(lot.id) + '">' + ico('x', 16) + 'Отклонить</button>' +
             (lot.status === 'approved' ? '<button type="button" class="mdr-btn mdr-btn-ghost" data-lot-action="hide" data-id="' + esc(lot.id) + '">' + ico('lock', 16) + 'Скрыть опубликованный лот</button>' : '') +
           '</div>' +
-          '<p class="mdr-decision-note">Для исправлений, отклонения и скрытия обязательно заполните текст для продавца. Решение нельзя отменить без новой записи в истории.</p>'
+          '<p class="mdr-decision-note">Для исправлений, отклонения и скрытия обязательно заполните текст для продавца.</p>'
         : '<p class="mdr-muted-note">У вашей роли нет доступа к решениям по объявлениям.</p>') +
       '</aside>' +
     '</div>';
     openModal(modalHead('Объявление ' + lot.id, lot.title, lot.source === 'live' ? 'Запись из общего хранилища сайта' : 'Демо-очередь панели') + body, 'mdr-modal-detail');
+    bindLotGallery();
   }
 
   function documentTypeLabel(value) {
@@ -1075,10 +1173,10 @@
     if (!app) return toast('Заявка не найдена', 'danger');
     ui.selected = { type: 'application', id: id, initialStatus: app.status };
     var checks = appChecks(app);
-    var age = appAge(app);
     var canDecide = can('applications');
+    var touchOnly = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
     var doc = app.photo
-      ? '<div class="mdr-document-view"><img src="' + esc(app.photo) + '" alt="Документ заявителя"><span class="mdr-document-lock">' + ico('lock', 13) + 'Закрытый просмотр</span></div>'
+      ? '<div class="mdr-document-view" data-document-view tabindex="0" role="button" aria-label="Увеличить фото документа"><img src="' + esc(app.photo) + '" alt="Документ заявителя"><span class="mdr-document-lock">' + ico('lock', 13) + 'Закрытый просмотр</span><span class="mdr-document-zoom-hint">' + ico('search', 10) + (touchOnly ? 'Коснитесь для увеличения' : 'Наведите курсор для увеличения') + '</span></div>'
       : '<div class="mdr-document-empty">' + ico('lock', 24) + '<strong>Документ не приложен</strong><span>Запросите уточнение у заявителя.</span></div>';
     var body = '<div class="mdr-detail-grid mdr-app-grid">' +
       '<div class="mdr-detail-main">' +
@@ -1086,27 +1184,21 @@
         '<div class="mdr-detail-facts">' +
           '<div><span>Заявитель</span><strong>' + esc(app.nickname) + '</strong></div>' +
           '<div><span>Публичный ID</span><strong>' + esc(app.userId) + '</strong></div>' +
-          '<div><span>Дата рождения</span><strong>' + (app.birthDate ? formatDate(new Date(app.birthDate).getTime()) : '—') + (age != null ? ' · ' + age + ' лет' : '') + '</strong></div>' +
-          '<div><span>Гражданство</span><strong>' + esc(app.citizenship || '—') + '</strong></div>' +
-          '<div><span>Адрес</span><strong>' + esc(app.address || '—') + '</strong></div>' +
           '<div><span>Заявка</span><strong>' + esc(app.id) + '</strong></div>' +
           '<div><span>Подана</span><strong>' + formatDT(app.submittedAt) + '</strong></div>' +
           '<div><span>Ожидает</span><strong>' + waitingLabel(app.submittedAt) + '</strong></div>' +
         '</div>' +
         (app.reason ? '<div class="mdr-detail-section"><h3>Комментарий по уточнению</h3><p class="mdr-desc">' + esc(app.reason) + '</p></div>' : '') +
-        (app.internalNote ? '<div class="mdr-detail-section"><h3>Внутренняя заметка</h3><p class="mdr-desc">' + esc(app.internalNote) + '</p></div>' : '') +
-        '<div class="mdr-detail-section"><h3>История решения</h3>' + historyBlock(lotHistory(app.id)) + '</div>' +
       '</div>' +
       '<aside class="mdr-decision">' +
         '<div class="mdr-decision-head"><span class="mdr-kicker">Проверка</span>' + statusChip(app.status, APP_STATUS) + '</div>' +
         (canDecide ? '<div class="mdr-app-checks">' +
-          '<label class="mdr-check-card"><input type="checkbox" data-app-check="age" data-id="' + esc(app.id) + '"' + (checks.age ? ' checked' : '') + '><span class="mdr-check-box">' + ico('check', 13) + '</span><span><strong>Возраст 18+</strong><small>Сверено с датой рождения в документе</small></span></label>' +
+          '<label class="mdr-check-card"><input type="checkbox" data-app-check="age" data-id="' + esc(app.id) + '"' + (checks.age ? ' checked' : '') + '><span class="mdr-check-box">' + ico('check', 13) + '</span><span><strong>Возраст 18+</strong><small>Сверено с фото документа</small></span></label>' +
           '<label class="mdr-check-card"><input type="checkbox" data-app-check="citizen" data-id="' + esc(app.id) + '"' + (checks.citizen ? ' checked' : '') + '><span class="mdr-check-box">' + ico('check', 13) + '</span><span><strong>Гражданство РФ</strong><small>Сверено с документом заявителя</small></span></label>' +
         '</div>' +
         '<p class="mdr-checks-hint" id="mdrChecksHint">' + (checks.age && checks.citizen ? 'Оба условия подтверждены — можно одобрить заявку.' : 'Одобрить можно только после подтверждения обоих условий.') + '</p>' +
         '<label class="mdr-field"><span>Причина отклонения <small>из списка</small></span><select id="mdrAppReasonSelect"><option value="">Выберите причину</option><option value="age">Не подтверждён возраст 18+</option><option value="citizenship">Не подтверждено гражданство РФ</option><option value="document">Документ не читается или недействителен</option><option value="other">Другая причина</option></select></label>' +
-        '<label class="mdr-field"><span>Текст для заявителя</span><textarea id="mdrAppUserText" rows="3" placeholder="Уточнение или комментарий к причине"></textarea></label>' +
-        '<label class="mdr-field"><span>Внутренняя заметка <small>не показывается</small></span><textarea id="mdrAppInternal" rows="2" placeholder="Только для команды"></textarea></label>' +
+        '<label class="mdr-field" id="mdrAppUserField"><span>Текст для заявителя</span><textarea id="mdrAppUserText" rows="3" placeholder="Уточнение или комментарий к причине" aria-describedby="mdrAppUserError"></textarea><small class="mdr-field-error" id="mdrAppUserError" hidden></small></label>' +
         '<div class="mdr-action-stack">' +
           '<button type="button" class="mdr-btn mdr-btn-success" data-app-action="approve" data-id="' + esc(app.id) + '"' + (checks.age && checks.citizen ? '' : ' disabled') + '>' + ico('check', 16) + 'Одобрить</button>' +
           '<button type="button" class="mdr-btn mdr-btn-warning" data-app-action="clarify" data-id="' + esc(app.id) + '">Запросить уточнение</button>' +
@@ -1118,9 +1210,8 @@
       '</aside>' +
     '</div>';
     openModal(modalHead('Заявка продавца ' + app.id, 'Проверка возраста и гражданства', 'Требования: 18+ и гражданство РФ') + body, 'mdr-modal-detail');
+    bindDocumentZoom();
   }
-
-  function reportHistory(id) { return lotHistory(id); }
 
   function openReport(id) {
     var report = findReport(id);
@@ -1133,15 +1224,12 @@
         '<div class="mdr-report-summary"><span class="mdr-report-big-icon">' + ico('flag', 22) + '</span><div><span class="mdr-kicker">' + esc(report.category) + '</span><h3>' + esc(report.targetTitle || report.targetId) + '</h3><p>' + esc(report.targetType === 'profile' ? 'Профиль продавца' : 'Объявление') + ' · ' + esc(report.targetId) + ' · заявитель ' + esc(report.applicant) + '</p></div></div>' +
         '<div class="mdr-detail-section"><h3>Текст обращения</h3><p class="mdr-desc">' + esc(report.text) + '</p><span class="mdr-muted-note">' + (report.attachments ? report.attachments + ' ' + plural(report.attachments, ['вложение', 'вложения', 'вложений']) + ' · ' : '') + 'получено ' + formatDT(report.createdAt) + '</span></div>' +
         (target ? '<div class="mdr-report-target"><div class="mdr-report-target-main"><span class="mdr-thumb">' + (target.images && target.images[0] ? '<img src="' + esc(target.images[0]) + '" alt="">' : ico('image', 18)) + '</span><div><strong>' + esc(target.title) + '</strong><small>' + esc(target.id) + ' · ' + esc(target.seller) + '</small></div></div><button type="button" class="mdr-btn mdr-btn-ghost" data-open-lot="' + esc(target.id) + '">Открыть лот</button></div>' : '') +
-        '<div class="mdr-detail-section"><h3>История жалобы</h3>' + historyBlock(reportHistory(report.id)) + '</div>' +
       '</div>' +
       '<aside class="mdr-decision">' +
         '<div class="mdr-decision-head"><span class="mdr-kicker">Статус</span>' + statusChip(report.status, REPORT_STATUS) + '</div>' +
         (canDecide ? '<label class="mdr-field"><span>Текст для заявителя</span><textarea id="mdrReportUserText" rows="3" placeholder="Что увидит заявитель"></textarea></label>' +
-          '<label class="mdr-field"><span>Внутренняя заметка <small>не показывается</small></span><textarea id="mdrReportInternal" rows="2" placeholder="Только для команды"></textarea></label>' +
           '<div class="mdr-action-stack">' +
             (report.status === 'new' ? '<button type="button" class="mdr-btn mdr-btn-ghost" data-report-action="review" data-id="' + esc(report.id) + '">Взять в работу</button>' : '') +
-            '<button type="button" class="mdr-btn mdr-btn-warning" data-report-action="needs_info" data-id="' + esc(report.id) + '">Запросить информацию</button>' +
             (target && target.status === 'approved' ? '<button type="button" class="mdr-btn mdr-btn-danger" data-report-action="hide" data-id="' + esc(report.id) + '">Скрыть объявление</button>' : '') +
             '<button type="button" class="mdr-btn mdr-btn-success" data-report-action="resolved" data-id="' + esc(report.id) + '">Решена</button>' +
             '<button type="button" class="mdr-btn mdr-btn-ghost" data-report-action="dismissed" data-id="' + esc(report.id) + '">Нарушение не подтверждено</button>' +
@@ -1152,17 +1240,6 @@
       '</aside>' +
     '</div>';
     openModal(modalHead('Жалоба ' + report.id, 'Рассмотрение обращения', 'Заявителю показывается только текст для пользователя') + body, 'mdr-modal-detail');
-  }
-
-  function openHistory(id) {
-    var item = store.history.filter(function (x) { return String(x.id) === String(id); })[0];
-    if (!item) return;
-    var body = '<div class="mdr-history-detail">' +
-      '<div class="mdr-detail-facts"><div><span>Объект</span><strong>' + esc(item.entity) + ' ' + esc(item.entityId) + '</strong></div><div><span>Решение</span><strong>' + esc(actionLabel(item)) + '</strong></div><div><span>Статус</span><strong>' + esc(item.from || '—') + ' → ' + esc(item.to || '—') + '</strong></div><div><span>Модератор</span><strong>' + esc(item.staffName || '—') + ' · ' + esc(ROLE_LABELS[item.staffRole] || '') + '</strong></div><div><span>Дата</span><strong>' + formatDT(item.at) + '</strong></div></div>' +
-      '<div class="mdr-user-facing"><span>Текст для пользователя</span><p>' + (item.userText ? esc(item.userText) : 'Не отправлялся.') + '</p></div>' +
-      '<div class="mdr-internal-note"><span>Внутренняя заметка</span><p>' + (item.internalNote ? esc(item.internalNote) : 'Нет.') + '</p></div>' +
-    '</div>';
-    openModal(modalHead('Запись истории ' + item.id, 'Детали решения', formatDT(item.at)) + body);
   }
 
   /* ============================================================
@@ -1241,11 +1318,9 @@
       return toast('Объявление уже изменилось в другой сессии. Откройте его заново и проверьте статус.', 'danger');
     }
     var userText = String((document.getElementById('mdrLotUserText') || {}).value || '').trim();
-    var internal = String((document.getElementById('mdrLotInternal') || {}).value || '').trim();
     if (action !== 'approve' && !userText) {
+      setFieldInvalid('mdrLotUserField', 'mdrLotUserError', 'Заполните текст для продавца — без него решение не отправить.');
       toast('Заполните текст для продавца — без него решение не отправить', 'danger');
-      var field = document.getElementById('mdrLotUserText');
-      if (field) field.focus();
       return;
     }
     var map = {
@@ -1258,13 +1333,8 @@
     if (!choice) return;
     var finalText = action === 'approve' ? (userText || choice.text) : userText;
     var notification = notificationFor(choice.title, finalText, '#/profile');
-    var previous = item.status;
     if (item.source === 'live') setLiveLotStatus(item, choice.status, finalText, notification);
     else setStoreLotStatus(item, choice.status, finalText);
-    recordHistory({
-      entity: 'lot', entityId: item.id, action: action, from: previous, to: choice.status,
-      reason: finalText, userText: finalText, internalNote: internal
-    });
     closeModal();
     renderPage();
     toast(action === 'approve' ? 'Объявление опубликовано' : 'Решение сохранено, продавец получит уведомление', 'success');
@@ -1278,7 +1348,6 @@
       return toast('Заявка уже изменилась в другой сессии. Откройте её заново и проверьте статус.', 'danger');
     }
     var userText = String((document.getElementById('mdrAppUserText') || {}).value || '').trim();
-    var internal = String((document.getElementById('mdrAppInternal') || {}).value || '').trim();
     var ageBox = document.querySelector('[data-app-check="age"]');
     var citizenBox = document.querySelector('[data-app-check="citizen"]');
     var ageChecked = ageBox ? ageBox.checked : !!(ui.appChecks[item.id] || {}).age;
@@ -1286,6 +1355,7 @@
     var reasonSelect = document.getElementById('mdrAppReasonSelect');
     var reasonKey = reasonSelect ? reasonSelect.value : '';
     if (action === 'reject' && !reasonKey && !userText) {
+      setFieldInvalid('mdrAppUserField', 'mdrAppUserError', 'Выберите причину отклонения или заполните текст для заявителя.');
       toast('Выберите причину отклонения из списка', 'danger');
       return;
     }
@@ -1303,9 +1373,8 @@
       return;
     }
     if ((action === 'clarify' || action === 'reject') && !userText) {
+      setFieldInvalid('mdrAppUserField', 'mdrAppUserError', action === 'clarify' ? 'Опишите, что нужно уточнить.' : 'Укажите причину отклонения.');
       toast(action === 'clarify' ? 'Опишите, что нужно уточнить' : 'Укажите причину отклонения', 'danger');
-      var input = document.getElementById('mdrAppUserText');
-      if (input) input.focus();
       return;
     }
     var status = action === 'approve' ? 'approved' : action === 'clarify' ? 'clarify' : action === 'review' ? 'review' : 'rejected';
@@ -1322,7 +1391,6 @@
       rejected: userText || 'Заявка отклонена. Вы можете подать новую заявку в любое время.'
     };
     var notification = notificationFor(titles[status], texts[status], '#/profile');
-    var previous = item.status;
 
     var reasonUnmet = reasonKey === 'age' ? ['age'] : reasonKey === 'citizenship' ? ['citizenship'] : [];
     function applyRecord(app, state) {
@@ -1330,12 +1398,9 @@
       app.ageChecked = !!ageChecked;
       app.citizenshipChecked = !!citizenChecked;
       app.reason = status === 'rejected' || status === 'clarify' ? userText : '';
-      app.internalNote = internal;
       app.updatedAt = Date.now();
       app.decidedAt = Date.now();
       app.decidedBy = staff ? staff.login : '';
-      app.history = Array.isArray(app.history) ? app.history : [];
-      app.history.push({ type: status, at: Date.now(), actor: staff ? staff.login : '', note: status === 'rejected' || status === 'clarify' ? userText : internal });
       if (state) {
         state.verification = Object.assign({}, state.verification || {}, {
           status: status,
@@ -1386,11 +1451,6 @@
       if (stored) applyRecord(stored, null);
       saveStore();
     }
-    recordHistory({
-      entity: 'application', entityId: item.id, action: status === 'approved' ? 'approve' : status,
-      from: previous, to: status, reason: userText, userText: status === 'rejected' || status === 'clarify' ? userText : texts[status],
-      internalNote: internal
-    });
     closeModal();
     renderPage();
     var toasts = {
@@ -1410,22 +1470,15 @@
       return toast('Жалоба уже изменилась в другой сессии. Откройте её заново и проверьте статус.', 'danger');
     }
     var userText = String((document.getElementById('mdrReportUserText') || {}).value || '').trim();
-    var internal = String((document.getElementById('mdrReportInternal') || {}).value || '').trim();
-    var statusMap = { review: 'review', needs_info: 'needs_info', resolved: 'resolved', dismissed: 'dismissed', hide: 'resolved' };
+    var statusMap = { review: 'review', resolved: 'resolved', dismissed: 'dismissed', hide: 'resolved' };
     var status = statusMap[action];
     if (!status) return;
-    if (action === 'needs_info' && !userText) {
-      toast('Напишите, какую информацию нужно предоставить заявителю', 'danger');
-      return;
-    }
     var texts = {
       review: 'Жалоба принята в работу.',
-      needs_info: userText,
       resolved: userText || 'Жалоба рассмотрена, меры приняты.',
       dismissed: userText || 'Нарушение правил не подтверждено.',
       hide: userText || 'Объявление скрыто до устранения нарушений.'
     };
-    var previous = report.status;
     if (action === 'hide' && report.targetType === 'lot') {
       var target = findAnyLot(report.targetId);
       if (target) {
@@ -1439,16 +1492,8 @@
     report.updatedAt = Date.now();
     report.decidedBy = staff ? staff.login : '';
     report.userText = texts[action];
-    report.internalNote = internal;
-    report.history = Array.isArray(report.history) ? report.history : [];
-    report.history.push({ status: status, at: Date.now(), actor: staff ? staff.login : '', note: texts[action] });
     saveStore();
     notifyUserById(report.applicant, notificationFor('Жалоба ' + report.id, texts[action], '#/profile'));
-    recordHistory({
-      entity: 'report', entityId: report.id, action: action === 'hide' ? 'hide' : status,
-      from: previous, to: status, reason: texts[action],
-      userText: texts[action], internalNote: internal
-    });
     closeModal();
     renderPage();
     toast('Статус жалобы обновлён. Заявитель получит только текст для пользователя', 'success');
@@ -1487,7 +1532,6 @@
       }).join('') + '</select></label>' +
       '<label class="mdr-field"><span>Причина <small>увидит пользователь</small></span><textarea id="mdrRestrictionReason" rows="3" placeholder="Что именно нарушено и что нужно исправить"></textarea></label>' +
       '<label class="mdr-field"><span>Срок</span><select id="mdrRestrictionDays"><option value="1">1 день</option><option value="3">3 дня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="permanent"' + (permanentAllowed ? '' : ' disabled') + '>Бессрочно' + (permanentAllowed ? '' : ' — только старший модератор') + '</option></select></label>' +
-      '<label class="mdr-field"><span>Внутренняя заметка <small>не показывается</small></span><textarea id="mdrRestrictionInternal" rows="2" placeholder="Контекст для команды"></textarea></label>' +
       '<label class="mdr-confirm"><input type="checkbox" id="mdrRestrictionConfirm"><span class="mdr-check-box">' + ico('check', 12) + '</span><span>Подтверждаю ограничение и понимаю, что оно затрагивает пользователя</span></label>' +
       '<div class="mdr-form-error" id="mdrRestrictionError"></div>' +
       '<div class="mdr-form-actions"><button type="button" class="mdr-btn mdr-btn-ghost" data-modal-close>Отмена</button><button type="submit" class="mdr-btn mdr-btn-danger">Выдать ограничение</button></div>' +
@@ -1501,7 +1545,6 @@
     var area = (document.getElementById('mdrRestrictionArea') || {}).value || 'publications';
     var reason = String((document.getElementById('mdrRestrictionReason') || {}).value || '').trim();
     var daysValue = (document.getElementById('mdrRestrictionDays') || {}).value || '7';
-    var internal = String((document.getElementById('mdrRestrictionInternal') || {}).value || '').trim();
     var confirmed = !!(document.getElementById('mdrRestrictionConfirm') || {}).checked;
     var errorEl = document.getElementById('mdrRestrictionError');
     function fail(message) { if (errorEl) errorEl.textContent = message; }
@@ -1534,7 +1577,7 @@
       id: uid('RES'), userId: userId, nickname: nickname, area: area, reason: reason,
       startAt: startAt, endAt: permanent ? null : startAt + days * DAY, createdAt: startAt,
       status: 'active', staffId: staff.id, staffName: staff.login, staffRole: staff.role,
-      internalNote: internal, blockId: blockId
+      blockId: blockId
     };
     store.restrictions.unshift(record);
     saveStore();
@@ -1543,11 +1586,6 @@
       'Действует ограничение: ' + (AREA_LABELS[area] || area) + '. Причина: ' + reason,
       '#/profile'
     ));
-    recordHistory({
-      entity: 'restriction', entityId: record.id, action: 'restrict', from: '', to: 'active',
-      reason: reason, userText: 'Ограничение: ' + (AREA_LABELS[area] || area) + '. Причина: ' + reason,
-      internalNote: internal
-    });
     closeModal();
     renderPage();
     toast('Ограничение выдано. Пользователь получил уведомление', 'success');
@@ -1563,10 +1601,6 @@
     if (item.blockId && window.NoshenoBlocks) window.NoshenoBlocks.lift(item.blockId);
     saveStore();
     notifyUserById(item.userId, notificationFor('Ограничение снято', 'Ограничение «' + (AREA_LABELS[item.area] || item.area) + '» снято.', '#/profile'));
-    recordHistory({
-      entity: 'restriction', entityId: item.id, action: 'lift', from: 'active', to: 'lifted',
-      reason: item.reason, userText: 'Ограничение снято.', internalNote: ''
-    });
     renderPage();
     toast('Ограничение снято', 'success');
   }
@@ -1670,7 +1704,6 @@
     if (node.hasAttribute('data-open-lot')) { openLot(node.getAttribute('data-open-lot')); return; }
     if (node.hasAttribute('data-open-report')) { openReport(node.getAttribute('data-open-report')); return; }
     if (node.hasAttribute('data-open-app')) { openApplication(node.getAttribute('data-open-app')); return; }
-    if (node.hasAttribute('data-open-history')) { openHistory(node.getAttribute('data-open-history')); return; }
 
     if (node.hasAttribute('data-lot-action')) {
       event.preventDefault();
@@ -1715,7 +1748,6 @@
         }
       });
       saveStore();
-      recordHistory({ entity: 'restriction', entityId: blockId, action: 'lift', from: 'active', to: 'lifted', reason: 'Блокировка снята вручную', userText: 'Блокировка снята.', internalNote: '' });
       blockLookupResult(blockId);
       renderPage();
       toast('Блокировка снята', 'success');
@@ -1746,7 +1778,6 @@
     }
     if (node.getAttribute('data-report-filter')) { ui.reports.status = node.value; renderPage(); return; }
     if (node.getAttribute('data-app-filter')) { ui.applications.status = node.value; renderPage(); return; }
-    if (node.getAttribute('data-history-filter')) { ui.history.entity = node.value; renderPage(); return; }
     if (node.getAttribute('data-app-check')) { updateAppCheckUI(node); return; }
     if (node.getAttribute('data-staff-role')) {
       var staffId = node.getAttribute('data-staff-role');
@@ -1759,11 +1790,9 @@
         node.value = target.role;
         return toast('Нельзя снять последнего администратора', 'danger');
       }
-      var previousRole = target.role;
       target.role = nextRole;
       saveStaff(list);
       if (String(target.id) === String(staff.id)) staff.role = nextRole;
-      recordHistory({ entity: 'staff', entityId: target.login, action: 'role', from: previousRole, to: nextRole, reason: 'Изменение роли', userText: '', internalNote: 'Роль изменена администратором.' });
       renderNav();
       renderPage();
       toast('Роль обновлена: ' + (ROLE_LABELS[nextRole] || nextRole), 'success');
@@ -1774,6 +1803,8 @@
   function handleInput(event) {
     var node = event.target;
     if (!node || !node.getAttribute) return;
+    if (node.id === 'mdrLotUserText') clearFieldInvalid('mdrLotUserField', 'mdrLotUserError');
+    if (node.id === 'mdrAppUserText') clearFieldInvalid('mdrAppUserField', 'mdrAppUserError');
     var name = node.getAttribute('data-mdr-search');
     if (!name) return;
     var value = node.value;
