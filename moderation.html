@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="moderation.css?v=34">
+  <link rel="stylesheet" href="moderation.css?v=35">
 </head>
 <body>
   <div class="mdr-auth-screen" id="mdrAuth" hidden>
@@ -48,15 +48,11 @@
           <span>Повторите пароль</span>
           <input id="mdrPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" placeholder="Ещё раз">
         </label>
-        <label class="mdr-auth-field mdr-auth-2fa-only" hidden>
-          <span>Код 2FA <small>демо-подтверждение</small></span>
-          <input id="mdr2faCode" name="twoFactorCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 цифр">
-        </label>
         <div class="mdr-auth-error" id="mdrAuthError" role="alert"></div>
         <button type="submit" class="mdr-auth-submit" id="mdrAuthSubmit">Войти</button>
-        <p class="mdr-auth-hint" id="mdrAuthHint">Вход по логину и паролю. Сессия хранится до выхода.</p>
+        <p class="mdr-auth-hint" id="mdrAuthHint">Вход по логину и паролю. Сессия сохраняется на этом устройстве до выхода.</p>
       </form>
-      <p class="mdr-auth-demo">Демо-версия: аккаунты, документы и решения хранятся в локальном браузере. Рабочая версия требует серверной авторизации, 2FA и приватного хранилища документов.</p>
+      <p class="mdr-auth-demo">Демо-версия: аккаунты, документы и решения хранятся в локальном браузере. Рабочая версия требует серверной авторизации и приватного хранилища документов.</p>
       <div class="mdr-auth-foot">
         <a href="index.html">На пользовательский сайт <span aria-hidden="true">↗</span></a>
         <button type="button" class="mdr-theme-link" id="mdrAuthTheme">Светлая тема</button>
@@ -114,6 +110,6 @@
   <div class="mod-modal-root" id="modModalRoot"></div>
   <div class="mod-toast-root" id="modToastRoot" aria-live="polite"></div>
   <script src="access-blocks.js?v=1"></script>
-  <script src="moderation.js?v=34"></script>
+  <script src="moderation.js?v=35"></script>
 </body>
 </html>

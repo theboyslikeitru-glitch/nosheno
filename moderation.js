@@ -69,8 +69,6 @@
   var ui = {
     section: 'home',
     authMode: 'login',
-    authStep: 'password',
-    pending2fa: null,
     lots: { query: '', status: '', category: '', date: '', video: '' },
     reports: { status: '' },
     applications: { status: '' },
@@ -205,14 +203,6 @@
     return 'fallback-' + (hash >>> 0).toString(16);
   }
 
-  function twoFactorCode(record) {
-    var slot = Math.floor(Date.now() / 30000);
-    var text = String(record.id || record.login) + ':' + slot + ':nosheno-2fa-demo';
-    var hash = 5381;
-    for (var i = 0; i < text.length; i++) hash = ((hash << 5) + hash) ^ text.charCodeAt(i);
-    return String((hash >>> 0) % 1000000).padStart(6, '0');
-  }
-
   function getStaff() {
     var list = readJSON(STAFF_KEY, []);
     return Array.isArray(list) ? list.filter(function (item) { return item && item.id && item.login; }) : [];
@@ -222,7 +212,15 @@
 
   function getSession() {
     try {
-      var raw = sessionStorage.getItem(SESSION_KEY);
+      /* A moderation session survives closing the tab/browser until logout. */
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        raw = sessionStorage.getItem(SESSION_KEY);
+        if (raw) {
+          localStorage.setItem(SESSION_KEY, raw);
+          sessionStorage.removeItem(SESSION_KEY);
+        }
+      }
       var value = raw ? JSON.parse(raw) : null;
       return value && value.id ? value : null;
     } catch (e) { return null; }
@@ -230,8 +228,13 @@
 
   function setSession(value) {
     try {
-      if (value) sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
-      else sessionStorage.removeItem(SESSION_KEY);
+      if (value) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(value));
+        sessionStorage.removeItem(SESSION_KEY);
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+        sessionStorage.removeItem(SESSION_KEY);
+      }
     } catch (e) {}
   }
 
@@ -405,8 +408,6 @@
 
   function setAuthMode(mode) {
     ui.authMode = mode === 'register' ? 'register' : 'login';
-    ui.authStep = 'password';
-    ui.pending2fa = null;
     var isRegister = ui.authMode === 'register';
     var title = document.getElementById('mdrAuthTitle');
     var submit = document.getElementById('mdrAuthSubmit');
@@ -416,8 +417,8 @@
     if (submit) submit.textContent = isRegister ? 'Создать аккаунт' : 'Войти';
     if (hint) {
       hint.textContent = isRegister
-        ? (staffList.length ? 'Новый сотрудник получит роль «Модератор объявлений» и 2FA. Роли выдаёт администратор.' : 'Первый аккаунт в демо-версии станет администратором панели. 2FA включится автоматически.')
-        : 'Вход по логину и паролю. Сессия хранится до выхода.';
+        ? (staffList.length ? 'Новый сотрудник получит роль «Модератор объявлений». Роли выдаёт администратор.' : 'Первый аккаунт в демо-версии станет администратором панели.')
+        : 'Вход по логину и паролю. Сессия сохраняется на этом устройстве до выхода.';
     }
     document.querySelectorAll('[data-auth-tab]').forEach(function (tab) {
       var active = tab.getAttribute('data-auth-tab') === ui.authMode;
@@ -427,8 +428,6 @@
     var registerOnly = document.querySelector('.mdr-auth-register-only');
     if (registerOnly) registerOnly.hidden = !isRegister;
     document.querySelectorAll('.mdr-auth-password-only').forEach(function (field) { field.hidden = false; });
-    var twoFactorOnly = document.querySelector('.mdr-auth-2fa-only');
-    if (twoFactorOnly) twoFactorOnly.hidden = true;
     var password = document.getElementById('mdrPassword');
     if (password) password.setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password');
     var error = document.getElementById('mdrAuthError');
@@ -439,7 +438,7 @@
     appEl.hidden = true;
     authEl.hidden = false;
     document.body.classList.remove('mdr-app-mode');
-    ['mdrLogin', 'mdrPassword', 'mdrPasswordConfirm', 'mdr2faCode'].forEach(function (id) {
+    ['mdrLogin', 'mdrPassword', 'mdrPasswordConfirm'].forEach(function (id) {
       var input = document.getElementById(id);
       if (input) input.value = '';
     });
@@ -450,7 +449,7 @@
     authEl.hidden = true;
     appEl.hidden = false;
     document.body.classList.add('mdr-app-mode');
-    staffEl.textContent = staff.login + ' · ' + (ROLE_LABELS[staff.role] || 'Сотрудник') + (staff.twoFactorEnabled !== false ? ' · 2FA' : '');
+    staffEl.textContent = staff.login + ' · ' + (ROLE_LABELS[staff.role] || 'Сотрудник');
     renderNav();
     renderPage();
     connectionEl.hidden = false;
@@ -470,45 +469,8 @@
     el.classList.add('is-visible');
   }
 
-  function enterTwoFactorStep(record) {
-    ui.authStep = '2fa';
-    var code = twoFactorCode(record);
-    ui.pending2fa = { id: record.id, code: code, expiresAt: Date.now() + 120000 };
-    document.querySelectorAll('.mdr-auth-password-only, .mdr-auth-register-only').forEach(function (field) { field.hidden = true; });
-    var twoFactorOnly = document.querySelector('.mdr-auth-2fa-only');
-    if (twoFactorOnly) twoFactorOnly.hidden = false;
-    var title = document.getElementById('mdrAuthTitle');
-    if (title) title.textContent = 'Подтверждение входа';
-    var submit = document.getElementById('mdrAuthSubmit');
-    if (submit) submit.textContent = 'Подтвердить вход';
-    var hint = document.getElementById('mdrAuthHint');
-    if (hint) hint.textContent = 'Демо-2FA: код ' + code + ' действует 2 минуты. В рабочей версии код приходит из приложения-аутентификатора.';
-    var error = document.getElementById('mdrAuthError');
-    if (error) { error.textContent = ''; error.classList.remove('is-visible'); }
-    var input = document.getElementById('mdr2faCode');
-    if (input) { input.value = ''; input.focus(); }
-  }
-
   async function submitAuthForm(event) {
     event.preventDefault();
-    if (ui.authStep === '2fa') {
-      var pending = ui.pending2fa;
-      if (!pending || Number(pending.expiresAt) < Date.now()) {
-        ui.authStep = 'password'; ui.pending2fa = null;
-        setAuthMode(ui.authMode);
-        return authError('Код истёк. Войдите заново, чтобы получить новый.');
-      }
-      var codeValue = String((document.getElementById('mdr2faCode') || {}).value || '').replace(/\s+/g, '');
-      if (codeValue !== pending.code) return authError('Неверный код 2FA. Проверьте шесть цифр.');
-      var verified = getStaff().filter(function (item) { return String(item.id) === String(pending.id); })[0];
-      if (!verified) return authError('Аккаунт не найден.');
-      staff = verified;
-      setSession({ id: verified.id });
-      ui.authStep = 'password'; ui.pending2fa = null;
-      showApp();
-      toast('Вход подтверждён вторым фактором', 'success');
-      return;
-    }
     var login = String((document.getElementById('mdrLogin') || {}).value || '').trim();
     var password = String((document.getElementById('mdrPassword') || {}).value || '');
     var confirm = String((document.getElementById('mdrPasswordConfirm') || {}).value || '');
@@ -528,7 +490,6 @@
         login: login,
         passwordHash: passwordHash,
         role: list.length ? 'lots' : 'admin',
-        twoFactorEnabled: true,
         createdAt: Date.now()
       };
       list.push(record);
@@ -542,7 +503,6 @@
     var found = list.filter(function (item) { return String(item.login).toLowerCase() === login.toLowerCase(); })[0];
     if (!found) return authError('Аккаунт с таким логином не найден.');
     if (String(found.passwordHash) !== String(passwordHash)) return authError('Неверный пароль.');
-    if (found.twoFactorEnabled !== false) { enterTwoFactorStep(found); return; }
     staff = found;
     setSession({ id: found.id });
     showApp();
@@ -762,7 +722,7 @@
     var quickActions = '';
     if (allowApps) quickActions += '<button type="button" class="mdr-quick-btn" data-section-link="applications">' + ico('id', 18) + '<span><strong>Проверить заявку</strong><small>Возраст и гражданство</small></span></button>';
     if (allowRestrict) quickActions += '<button type="button" class="mdr-quick-btn" data-section-link="users">' + ico('shield', 18) + '<span><strong>Ограничить аккаунт</strong><small>С причиной и сроком</small></span></button>' + '<button type="button" class="mdr-quick-btn" data-block-lookup>' + ico('search', 18) + '<span><strong>Найти блокировку</strong><small>По номеру или user-id</small></span></button>';
-    if (staff.role === 'admin') quickActions += '<button type="button" class="mdr-quick-btn" data-manage-staff>' + ico('users', 18) + '<span><strong>Сотрудники и роли</strong><small>Личные аккаунты и 2FA</small></span></button>';
+    if (staff.role === 'admin') quickActions += '<button type="button" class="mdr-quick-btn" data-manage-staff>' + ico('users', 18) + '<span><strong>Сотрудники и роли</strong><small>Личные аккаунты и роли</small></span></button>';
     return sectionHead('Главная', 'Дела панели на ' + formatDT(Date.now()) + '. Демо-данные синхронизируются с сайтом через локальное хранилище.', '') +
       '<div class="mdr-stats">' + stats.map(function (item) {
         return '<button type="button" class="mdr-stat" data-section-link="' + item.section + '">' +
@@ -1501,9 +1461,9 @@
   function openStaffModal() {
     if (!staff || staff.role !== 'admin') return toast('Управление сотрудниками доступно администратору', 'danger');
     var list = getStaff();
-    var body = '<div class="mdr-staff-modal"><div class="mdr-staff-intro">' + ico('shield', 18) + '<div><strong>Личные аккаунты сотрудников</strong><span>Каждое действие в истории привязано к логину. 2FA включена для новых аккаунтов.</span></div></div>' +
+    var body = '<div class="mdr-staff-modal"><div class="mdr-staff-intro">' + ico('shield', 18) + '<div><strong>Личные аккаунты сотрудников</strong><span>Каждое действие в истории привязано к логину. Роли и доступы настраивает администратор.</span></div></div>' +
       '<div class="mdr-staff-list">' + list.map(function (item) {
-        return '<div class="mdr-staff-row"><span class="mdr-mini-avatar">' + esc(String(item.login).slice(0, 1).toUpperCase()) + '</span><div class="mdr-staff-row-main"><strong>' + esc(item.login) + '</strong><small>создан ' + formatDate(item.createdAt) + ' · ' + (item.twoFactorEnabled !== false ? '2FA вкл.' : '2FA выкл.') + '</small></div>' +
+        return '<div class="mdr-staff-row"><span class="mdr-mini-avatar">' + esc(String(item.login).slice(0, 1).toUpperCase()) + '</span><div class="mdr-staff-row-main"><strong>' + esc(item.login) + '</strong><small>создан ' + formatDate(item.createdAt) + '</small></div>' +
           '<select class="mdr-select" data-staff-role="' + esc(item.id) + '" aria-label="Роль сотрудника ' + esc(item.login) + '">' +
             Object.keys(ROLE_LABELS).map(function (role) { return '<option value="' + role + '"' + (item.role === role ? ' selected' : '') + '>' + esc(ROLE_LABELS[role]) + '</option>'; }).join('') +
           '</select>' + (String(item.id) === String(staff.id) ? '<span class="mdr-chip is-approved">Это вы</span>' : '') + '</div>';

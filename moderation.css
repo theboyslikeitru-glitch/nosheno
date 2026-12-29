@@ -1694,3 +1694,294 @@ html[data-theme="light"] { color-scheme: light; }
 .mdr-staff-row-main strong { font-size: 10px; font-weight: 650; }
 .mdr-staff-row-main small { color: var(--mdr-muted-2); font-size: 8.5px; }
 .mdr-staff-row .mdr-select { height: 36px; font-size: 9px; padding-top: 0; padding-bottom: 0; }
+
+/* ============================================================
+   Round 53 — larger moderation workspace and dialogs
+   ============================================================ */
+
+/* Auth gate */
+.mdr-auth-card {
+  width: min(560px, 100%);
+  padding: 38px 38px 30px;
+  border-radius: 32px;
+}
+.mdr-auth-brand, .mdr-brand { gap: 14px; }
+.mdr-brand-heart svg { width: 32px; height: 32px; }
+.mdr-brand-word { font-size: 18px; }
+.mdr-brand-section { padding-left: 14px; font-size: 11px; }
+.mdr-kicker { font-size: 11px; }
+.mdr-auth-copy { margin-top: 42px; }
+.mdr-auth-copy h1 { font-size: 39px; line-height: 1.03; }
+.mdr-auth-copy p { font-size: 14px; line-height: 1.6; }
+.mdr-auth-tabs { margin-top: 28px; border-radius: 15px; }
+.mdr-auth-tab { height: 46px; border-radius: 12px; font-size: 13.5px; }
+.mdr-auth-form { gap: 16px; margin-top: 24px; }
+.mdr-auth-field, .mdr-field { gap: 9px; }
+.mdr-auth-field > span, .mdr-field > span { font-size: 12.5px; }
+.mdr-field > span small { font-size: 10.5px; }
+.mdr-auth-field input { height: 56px; padding: 0 17px; border-radius: 14px; font-size: 15px; }
+.mdr-field input, .mdr-field select { height: 50px; padding: 0 15px; border-radius: 13px; font-size: 14px; }
+.mdr-field textarea { min-height: 100px; padding: 14px 15px; border-radius: 13px; font-size: 14px; }
+.mdr-auth-error, .mdr-form-error, .mdr-inline-error { font-size: 12px; }
+.mdr-auth-submit { height: 56px; border-radius: 15px; font-size: 14px; }
+.mdr-auth-hint { font-size: 11.5px; }
+.mdr-auth-foot a, .mdr-theme-link { font-size: 11.5px; }
+.mdr-auth-demo { margin-top: 20px; padding: 13px 15px; border-radius: 12px; font-size: 10.5px; }
+
+/* Header and navigation */
+.mdr-header-inner {
+  width: min(1560px, calc(100% - 64px));
+  min-height: 82px;
+  gap: 24px;
+}
+.mdr-staff { max-width: 340px; font-size: 12px; }
+.mdr-site-link { height: 44px; padding: 0 17px; border-radius: 12px; font-size: 12px; }
+.mdr-header-btn { height: 44px; min-width: 44px; padding: 0 13px; border-radius: 12px; font-size: 12px; }
+.mdr-logout-icon svg { width: 17px; height: 17px; }
+.mdr-nav-wrap { top: 82px; }
+.mdr-nav { width: min(1560px, calc(100% - 64px)); gap: 6px; }
+.mdr-nav-btn { height: 58px; padding: 0 18px; font-size: 13px; }
+.mdr-nav-btn::after { right: 16px; left: 16px; height: 3px; }
+.mdr-nav-btn [data-count] { min-width: 21px; height: 21px; font-size: 10px; line-height: 21px; }
+.mdr-connection { min-height: 38px; font-size: 11px; }
+.mdr-connection-dot { width: 7px; height: 7px; }
+.mdr-main {
+  width: min(1560px, calc(100% - 64px));
+  padding: 42px 0 90px;
+}
+
+/* Page headings, buttons and dashboard */
+.mdr-page-head { margin-bottom: 30px; gap: 32px; }
+.mdr-page-head h1 { margin-top: 10px; font-size: clamp(33px, 3.2vw, 48px); }
+.mdr-page-head p { max-width: 800px; margin-top: 12px; font-size: 14px; line-height: 1.6; }
+.mdr-btn { min-height: 46px; padding: 0 19px; border-radius: 13px; font-size: 12.5px; }
+.mdr-text-link { font-size: 12px; }
+.mdr-stats { gap: 16px; margin-bottom: 20px; }
+.mdr-stat {
+  min-height: 160px;
+  column-gap: 15px;
+  padding: 24px;
+  border-radius: 22px;
+}
+.mdr-stat-icon { width: 46px; height: 46px; border-radius: 15px; }
+.mdr-stat-icon svg { width: 22px; height: 22px; }
+.mdr-stat-value { font-size: 38px; }
+.mdr-stat-label { margin-top: 8px; font-size: 14px; }
+.mdr-stat-note { margin-top: 7px; font-size: 11.5px; line-height: 1.45; }
+.mdr-dash-grid { gap: 18px; }
+.mdr-card { padding: 24px; border-radius: 22px; }
+.mdr-card-head { margin-bottom: 18px; gap: 16px; }
+.mdr-card-head h2 { font-size: 18px; }
+.mdr-card-counter { min-width: 28px; height: 28px; padding: 0 9px; border-radius: 14px; font-size: 11.5px; line-height: 28px; }
+.mdr-mini-list { gap: 5px; }
+.mdr-mini-row { gap: 13px; padding: 12px; border-radius: 14px; }
+.mdr-mini-thumb { width: 50px; height: 56px; border-radius: 10px; }
+.mdr-mini-main { gap: 4px; }
+.mdr-mini-main strong { font-size: 13px; }
+.mdr-mini-main small { font-size: 11px; }
+.mdr-mini-wait { font-size: 11.5px; }
+.mdr-mini-avatar { width: 44px; height: 44px; font-size: 14px; }
+.mdr-quick-actions { gap: 8px; }
+.mdr-quick-btn { gap: 14px; padding: 15px; border-radius: 14px; }
+.mdr-quick-btn strong { font-size: 13px; }
+.mdr-quick-btn small { font-size: 11px; }
+.mdr-history-mini { gap: 3px; }
+.mdr-history-mini-row { gap: 11px; padding: 11px 7px; }
+.mdr-history-mini-main strong { font-size: 12px; }
+.mdr-history-mini-main small, .mdr-history-mini-staff { font-size: 10.5px; }
+.mdr-empty { padding: 46px 20px; }
+.mdr-empty-icon { width: 58px; height: 58px; margin-bottom: 15px; }
+.mdr-empty h3 { font-size: 16px; }
+.mdr-empty p { max-width: 390px; font-size: 12px; }
+
+/* Toolbar, tables and filters */
+.mdr-toolbar { gap: 10px; margin-bottom: 18px; }
+.mdr-search { flex-basis: 320px; max-width: 560px; height: 49px; padding: 0 15px; border-radius: 13px; gap: 10px; }
+.mdr-search input { font-size: 13.5px; }
+.mdr-search svg { width: 19px; height: 19px; }
+.mdr-select { height: 49px; padding: 0 36px 0 14px; border-radius: 13px; font-size: 12.5px; background-position: calc(100% - 18px) 22px, calc(100% - 13px) 22px; }
+.mdr-check { min-height: 49px; padding: 0 13px; font-size: 11.5px; }
+.mdr-toolbar-note { font-size: 11.5px; }
+.mdr-table { border-radius: 20px; }
+.mdr-row-head, .mdr-row { min-width: 1040px; gap: 18px; padding: 15px 20px; }
+.mdr-row-head { min-height: 46px; font-size: 10px; }
+.mdr-table-lots .mdr-row-head, .mdr-table-lots .mdr-row { grid-template-columns: minmax(300px, 1.8fr) minmax(140px, .9fr) minmax(130px, .85fr) 140px 118px 28px; }
+.mdr-table-reports .mdr-row-head, .mdr-table-reports .mdr-row { grid-template-columns: 200px 130px minmax(220px, 1.2fr) minmax(200px, 1.2fr) 140px 140px; }
+.mdr-table-apps .mdr-row-head, .mdr-table-apps .mdr-row { grid-template-columns: minmax(250px, 1.4fr) 150px 140px 160px 140px 130px; }
+.mdr-table-history .mdr-row-head, .mdr-table-history .mdr-row { grid-template-columns: 200px minmax(180px, 1fr) 170px 170px 140px 28px; }
+.mdr-cell-main { gap: 13px; }
+.mdr-cell-main strong { font-size: 13px; }
+.mdr-cell-main small, .mdr-cell-muted small, .mdr-cell-date small { font-size: 11px; }
+.mdr-cell-muted { font-size: 11.5px; }
+.mdr-cell-date { font-size: 11px; }
+.mdr-thumb { width: 52px; height: 58px; border-radius: 11px; }
+.mdr-report-icon { width: 44px; height: 44px; border-radius: 12px; }
+.mdr-chip { min-height: 28px; padding: 5px 11px; font-size: 10.5px; }
+.mdr-check-flag { font-size: 10.5px; }
+
+/* Users and restrictions */
+.mdr-search-card, .mdr-restrictions-card { padding: 24px; border-radius: 22px; }
+.mdr-search-card { margin-bottom: 18px; }
+.mdr-user-search { gap: 10px; }
+.mdr-known-users { gap: 8px; margin-top: 16px; font-size: 11px; }
+.mdr-known-users button { padding: 7px 11px; border-radius: 9px; font-size: 11px; }
+.mdr-user-card { margin-top: 20px; padding: 22px; border-radius: 18px; }
+.mdr-user-card-head { gap: 15px; }
+.mdr-user-avatar { width: 56px; height: 56px; font-size: 18px; }
+.mdr-user-card-head h2 { font-size: 20px; }
+.mdr-user-card-head p { margin-top: 4px; font-size: 12px; }
+.mdr-user-stats { gap: 32px; margin-top: 18px; padding: 15px 0; }
+.mdr-user-stats strong { font-size: 24px; }
+.mdr-user-stats span { font-size: 11px; }
+.mdr-user-actions { gap: 9px; margin-top: 16px; }
+.mdr-user-restrictions { margin-top: 18px; }
+.mdr-user-restrictions h3 { margin-bottom: 10px; font-size: 13px; }
+.mdr-restriction-list { gap: 7px; }
+.mdr-restriction-row { gap: 13px; padding: 13px 14px; border-radius: 13px; }
+.mdr-restriction-icon { width: 40px; height: 40px; border-radius: 11px; }
+.mdr-restriction-main strong { font-size: 12px; }
+.mdr-restriction-main small { font-size: 10.5px; }
+.mdr-muted-note { font-size: 12px; }
+
+/* Modal windows */
+.mod-modal.mdr-modal, .mod-modal.mdr-modal-detail {
+  width: min(1360px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  border-radius: 28px;
+}
+.mdr-modal-head { padding: 30px 34px 24px; gap: 24px; }
+.mdr-modal-head h2 { margin-top: 9px; font-size: 30px; }
+.mdr-modal-head p { margin-top: 8px; font-size: 12px; }
+.mdr-modal-close { width: 46px; height: 46px; }
+.mdr-modal-close svg { width: 20px; height: 20px; }
+.mdr-detail-grid { grid-template-columns: minmax(0, 1.55fr) minmax(400px, .85fr); }
+.mdr-detail-main { padding: 30px 34px 36px; }
+.mdr-decision { padding: 30px 30px 34px; }
+.mdr-decision-head { margin-bottom: 20px; }
+.mdr-field { margin-bottom: 16px; }
+.mdr-decision-note { margin-top: 16px; font-size: 11px; }
+.mdr-action-stack { gap: 9px; margin-top: 18px; }
+.mdr-gallery { gap: 10px; }
+.mdr-gallery-main { height: min(520px, 52vh); border-radius: 18px; }
+.mdr-gallery-thumbs { gap: 10px; }
+.mdr-gallery-thumbs span { height: 100px; border-radius: 11px; }
+.mdr-media-placeholder { font-size: 12px; }
+.mdr-media-badge { height: 30px; padding: 0 10px; font-size: 10px; }
+.mdr-detail-facts { margin-top: 20px; border-radius: 15px; }
+.mdr-detail-facts > div { gap: 5px; padding: 14px 16px; }
+.mdr-detail-facts span { font-size: 10px; }
+.mdr-detail-facts strong { font-size: 13px; }
+.mdr-detail-section { margin-top: 24px; }
+.mdr-detail-section h3 { margin-bottom: 10px; font-size: 14px; }
+.mdr-desc { font-size: 13px; line-height: 1.65; }
+.mdr-detail-history-row { gap: 11px; padding: 11px 0; }
+.mdr-detail-history-row strong { font-size: 12px; }
+.mdr-detail-history-row small { font-size: 10.5px; }
+.mdr-detail-history-row p { font-size: 11.5px; }
+.mdr-document-panel { gap: 18px; padding: 18px; border-radius: 18px; }
+.mdr-document-view, .mdr-document-empty { height: 380px; border-radius: 13px; }
+.mdr-document-meta h3 { font-size: 16px; }
+.mdr-document-meta p { margin-top: 9px; font-size: 12px; }
+.mdr-document-purpose { margin-top: 15px; font-size: 10.5px; }
+.mdr-document-lock { height: 28px; padding: 0 10px; font-size: 9.5px; }
+.mdr-document-empty strong { font-size: 12px; }
+.mdr-document-empty span { max-width: 220px; font-size: 10.5px; }
+.mdr-app-checks { gap: 10px; margin-bottom: 13px; }
+.mdr-check-card { gap: 12px; padding: 14px; border-radius: 13px; }
+.mdr-check-card strong { font-size: 12.5px; }
+.mdr-check-card small { font-size: 10.5px; }
+.mdr-check-box { width: 24px; height: 24px; border-radius: 7px; }
+.mdr-checks-hint { margin-bottom: 16px; font-size: 10.5px; }
+.mdr-form { gap: 4px; padding: 28px 34px 32px; overflow-y: auto; min-height: 0; }
+.mdr-form-intro { gap: 14px; margin-bottom: 20px; padding-bottom: 18px; }
+.mdr-form-intro strong { font-size: 15px; }
+.mdr-form-intro span { font-size: 11px; }
+.mdr-confirm { gap: 11px; margin: 10px 0 3px; font-size: 11px; }
+.mdr-form-actions { gap: 10px; margin-top: 22px; }
+.mdr-report-summary { gap: 15px; padding: 18px; border-radius: 17px; }
+.mdr-report-big-icon { width: 54px; height: 54px; border-radius: 14px; }
+.mdr-report-summary h3 { margin-top: 7px; font-size: 17px; }
+.mdr-report-summary p { margin-top: 4px; font-size: 11.5px; }
+.mdr-report-target { gap: 13px; margin-top: 20px; padding: 14px; border-radius: 14px; }
+.mdr-report-target-main { gap: 13px; }
+.mdr-report-target-main strong { font-size: 12.5px; }
+.mdr-report-target-main small { font-size: 10.5px; }
+.mdr-history-detail, .mdr-block-lookup { padding: 28px 34px 32px; overflow-y: auto; min-height: 0; }
+.mdr-user-facing, .mdr-internal-note { margin-top: 19px; padding: 16px; border-radius: 14px; }
+.mdr-user-facing span, .mdr-internal-note span { font-size: 9.5px; }
+.mdr-user-facing p, .mdr-internal-note p { margin-top: 8px; font-size: 12px; line-height: 1.6; }
+.mdr-block-search { gap: 10px; }
+.mdr-block-search input { height: 49px; padding: 0 15px; border-radius: 13px; font-size: 13px; }
+.mdr-block-result-wrap { margin-top: 18px; }
+.mdr-block-result { padding: 18px; border-radius: 15px; }
+.mdr-block-code { font-size: 15px; }
+.mdr-block-empty { gap: 7px; padding: 38px 18px; border-radius: 15px; }
+.mdr-block-empty strong { font-size: 12px; }
+.mdr-block-empty span { font-size: 10.5px; }
+.mdr-staff-modal { padding: 28px 34px 32px; overflow-y: auto; min-height: 0; }
+.mdr-staff-intro { gap: 13px; padding: 16px; border-radius: 14px; }
+.mdr-staff-intro strong { font-size: 13px; }
+.mdr-staff-intro span { font-size: 11px; }
+.mdr-staff-list { gap: 8px; margin-top: 18px; }
+.mdr-staff-row { gap: 12px; padding: 13px 14px; border-radius: 13px; }
+.mdr-staff-row-main strong { font-size: 12.5px; }
+.mdr-staff-row-main small { font-size: 10.5px; }
+.mdr-staff-row .mdr-select { height: 42px; font-size: 11.5px; }
+.mdr-toast { max-width: 430px; padding: 14px 16px; border-radius: 13px; font-size: 12px; }
+
+@media (max-width: 900px) {
+  .mdr-header-inner, .mdr-nav, .mdr-main { width: calc(100% - 30px); }
+  .mdr-detail-grid { grid-template-columns: 1fr; }
+  .mod-modal.mdr-modal, .mod-modal.mdr-modal-detail { width: calc(100vw - 20px); }
+}
+
+@media (max-width: 680px) {
+  .mdr-auth-screen { padding: 18px 12px; }
+  .mdr-auth-card { padding: 28px 22px 24px; border-radius: 24px; }
+  .mdr-auth-copy { margin-top: 30px; }
+  .mdr-auth-copy h1 { font-size: 32px; }
+  .mdr-auth-copy p { font-size: 13px; }
+  .mdr-auth-field input { height: 52px; font-size: 14px; }
+  .mdr-header-inner { min-height: 64px; width: calc(100% - 24px); }
+  .mdr-brand-heart svg { width: 27px; height: 27px; }
+  .mdr-brand-word { font-size: 16px; }
+  .mdr-nav { width: calc(100% - 24px); }
+  .mdr-nav-wrap { top: 64px; }
+  .mdr-nav-btn { height: 52px; padding: 0 14px; font-size: 12px; }
+  .mdr-main { padding-top: 26px; width: calc(100% - 24px); }
+  .mdr-page-head { gap: 16px; margin-bottom: 22px; }
+  .mdr-page-head h1 { font-size: 34px; }
+  .mdr-page-head p { font-size: 12.5px; }
+  .mdr-stats { gap: 10px; }
+  .mdr-stat { min-height: 122px; padding: 15px; border-radius: 18px; }
+  .mdr-stat-icon { width: 36px; height: 36px; }
+  .mdr-stat-value { font-size: 29px; }
+  .mdr-stat-label { font-size: 12px; }
+  .mdr-card { padding: 18px; border-radius: 18px; }
+  .mdr-card-head h2 { font-size: 16px; }
+  .mdr-mini-row { padding: 10px; }
+  .mdr-mini-main strong { font-size: 12px; }
+  .mdr-mini-main small { font-size: 10px; }
+  .mdr-quick-btn { padding: 13px; }
+  .mdr-search { height: 46px; flex-basis: 100%; }
+  .mdr-select { height: 46px; }
+  .mdr-check { min-height: 46px; }
+  .mdr-row-head, .mdr-row { min-width: 980px; padding: 14px 16px; }
+  .mdr-search-card, .mdr-restrictions-card { padding: 18px; border-radius: 18px; }
+  .mdr-user-card { padding: 18px; }
+  .mod-modal.mdr-modal, .mod-modal.mdr-modal-detail { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 20px; }
+  .mdr-modal-head { padding: 20px 20px 16px; }
+  .mdr-modal-head h2 { font-size: 23px; }
+  .mdr-modal-head p { font-size: 11px; }
+  .mdr-modal-close { width: 42px; height: 42px; }
+  .mdr-detail-main, .mdr-decision, .mdr-form, .mdr-block-lookup, .mdr-history-detail, .mdr-staff-modal { padding: 20px; }
+  .mdr-gallery-main { height: 300px; }
+  .mdr-gallery-thumbs span { height: 78px; }
+  .mdr-detail-facts > div { padding: 12px; }
+  .mdr-document-view, .mdr-document-empty { height: 300px; }
+  .mdr-user-facing p, .mdr-internal-note p { font-size: 11.5px; }
+}
+@media (max-width: 680px) {
+  .mdr-brand-section { display: none; }
+  .mdr-header-right { gap: 6px; }
+}
