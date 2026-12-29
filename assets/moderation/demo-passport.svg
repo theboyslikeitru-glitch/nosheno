@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1260" viewBox="0 0 900 1260" role="img" aria-label="Демонстрационный документ без персональных данных">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f1e7"/>
+      <stop offset="1" stop-color="#e8ddca"/>
+    </linearGradient>
+    <pattern id="lines" width="900" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 39h900" stroke="#c8b99f" stroke-width="1" opacity=".45"/>
+    </pattern>
+  </defs>
+  <rect width="900" height="1260" fill="url(#bg)"/>
+  <rect x="30" y="30" width="840" height="1200" rx="18" fill="none" stroke="#b7a586" stroke-width="6"/>
+  <rect x="56" y="56" width="788" height="1148" rx="10" fill="url(#lines)" opacity=".7"/>
+  <text x="450" y="125" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#5e5140" letter-spacing="4">ДЕМОНСТРАЦИОННЫЙ ДОКУМЕНТ</text>
+  <text x="450" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#7a6a54">без персональных данных · только для проверки интерфейса</text>
+  <rect x="90" y="215" width="300" height="390" rx="12" fill="#ded1bb" stroke="#bcab8e" stroke-width="3"/>
+  <circle cx="240" cy="345" r="78" fill="#c9b89c"/>
+  <path d="M160 530c10-76 54-116 80-116s70 40 80 116" fill="#c9b89c"/>
+  <g font-family="Arial, sans-serif" fill="#665743">
+    <text x="430" y="265" font-size="19" opacity=".75">ФАМИЛИЯ</text>
+    <rect x="430" y="280" width="340" height="16" rx="8" fill="#b9a88d"/>
+    <text x="430" y="345" font-size="19" opacity=".75">ИМЯ, ОТЧЕСТВО</text>
+    <rect x="430" y="360" width="300" height="16" rx="8" fill="#c3b298"/>
+    <text x="430" y="425" font-size="19" opacity=".75">ДАТА РОЖДЕНИЯ</text>
+    <rect x="430" y="440" width="210" height="16" rx="8" fill="#c3b298"/>
+    <text x="430" y="505" font-size="19" opacity=".75">ГРАЖДАНСТВО</text>
+    <rect x="430" y="520" width="160" height="16" rx="8" fill="#c3b298"/>
+    <text x="90" y="680" font-size="19" opacity=".75">МЕСТО ЖИТЕЛЬСТВА</text>
+    <rect x="90" y="698" width="690" height="16" rx="8" fill="#c3b298"/>
+    <rect x="90" y="730" width="540" height="16" rx="8" fill="#d0c2aa"/>
+  </g>
+  <rect x="90" y="790" width="720" height="140" rx="14" fill="#d7c9b2" opacity=".65"/>
+  <text x="450" y="870" text-anchor="middle" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#8a785f" letter-spacing="3">DEMO · NO PERSONAL DATA</text>
+  <g stroke="#8e7d65" stroke-width="4" opacity=".5">
+    <path d="M90 1010h720M90 1050h580M90 1090h650"/>
+  </g>
+  <text x="450" y="1180" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#8a785f">Это изображение создано для демонстрации закрытого просмотра документов.</text>
+</svg>

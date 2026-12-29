@@ -763,7 +763,9 @@
   }
 
   function formatDateShort(ts) {
-    var d = new Date(ts);
+    if (!ts) return '—';
+    var d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '—';
     return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
   }
 
@@ -1414,10 +1416,15 @@
         photo: null,
         address: '',
         birthDate: '',
+        documentType: 'passport',
+        applicationId: '',
+        decisionReason: '',
         submittedAt: null,
         decidedAt: null,
         reapplyAt: null
       },
+      sellerApplications: [],
+      sellerNotice: null,
       publishDraft: null,
       supportChat: { messages: [], greeted: false },
       wishlist: [],
@@ -1670,14 +1677,58 @@
       stateNeedsSave = true;
     }
     s.verification = Object.assign({}, base.verification, s.verification || {});
-    /* Publication restrictions on this account are lifted; keep buying access untouched. */
+    /* A rejected seller application never blocks the account itself. Older
+       builds called this state 'blocked' and locked re-application for months;
+       it is now a normal rejection with a reason and a new-application button. */
     if (s.verification.status === 'blocked') {
-      s.verification.status = 'approved';
+      s.verification.status = 'rejected';
       s.verification.reapplyAt = null;
-      s.user.verified = true;
+      if (!s.verification.decisionReason) s.verification.decisionReason = 'Условия получения статуса продавца не подтверждены.';
+      s.user.verified = false;
       stateNeedsSave = true;
     }
     if (s.verification.status === 'approved' && !s.user.verified) { s.user.verified = true; stateNeedsSave = true; }
+    if (!Array.isArray(s.sellerApplications)) { s.sellerApplications = []; stateNeedsSave = true; }
+    s.sellerApplications = s.sellerApplications.filter(function (app) { return app && typeof app === 'object'; }).map(function (app) {
+      if (app.status === 'blocked') app.status = 'rejected';
+      app.id = String(app.id || ('APP-' + Math.random().toString(36).slice(2, 8).toUpperCase()));
+      app.status = String(app.status || 'pending');
+      app.submittedAt = Number(app.submittedAt) || Date.now();
+      app.updatedAt = Number(app.updatedAt) || app.submittedAt;
+      app.ageChecked = !!app.ageChecked;
+      app.citizenshipChecked = !!app.citizenshipChecked;
+      app.citizenship = String(app.citizenship || 'РФ');
+      app.reason = String(app.reason || '');
+      app.internalNote = String(app.internalNote || '');
+      if (!Array.isArray(app.history)) app.history = [];
+      return app;
+    });
+    if (!s.verification.applicationId && s.sellerApplications.length) {
+      s.verification.applicationId = s.sellerApplications[s.sellerApplications.length - 1].id;
+      stateNeedsSave = true;
+    }
+    if (!s.sellerApplications.length && s.verification.submittedAt && ['pending', 'clarify', 'review', 'rejected'].indexOf(s.verification.status) !== -1) {
+      var legacyApp = {
+        id: 'APP-' + String(s.verification.submittedAt).slice(-6),
+        status: s.verification.status,
+        submittedAt: Number(s.verification.submittedAt),
+        updatedAt: Number(s.verification.decidedAt) || Number(s.verification.submittedAt),
+        documentType: s.verification.documentType || 'passport',
+        photo: s.verification.photo || '',
+        address: s.verification.address || '',
+        birthDate: s.verification.birthDate || '',
+        citizenship: 'РФ',
+        ageChecked: false,
+        citizenshipChecked: false,
+        reason: s.verification.decisionReason || '',
+        internalNote: '',
+        history: []
+      };
+      s.sellerApplications.push(legacyApp);
+      s.verification.applicationId = legacyApp.id;
+      stateNeedsSave = true;
+    }
+    if (!s.sellerNotice || typeof s.sellerNotice !== 'object') s.sellerNotice = null;
     if (!s.publishDraft || typeof s.publishDraft !== 'object') s.publishDraft = null;
     if (s.settings.twoFactor) { s.settings.twoFactor = false; stateNeedsSave = true; }
     s.supportChat = Object.assign({}, base.supportChat, s.supportChat || {});
@@ -1840,9 +1891,11 @@
       deals: 0
     });
     clean.verification = Object.assign({}, base.verification, {
-      status: 'none', photo: null, address: '', birthDate: '',
-      submittedAt: null, decidedAt: null, reapplyAt: null
+      status: 'none', photo: null, address: '', birthDate: '', documentType: 'passport',
+      applicationId: '', decisionReason: '', submittedAt: null, decidedAt: null, reapplyAt: null
     });
+    clean.sellerApplications = [];
+    clean.sellerNotice = null;
     clean.settings = Object.assign({}, base.settings, {
       theme: theme,
       ageConfirmed: true,
@@ -2038,6 +2091,14 @@
 
   function allLots() {
     return (state.showDemo ? DEMO_LOTS.slice() : []).concat(state.lots.slice());
+  }
+
+  function lotIsPublic(lot) {
+    return !!lot && (lot.status || 'active') === 'active';
+  }
+
+  function publicLots() {
+    return allLots().filter(lotIsPublic);
   }
 
   function getLotById(id) {
@@ -2465,7 +2526,7 @@
       notifLabel.textContent = nUnread ? (nUnread + ' ' + plural(nUnread, ['новое', 'новых', 'новых'])) : 'Новых событий нет';
     }
 
-    var blocked = verificationStatus() === 'blocked';
+    var blocked = isSellBlocked();
     var sellBtn = $('#headerSellButton');
     if (sellBtn) sellBtn.classList.toggle('hidden', blocked);
     document.body.classList.toggle('sell-blocked', blocked);
@@ -4570,7 +4631,7 @@
   }
 
   function filterSidebar(total) {
-    var lots = allLots();
+    var lots = publicLots();
     var catCounts = {};
     var scentCounts = {};
     var extraCounts = {};
@@ -4675,7 +4736,6 @@
           '<div class="filter-label">' + icon('heart', 15) + 'Опции</div>' +
           '<div class="check-list">' + extraHtml + '</div>' +
         '</div>' +
-        '<button type="button" class="filter-show-btn" data-action="apply-filters">Показать ' + (Number(total) || 0) + ' ' + plural(Number(total) || 0, ['товар', 'товара', 'товаров']) + '</button>' +
       '</aside>';
   }
 
@@ -5227,7 +5287,7 @@
       '<h2 id="journalAboutTitle">Для взрослых, которые знают, что ищут.</h2>' +
       '<p>НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
       '<div class="journal-about-actions"><a class="btn btn-primary" href="#/catalog">Смотреть лоты ' + icon('arrowRight', 14) + '</a></div>' +
-      '<div class="journal-about-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Проверенные продавцы</span></div>' +
+      '<div class="journal-about-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Продавцы</span></div>' +
     '</section>';
   }
 
@@ -5246,7 +5306,7 @@
   function getCatalogResults() {
     var q = state.ui.query.trim().toLowerCase();
     var f = state.ui.filters;
-    var results = allLots().filter(function (lot) {
+    var results = publicLots().filter(function (lot) {
       if (f.wear !== 'all' && lot.wear !== f.wear) return false;
       if (f.categories.length && f.categories.indexOf(lot.category) === -1) return false;
       if (f.scents.length && f.scents.indexOf(lot.scent) === -1) return false;
@@ -5332,7 +5392,7 @@
     state.ui.page = clamp(state.ui.page || 1, 1, totalPages);
     var page = state.ui.page;
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    var hasAnyLots = allLots().length > 0;
+    var hasAnyLots = publicLots().length > 0;
     var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.extras.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
     var isHomeView = !hasFilters && page === 1;
 
@@ -5465,6 +5525,16 @@
         '<h2 class="empty-title">Товар не найден</h2>' +
         '<p class="empty-text">Объявление могло быть снято с продажи.</p>' +
         '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">Вернуться в каталог</a></div>' +
+      '</div></div>';
+    }
+
+    if (!lotIsPublic(lot)) {
+      var ownUnpublished = isOwnLot(lot);
+      return '<div class="page-wrap"><div class="empty-state compact">' +
+        '<div class="empty-orbit">' + icon('clock', 24) + '</div>' +
+        '<h2 class="empty-title">Объявление недоступно</h2>' +
+        '<p class="empty-text">' + (ownUnpublished ? 'Оно ещё не опубликовано: проверьте статус в профиле.' : 'Оно на проверке или снято с продажи.') + '</p>' +
+        '<div class="empty-actions"><a class="btn btn-primary" href="' + (ownUnpublished ? '#/profile' : '#/catalog') + '">' + (ownUnpublished ? 'В профиль' : 'Вернуться в каталог') + '</a></div>' +
       '</div></div>';
     }
 
@@ -9161,14 +9231,13 @@
     var activeChat = chatId ? chatById(chatId) : null;
     if (activeChat && activeChat.unread) { activeChat.unread = 0; saveState(); }
     if (activeChat && ensureChatWelcome(activeChat, activeChat.sellerId)) { saveState(); updateHeader(); }
-    var q = (state.ui.chatQuery || '').trim().toLowerCase();
+    state.ui.chatQuery = '';
 
     var chatListHtml = chats.map(function (chat) {
       var seller = sellerById(chat.sellerId);
       if (!seller) return '';
       var preview = chatPreview(chat);
-      var hidden = q && (seller.name + ' ' + preview.text).toLowerCase().indexOf(q) === -1;
-      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + ' ' + (hidden ? 'hidden' : '') + '" draggable="false" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
+      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + '" draggable="false" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
         '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
         '<div class="chat-item-main">' +
           '<div class="chat-item-top">' +
@@ -9182,10 +9251,7 @@
       '</a>';
     }).join('');
     var listPanel = '<div class="chat-list-panel ' + (supportActive || activeChat ? 'hide-mobile' : '') + '">' +
-      '<div class="chat-list-head"><h1>Сообщения</h1><button type="button" class="compose-btn" data-action="new-chat" aria-label="Новое сообщение">' + icon('edit', 21) + '</button></div>' +
-      '<div class="chat-search-wrap"><div class="chat-search">' + icon('search', 14) +
-        '<input type="text" id="chatSearch" placeholder="Поиск по диалогам..." value="' + esc(state.ui.chatQuery || '') + '" autocomplete="off">' +
-      '</div></div>' +
+      '<div class="chat-list-head"><h1>Сообщения</h1></div>' +
       '<div class="chat-list" id="chatList">' + chatListHtml + '</div>' +
     '</div>';
 
@@ -9501,6 +9567,11 @@
     var chat = chatById(chatId);
     if (!chat) return { ok: false };
     if (chat.blockedByMe || chat.blockedBySeller) return { ok: false, blocked: true };
+    var messagesRestriction = moderationRestriction('messages');
+    if (messagesRestriction) {
+      toast(restrictionToastText(messagesRestriction), 'error');
+      return { ok: false, restricted: true };
+    }
     text = String(text || '').trim();
     if (!text) return { ok: false };
     if (text.indexOf('@') !== -1) {
@@ -9658,26 +9729,11 @@
     openModal(html, { className: 'ppv-full-modal', wide: true });
   }
 
-  function newChatModal() {
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Новое сообщение</div><div class="modal-sub">Выберите продавца, чтобы начать защищённый диалог</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="my-lots-list">' +
-        Object.keys(SELLERS).map(function (id) {
-          var s = SELLERS[id];
-          return '<button type="button" class="chat-item" style="width:100%" data-action="start-chat" data-seller="' + id + '">' +
-            '<img class="chat-avatar" src="' + esc(avatarUrl(s.name, s.avatar)) + '" alt="">' +
-            '<div class="chat-item-main"><div class="chat-item-top"><span class="chat-item-name">' + esc(s.name) + (s.verified ? ' ' + icon('checkCircle', 12) : '') + '</span></div><div class="chat-item-preview"><span class="txt">' + (s.online ? 'Онлайн' : 'Не в сети') + ' · ' + s.reviews + ' отзывов</span></div></div>' +
-            icon('chevronRight', 15) +
-          '</button>';
-        }).join('') +
-      '</div></div>';
-    openModal(html);
-  }
-
   function sellerInfoModal(chatId) {
     var chat = chatById(chatId);
     if (!chat) return;
     var seller = sellerById(chat.sellerId);
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Проверенный продавец NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(seller.name) + '</div><div class="modal-sub">Продавец NOSHENO</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body">' +
         '<div class="seller-card" style="margin-bottom:14px"><img class="seller-card-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt=""><div><div class="seller-card-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div><div class="seller-card-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Не в сети') + ' · ' + seller.reviews + ' отзывов</div></div><div class="seller-card-rating"><div class="seller-rating-line rating-tone' + ratingToneClass(seller.rating) + '">' + icon('star', 14) + money(seller.rating) + '</div><div class="seller-rating-count">рейтинг</div></div></div>' +
         '<div class="receipt-row"><span class="receipt-icon">' + icon('package', 16) + '</span><div class="receipt-text">Сделок на НОШЕНО<span>Успешно завершено</span></div><span class="receipt-value">' + (seller.reviews + 14) + '</span></div>' +
@@ -9766,7 +9822,7 @@
         '<div class="complaint-target">' +
           '<span class="complaint-target-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : esc(String(seller.name).charAt(0).toUpperCase())) + '</span>' +
           '<span class="complaint-target-copy"><b>' + esc(seller.name) + '</b><small>Продавец · ' + money(seller.rating) + ' ' + icon('star', 11) + ' · ' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</small></span>' +
-          (seller.verified ? '<span class="complaint-target-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 12) + 'Продавец проверен</span>' : '') +
+          (seller.verified ? '<span class="complaint-target-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 12) + 'Продавец</span>' : '') +
         '</div>' +
         '<label class="complaint-label" for="complaintReason">Причина жалобы</label>' +
         '<textarea class="complaint-textarea" id="complaintReason" name="reason" maxlength="2000" rows="5" placeholder="Что случилось? Опишите нарушение, приложите детали заказа или переписки."></textarea>' +
@@ -9809,6 +9865,16 @@
     };
     state.tickets.unshift(ticket);
     saveState();
+    appendModerationReport({
+      applicant: state.user.userId,
+      targetType: 'profile',
+      targetId: complaintSellerId || '',
+      targetTitle: 'Профиль ' + seller.name,
+      seller: complaintSellerId || '',
+      category: 'Жалоба на продавца',
+      text: reason,
+      attachments: complaintPhotos.length
+    });
     complaintPhotos = [];
     complaintSellerId = null;
     closeModal();
@@ -9999,8 +10065,10 @@
 
   var LOT_STATUS_META = {
     moderation: { label: 'На проверке', tone: 'pending', icon: 'clock' },
+    changes: { label: 'Нужны исправления', tone: 'rejected', icon: 'alert' },
     active: { label: 'Опубликовано', tone: 'published', icon: 'checkCircle' },
     rejected: { label: 'Отклонено', tone: 'rejected', icon: 'alert' },
+    hidden: { label: 'Скрыто модератором', tone: 'archived', icon: 'lock' },
     sold: { label: 'Продан', tone: 'sold', icon: 'check' },
     draft: { label: 'Черновик', tone: 'draft', icon: 'edit' },
     archived: { label: 'В архиве', tone: 'archived', icon: 'archive' }
@@ -10060,11 +10128,32 @@
     }).join('') + '</div>';
   }
 
+  function lotInModerationQueue(lot) {
+    return ['moderation', 'changes', 'rejected'].indexOf((lot && lot.status) || 'active') !== -1;
+  }
+
+  function profileModerationNoticesHtml(lots) {
+    var notices = (lots || []).filter(function (lot) {
+      return lot && (lot.status === 'changes' || lot.status === 'rejected' || lot.status === 'hidden') && (lot.moderationNote || lot.status !== 'changes');
+    });
+    if (!notices.length) return '';
+    return '<div class="pf-moderation-notes">' + notices.map(function (lot) {
+      var st = lot.status;
+      var label = st === 'rejected' ? 'Объявление отклонено' : st === 'hidden' ? 'Объявление скрыто модератором' : 'Нужны исправления';
+      return '<div class="pf-moderation-note is-' + esc(st) + '">' +
+        '<span class="pf-moderation-note-icon">' + icon(st === 'hidden' ? 'lock' : 'alert', 16) + '</span>' +
+        '<div><strong>' + label + ' · ' + esc(lot.title) + '</strong><span>' + esc(lot.moderationNote || 'Откройте объявление и отправьте его на повторную проверку.') + '</span></div>' +
+        '<button type="button" class="pf-moderation-note-action" data-action="profile-edit-lot" data-id="' + esc(lot.id) + '">Исправить</button>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
   function profileFiltersHtml(lots) {
     var counts = { active: 0, moderation: 0, sold: 0 };
     lots.forEach(function (l) {
       var st = l.status || 'active';
-      if (counts[st] != null) counts[st]++;
+      if (st === 'moderation' || st === 'changes' || st === 'rejected') counts.moderation++;
+      else if (counts[st] != null) counts[st]++;
     });
     var items = [
       { id: 'active', label: 'Активные', count: counts.active },
@@ -10147,7 +10236,10 @@
     var lots = opts.lots || [];
     var reviews = opts.reviews || [];
     if (['active', 'moderation', 'sold'].indexOf(profileLotFilter) === -1) profileLotFilter = 'active';
-    var filterLots = lots.filter(function (l) { return (l.status || 'active') === profileLotFilter; });
+    var filterLots = lots.filter(function (l) {
+      if (profileLotFilter === 'moderation') return lotInModerationQueue(l);
+      return (l.status || 'active') === profileLotFilter;
+    });
     var content = '';
     if (!isSeller) {
       if (isOwner) {
@@ -10163,7 +10255,7 @@
       var reviewTotal = sellerReviewTotal(seller, reviews);
       var tabBody = profileTab === 'reviews'
           ? profileReviewsHtml(reviews, isOwner || String(seller.id) === 'me')
-          : ((isOwner ? profileFiltersHtml(lots) : profileLiveAuctionsHtml(seller.id)) +
+          : ((isOwner ? profileFiltersHtml(lots) + profileModerationNoticesHtml(lots) : profileLiveAuctionsHtml(seller.id)) +
              (filterLots.length
                ? '<div class="product-grid pf-product-grid">' + filterLots.map(function (lot) { return productCardHtml(lot, { owner: isOwner }); }).join('') + '</div>'
                : '<div class="pf-empty"><div class="pf-empty-icon">' + icon('hanger', 26) + '</div><h3>' + (isOwner && !lots.length ? 'Объявлений ещё нет' : (!lots.length ? 'Объявлений пока нет' : 'Ничего не найдено')) + '</h3><p>' + (isOwner && !lots.length ? 'Опубликуй свой первый лот — покупатели смогут найти его через фильтры каталога.' : (isOwner ? 'В этом статусе пока нет объявлений.' : (!lots.length ? 'Продавец пока не размещает лоты. Загляни позже.' : 'В этом фильтре пока нет активных объявлений.'))) + '</p>' +
@@ -10174,7 +10266,7 @@
     }
     return '<div class="' + (isOwner ? 'account-layout profile-account-layout' : 'profile-public-layout') + '">' +
       (isOwner ? accountSidebar('profile') : '') +
-      '<div class="account-main pf-page">' + profileHeroHtml(seller, isOwner, lots, isSeller ? sellerReviewTotal(seller, reviews) : Number(seller.reviews) || reviews.length, isSeller) + content + '</div>' +
+      '<div class="account-main pf-page">' + profileHeroHtml(seller, isOwner, lots, isSeller ? sellerReviewTotal(seller, reviews) : Number(seller.reviews) || reviews.length, isSeller) + (isOwner ? profileVerificationBlock() + profileRestrictionNoticeHtml() : '') + content + '</div>' +
     '</div>';
   }
 
@@ -10622,7 +10714,6 @@
     sellPhotos = [];
     verificationPhoto = null;
     supportReplyTo = null;
-    if (verificationPendingTimer) { clearTimeout(verificationPendingTimer); verificationPendingTimer = null; }
     if (supportReplyTimer) { clearTimeout(supportReplyTimer); supportReplyTimer = null; }
     galleryState = { lotId: null, index: 0 };
     closeAllModals();
@@ -10717,6 +10808,7 @@
   function auctionStatus(a) {
     if (!a) return 'ended';
     if (a.status === 'paid') return 'paid';
+    if (a.status === 'moderation' || a.status === 'changes' || a.status === 'rejected') return a.status;
     if (a.status === 'ended' || Date.now() >= Number(a.endsAt || 0)) return 'ended';
     return 'live';
   }
@@ -10740,6 +10832,9 @@
     var st = auctionStatus(a);
     if (st === 'live') return '<span class="auction-pill live"><span class="live-dot"></span>LIVE</span>';
     if (st === 'paid') return '<span class="auction-pill paid">' + icon('checkCircle', 11) + 'Оплачен</span>';
+    if (st === 'moderation') return '<span class="auction-pill pending">' + icon('clock', 11) + 'На проверке</span>';
+    if (st === 'changes') return '<span class="auction-pill pending">' + icon('alert', 11) + 'Нужны исправления</span>';
+    if (st === 'rejected') return '<span class="auction-pill ended">Отклонён</span>';
     if (auctionIsWinner(a)) return '<span class="auction-pill won">' + icon('crown', 11) + 'Ваша победа</span>';
     return '<span class="auction-pill ended">Завершён</span>';
   }
@@ -10795,7 +10890,7 @@
 
   function renderAuctionsPage() {
     var live = state.auctions.filter(function (a) { return auctionStatus(a) === 'live'; });
-    var ended = state.auctions.filter(function (a) { return auctionStatus(a) !== 'live'; });
+    var ended = state.auctions.filter(function (a) { var st = auctionStatus(a); return st === 'ended' || st === 'paid'; });
     var totalBids = state.auctions.reduce(function (sum, a) { return sum + (a.bids || []).length; }, 0);
     var cardsLive = live.map(auctionCardHtml).join('');
     var cardsEnded = ended.map(auctionCardHtml).join('');
@@ -10966,39 +11061,144 @@
      ============================================================ */
 
   var verificationPhoto = null;
-  var verificationPendingTimer = null;
+
+  var MODERATION_STORE_KEY = 'nosheno_moderation_store_v1';
+  var MODERATION_AREA_LABELS = {
+    publications: 'Публикации',
+    seller_status: 'Статус продавца',
+    messages: 'Сообщения',
+    account: 'Весь аккаунт'
+  };
+
+  function moderationRestrictionsForMe() {
+    var list = [];
+    try {
+      var data = JSON.parse(localStorage.getItem(MODERATION_STORE_KEY) || 'null');
+      if (data && Array.isArray(data.restrictions)) list = data.restrictions;
+    } catch (e) { list = []; }
+    var userId = String((state.user && state.user.userId) || '');
+    var accountId = String((state.auth && state.auth.accountId) || '');
+    var nickname = String((state.user && state.user.nickname) || '').toLowerCase();
+    return list.filter(function (item) {
+      if (!item || item.status !== 'active') return false;
+      if (item.endAt && Number(item.endAt) <= Date.now()) return false;
+      var itemUser = String(item.userId || '');
+      var itemAccount = String(item.accountId || '');
+      var itemNick = String(item.nickname || '').toLowerCase();
+      return (userId && itemUser === userId) ||
+        (accountId && itemAccount === accountId) ||
+        (nickname && itemNick === nickname);
+    });
+  }
+
+  function moderationRestriction(area) {
+    return moderationRestrictionsForMe().filter(function (item) { return item.area === area; })[0] || null;
+  }
+
+  function restrictionDeadlineText(item) {
+    if (!item) return '';
+    return item.endAt ? 'до ' + formatDateShort(item.endAt) : 'бессрочно';
+  }
+
+  function restrictionToastText(item) {
+    if (!item) return '';
+    return 'Действует ограничение: ' + (MODERATION_AREA_LABELS[item.area] || item.area) + ' · ' + restrictionDeadlineText(item) +
+      (item.reason ? '. Причина: ' + item.reason : '');
+  }
+
+  function profileRestrictionNoticeHtml() {
+    var list = moderationRestrictionsForMe();
+    if (!list.length) return '';
+    return '<div class="pf-moderation-notes">' + list.map(function (item) {
+      return '<div class="pf-moderation-note is-hidden">' +
+        '<span class="pf-moderation-note-icon">' + icon('shield', 16) + '</span>' +
+        '<div><strong>Ограничение: ' + esc(MODERATION_AREA_LABELS[item.area] || item.area) + ' · ' + esc(restrictionDeadlineText(item)) + '</strong>' +
+        '<span>' + esc(item.reason || 'Причина указана в уведомлении.') + '</span></div>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function appendModerationReport(payload) {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(MODERATION_STORE_KEY) || 'null'); } catch (e) { data = null; }
+    if (!data || data.v !== 1) {
+      data = { v: 1, lots: [], reports: [], applications: [], restrictions: [], history: [] };
+    }
+    ['lots', 'reports', 'applications', 'restrictions', 'history'].forEach(function (key) {
+      if (!Array.isArray(data[key])) data[key] = [];
+    });
+    var report = Object.assign({
+      id: 'RPT-' + String(Date.now()).slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase(),
+      createdAt: Date.now(),
+      status: 'new',
+      history: []
+    }, payload || {});
+    data.reports.unshift(report);
+    try { localStorage.setItem(MODERATION_STORE_KEY, JSON.stringify(data)); } catch (e) {}
+    return report;
+  }
 
   function verificationStatus() {
     return (state.verification && state.verification.status) || 'none';
   }
 
-  function isSellBlocked() { return verificationStatus() === 'blocked'; }
+  function isSellBlocked() { return false; }
+
+  var SELLER_APP_STATUS = {
+    pending: { label: 'На проверке', tone: 'gold', icon: 'clock' },
+    clarify: { label: 'Нужно уточнение', tone: 'gold', icon: 'alert' },
+    review: { label: 'На дополнительной проверке', tone: 'gold', icon: 'search' },
+    approved: { label: 'Одобрена', tone: 'green', icon: 'checkCircle' },
+    rejected: { label: 'Отклонена', tone: 'red', icon: 'alert' }
+  };
+
+  function currentSellerApplication() {
+    var list = state.sellerApplications || [];
+    var currentId = state.verification && state.verification.applicationId;
+    var found = currentId ? list.filter(function (app) { return String(app.id) === String(currentId); })[0] : null;
+    return found || list[list.length - 1] || null;
+  }
 
   function renderSellGate() {
     if (verificationStatus() === 'approved') return renderSellPage();
     return renderVerificationPage();
   }
 
-  function renderSellBlockedPage() {
-    var reapply = state.verification.reapplyAt ? formatDateShort(state.verification.reapplyAt) : '';
+  function renderSellerApplicationStatusPage(st, app) {
+    var meta = SELLER_APP_STATUS[st] || SELLER_APP_STATUS.pending;
+    var reason = (app && (app.reason || app.userText)) || state.verification.decisionReason || '';
+    var isRejected = st === 'rejected';
+    var isClarify = st === 'clarify';
+    var isReview = st === 'review';
+    var title = isRejected ? 'Заявка не одобрена' : isClarify ? 'Нужно уточнение' : isReview ? 'На дополнительной проверке' : 'Заявка на проверке';
+    var lead = isRejected
+      ? 'Модератор проверил заявку и не подтвердил условия получения статуса продавца. Покупки, заказы и чаты остаются доступны.'
+      : isClarify
+        ? 'Не удалось проверить документ. Добавь или замени файл и отправь заявку на проверку повторно.'
+        : isReview
+          ? 'Заявку проверяет старший модератор. От тебя пока ничего не требуется — результат появится в профиле и уведомлениях.'
+          : 'Заявка отправлена. Она поступила на проверку. Статус можно посмотреть в профиле и уведомлениях.';
+    var reasonBlock = reason && (isRejected || isClarify)
+      ? '<div class="seller-app-reason"><span>' + (isClarify ? 'Что нужно уточнить' : 'Причина отказа') + '</span><p>' + esc(reason) + '</p></div>'
+      : '';
+    var requirementBlock = isRejected
+      ? '<div class="seller-app-conditions">' + icon('idCard', 15) + '<span>Блокировки аккаунта нет. Новую заявку можно подать в любой момент — понадобится подтвердить возраст 18+ и гражданство РФ.</span></div>'
+      : '';
+    var primary = (isRejected || isClarify)
+      ? '<button type="button" class="btn btn-primary" data-action="retry-verification">' + icon('refresh', 14) + (isClarify ? 'Заменить документ' : 'Подать новую заявку') + '</button>'
+      : '<a class="btn btn-primary" href="#/catalog">В каталог</a>';
     return '<div class="full-layout verify-page">' +
-      '<div class="blocked-hero panel">' +
-        '<div class="blocked-icon">' + icon('lock', 30) + '</div>' +
-        '<span class="badge badge-red">' + icon('lock', 11) + 'Размещение ограничено</span>' +
-        '<h1>Размещение объявлений недоступно</h1>' +
-        '<p>Проверка документов показала, что на момент подачи заявки вам не исполнилось 18 лет. По правилам NOSHENO публиковать лоты могут только совершеннолетние пользователи. Покупки, заказы и чаты остаются полностью доступны.</p>' +
-        '<div class="blocked-meta"><span>' + icon('calendar', 13) + 'Повторная заявка: ' + (reapply ? 'после ' + reapply : 'через 6 месяцев') + '</span><span>' + icon('checkCircle', 13) + 'Покупки не ограничены</span></div>' +
-        '<div class="blocked-actions">' +
-          '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Написать в поддержку</button>' +
-          '<button type="button" class="btn btn-secondary" data-action="retry-verification">' + icon('refresh', 15) + 'Подать заново</button>' +
+      '<div class="seller-app-status panel">' +
+        '<div class="seller-app-mark ' + (isRejected ? 'is-rejected' : isClarify ? 'is-clarify' : 'is-pending') + '">' +
+          (isRejected ? icon('alert', 26) : isClarify ? icon('alert', 26) : '<span class="verify-spinner"></span>' + icon('idCard', 24)) +
         '</div>' +
-        '<button type="button" class="verify-skip" data-action="skip-document-verification">' + icon('arrowRight', 12) + 'Пропустить проверку документов</button>' +
-        '<div class="verify-skip-note">Временный тестовый режим: аккаунт сразу получит статус «Продавец».</div>' +
-      '</div>' +
-      '<div class="blocked-help panel"><div class="section-title-row"><h2>Что можно делать сейчас</h2></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('cart', 16) + '</span><div class="receipt-text">Покупать лоты<span>Оплата через НОШЕНО и анонимная доставка</span></div><a class="link-arrow" href="#/catalog">В каталог ' + icon('arrowRight', 12) + '</a></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('gavel', 16) + '</span><div class="receipt-text">Участвовать в аукционах<span>Ставки доступны всем пользователям</span></div><a class="link-arrow" href="#/auctions">К аукционам ' + icon('arrowRight', 12) + '</a></div>' +
-        '<div class="receipt-row"><span class="receipt-icon">' + icon('message', 16) + '</span><div class="receipt-text">Общаться с продавцами<span>Anti-Leak Protection включён</span></div><a class="link-arrow" href="#/messages">Открыть чаты ' + icon('arrowRight', 12) + '</a></div>' +
+        '<span class="badge badge-' + meta.tone + '">' + icon(meta.icon, 11) + meta.label + '</span>' +
+        '<h1>' + title + '</h1>' +
+        '<p class="seller-app-lead">' + lead + '</p>' +
+        reasonBlock + requirementBlock +
+        (st === 'pending' || isReview ? '<div class="verify-timeline"><div class="verify-step done">' + icon('check', 11) + '<span>Документы загружены</span></div><div class="verify-step active"><span class="verify-spinner small"></span><span>' + (isReview ? 'Дополнительная проверка' : 'Проверка модератором') + '</span></div><div class="verify-step"><span>Доступ к публикации</span></div></div>' : '') +
+        '<div class="seller-app-meta"><span>' + icon('calendar', 12) + 'Подана ' + formatDateShort((app && app.submittedAt) || state.verification.submittedAt) + '</span><span>' + icon('lock', 12) + 'Документ видел только проверяющий модератор</span></div>' +
+        '<div class="seller-app-actions">' + primary + '<button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Поддержка</button></div>' +
       '</div>' +
     '</div>';
   }
@@ -11016,19 +11216,8 @@
   function renderVerificationPage() {
     var st = verificationStatus();
     if (st === 'approved') return renderSellPage();
-    if (st === 'blocked') return renderSellBlockedPage();
-    if (st === 'pending') {
-      return '<div class="full-layout verify-page">' +
-        '<div class="verify-pending panel">' +
-          '<div class="verify-pending-ring"><span class="verify-spinner"></span>' + icon('idCard', 26) + '</div>' +
-          '<span class="badge badge-gold">' + icon('clock', 11) + 'На рассмотрении</span>' +
-          '<h1>Заявка на проверке</h1>' +
-          '<p>Мы проверяем документы и адрес прописки. Обычно это занимает несколько минут, в пиковые часы — до 15 минут. Результат появится в этом разделе и в профиле.</p>' +
-          '<div class="verify-timeline"><div class="verify-step done">' + icon('check', 11) + '<span>Документы загружены</span></div><div class="verify-step active"><span class="verify-spinner small"></span><span>Проверка модератором</span></div><div class="verify-step"><span>Доступ к публикации</span></div></div>' +
-          '<div class="blocked-actions"><a class="btn btn-secondary" href="#/catalog">В каталог</a><button type="button" class="btn btn-secondary" data-action="open-support-chat">' + icon('telegram', 15) + 'Поддержка</button></div>' +
-        '</div>' +
-      '</div>';
-    }
+    var app = currentSellerApplication();
+    if (['pending', 'clarify', 'review', 'rejected'].indexOf(st) !== -1) return renderSellerApplicationStatusPage(st, app);
 
     var savedPhoto = verificationPhoto || state.verification.photo || '';
     var hasPhoto = !!savedPhoto;
@@ -11045,17 +11234,16 @@
       '<a class="back-link verify-back" href="#/catalog">' + icon('arrowLeft', 14) + 'На главную</a>' +
       '<div class="verify-layout">' +
         '<div class="verify-intro">' +
-          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('checkCircle', 12) + 'Безопасность NOSHENO</span>' +
-          '<h1 class="verify-seq" style="--i:1">Подтвердите возраст,<br>чтобы размещать лоты</h1>' +
-          '<p class="verify-seq" style="--i:2">Публиковать объявления могут только совершеннолетние пользователи. Это защищает покупателей и продавцов, а также сохраняет высокое доверие к платформе.</p>' +
+          '<span class="badge badge-pink verify-seq" style="--i:0">' + icon('checkCircle', 12) + 'Статус продавца</span>' +
+          '<h1 class="verify-seq" style="--i:1">Заявка на статус<br>продавца НОШЕНО</h1>' +
+          '<p class="verify-seq" style="--i:2">Публиковать объявления могут только совершеннолетние пользователи с гражданством РФ. Это защищает покупателей и продавцов.</p>' +
+          '<div class="seller-app-requirements verify-seq" style="--i:3">' + icon('idCard', 18) + '<div><strong>Для получения статуса продавца необходимо быть не младше 18 лет и иметь гражданство РФ.</strong><span>Оба условия проверяет модератор по загруженному документу. Покупки и чаты доступны без этой заявки.</span></div></div>' +
           '<div class="verify-benefits">' +
-            '<div class="verify-benefit verify-seq" style="--i:3">' + icon('lock', 18) + '<div><strong>Данные защищены</strong><span>Фото документа видит только модератор. Оно не публикуется и не передаётся продавцам.</span></div></div>' +
-            '<div class="verify-benefit verify-seq" style="--i:4">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения вы сможете публиковать любое количество лотов.</span></div></div>' +
-            '<div class="verify-benefit verify-seq" style="--i:5">' + icon('clock', 18) + '<div><strong>Быстрая проверка</strong><span>Обычно занимает несколько минут. Мы сообщим о результате в профиле.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:4">' + icon('lock', 18) + '<div><strong>Закрытый просмотр</strong><span>Документ видит только модератор заявок продавцов. Он не публикуется и не передаётся покупателям.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:5">' + icon('idCard', 18) + '<div><strong>Один раз</strong><span>После одобрения можно публиковать любое количество лотов.</span></div></div>' +
+            '<div class="verify-benefit verify-seq" style="--i:6">' + icon('clock', 18) + '<div><strong>Проверка модератором</strong><span>Результат появится в профиле и уведомлениях. Если данных не хватит, модератор попросит уточнение.</span></div></div>' +
           '</div>' +
-          '<div class="verify-legal verify-seq" style="--i:6">' + icon('info', 13) + 'Заявка рассматривается обычно в течение нескольких минут. Повторная подача при отказе возможна через 6 месяцев.</div>' +
-          '<button type="button" class="verify-skip" data-action="skip-document-verification">' + icon('arrowRight', 12) + 'Пропустить проверку документов</button>' +
-          '<div class="verify-skip-note">Временный тестовый режим: аккаунт сразу получит статус «Продавец».</div>' +
+          '<div class="verify-legal verify-seq" style="--i:7">' + icon('info', 13) + 'Документ нужен для проверки возраста и гражданства. Загружайте только вымышленные данные в демо-версии. Срок хранения реальных документов определяется правилами площадки и согласуется с юристом до запуска.</div>' +
         '</div>' +
         '<form class="verify-card panel ' + (hasPhoto ? 'doc-ready' : '') + '" data-form="seller-verification">' +
           '<div class="verify-card-head"><span class="step-num">01</span><div><h2>Документы</h2><span id="verifyDocHint">' + esc(doc.hint) + '</span></div></div>' +
@@ -11069,10 +11257,10 @@
             '<div class="field"><label>Адрес регистрации</label><input class="input" name="address" autocomplete="street-address" placeholder="г. Пенза, ул. Московская, д. 12, кв. 45" minlength="6" value="' + esc(state.verification.address || '') + '" required></div>' +
             '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Дата рождения</label><input class="input" type="date" name="birthDate" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(state.verification.birthDate || '') + '" required></div>' +
               '<div class="field"><label>Гражданство</label><input class="input" value="РФ" readonly></div></div>' +
-            '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, данные верны и я согласен с правилами платформы</span></label>' +
+            '<label class="check-row verify-confirm"><input type="checkbox" name="adultConfirm" required><span class="check-box">' + icon('check', 10, '', 2.4) + '</span><span class="check-label">Мне исполнилось 18 лет, у меня есть гражданство РФ, данные верны и я согласен с правилами платформы</span></label>' +
             '<div class="modal-error" id="verifyError"></div>' +
-            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('checkCircle', 15) + 'Отправить заявку на рассмотрение</button>' +
-            '<div class="verify-submit-note">' + icon('clock', 12) + 'Обычно проверка занимает несколько минут</div>' +
+            '<button type="submit" class="btn btn-primary btn-lg btn-block verify-submit">' + icon('checkCircle', 15) + 'Отправить заявку на проверку</button>' +
+            '<div class="verify-submit-note">' + icon('clock', 12) + 'Решение модератора появится в профиле и уведомлениях</div>' +
           '</div>' +
         '</form>' +
       '</div>' +
@@ -11090,116 +11278,147 @@
     return age;
   }
 
-  function addMonths(ts, months) {
-    var d = new Date(ts);
-    var day = d.getDate();
-    d.setMonth(d.getMonth() + months);
-    if (d.getDate() < day) d.setDate(0);
-    return d.getTime();
-  }
-
   function submitSellerVerification(form) {
     var err = $('#verifyError');
     function fail(msg) { if (err) { err.textContent = msg; err.classList.add('show'); } toast(msg, 'error'); }
-    if (!verificationPhoto && !state.verification.photo) return fail('Загрузите фото документа');
+    var sellerRestriction = moderationRestriction('seller_status');
+    if (sellerRestriction) return fail(restrictionToastText(sellerRestriction));
+    var photo = verificationPhoto || state.verification.photo || '';
+    if (!photo) return fail('Загрузите фото документа');
     var address = String(form.address.value || '').trim();
     var birthDate = String(form.birthDate.value || '');
     var age = ageFromDate(birthDate);
     if (address.length < 6) return fail('Укажите полный адрес регистрации');
     if (age === null) return fail('Укажите дату рождения');
-    if (!form.adultConfirm.checked) return fail('Подтвердите, что вам исполнилось 18 лет');
+    if (!form.adultConfirm.checked) return fail('Подтвердите возраст 18+ и гражданство РФ');
 
-    state.verification.photo = verificationPhoto || state.verification.photo;
-    state.verification.address = address;
-    state.verification.birthDate = birthDate;
-    state.verification.submittedAt = Date.now();
-
-    if (age < 18) {
-      state.verification.status = 'blocked';
-      state.verification.decidedAt = Date.now();
-      state.verification.reapplyAt = addMonths(Date.now(), 6);
-      state.user.verified = false;
-      pushNotification({
-        type: 'verification',
-        title: 'Нужны дополнительные данные',
-        text: 'Проверка возраста не пройдена. Повторная заявка будет доступна позже — статус виден только вам.',
-        link: '#/verify'
-      });
-      saveState();
-      updateHeader();
-      render();
-      verificationSuccessModal('blocked');
-      toast('Заявка отправлена на рассмотрение', 'success');
-      return;
-    }
-
-    state.verification.status = 'pending';
-    state.verification.reapplyAt = null;
+    var now = Date.now();
+    var app = {
+      id: 'APP-' + String(now).slice(-6) + Math.random().toString(36).slice(2, 5).toUpperCase(),
+      status: 'pending',
+      submittedAt: now,
+      updatedAt: now,
+      documentType: state.verification.documentType || 'passport',
+      photo: photo,
+      address: address,
+      birthDate: birthDate,
+      citizenship: 'РФ',
+      ageChecked: false,
+      citizenshipChecked: false,
+      reason: '',
+      internalNote: '',
+      history: [{ type: 'submitted', at: now, actor: state.user.nickname, note: 'Заявка отправлена пользователем' }]
+    };
+    state.sellerApplications = state.sellerApplications || [];
+    state.sellerApplications.push(app);
+    state.verification = Object.assign({}, state.verification, {
+      status: 'pending',
+      photo: photo,
+      address: address,
+      birthDate: birthDate,
+      applicationId: app.id,
+      decisionReason: '',
+      submittedAt: now,
+      decidedAt: null,
+      reapplyAt: null
+    });
+    state.user.verified = false;
+    state.sellerNotice = null;
+    pushNotification({
+      type: 'verification',
+      title: 'Заявка отправлена',
+      text: 'Она поступила на проверку. Статус можно посмотреть в профиле и уведомлениях.',
+      link: '#/sell'
+    });
     saveState();
     updateHeader();
     render();
     verificationSuccessModal('pending');
-    toast('Заявка отправлена на рассмотрение', 'success');
-    if (verificationPendingTimer) clearTimeout(verificationPendingTimer);
-    verificationPendingTimer = setTimeout(function () {
-      if (verificationStatus() !== 'pending') return;
-      state.verification.status = 'approved';
-      state.verification.decidedAt = Date.now();
-      state.user.verified = true;
-      pushNotification({
-        type: 'verification',
-        title: 'Проверка завершена',
-        text: 'Личность подтверждена. Размещение объявлений доступно — статус виден только вам.',
-        link: '#/verify'
-      });
-      saveState();
-      updateHeader();
-      if (currentRoute.name === 'verify' || currentRoute.name === 'sell') render();
-      toast('Проверка завершена: размещение объявлений доступно', 'success');
-    }, 3200);
+    toast('Заявка отправлена на проверку', 'success');
   }
 
   function verificationSuccessModal(kind) {
-    var blocked = kind === 'blocked';
     var html = '<div class="verify-success-modal">' +
       '<div class="success-burst"><span></span><span></span><span></span></div>' +
       '<div class="verify-success-icon">' + icon('check', 30, '', 2.6) + '</div>' +
-      '<h2>Заявка отправлена на рассмотрение</h2>' +
-      '<p>Спасибо! Документы приняты и переданы модератору на рассмотрение. ' + (blocked ? 'Результат появится в вашем профиле в течение нескольких минут.' : 'Обычно модерация занимает несколько минут — результат появится в этом разделе и в профиле.') + '</p>' +
-      '<div class="verify-success-meta"><span>' + icon('checkCircle', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка документов</span></div>' +
+      '<h2>Заявка отправлена</h2>' +
+      '<p>Она поступила на проверку. Статус можно посмотреть в профиле и уведомлениях.</p>' +
+      '<div class="verify-success-meta"><span>' + icon('checkCircle', 13) + 'Данные защищены</span><span>' + icon('clock', 13) + 'Проверка модератором</span></div>' +
       '<div class="verify-success-actions"><button type="button" class="btn btn-primary btn-block" data-action="close-modal">Понятно</button></div>' +
     '</div>';
     openModal(html, { narrow: true, noFocus: true });
   }
 
+  function maybeShowSellerNotice() {
+    var notice = state.sellerNotice;
+    if (!notice || notice.seen) return;
+    notice.seen = true;
+    saveState();
+    var approved = notice.type === 'approved';
+    var reason = String(notice.reason || '');
+    var unmet = Array.isArray(notice.unmet) ? notice.unmet : [];
+    var unmetLabels = unmet.map(function (key) {
+      return key === 'age' ? 'возраст 18+' : key === 'citizenship' ? 'гражданство РФ' : '';
+    }).filter(Boolean);
+    var unmetText = unmetLabels.length
+      ? 'Аккаунт не заблокирован. Проверь ' + unmetLabels.join(' и ') + ' и подай новую заявку в любое время.'
+      : 'Аккаунт не заблокирован. Проверь условия и подай новую заявку в любое время.';
+    var html = approved
+      ? '<div class="seller-notice-modal is-approved">' +
+          '<div class="success-burst"><span></span><span></span><span></span></div>' +
+          '<div class="verify-success-icon">' + icon('check', 30, '', 2.6) + '</div>' +
+          '<h2>Поздравляем!</h2>' +
+          '<p>Заявка одобрена. Тебе присвоен статус продавца НОШЕНО.</p>' +
+          '<div class="seller-notice-badge">' + icon('checkCircle', 15) + 'Продавец</div>' +
+          '<button type="button" class="btn btn-primary btn-block" data-action="close-modal">Начать продавать</button>' +
+        '</div>'
+      : '<div class="seller-notice-modal is-rejected">' +
+          '<div class="seller-notice-mark">' + icon('alert', 28) + '</div>' +
+          '<h2>Заявка не одобрена</h2>' +
+          '<p>' + esc(reason || 'Модератор не подтвердил условия получения статуса продавца.') + '</p>' +
+          '<p class="seller-notice-hint">' + esc(unmetText) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-block" data-action="close-modal">Понятно</button>' +
+        '</div>';
+    openModal(html, { narrow: true, noFocus: true, className: 'seller-notice-modal-wrap' });
+  }
+
   function retryVerificationModal() {
-    var until = state.verification.reapplyAt;
-    var dateLabel = until ? formatDateShort(until) : '';
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Повторная заявка</div><div class="modal-sub">Ограничение по возрасту</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="warning-box" style="margin:0 0 12px">' + icon('clock', 15) + 'Повторное рассмотрение станет доступно' + (dateLabel ? ' после ' + dateLabel : ' через 6 месяцев') + '.</div>' +
-        '<p style="color:#a99db3;font-size:12px;line-height:1.65">Согласно правилам платформы, после отказа по возрастному ограничению повторная заявка принимается не ранее чем через 6 месяцев с момента предыдущего решения. Это обеспечивает прозрачность проверки и защищает несовершеннолетних пользователей. Если вы считаете, что решение было ошибочным, обратитесь в поддержку — мы рассмотрим обращение в индивидуальном порядке.</p>' +
+    var app = currentSellerApplication();
+    var reason = (app && app.reason) || state.verification.decisionReason || '';
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Новая заявка</div><div class="modal-sub">Статус продавца</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body">' +
+        (reason ? '<div class="warning-box" style="margin:0 0 12px">' + icon('info', 15) + esc(reason) + '</div>' : '') +
+        '<p style="color:#a99db3;font-size:12px;line-height:1.65">Новую заявку можно подать в любой момент. Подтвердите оба условия и загрузите документ заново — заявка снова поступит в очередь на проверку.</p>' +
       '</div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-support-chat">' + icon('telegram', 14) + 'Написать в поддержку</button></div>';
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="restart-seller-application">' + icon('refresh', 14) + 'Подать заявку</button></div>';
     openModal(html);
   }
 
   function profileVerificationBlock() {
     var st = verificationStatus();
-    if (st === 'blocked') {
-      var reapply = state.verification.reapplyAt ? formatDateShort(state.verification.reapplyAt) : '';
-      return '<div class="profile-lock-card">' +
-        '<span class="profile-lock-icon">' + icon('lock', 19) + '</span>' +
-        '<div class="profile-lock-text"><strong>Публикация объявлений ограничена</strong><span>По правилам платформы размещать лоты могут только совершеннолетние пользователи. Покупки и чаты остаются доступны. Повторная заявка' + (reapply ? ' — после ' + reapply : ' — через 6 месяцев') + '.</span></div>' +
+    var app = currentSellerApplication();
+    var reason = (app && app.reason) || state.verification.decisionReason || '';
+    if (st === 'rejected') {
+      return '<div class="profile-lock-card is-rejected">' +
+        '<span class="profile-lock-icon">' + icon('alert', 19) + '</span>' +
+        '<div class="profile-lock-text"><strong>Заявка на статус продавца отклонена</strong><span>' + esc(reason || 'Условия получения статуса продавца не подтверждены.') + ' Покупки и чаты остаются доступны. Новую заявку можно подать сразу, подтвердив требования: 18 лет и гражданство РФ.</span></div>' +
         '<div class="profile-lock-actions">' +
           '<button type="button" class="icon-circle" data-action="open-support-chat" title="Поддержка в Telegram" aria-label="Поддержка в Telegram">' + icon('telegram', 17) + '</button>' +
-          '<button type="button" class="icon-circle" data-action="retry-verification" title="Подать заявку заново" aria-label="Подать заявку заново">' + icon('refresh', 17) + '</button>' +
+          '<button type="button" class="icon-circle" data-action="retry-verification" title="Подать новую заявку" aria-label="Подать новую заявку">' + icon('refresh', 17) + '</button>' +
         '</div>' +
       '</div>';
     }
-    if (st === 'pending') {
+    if (st === 'clarify') {
+      return '<div class="profile-lock-card pending">' +
+        '<span class="profile-lock-icon">' + icon('alert', 19) + '</span>' +
+        '<div class="profile-lock-text"><strong>Нужно уточнение</strong><span>' + esc(reason || 'Не удалось проверить документ. Добавьте или замените файл и отправьте заявку снова.') + '</span></div>' +
+        '<div class="profile-lock-actions"><button type="button" class="icon-circle" data-action="retry-verification" title="Исправить заявку" aria-label="Исправить заявку">' + icon('refresh', 17) + '</button></div>' +
+      '</div>';
+    }
+    if (st === 'pending' || st === 'review') {
       return '<div class="profile-lock-card pending">' +
         '<span class="profile-lock-icon">' + icon('clock', 19) + '</span>' +
-        '<div class="profile-lock-text"><strong>Заявка на проверке</strong><span>Документы проверяет модератор. Обычно это занимает несколько минут — результат появится здесь автоматически.</span></div>' +
+        '<div class="profile-lock-text"><strong>' + (st === 'review' ? 'На дополнительной проверке' : 'Заявка на проверке') + '</strong><span>' + (st === 'review' ? 'Старший модератор проверяет заявку. От вас ничего не требуется — результат появится здесь и в уведомлениях.' : 'Заявку проверяет модератор. Результат появится здесь и в уведомлениях.') + '</span></div>' +
         '<span class="verify-spinner small"></span>' +
       '</div>';
     }
@@ -11541,8 +11760,8 @@
       : (SELLERS[sellerId] || sellerById(sellerId));
     if (!seller) return;
     var lots = sellerId === 'me'
-      ? state.lots
-      : DEMO_LOTS.filter(function (l) { return l.sellerId === sellerId; });
+      ? state.lots.filter(lotIsPublic)
+      : DEMO_LOTS.filter(function (l) { return l.sellerId === sellerId && lotIsPublic(l); });
     var reviews = sellerReviewsFor(seller);
     var deals = Number(seller.reviews || 0) + 14;
     var isSelf = sellerId === 'me';
@@ -11598,7 +11817,7 @@
         '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
         '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
           '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
-          '<div class="seller-profile-badges"><span class="status-badge status-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 11) + 'Продавец проверен</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span></div>' +
+          '<div class="seller-profile-badges"><span class="status-badge status-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 11) + 'Продавец</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="sp-stats">' +
@@ -11608,7 +11827,7 @@
       '</div>' +
       '<div class="sp-tabs" role="tablist">' + tabs + '</div>' +
       listingsPanel + reviewsPanel + infoPanel + statsPanel +
-      '<div class="sp-trust"><span>' + icon('checkCircle', 16) + '<strong>Продавец проверен</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Оплата через НОШЕНО</strong><small>Средства на платформе</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
+      '<div class="sp-trust"><span>' + icon('checkCircle', 16) + '<strong>Продавец</strong><small>Проверены личность, возраст и адрес доставки</small></span><span>' + icon('bolt', 16) + '<strong>Оплата через НОШЕНО</strong><small>Средства на платформе</small></span><span>' + icon('lock', 16) + '<strong>Анонимная доставка</strong><small>Ваша конфиденциальность</small></span></div>' +
       '<div class="sp-foot">' +
         (isSelf ? '' : '<button type="button" class="btn btn-secondary" data-action="start-chat" data-seller="' + esc(sellerId) + '">' + icon('message', 14) + 'Написать продавцу</button>') +
         (lots.length ? '<button type="button" class="btn btn-primary" data-action="seller-buy" data-id="' + esc(lots[0].id) + '">' + icon('cart', 14) + 'Купить сейчас</button>' : '<button type="button" class="btn btn-secondary" data-action="seller-all-lots" data-seller="' + esc(sellerId) + '">Все объявления</button>') +
@@ -12096,6 +12315,13 @@
         navigateTo('#/sell');
       }
       if (gateStatus === 'none') toast('Подтвердите документы, чтобы размещать лоты', 'info');
+      return;
+    }
+    var publishRestriction = moderationRestriction('publications') || moderationRestriction('seller_status');
+    if (publishRestriction) {
+      closeAllModals();
+      toast(restrictionToastText(publishRestriction), 'error');
+      navigateTo('#/profile');
       return;
     }
     if (!keepVideo) editingPublishLotId = editId || null;
@@ -12842,7 +13068,9 @@
           paidOptions: (d.optionRows || []).map(function (o) { return { title: o.title, price: Number(o.price), on: o.on, duration: Number(o.duration) || 0 }; }),
           premium: d.premium ? { active: true, paidAt: Date.now(), approvedAt: Date.now(), until: Date.now() + PREMIUM_DAYS * 86400000, priceRub: PREMIUM_PRICE_RUB } : null,
           promotion: { pin: d.pin ? { active: true, paidAt: Date.now(), approvedAt: Date.now(), until: Date.now() + Number(d.pin) * 3600000, hours: Number(d.pin), priceRub: PIN_PRICES_RUB[String(d.pin)] } : null },
-          status: 'active',
+          status: 'moderation',
+          submittedAt: Date.now(),
+          moderationNote: '',
           stock: 1,
           views: 0,
           favorites: 0,
@@ -12852,7 +13080,7 @@
           footSize: d.footSize,
           createdAt: Date.now()
         };
-        var destination = '#/product/' + encodeURIComponent(lotId);
+        var destination = '#/profile';
         if (editingPublishLotId) {
           var existing = state.lots.filter(function (l) { return l.id === editingPublishLotId; })[0];
           if (existing) {
@@ -12868,7 +13096,7 @@
             lot.premium = existing.premium || null;
             lot.promotion = existing.promotion || null;
             state.lots = state.lots.map(function (l) { return l.id === existing.id ? lot : l; });
-            destination = '#/product/' + encodeURIComponent(existing.id);
+            destination = '#/profile';
           } else {
             state.lots.unshift(lot);
           }
@@ -12890,14 +13118,22 @@
             minStep: Math.max(1, round2(price * 0.05)),
             buyout: round2(Number(d.buyout)),
             endsAt: Date.now() + Number(d.duration) * 3600 * 1000,
-            status: 'live',
+            status: 'moderation',
+            submittedAt: Date.now(),
+            moderationNote: '',
             bids: []
           };
           state.auctions.unshift(auc);
           lot.auctionId = auc.id;
           state.ui.auctionNew = true;
-          destination = '#/auction/' + encodeURIComponent(auc.id);
+          destination = '#/profile';
         }
+        pushNotification({
+          type: 'moderation',
+          title: editingPublishLotId ? 'Изменения отправлены на проверку' : 'Объявление отправлено на проверку',
+          text: 'Модератор проверит карточку и медиа. Статус появится в профиле и уведомлениях.',
+          link: '#/profile'
+        });
         if (promoRub > 0) {
           pushNotification({
             type: 'order',
@@ -12914,7 +13150,7 @@
         saveState();
         updateHeader();
         closeModal();
-        toast(d.mode === 'auction' ? 'Аукцион опубликован' : 'Объявление опубликовано', 'success');
+        toast(editingPublishLotId ? 'Изменения отправлены на проверку' : (d.mode === 'auction' ? 'Аукцион отправлен на проверку' : 'Объявление отправлено на проверку'), 'success');
         navigateTo(destination);
         publishSubmitting = false;
         publishPromoPaid = false;
@@ -13505,17 +13741,6 @@
       case 'toggle-filters':
         document.body.classList.toggle('filters-open');
         break;
-      case 'apply-filters': {
-        document.body.classList.remove('filters-open');
-        var resultsEl = $('#catalogGrid') || $('.catalog-main');
-        if (resultsEl) {
-          setTimeout(function () {
-            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            try { resultsEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' }); } catch (e) { resultsEl.scrollIntoView(); }
-          }, 80);
-        }
-        break;
-      }
       case 'reset-filters':
         if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
         if (priceSliderTimer) { clearTimeout(priceSliderTimer); priceSliderTimer = null; }
@@ -13796,11 +14021,25 @@
       case 'product-menu':
         productMenuModal(id);
         break;
-      case 'report-product':
-        if (isOwnLot(getLotById(id))) { toast('На своё объявление пожаловаться нельзя', 'info'); break; }
+      case 'report-product': {
+        var reportTarget = getLotById(id);
+        if (isOwnLot(reportTarget)) { toast('На своё объявление пожаловаться нельзя', 'info'); break; }
+        if (reportTarget) {
+          appendModerationReport({
+            applicant: state.user.userId,
+            targetType: 'lot',
+            targetId: reportTarget.id,
+            targetTitle: reportTarget.title,
+            seller: reportTarget.sellerId || '',
+            category: 'Жалоба на объявление',
+            text: 'Пользователь пожаловался на объявление из карточки товара: проверьте описание, фото и цену.',
+            attachments: 0
+          });
+        }
         closeModal();
-        toast('Жалоба отправлена модератору', 'success');
+        toast('Жалоба отправлена модератору — она появится в разделе «Жалобы»', 'success');
         break;
+      }
       case 'open-video':
         videoModal(id);
         break;
@@ -13815,10 +14054,6 @@
       case 'start-chat':
         if (guardAuth({ type: 'chat', sellerId: el.getAttribute('data-seller'), lotId: el.getAttribute('data-lot') || null, href: location.hash || '#/catalog' }, AUTH_GATE_COPY.chat)) break;
         openChatWithSeller(el.getAttribute('data-seller'), el.getAttribute('data-lot') || null);
-        break;
-      case 'new-chat':
-        if (guardAuth({ href: '#/messages' }, AUTH_GATE_COPY.chat)) break;
-        newChatModal();
         break;
       case 'dismiss-anti-leak':
         dismissAntiLeak(id);
@@ -14438,21 +14673,23 @@
         showSellerLots(el.getAttribute('data-seller'));
         break;
       case 'retry-verification':
-        retryVerificationModal();
-        break;
-      case 'skip-document-verification':
+      case 'restart-seller-application':
+        closeAllModals();
+        verificationPhoto = null;
         state.verification = Object.assign({}, state.verification, {
-          status: 'approved',
+          status: 'none',
           photo: null,
-          submittedAt: Date.now(),
-          decidedAt: Date.now(),
+          applicationId: '',
+          decisionReason: '',
           reapplyAt: null
         });
-        state.user.verified = true;
+        state.sellerNotice = null;
+        state.user.verified = false;
         saveState();
         updateHeader();
-        toast('Проверка документов пропущена — статус «Продавец» активен', 'success');
         navigateTo('#/sell');
+        render();
+        toast('Заполните заявку и отправьте её на проверку', 'info');
         break;
       case 'theme-toggle':
         setTheme((state.settings.theme || 'dark') === 'light' ? 'dark' : 'light');
@@ -15122,15 +15359,6 @@
       return;
     }
 
-    if (t.id === 'chatSearch') {
-      state.ui.chatQuery = t.value;
-      var q = t.value.trim().toLowerCase();
-      $$('.chat-item').forEach(function (item) {
-        item.classList.toggle('hidden', !!q && item.textContent.toLowerCase().indexOf(q) === -1);
-      });
-      return;
-    }
-
   });
 
   document.addEventListener('change', function (e) {
@@ -15627,6 +15855,28 @@
 
   window.addEventListener('storage', function (event) {
     if (event.key === (window.NoshenoBlocks && window.NoshenoBlocks.key)) syncAccessBlockOverlay();
+    if (event.key === MODERATION_STORE_KEY) { syncAccessBlockOverlay(); render(); return; }
+    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    try {
+      var incoming = JSON.parse(event.newValue);
+      if (!incoming || incoming.v !== 1 || !incoming.user) return;
+      var currentAccount = state.auth && state.auth.accountId;
+      var incomingAccount = incoming.auth && incoming.auth.accountId;
+      if (currentAccount && incomingAccount && String(currentAccount) !== String(incomingAccount)) return;
+      if (String(incoming.user.userId || '') !== String(state.user.userId || '')) return;
+      var previousVerification = state.verification && state.verification.status;
+      var previousNoticeId = state.sellerNotice && state.sellerNotice.id;
+      state = normalizeState(incoming);
+      var nextVerification = state.verification && state.verification.status;
+      var nextNoticeId = state.sellerNotice && state.sellerNotice.id;
+      updateHeader();
+      syncAccessBlockOverlay();
+      render();
+      setTimeout(maybeShowSellerNotice, 120);
+      if (previousVerification !== nextVerification || previousNoticeId !== nextNoticeId) {
+        toast('Статус аккаунта обновлён модератором', 'info');
+      }
+    } catch (e) {}
   });
 
   function hideAppSkeleton() {
@@ -15657,7 +15907,8 @@
     render();
     hideAppSkeleton();
     startCountdownTicker();
-    setTimeout(maybeShowReviewPrompt, 500);
+    setTimeout(maybeShowSellerNotice, 420);
+    setTimeout(maybeShowReviewPrompt, 650);
   }
 
   if (document.readyState === 'loading') {
