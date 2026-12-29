@@ -2301,23 +2301,25 @@
     document.title = blocked ? 'Доступ закрыт — NOSHENO' : 'Подтверждение возраста — NOSHENO';
     root.className = '';
     root.setAttribute('data-route', 'age-gate');
+    var photo = '<img class="age-gate-photo" src="assets/Задний фон.jpg" alt="" aria-hidden="true">';
+    var mark = '<span class="age-gate-mark"><img src="assets/brand/icon-rounded-512.png" alt=""></span>';
     if (blocked) {
       root.innerHTML = '<main class="age-gate-screen" role="main">' +
+        photo +
         '<div class="age-gate-glow"></div>' +
         '<section class="age-gate-card age-gate-card--blocked" role="alert">' +
-          '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
+          '<div class="age-gate-brand">' + mark + '<span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
           '<div class="age-gate-icon">' + icon('lock', 28) + '</div>' +
-          '<h1>Доступ закрыт</h1>' +
-          '<p class="age-gate-lead">Доступ закрыт. Сервис предназначен для совершеннолетних</p>' +
-          '<div class="age-gate-foot">' + icon('checkCircle', 13) + 'Это ограничение сохраняется на этом устройстве</div>' +
+          '<h1>Этот сайт предназначен только для пользователей старше 18 лет.</h1>' +
         '</section>' +
       '</main>';
       return;
     }
     root.innerHTML = '<main class="age-gate-screen" role="main">' +
+      photo +
       '<div class="age-gate-glow"></div>' +
       '<section class="age-gate-card">' +
-        '<div class="age-gate-brand"><span class="age-gate-mark">N</span><span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
+        '<div class="age-gate-brand">' + mark + '<span class="age-gate-name">NOSHENO</span><span class="age-gate-18">18 лет</span></div>' +
         '<div class="age-gate-icon">' + icon('checkCircle', 30) + '</div>' +
         '<div class="age-gate-kicker">Приватный P2P-маркетплейс</div>' +
         '<h1>Площадка предназначена только для совершеннолетних</h1>' +
@@ -3448,10 +3450,11 @@
       '<div class="auth-brand">' + authLogoMarkup() +
         '<span class="auth-brand-tag">P2P • 18+</span>' +
       '</div>' +
-      '<div class="auth-mobile-slogan">Приватный P2P-маркетплейс • Оплата через НОШЕНО • 18+</div>' +
+      '<div class="auth-mobile-slogan">Для взрослых, которые знают, что ищут. • 18+</div>' +
       (compact ? '' : '<div class="auth-promo">' +
         '<div class="auth-promo-kicker"><span class="auth-live-dot"></span>Приватно по умолчанию</div>' +
-        '<h1>Приватный маркетплейс<br>с <em>оплатой через НОШЕНО</em></h1>' +
+        '<h1>Для взрослых, которые знают, <em>что ищут.</em></h1>' +
+        '<p class="auth-promo-lead">НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
         '<div class="auth-benefits">' +
           '<div class="auth-benefit">' + icon('checkCircle', 17) + '<span>Оплата рублями<br><b>или USDT</b></span></div>' +
           '<div class="auth-benefit">' + icon('lock', 16) + '<span>Без телефона<br><b>и паспорта</b></span></div>' +
@@ -4482,9 +4485,15 @@
     var returnNote = state.auth.passwordHash
       ? 'Чтобы вернуться, понадобится пароль. Если вы его не помните — используйте секретный ключ.'
       : 'В этом аккаунте нет пароля. Вернуться можно через Telegram или TON.';
-    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Выйти из аккаунта?</div><div class="modal-sub">Корзина и сохранённые лоты останутся на этом устройстве</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-      '<div class="modal-body"><div class="auth-empty-note">' + icon('logout', 18) + '<span>' + returnNote + '</span></div></div>' +
-      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Остаться</button><button type="button" class="btn btn-primary" data-action="confirm-logout">' + icon('logout', 14) + 'Выйти</button></div>', { narrow: true });
+    openModal('<button type="button" class="logout-confirm-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 20) + '</button>' +
+      '<div class="logout-confirm-body">' +
+        '<div class="logout-confirm-icon">' + icon('logout', 48) + '</div>' +
+        '<h2 class="logout-confirm-title">Выйти из аккаунта?</h2>' +
+        '<p class="logout-confirm-lead">Корзина и сохранённые лоты останутся на этом устройстве.</p>' +
+        '<div class="logout-confirm-note"><span class="logout-confirm-note-icon">' + icon('lock', 18) + '</span><span>' + returnNote + '</span></div>' +
+        '<div class="logout-confirm-hint">' + icon('info', 15) + '<span>Аккаунт и данные не удаляются — вы сможете войти снова.</span></div>' +
+      '</div>' +
+      '<div class="logout-confirm-actions"><button type="button" class="logout-confirm-btn is-secondary" data-action="close-modal">Остаться</button><button type="button" class="logout-confirm-btn is-primary" data-action="confirm-logout">Выйти ' + icon('arrowRight', 18) + '</button></div>', { className: 'logout-confirm-modal' });
   }
 
   function authLogout() {
@@ -5582,7 +5591,6 @@
       '<section class="journal-feature">' + journalArticleCardHtml(featured, true) + '</section>' +
       '<div class="journal-themes">' + sections + '</div>' +
       '<div class="journal-disclaimer">' + icon('info', 14) + '<span>Материалы журнала — редакционные тексты, а не медицинская или психологическая рекомендация. Мы не приводим выдуманную статистику и не ставим диагнозы.</span></div>' +
-      journalAboutHtml() +
     '</div>';
   }
 
@@ -5598,16 +5606,6 @@
       '<div class="journal-article-body">' + journalBodyHtml(article) + '</div>' +
       '<div class="journal-article-foot"><a class="btn btn-secondary" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
     '</article>';
-  }
-
-  function journalAboutHtml() {
-    return '<section class="journal-about" aria-labelledby="journalAboutTitle">' +
-      '<span class="journal-eyebrow">' + icon('sparkles', 13) + 'Приватный маркетплейс · 18+</span>' +
-      '<h2 id="journalAboutTitle">Для взрослых, которые знают, что ищут.</h2>' +
-      '<p>НОШЕНО — нишевый маркетплейс ношеных вещей для личных предпочтений. Осознанный выбор и уважение к границам.</p>' +
-      '<div class="journal-about-actions"><a class="btn btn-primary" href="#/catalog">Смотреть лоты ' + icon('arrowRight', 14) + '</a></div>' +
-      '<div class="journal-about-rules"><span>' + icon('shield', 13) + '18+</span><span>' + icon('lock', 13) + 'Приватность</span><span>' + icon('checkCircle', 13) + 'Продавцы</span></div>' +
-    '</section>';
   }
 
   function homeJournalBlockHtml() {
