@@ -1135,6 +1135,216 @@
     reader.readAsDataURL(file);
   }
 
+  /* Round 52: user-controlled cropping for avatars and profile banners. */
+  var mediaCropOverlay = null;
+  var mediaCropState = null;
+  var mediaCropKeyHandler = null;
+
+  function closeMediaCropper() {
+    document.removeEventListener('keydown', mediaCropKeyHandler, true);
+    mediaCropKeyHandler = null;
+    if (mediaCropOverlay && mediaCropOverlay.parentNode) mediaCropOverlay.parentNode.removeChild(mediaCropOverlay);
+    mediaCropOverlay = null;
+    mediaCropState = null;
+    document.body.classList.remove('media-crop-open');
+  }
+
+  function openMediaCropper(kind, file, onApply) {
+    if (!file || !/^image\//.test(file.type || '')) {
+      toast('Выберите файл изображения', 'error');
+      return;
+    }
+    closeMediaCropper();
+    var isBanner = kind === 'banner';
+    var bannerRatio = 3.4;
+    if (isBanner) {
+      var bannerPreview = document.getElementById('profileBannerPreview');
+      var bannerRect = bannerPreview ? bannerPreview.getBoundingClientRect() : null;
+      if (bannerRect && bannerRect.width > 0 && bannerRect.height > 0) bannerRatio = bannerRect.width / bannerRect.height;
+    }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        if (!img.naturalWidth || !img.naturalHeight) {
+          toast(isBanner ? 'Не удалось открыть баннер' : 'Не удалось открыть фото', 'error');
+          return;
+        }
+        var overlay = document.createElement('div');
+        overlay.className = 'media-crop-backdrop';
+        overlay.id = 'mediaCropBackdrop';
+        overlay.innerHTML =
+          '<div class="media-crop-modal" role="dialog" aria-modal="true" aria-labelledby="mediaCropTitle">' +
+            '<div class="media-crop-head">' +
+              '<div><h3 id="mediaCropTitle">' + (isBanner ? 'Кадрирование баннера' : 'Кадрирование аватара') + '</h3>' +
+              '<p>' + (isBanner ? 'Выберите видимую область баннера' : 'Выберите видимую область на фото') + '</p></div>' +
+              '<button type="button" class="media-crop-close" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+            '</div>' +
+            '<div class="media-crop-stage ' + (isBanner ? 'banner' : 'avatar') + '" id="mediaCropStage"' + (isBanner ? ' style="aspect-ratio:' + bannerRatio.toFixed(4) + '"' : '') + '>' +
+              '<img id="mediaCropImage" alt="Выбранное фото" draggable="false">' +
+              '<span class="media-crop-hint">' + (isBanner ? 'Перетащите фото, чтобы выбрать область' : 'Перетащите фото внутри круга') + '</span>' +
+            '</div>' +
+            '<div class="media-crop-controls">' +
+              '<span class="media-crop-zoom-icon">' + icon('search', 16) + '</span>' +
+              '<input type="range" id="mediaCropZoom" min="100" max="300" step="1" value="100" aria-label="Масштаб фото">' +
+              '<output id="mediaCropZoomValue">100%</output>' +
+            '</div>' +
+            '<div class="media-crop-foot">' +
+              '<button type="button" class="btn btn-secondary media-crop-cancel">Отмена</button>' +
+              '<button type="button" class="btn btn-primary media-crop-apply">Применить</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(overlay);
+        document.body.classList.add('media-crop-open');
+        mediaCropOverlay = overlay;
+
+        var stage = overlay.querySelector('#mediaCropStage');
+        var imageEl = overlay.querySelector('#mediaCropImage');
+        var zoomInput = overlay.querySelector('#mediaCropZoom');
+        var zoomValue = overlay.querySelector('#mediaCropZoomValue');
+        imageEl.src = ev.target.result;
+
+        function layoutCrop() {
+          var state = mediaCropState;
+          if (!state || !stage) return;
+          var viewW = stage.clientWidth;
+          var viewH = stage.clientHeight;
+          state.baseScale = Math.max(viewW / state.img.naturalWidth, viewH / state.img.naturalHeight);
+          state.baseW = state.img.naturalWidth * state.baseScale;
+          state.baseH = state.img.naturalHeight * state.baseScale;
+          imageEl.style.width = state.baseW + 'px';
+          imageEl.style.height = state.baseH + 'px';
+          imageEl.style.marginLeft = (-state.baseW / 2) + 'px';
+          imageEl.style.marginTop = (-state.baseH / 2) + 'px';
+          applyCropTransform();
+        }
+
+        function applyCropTransform() {
+          var state = mediaCropState;
+          if (!state) return;
+          var viewW = stage.clientWidth;
+          var viewH = stage.clientHeight;
+          var scaledW = state.baseW * state.zoom;
+          var scaledH = state.baseH * state.zoom;
+          var maxX = Math.max(0, (scaledW - viewW) / 2);
+          var maxY = Math.max(0, (scaledH - viewH) / 2);
+          state.offsetX = clamp(state.offsetX, -maxX, maxX);
+          state.offsetY = clamp(state.offsetY, -maxY, maxY);
+          imageEl.style.transform = 'translate(' + state.offsetX + 'px,' + state.offsetY + 'px) scale(' + state.zoom + ')';
+          zoomValue.textContent = Math.round(state.zoom * 100) + '%';
+        }
+
+        mediaCropState = {
+          kind: kind,
+          img: img,
+          zoom: 1,
+          baseScale: 1,
+          baseW: 1,
+          baseH: 1,
+          offsetX: 0,
+          offsetY: 0
+        };
+
+        layoutCrop();
+
+        zoomInput.addEventListener('input', function () {
+          if (!mediaCropState) return;
+          mediaCropState.zoom = clamp(Number(zoomInput.value) / 100 || 1, 1, 3);
+          applyCropTransform();
+        });
+
+        stage.addEventListener('wheel', function (e) {
+          if (!mediaCropState) return;
+          e.preventDefault();
+          var next = mediaCropState.zoom + (e.deltaY < 0 ? 0.08 : -0.08);
+          mediaCropState.zoom = clamp(Math.round(next * 100) / 100, 1, 3);
+          zoomInput.value = Math.round(mediaCropState.zoom * 100);
+          applyCropTransform();
+        }, { passive: false });
+
+        var drag = null;
+        stage.addEventListener('pointerdown', function (e) {
+          if (!mediaCropState || (e.button !== undefined && e.button !== 0)) return;
+          drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          stage.classList.add('is-dragging');
+          if (stage.setPointerCapture) {
+            try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          e.preventDefault();
+        });
+        stage.addEventListener('pointermove', function (e) {
+          if (!drag || drag.id !== e.pointerId || !mediaCropState) return;
+          mediaCropState.offsetX += e.clientX - drag.x;
+          mediaCropState.offsetY += e.clientY - drag.y;
+          drag.x = e.clientX;
+          drag.y = e.clientY;
+          applyCropTransform();
+        });
+        function endDrag(e) {
+          if (!drag || (e && drag.id !== e.pointerId)) return;
+          drag = null;
+          stage.classList.remove('is-dragging');
+        }
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+        stage.addEventListener('lostpointercapture', endDrag);
+
+        overlay.querySelector('.media-crop-close').addEventListener('click', closeMediaCropper);
+        overlay.querySelector('.media-crop-cancel').addEventListener('click', closeMediaCropper);
+        overlay.addEventListener('mousedown', function (e) {
+          if (e.target === overlay) closeMediaCropper();
+        });
+        overlay.querySelector('.media-crop-apply').addEventListener('click', function () {
+          var state = mediaCropState;
+          if (!state) return;
+          var viewW = stage.clientWidth;
+          var viewH = stage.clientHeight;
+          var scale = state.baseScale * state.zoom;
+          var sourceW = viewW / scale;
+          var sourceH = viewH / scale;
+          var sourceX = state.img.naturalWidth / 2 - state.offsetX / scale - sourceW / 2;
+          var sourceY = state.img.naturalHeight / 2 - state.offsetY / scale - sourceH / 2;
+          sourceX = clamp(sourceX, 0, Math.max(0, state.img.naturalWidth - sourceW));
+          sourceY = clamp(sourceY, 0, Math.max(0, state.img.naturalHeight - sourceH));
+          var outW = isBanner ? 1600 : 400;
+          var outH = isBanner ? Math.max(320, Math.round(outW * viewH / viewW)) : 400;
+          var canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          var ctx = canvas.getContext('2d');
+          try {
+            ctx.fillStyle = '#0d0a11';
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.drawImage(state.img, sourceX, sourceY, sourceW, sourceH, 0, 0, outW, outH);
+            var data = canvas.toDataURL('image/jpeg', 0.9);
+            closeMediaCropper();
+            if (typeof onApply === 'function') onApply(data);
+          } catch (err) {
+            toast('Не удалось сохранить кадрирование', 'error');
+          }
+        });
+
+        mediaCropKeyHandler = function (e) {
+          if (e.key === 'Escape' || e.key === 'Esc') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMediaCropper();
+          }
+        };
+        document.addEventListener('keydown', mediaCropKeyHandler, true);
+        overlay.querySelector('.media-crop-apply').focus();
+      };
+      img.onerror = function () {
+        toast(isBanner ? 'Не удалось открыть баннер' : 'Не удалось открыть фото', 'error');
+      };
+      img.src = ev.target.result;
+    };
+    reader.onerror = function () {
+      toast(isBanner ? 'Не удалось прочитать баннер' : 'Не удалось прочитать фото', 'error');
+    };
+    reader.readAsDataURL(file);
+  }
+
   function isHeicFile(file) {
     if (!file) return false;
     return /^image\/(heic|heif)$/i.test(file.type || '') || /\.(heic|heif)$/i.test(file.name || '');
@@ -1400,6 +1610,7 @@
         banner: null,
         bio: 'Красивое бельё, быстрая доставка',
         welcomeMessage: '',
+        welcomePhoto: '',
         verified: true,
         joinedAt: new Date(2026, 10, 8).getTime(),
         rating: 4.9,
@@ -1493,6 +1704,7 @@
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
     s.user.welcomeMessage = String(s.user.welcomeMessage || '').slice(0, 500);
+    if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(String(s.user.welcomePhoto || ''))) s.user.welcomePhoto = '';
     s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
     var normalizedUserId = normalizeUserId(s.user.userId);
     if (!userIdLooksValid(normalizedUserId) || userIdIsTaken(normalizedUserId)) normalizedUserId = generateUserId();
@@ -9516,28 +9728,52 @@
     return String(seller && seller.welcome || '').trim();
   }
 
-  /* One automatic greeting per saved text. It is sent when a buyer opens a new
-     chat or when an order creates their thread, and is not repeated on rerender. */
+  function sellerWelcomePhoto(sellerId) {
+    var photo = sellerId === 'me' ? String(state.user.welcomePhoto || '') : String(SELLERS[sellerId] && SELLERS[sellerId].welcomePhoto || '');
+    return /^data:image\/(png|jpe?g|webp);base64,/i.test(photo) ? photo : '';
+  }
+
+  /* One automatic greeting per saved text/photo. It is sent when a buyer opens
+     a new chat or when an order creates their thread, and is not repeated on rerender. */
   function ensureChatWelcome(chat, sellerId) {
     if (!chat) return false;
     var welcome = sellerWelcomeText(sellerId);
-    if (!welcome) return false;
-    if (chat.welcomeText === welcome) return false;
-    var alreadyThere = chat.messages.some(function (m) {
+    var welcomePhoto = sellerWelcomePhoto(sellerId);
+    if (!welcome && !welcomePhoto) return false;
+    if (chat.welcomeText === welcome && String(chat.welcomePhoto || '') === welcomePhoto) return false;
+    var alreadyText = !!welcome && chat.messages.some(function (m) {
       return m && m.type === 'text' && m.from === 'seller' && String(m.text || '').trim() === welcome;
     });
-    chat.welcomeText = welcome;
-    if (alreadyThere) return false;
-    var ts = nextChatTs(chat);
-    chat.messages.push({
-      id: uid('msg'),
-      type: 'text',
-      from: 'seller',
-      text: welcome,
-      ts: ts,
-      autoWelcome: true
+    var alreadyPhoto = !!welcomePhoto && chat.messages.some(function (m) {
+      return m && m.type === 'image' && m.from === 'seller' && m.image === welcomePhoto;
     });
-    chat.updatedAt = ts;
+    chat.welcomeText = welcome;
+    chat.welcomePhoto = welcomePhoto;
+    var textNeeded = !!welcome && !alreadyText;
+    var photoNeeded = !!welcomePhoto && !alreadyPhoto;
+    if (!textNeeded && !photoNeeded) return false;
+    var ts = nextChatTs(chat);
+    if (textNeeded) {
+      chat.messages.push({
+        id: uid('msg'),
+        type: 'text',
+        from: 'seller',
+        text: welcome,
+        ts: ts,
+        autoWelcome: true
+      });
+    }
+    if (photoNeeded) {
+      chat.messages.push({
+        id: uid('msg'),
+        type: 'image',
+        from: 'seller',
+        image: welcomePhoto,
+        ts: ts + 1,
+        autoWelcome: true
+      });
+    }
+    chat.updatedAt = ts + (photoNeeded ? 1 : 0);
     return true;
   }
 
@@ -10374,7 +10610,7 @@
             '</div>' +
             '<div class="form-grid">' +
               '<div class="field full"><label>Никнейм</label><input class="input" name="nickname" maxlength="24" value="' + esc(state.user.nickname) + '" placeholder="Ваш никнейм"><div class="hint">Отображается в каталоге и чатах. Не используйте настоящие имя и фамилию.</div></div>' +
-              '<div class="field full"><label>ID пользователя</label><input class="input" id="settingsUserId" name="userId" maxlength="20" value="' + esc(state.user.userId || '') + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false"><div class="hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="hint user-id-status" id="settingsUserIdStatus"></div></div>' +
+              '<div class="field full"><label>ID пользователя</label><input class="input" id="settingsUserId" name="userId" maxlength="20" value="' + esc(state.user.userId || '') + '" placeholder="nsh-000000" autocomplete="off" spellcheck="false"><div class="hint">4–20 символов: латиница, цифры, дефис или подчёркивание.</div><div class="hint user-id-status" id="settingsUserIdStatus"></div></div>' +
             '</div>' +
           '</div>' +
           '<div class="settings-group theme-settings-group">' +
@@ -11919,6 +12155,7 @@
   var profileBannerTemp = undefined;
   var profileBannerPosTemp = undefined;
   var profileAvatarTemp = undefined;
+  var profileWelcomePhotoTemp = undefined;
 
   function sanitizeRichTextHtml(html) {
     var root = document.createElement('div');
@@ -13408,6 +13645,7 @@
     var banner = profileBannerTemp === undefined ? (user.banner || '') : profileBannerTemp;
     var bannerPos = profileBannerPosTemp === undefined ? (Number(user.bannerPosition) || 50) : profileBannerPosTemp;
     var avatar = profileAvatarTemp === undefined ? (user.avatar || '') : profileAvatarTemp;
+    var welcomePhoto = profileWelcomePhotoTemp === undefined ? (user.welcomePhoto || '') : profileWelcomePhotoTemp;
     var disputeOpen = state.disputes.some(function (d) { return d.status === 'open'; });
     var seller = profileSellerFromUser();
     var isSeller = currentUserIsSeller();
@@ -13425,10 +13663,10 @@
           '<input type="file" id="profileAvatarInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
         '</div></div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('tag', 'Никнейм') +
-          '<div class="profile-input-shell"><input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><span class="profile-input-check" id="profileNickCheck" aria-hidden="true">' + icon('checkCircle', 21) + '</span></div><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока есть активное обращение в поддержку.' : 'Только буквы и цифры, 3–24 символов. Без контактов и имитации администрации.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
+          '<div class="profile-input-shell"><input class="input profile-settings-input" name="nickname" maxlength="24" value="' + esc(user.nickname) + '" ' + (disputeOpen ? 'disabled' : '') + '><span class="profile-input-check" id="profileNickCheck" aria-hidden="true">' + icon('checkCircle', 21) + '</span></div><div class="profile-settings-hint">' + (disputeOpen ? 'Смена никнейма временно заблокирована, пока есть активное обращение в поддержку.' : 'Только буквы и цифры, 3–24 символов.') + '</div><div class="profile-settings-hint profile-nick-status" id="profileNickStatus"></div>' +
         '</div>' +
         '<div class="profile-settings-group">' + profileSettingsLabel('idCard', 'ID пользователя') +
-          '<div class="profile-input-shell"><input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><button type="button" class="profile-input-copy" data-action="profile-copy-id" aria-label="Скопировать ID">' + icon('copy', 18) + '</button></div><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание. Уникален для каждого пользователя.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
+          '<div class="profile-input-shell"><input class="input profile-settings-input" id="profileUserId" name="userId" maxlength="20" value="' + esc(user.userId || '') + '" autocomplete="off" spellcheck="false"><button type="button" class="profile-input-copy" data-action="profile-copy-id" aria-label="Скопировать ID">' + icon('copy', 18) + '</button></div><div class="profile-settings-hint">4–20 символов: латиница, цифры, дефис или подчёркивание.</div><div class="profile-settings-hint profile-nick-status" id="profileUserIdStatus"></div>' +
         '</div>' +
         (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('info', 'О себе', '<span class="profile-settings-counter" id="profileBioCount">' + String(user.bio || '').length + '/160</span>') +
           '<textarea class="textarea profile-settings-textarea" name="bio" maxlength="160" placeholder="Расскажи о стиле вещей и графике отправок">' + esc(user.bio || '') + '</textarea>' +
@@ -13436,7 +13674,16 @@
         '</div>' : '') +
         (isSeller ? '<div class="profile-settings-group">' + profileSettingsLabel('message', 'Приветственное сообщение', '<span class="profile-settings-counter" id="profileWelcomeCount">' + String(user.welcomeMessage || '').length + '/500</span>') +
           '<textarea class="textarea profile-settings-textarea profile-welcome-textarea" name="welcomeMessage" maxlength="500" rows="4" placeholder="Например: на связи с 10:00 до 22:00, обсуждаю только заказ и доставку">' + esc(user.welcomeMessage || '') + '</textarea>' +
-          '<div class="profile-settings-hint">До 500 символов. Отправляется автоматически при открытии чата и после оформления заказа. Без ссылок, контактов и упоминаний соцсетей.</div>' +
+          '<div class="profile-welcome-photo' + (welcomePhoto ? ' has-photo' : '') + '" id="profileWelcomePhoto">' +
+            '<div class="profile-welcome-photo-preview" id="profileWelcomePhotoPreview">' + (welcomePhoto ? '<img src="' + esc(safeImage(welcomePhoto, welcomePhoto)) + '" alt="Фото к приветствию">' : icon('image', 22)) + '</div>' +
+            '<div class="profile-welcome-photo-copy"><strong>Фото к приветствию</strong><span>Только фото. Сжимается на устройстве без видимой потери качества.</span></div>' +
+            '<div class="profile-welcome-photo-actions">' +
+              '<button type="button" class="btn btn-secondary" data-action="profile-welcome-photo-choose">' + icon('camera', 15) + (welcomePhoto ? 'Заменить' : 'Прикрепить фото') + '</button>' +
+              '<button type="button" class="btn btn-secondary profile-welcome-photo-remove" data-action="profile-welcome-photo-remove" title="Убрать фото" aria-label="Убрать фото"' + (welcomePhoto ? '' : ' hidden') + '>' + icon('trash', 16) + '</button>' +
+            '</div>' +
+            '<input type="file" id="profileWelcomePhotoInput" accept="image/jpeg,image/png,image/webp" class="hidden">' +
+          '</div>' +
+          '<div class="profile-settings-hint">До 500 символов. Отправляется автоматически при открытии чата и после оформления заказа. Фото отправляется вместе с приветствием. Без ссылок, контактов и упоминаний соцсетей.</div>' +
         '</div>' : '') +
       '</div>' +
       (isSeller ? '<div class="profile-settings-panel' + (profileSettingsTab === 'seller' ? ' active' : '') + '" data-profile-panel="seller">' +
@@ -13480,6 +13727,7 @@
     profileBannerTemp = undefined;
     profileBannerPosTemp = undefined;
     profileAvatarTemp = undefined;
+    profileWelcomePhotoTemp = undefined;
     profileSettingsDirty = false;
     profileSettingsSaving = false;
     openModal(profileSettingsHtml(), { className: 'profile-settings-modal', wide: true });
@@ -13487,6 +13735,22 @@
 
   function markProfileSettingsDirty() {
     profileSettingsDirty = true;
+  }
+
+  function profileWelcomePhotoValue() {
+    return profileWelcomePhotoTemp === undefined ? String(state.user.welcomePhoto || '') : String(profileWelcomePhotoTemp || '');
+  }
+
+  function updateProfileWelcomePhotoUi() {
+    var photo = profileWelcomePhotoValue();
+    var box = $('#profileWelcomePhoto');
+    var preview = $('#profileWelcomePhotoPreview');
+    if (box) box.classList.toggle('has-photo', !!photo);
+    if (preview) preview.innerHTML = photo ? '<img src="' + esc(safeImage(photo, photo)) + '" alt="Фото к приветствию">' : icon('image', 22);
+    var choose = document.querySelector('[data-action="profile-welcome-photo-choose"]');
+    if (choose) choose.innerHTML = icon('camera', 15) + (photo ? 'Заменить' : 'Прикрепить фото');
+    var remove = document.querySelector('[data-action="profile-welcome-photo-remove"]');
+    if (remove) remove.hidden = !photo;
   }
 
   function profileSettingsError(message) {
@@ -13537,9 +13801,13 @@
       state.user.bio = bio;
       state.user.welcomeMessage = welcomeMessage;
     }
-    if (profileBannerTemp !== undefined) state.user.banner = profileBannerTemp || null;
+    if (profileBannerTemp !== undefined) {
+      state.user.banner = profileBannerTemp || null;
+      if (profileBannerPosTemp !== undefined) state.user.bannerPosition = clamp(Number(profileBannerPosTemp) || 50, 0, 100);
+    }
     if (form.bannerPosition) state.user.bannerPosition = clamp(Number(form.bannerPosition.value) || 50, 0, 100);
     if (profileAvatarTemp !== undefined) state.user.avatar = profileAvatarTemp || null;
+    if (currentUserIsSeller() && profileWelcomePhotoTemp !== undefined) state.user.welcomePhoto = profileWelcomePhotoTemp || '';
     if (currentUserIsSeller()) {
       state.user.delivery = {
         '5post': !!(form.delivery5post && form.delivery5post.checked),
@@ -14294,7 +14562,6 @@
         updateHeader();
         var settingsAvatar = $('#settingsAvatar');
         if (settingsAvatar) settingsAvatar.textContent = String(state.user.nickname).charAt(0).toUpperCase();
-        toast('Фото профиля удалено', 'info');
         break;
       case 'reset-data':
         resetDataModal();
@@ -14620,6 +14887,16 @@
           paPreview.classList.remove('is-fresh-avatar');
         }
         el.hidden = true;
+        break;
+      case 'profile-welcome-photo-choose': {
+        var pwpInput = $('#profileWelcomePhotoInput');
+        if (pwpInput) pwpInput.click();
+        break;
+      }
+      case 'profile-welcome-photo-remove':
+        profileWelcomePhotoTemp = '';
+        markProfileSettingsDirty();
+        updateProfileWelcomePhotoUi();
         break;
       case 'profile-settings-cancel':
         closeModal();
@@ -15508,7 +15785,7 @@
     if (t.id === 'profileBannerInput' && t.files && t.files[0]) {
       var bannerFile = t.files[0];
       if (bannerFile.size > 4 * 1024 * 1024) { toast('Баннер больше 4 МБ', 'error'); t.value = ''; return; }
-      compressImage(bannerFile, 1920, 1920, 0.86, function (data) {
+      openMediaCropper('banner', bannerFile, function (data) {
         if (!data) { toast('Не удалось загрузить баннер', 'error'); return; }
         profileBannerTemp = data;
         profileBannerPosTemp = 50;
@@ -15521,14 +15798,15 @@
         }
         var bannerRemoveBtn = document.querySelector('[data-action="profile-banner-remove"]');
         if (bannerRemoveBtn) bannerRemoveBtn.hidden = false;
-        toast('Баннер загружен', 'success');
       });
       t.value = '';
       return;
     }
 
     if (t.id === 'profileAvatarInput' && t.files && t.files[0]) {
-      compressImage(t.files[0], 400, 400, 0.86, function (data) {
+      var avatarFile = t.files[0];
+      if (avatarFile.size > 20 * 1024 * 1024) { toast('Фото больше 20 МБ', 'error'); t.value = ''; return; }
+      openMediaCropper('avatar', avatarFile, function (data) {
         if (!data) { toast('Не удалось загрузить фото', 'error'); return; }
         profileAvatarTemp = data;
         markProfileSettingsDirty();
@@ -15542,7 +15820,20 @@
         }
         var avatarRemoveBtn = document.querySelector('[data-action="profile-avatar-reset"]');
         if (avatarRemoveBtn) avatarRemoveBtn.hidden = false;
-        toast('Аватар обновлён', 'success');
+      });
+      t.value = '';
+      return;
+    }
+
+    if (t.id === 'profileWelcomePhotoInput' && t.files && t.files[0]) {
+      var welcomePhotoFile = t.files[0];
+      if (!isSupportedPhoto(welcomePhotoFile)) { toast('Можно прикрепить только фото', 'error'); t.value = ''; return; }
+      if (welcomePhotoFile.size > 20 * 1024 * 1024) { toast('Фото больше 20 МБ', 'error'); t.value = ''; return; }
+      compressImage(welcomePhotoFile, 1600, 1600, 0.9, function (data) {
+        if (!data) { toast('Не удалось прикрепить фото', 'error'); return; }
+        profileWelcomePhotoTemp = data;
+        markProfileSettingsDirty();
+        updateProfileWelcomePhotoUi();
       });
       t.value = '';
       return;
@@ -15650,15 +15941,17 @@
     }
 
     if (t.id === 'settingsAvatarFile' && t.files && t.files[0]) {
-      compressImage(t.files[0], 320, 320, 0.85, function (data) {
+      var settingsAvatarFile = t.files[0];
+      if (settingsAvatarFile.size > 20 * 1024 * 1024) { toast('Фото больше 20 МБ', 'error'); t.value = ''; return; }
+      openMediaCropper('avatar', settingsAvatarFile, function (data) {
         if (!data) { toast('Не удалось загрузить изображение', 'error'); return; }
         state.user.avatar = data;
         saveState();
         updateHeader();
         var av = $('#settingsAvatar');
         if (av) av.innerHTML = '<img src="' + esc(data) + '" alt="">';
-        toast('Фото профиля обновлено', 'success');
       });
+      t.value = '';
       return;
     }
 
