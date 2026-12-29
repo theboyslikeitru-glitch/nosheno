@@ -15,6 +15,8 @@
   var EXTRA_PRICES = { perfume: 5, video: 3 };
   var PLATFORM_FEE = 0.10;
   var MAX_LOT_PRICE = 1000;
+  var MIN_LOT_PRICE_RUB = 430;
+  var MAX_LOT_PRICE_RUB = Math.round(MAX_LOT_PRICE * RUB_RATE);
   var stateNeedsSave = false;
 
   /* One shared list keeps the catalog filters and the publish form in sync. */
@@ -5037,6 +5039,16 @@
     var seller = sellerForLot(lot);
     var wished = opts.preview ? !!publishPreviewWished : state.wishlist.indexOf(lot.id) !== -1;
     var inCart = state.cart.some(function (c) { return c.lotId === lot.id; });
+    var cardReviewCount = Number(lot.reviews) || 0;
+    var cardRatingValue = Number(lot.rating) || 0;
+    if (!cardReviewCount) {
+      var cardSeller = sellerForLot(lot);
+      cardReviewCount = sellerVisibleReviewCount(cardSeller);
+      cardRatingValue = sellerRatingValue(cardSeller);
+    }
+    var cardRatingHtml = cardReviewCount
+      ? '<span class="product-rating rating-tone' + ratingToneClass(cardRatingValue) + '">' + icon('star', 12) + money(cardRatingValue) + ' <span>(' + cardReviewCount + ')</span></span>'
+      : '';
     var cardImage = productMediaSrc(lot);
     var owner = !!opts.owner;
     var preview = !!opts.preview;
@@ -5086,7 +5098,7 @@
       ? '<span class="seller-name">' + esc(seller.name) + '</span>'
       : '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>';
     var favHtml = own ? '' : (preview
-      ? '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="publish-preview-fav" aria-label="В избранное">' + icon('heart', 17) + '</button>'
+      ? '<span class="fav-btn is-preview-disabled" aria-hidden="true">' + icon('heart', 17) + '</span>'
       : '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>');
     var cartHtml = preview
       ? '<span class="btn-cart' + (premium ? ' premium-cta' : '') + '">' + icon('cart', 15) + 'В корзину</span>'
@@ -5112,7 +5124,7 @@
             sellerAvatarHtml +
             sellerNameHtml +
             (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') +
-            '<span class="product-rating rating-tone' + ratingToneClass(lot.rating) + '">' + icon('star', 12) + money(lot.rating) + ' <span>(' + lot.reviews + ')</span></span>' +
+            cardRatingHtml +
           '</div>' +
           '<div class="product-bottom">' +
             '<div class="product-price-wrap"><span class="product-price" data-preview-price>' + rub(lot.price) + '</span><span class="product-price-usd" data-preview-rub>≈ ' + usd(lot.price) + '</span></div>' +
@@ -5640,7 +5652,13 @@
               '<img class="ref-seller-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="' + esc(seller.name) + '">' +
               '<div class="ref-seller-main">' +
                 '<div class="ref-seller-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</div>' +
-                '<div class="ref-seller-meta"><span class="ref-online"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'В сети' : 'Не в сети') + '</span><span class="ref-rating"><span class="ref-star">' + icon('star', 12) + '</span>' + money(seller.rating || 5) + '<small>(' + (seller.reviews || 0) + ' ' + plural(seller.reviews || 0, ['отзыв', 'отзыва', 'отзывов']) + ')</small></span></div>' +
+                (function () {
+                  var sellerReviewCount = sellerVisibleReviewCount(seller);
+                  var sellerRatingText = sellerReviewCount
+                    ? '<span class="ref-rating"><span class="ref-star">' + icon('star', 12) + '</span>' + money(sellerRatingValue(seller)) + '<small>(' + sellerReviewCount + ' ' + plural(sellerReviewCount, ['отзыв', 'отзыва', 'отзывов']) + ')</small></span>'
+                    : '<span class="ref-rating ref-rating-empty">—</span>';
+                  return '<div class="ref-seller-meta"><span class="ref-online"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'В сети' : 'Не в сети') + '</span>' + sellerRatingText + '</div>';
+                })() +
               '</div>' +
               '<span class="ref-seller-chevron">' + icon('chevronRight', 16) + '</span>' +
             '</div>' +
@@ -8699,24 +8717,22 @@
 
   function renderOrdersPage() {
     var filter = state.ui.orderFilter || 'all';
+    if (filter === 'dispute') { filter = 'all'; state.ui.orderFilter = 'all'; }
     var counts = {
       all: state.orders.length,
       active: state.orders.filter(function (o) { return o.status === 'escrow' || o.status === 'shipped' || o.status === 'pickup'; }).length,
-      completed: state.orders.filter(function (o) { return o.status === 'completed'; }).length,
-      dispute: state.orders.filter(function (o) { return o.status === 'dispute' || !!orderSupportRequest(o); }).length
+      completed: state.orders.filter(function (o) { return o.status === 'completed'; }).length
     };
     var list = state.orders.filter(function (o) {
       if (filter === 'all') return true;
       if (filter === 'active') return o.status === 'escrow' || o.status === 'shipped' || o.status === 'pickup';
-      if (filter === 'dispute') return o.status === 'dispute' || !!orderSupportRequest(o);
       return o.status === filter;
     });
 
     var tabs = [
       { id: 'all', label: 'Все заказы', count: counts.all },
       { id: 'active', label: 'Активные', count: counts.active },
-      { id: 'completed', label: 'Завершённые', count: counts.completed },
-      { id: 'dispute', label: 'Обращения', count: counts.dispute }
+      { id: 'completed', label: 'Завершённые', count: counts.completed }
     ].map(function (t) {
       return '<button type="button" class="filter-tab ' + (filter === t.id ? 'active' : '') + '" data-action="order-filter" data-filter="' + t.id + '">' + t.label + '<span class="count">' + t.count + '</span></button>';
     }).join('');
@@ -8760,7 +8776,7 @@
       accountSidebar('orders') +
       '<div class="account-main">' +
         '<div class="account-head">' +
-          '<div><h1>Мои заказы</h1><p class="page-subtitle">Заказы, доставка и обращения в поддержку.</p></div>' +
+          '<div><h1>Мои заказы</h1><p class="page-subtitle">Заказы и доставка.</p></div>' +
         '</div>' +
         '<div class="stats-row">' +
           '<div class="stat-card"><div class="stat-label">' + icon('truck', 13) + 'Активных заказов</div><div class="stat-value">' + counts.active + '</div></div>' +
@@ -10123,7 +10139,20 @@
   }
 
   function ownProfileReviews() {
-    return sellerReviewsFor(profileSellerFromUser());
+    return sellerReviewsFor(profileSellerFromUser()).filter(function (review) { return !!review.dynamic; });
+  }
+
+  function sellerDynamicReviewCount(seller) {
+    if (!seller) return 0;
+    return (state.reviews || []).filter(function (review) {
+      return String(review.sellerId) === String(seller.id);
+    }).length;
+  }
+
+  function sellerVisibleReviewCount(seller) {
+    if (!seller) return 0;
+    if (String(seller.id) === 'me') return sellerDynamicReviewCount(seller);
+    return (Number(seller.reviews) || 0) + sellerDynamicReviewCount(seller);
   }
 
   function profileReviewsHtml(reviews, canReply) {
@@ -10207,7 +10236,8 @@
       (deliveryLabels.length ? deliveryLabels.map(function (pair) { return '<span class="pf-delivery-chip">' + pair[1] + '</span>'; }).join('') : '<span class="pf-delivery-empty">Не указаны</span>') +
       '</div></div>';
     var deals = Number(seller.deals) || 0;
-    var ratingText = reviewsCount ? money(sellerRatingValue(seller)) + ' <span>(' + reviewsCount + ')</span>' : '<span>Пока нет отзывов</span>';
+    var ratingText = reviewsCount ? money(sellerRatingValue(seller)) + ' <span>(' + reviewsCount + ')</span>' : '<span class="pf-rating-empty">—</span>';
+    var ratingClass = reviewsCount ? 'rating-tone' + ratingToneClass(sellerRatingValue(seller)) : '';
     return '<section class="pf-hero">' +
       '<div class="pf-banner' + (seller.banner ? '' : ' no-image') + '"' + banner + '>' +
         '<div class="pf-banner-fallback"></div>' +
@@ -10229,7 +10259,7 @@
           ? '<div class="pf-trust">' +
               '<div class="pf-trust-item"><strong>' + activeLots + '</strong><span>Активных лотов</span></div>' +
               '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
-              '<div class="pf-trust-item"><strong class="rating-tone' + ratingToneClass(sellerRatingValue(seller)) + '">' + ratingText + '</strong><span>Рейтинг</span></div>' +
+              '<div class="pf-trust-item"><strong class="' + ratingClass + '">' + ratingText + '</strong><span>Рейтинг</span></div>' +
               '<div class="pf-trust-item"><strong data-follow-count data-seller="' + esc(seller.id) + '" data-follow-base="' + followerBase + '">' + formatFollowerCount(sellerFollowersValue(seller, followed)) + '</strong><span>Подписчиков</span></div>' +
             '</div>'
           : '') +
@@ -12184,11 +12214,12 @@
     var priceValue = isAuction ? d.startBid : d.price;
     var priceIsReal = isFinite(priceValue) && priceValue > 0;
     var usdValue = priceIsReal ? usd(Number(priceValue)) : '';
-    var payoutValue = priceValue ? money(Number(priceValue) * (1 - PLATFORM_FEE)) : '0.00';
     var priceRubField = usdtToRubField(d.price);
     var startRubField = usdtToRubField(d.startBid);
     var buyoutRubField = usdtToRubField(d.buyout);
-    var maxRubField = Math.round(MAX_LOT_PRICE * RUB_RATE);
+    var payoutBaseRub = Number(isAuction ? startRubField : priceRubField) || 0;
+    var payoutValue = payoutBaseRub ? rubles(payoutBaseRub * (1 - PLATFORM_FEE)) : '0 ₽';
+    var maxRubField = MAX_LOT_PRICE_RUB;
 
     var sectionFormat = '<section class="publish-section">' +
       '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
@@ -12215,7 +12246,7 @@
     '</section>';
 
     var sectionPrice = '<section class="publish-section publish-price-section">' +
-      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от ' + rub(5) + ' до ' + rub(MAX_LOT_PRICE) + '.</p></div></div>' +
+      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB) + '.</p></div></div>' +
       '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
         '<label class="publish-label" for="publishPrice">Стоимость</label>' +
         '<div class="publish-price-input"><span>₽</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(priceRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
@@ -12226,7 +12257,7 @@
         '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
       '</div>' +
       '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishUsd">' + usdValue + '</b> · курс ' + RUB_RATE + ' ₽</span></div>' +
-      '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + ' USDT</b></strong></div>' +
+      '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + '</b></strong></div>' +
       '<div class="publish-inline-error" id="publishPriceError"></div>' +
     '</section>';
 
@@ -12257,7 +12288,7 @@
       '<div class="publish-options-body" id="publishOptionsBody">' +
         '<div class="publish-options" id="publishOptions">' + publishOptionRowsHtml() + '</div>' +
         '<button type="button" class="publish-add-option" data-action="publish-add-option" ' + ((d.optionRows || []).length >= 5 ? 'disabled' : '') + '>' + icon('plus', 14) + 'Добавить свою опцию</button>' +
-        '<div class="publish-hint">До 5 платных опций. «Видео-обзор» включён по умолчанию, «Дополнительное фото» можно включить при необходимости.</div>' +
+        '<div class="publish-hint">До 5 платных опций.</div>' +
       '</div>' +
     '</section>';
 
@@ -12511,8 +12542,44 @@
     if (convert) convert.classList.toggle('is-visible', real);
     var section = document.querySelector('.publish-price-section');
     if (section) section.classList.toggle('has-real-price', real);
-    if (payoutEl) payoutEl.textContent = (real ? money(val * (1 - PLATFORM_FEE)) : '0.00') + ' USDT';
+    if (payoutEl) payoutEl.textContent = real ? rubles(rubAmount * (1 - PLATFORM_FEE)) : '0 ₽';
+    validatePublishPriceRange();
     updatePublishFillIndicators();
+  }
+
+  function setPublishPriceFieldInvalid(input, invalid) {
+    if (!input) return;
+    var wrap = input.closest ? input.closest('.publish-price-input') : null;
+    if (wrap) wrap.classList.toggle('is-invalid', !!invalid);
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+  }
+
+  function validatePublishPriceRange() {
+    var auction = !!(publishDraftState && publishDraftState.mode === 'auction');
+    var priceInput = $('#publishPrice');
+    var startInput = $('#publishStartBid');
+    var buyoutInput = $('#publishBuyout');
+    var message = '';
+    var priceText = priceInput ? String(priceInput.value || '').replace(/[^0-9]/g, '') : '';
+    var startText = startInput ? String(startInput.value || '').replace(/[^0-9]/g, '') : '';
+    var buyoutText = buyoutInput ? String(buyoutInput.value || '').replace(/[^0-9]/g, '') : '';
+    var priceValue = priceText ? Number(priceText) : 0;
+    var startValue = startText ? Number(startText) : 0;
+    var buyoutValue = buyoutText ? Number(buyoutText) : 0;
+    var priceInvalid = !auction && !!priceText && (priceValue < MIN_LOT_PRICE_RUB || priceValue > MAX_LOT_PRICE_RUB);
+    var startInvalid = auction && !!startText && (startValue < MIN_LOT_PRICE_RUB || startValue > MAX_LOT_PRICE_RUB);
+    var buyoutInvalid = auction && !!buyoutText && (buyoutValue < MIN_LOT_PRICE_RUB || buyoutValue > MAX_LOT_PRICE_RUB || (startValue > 0 && buyoutValue < startValue));
+    if (!auction) setPublishPriceFieldInvalid(priceInput, priceInvalid);
+    setPublishPriceFieldInvalid(startInput, startInvalid);
+    setPublishPriceFieldInvalid(buyoutInput, buyoutInvalid);
+    if (priceInvalid || startInvalid) message = 'Цена лота — от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB);
+    else if (buyoutInvalid) message = 'Блиц-цена должна быть не ниже стартовой и не выше ' + rubles(MAX_LOT_PRICE_RUB);
+    var box = $('#publishPriceError');
+    if (box) {
+      box.innerHTML = message ? icon('alert', 13) + '<span>' + esc(message) + '</span>' : '';
+      box.classList.toggle('show', !!message);
+    }
+    return !message;
   }
 
   function flashPublishFunds() {
@@ -12864,7 +12931,7 @@
     if (!(d.photos || []).length) return false;
     if (publishVideo && publishVideo.status !== 'ready') return false;
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > MAX_LOT_PRICE) return false;
+    if (!isFinite(price) || price < MIN_LOT_PRICE_RUB / RUB_RATE || price > MAX_LOT_PRICE_RUB / RUB_RATE) return false;
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
       if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE) return false;
@@ -13006,13 +13073,13 @@
       problems.push({ selector: '#publishMediaSection', message: 'Видео не обработалось. Повторите загрузку или опубликуйте без видео' });
     }
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
-    if (!isFinite(price) || price < 5 || price > MAX_LOT_PRICE) {
-      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от ' + rub(5) + ' до ' + rub(MAX_LOT_PRICE) });
+    if (!isFinite(price) || price < MIN_LOT_PRICE_RUB / RUB_RATE || price > MAX_LOT_PRICE_RUB / RUB_RATE) {
+      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB) });
     }
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
-      if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE) {
-        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше ' + rub(MAX_LOT_PRICE) });
+      if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE_RUB / RUB_RATE) {
+        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше ' + rubles(MAX_LOT_PRICE_RUB) });
       }
     }
     (d.optionRows || []).forEach(function (o, i) {
@@ -15248,9 +15315,7 @@
 
     if (t.closest && t.closest('.publish-modal')) {
       if (t.id === 'publishPrice' || t.id === 'publishStartBid' || t.id === 'publishBuyout') {
-        var maxRubField = Math.round(MAX_LOT_PRICE * RUB_RATE);
-        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, String(maxRubField).length);
-        if (digitsOnly && Number(digitsOnly) > maxRubField) digitsOnly = String(maxRubField);
+        var digitsOnly = String(t.value || '').replace(/[^0-9]/g, '').slice(0, String(MAX_LOT_PRICE_RUB).length + 2);
         if (digitsOnly !== t.value) t.value = digitsOnly;
         updatePublishPricing();
       }

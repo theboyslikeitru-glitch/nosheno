@@ -7842,6 +7842,8 @@ html[data-theme="light"] .pf-verified-badge { border-color: #fff; }
 .publish-pill.active { background: #27101e; border-color: #ff3985; color: #ff9dba; }
 .publish-price-input { display: flex; align-items: center; height: 47px; border: 1px solid #302b38; border-radius: 9px; background: #0f0c13; padding: 0 11px; gap: 4px; }
 .publish-price-input:focus-within { border-color: #ff3985; box-shadow: 0 0 0 3px rgba(255,57,133,.1); }
+.publish-price-input.is-invalid { border-color: #ff5d78; box-shadow: 0 0 0 3px rgba(255, 70, 105, .12); }
+.publish-price-input.is-invalid input { color: #ff6b86; }
 .publish-price-input span { color: #ff7dab; font-size: 15px; font-weight: 600; }
 .publish-price-input input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #fff; font-size: 18px; font-weight: 600; outline: none; }
 .publish-price-input em { color: #6f6379; font-size: 10px; font-style: normal; }
@@ -7908,6 +7910,8 @@ html[data-theme="light"] .publish-section { border-bottom-color: #efe8f3; }
 html[data-theme="light"] .publish-input-wrap input, html[data-theme="light"] .publish-editor, html[data-theme="light"] .publish-price-input, html[data-theme="light"] .publish-calc, html[data-theme="light"] .publish-option-row, html[data-theme="light"] .publish-radio, html[data-theme="light"] .publish-mode-btn, html[data-theme="light"] .publish-pill, html[data-theme="light"] .publish-dropzone { background: #fff; border-color: #e4dce9; color: #3c3244; }
 html[data-theme="light"] .publish-mode-btn.active, html[data-theme="light"] .publish-pill.active { background: #fff0f6; border-color: #ff8db4; color: #c21655; }
 html[data-theme="light"] .publish-head h2, html[data-theme="light"] .publish-section-head h3, html[data-theme="light"] .publish-price-input input { color: #1e1724; }
+html[data-theme="light"] .publish-price-input.is-invalid { border-color: #e63562; box-shadow: 0 0 0 3px rgba(230, 53, 98, .1); }
+html[data-theme="light"] .publish-price-input.is-invalid input { color: #c41455; }
 html[data-theme="light"] .publish-dropzone b { color: #3c3244; }
 html[data-theme="light"] .publish-editor-area { color: #2b2130; }
 html[data-theme="light"] .publish-rules { background: #fff0f6; border-color: #f0b4ca; }
@@ -13836,6 +13840,9 @@ html[data-theme="light"] .ref-mobile-back:hover { background: #fff4f8; border-co
 .pf-follow-btn.is-active { border-color: rgba(255, 77, 144, .48); background: rgba(255, 47, 120, .13); color: #ff9cbe; }
 .pf-follow-btn.is-active svg { color: #ff5d9b; }
 html[data-theme="light"] .pf-follow-btn.is-active { border-color: #f0b4ca; background: #fff0f6; color: #c21655; }
+.pf-rating-empty { color: #85818d; font-weight: 500; }
+html[data-theme="light"] .pf-rating-empty { color: #8b7f94; }
+.ref-rating-empty { color: #8d8197; font-size: 12px; }
 @media (max-width: 900px) {
   .pf-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-trust-item:nth-child(even) { border-right: 0; }
@@ -16940,6 +16947,10 @@ html[data-theme="light"] .brq-lot-option.is-selected .brq-lot-option-copy strong
   overflow-wrap: anywhere;
 }
 .product-card.is-preview-card .product-seller { margin-top: 5px; }
+.product-card.is-preview-card,
+.product-card.is-preview-card:hover { cursor: default; transform: none; }
+.product-card.is-preview-card:hover .product-media img { transform: none; }
+.product-card.is-preview-card .fav-btn.is-preview-disabled { pointer-events: none; cursor: default; }
 
 /* The publish window is a fixed-height shell. Never let the browser scroll
    the outer modal when a checkbox/radio receives focus: that exposed a blank
