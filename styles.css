@@ -16638,3 +16638,172 @@ html[data-theme="light"] .brq-field > span em { color: #9c8590; }
   .brq-back-btn { width: 34px; height: 34px; border-radius: 10px; }
   .brq-modal-head { gap: 10px; }
 }
+
+/* ============================================================
+   Round 47 — light theme cleanup, support channel, new cat
+   ============================================================ */
+
+/* Header request shortcut: it used to keep the dark-theme gradient. */
+html[data-theme="light"] .header-request {
+  background: #fff;
+  border-color: #f3b8ce;
+  color: #b01752;
+  box-shadow: 0 2px 9px rgba(40, 20, 38, .045);
+}
+html[data-theme="light"] .header-request svg { color: #d01554; }
+html[data-theme="light"] .header-request:hover {
+  background: #fff4f8;
+  border-color: #e98bad;
+  color: #a10f49;
+  box-shadow: 0 8px 20px rgba(225, 31, 95, .12);
+}
+
+/* Empty profile/seller banners were still near-black in light mode. */
+html[data-theme="light"] .pf-banner { background-color: #f8f0f7; }
+html[data-theme="light"] .pf-banner.no-image {
+  background: linear-gradient(140deg, #fffafd 0%, #f9edf6 55%, #ffe5f0 100%);
+}
+html[data-theme="light"] .pf-banner.no-image .pf-banner-fallback {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(255, 57, 133, .18), transparent 38%),
+    radial-gradient(circle at 12% 88%, rgba(180, 90, 200, .09), transparent 36%);
+}
+html[data-theme="light"] .pf-banner.no-image::after {
+  background: linear-gradient(180deg, rgba(255,255,255,.01) 0%, rgba(255,255,255,.1) 52%, rgba(255,255,255,.68) 100%);
+}
+html[data-theme="light"] .profile-banner-preview:not(.has-image) {
+  border-color: #efd4e0;
+  background:
+    radial-gradient(520px 220px at 92% 8%, rgba(255, 57, 133, .14), transparent 68%),
+    radial-gradient(430px 210px at 12% 92%, rgba(180, 90, 200, .08), transparent 72%),
+    linear-gradient(125deg, #fffafd 0%, #fff1f7 50%, #ffe7f1 100%);
+  color: #a06a80;
+}
+html[data-theme="light"] .profile-banner-preview:not(.has-image)::after {
+  background:
+    radial-gradient(55% 42% at 40% 52%, rgba(255, 118, 184, .1), transparent 64%),
+    radial-gradient(45% 38% at 64% 36%, rgba(180, 90, 200, .08), transparent 68%);
+}
+html[data-theme="light"] .profile-banner-preview small { color: #987183; }
+
+/* Media placeholders should not flash dark blocks while photos load. */
+html[data-theme="light"] .card-media-slide { background: #f2ecf5; }
+html[data-theme="light"] .journal-card-media { background: #f2ecf5; }
+html[data-theme="light"] .preview-card { background: #fff; border-color: #e9e0ee; }
+html[data-theme="light"] .preview-media { background: #f6f0f8; color: #b9a8c3; }
+
+/* Chat context, date label and small muted badges. */
+html[data-theme="light"] .chat-context-icon { background: #fff0f6; color: #d01554; }
+html[data-theme="light"] .badge-muted {
+  color: #71647b;
+  background: #f4eef6;
+  border-color: #e6dceb;
+}
+
+/* Product configurator: totals were almost white on a white panel. */
+html[data-theme="light"] .ref-config-title svg { color: #a17388; }
+html[data-theme="light"] .ref-sum-row { color: #6f6379; }
+html[data-theme="light"] .ref-sum-row strong { color: #1e1724; }
+html[data-theme="light"] .ref-gallery-expand {
+  background: rgba(255, 255, 255, .9);
+  border-color: rgba(80, 40, 70, .14);
+  color: #4d3b56;
+  box-shadow: 0 4px 14px rgba(60, 30, 54, .1);
+}
+html[data-theme="light"] .ref-gallery-expand:hover { background: #ff4f88; border-color: #ff4f88; color: #fff; }
+
+/* Verification document tabs: active gradient was overridden by the light base. */
+html[data-theme="light"] .verify-doc-pill.active {
+  background: linear-gradient(135deg, #ff4788, #e91c60);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(255, 47, 120, .22);
+}
+
+/* Publish footer completion marks. */
+html[data-theme="light"] .publish-fill {
+  background: #f4eef6;
+  border-color: #e3d9e8;
+  color: #9d8fa8;
+}
+html[data-theme="light"] .publish-fill.is-filled {
+  background: #eafaf1;
+  border-color: #b9e6cd;
+  color: #1fae68;
+  box-shadow: 0 0 12px rgba(31, 174, 104, .1);
+}
+
+/* Support page: official information channel below the support bot. */
+.support-channel-card {
+  margin-top: 12px;
+  border-color: rgba(255, 57, 133, .24);
+  background:
+    radial-gradient(520px 180px at 92% 0%, rgba(255, 57, 133, .09), transparent 68%),
+    linear-gradient(150deg, #151019, #100c15 72%);
+}
+.support-channel-card .support-telegram-icon { background: rgba(255, 57, 133, .14); color: #ff8cb4; }
+.support-channel-card .support-telegram-kicker { color: #ff9dba; }
+.support-channel-btn { text-decoration: none; }
+html[data-theme="light"] .support-channel-card {
+  border-color: #f2cedd;
+  background:
+    radial-gradient(520px 180px at 92% 0%, rgba(255, 57, 133, .11), transparent 68%),
+    linear-gradient(150deg, #fffafd, #fff 72%);
+}
+html[data-theme="light"] .support-channel-card .support-telegram-icon { background: #fff0f6; color: #d01554; }
+html[data-theme="light"] .support-channel-card .support-telegram-kicker { color: #c21655; }
+
+/* New SadCat artwork: white outline on transparent PNG. */
+.empty-cat { width: 248px; height: 232px; }
+.empty-cat .sad-cat-illustration {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .3));
+}
+html[data-theme="light"] .empty-cat .sad-cat-illustration {
+  filter: invert(1) opacity(.76) drop-shadow(0 16px 26px rgba(60, 30, 55, .1));
+}
+
+/* The publish preview builds a real product card, not .preview-card. */
+html[data-theme="light"] .product-media { background: #f3edf6; }
+html[data-theme="light"] .product-card.is-preview-card { background: #fff; border-color: #e9e0ee; }
+html[data-theme="light"] .product-card.is-preview-card .product-media { background: #f6f0f8; color: #b9a8c3; }
+html[data-theme="light"] .product-card.is-preview-card .product-media::after { background: linear-gradient(180deg, rgba(255,255,255,.04) 0%, transparent 26%, transparent 74%, rgba(255,255,255,.1) 100%); }
+
+/* Placeholder artwork is drawn for the dark canvas; tint it for daylight. */
+html[data-theme="light"] img[src*="placeholder-hanger"],
+html[data-theme="light"] img[src*="placeholder-camera"] {
+  filter: invert(1) hue-rotate(180deg) brightness(1.04) saturate(.82);
+}
+
+/* Small chips that sit on media stay legible without the dark-theme glass. */
+html[data-theme="light"] .wear-badge,
+html[data-theme="light"] .auction-bids-badge,
+html[data-theme="light"] .video-tile-label,
+html[data-theme="light"] .ppv-time,
+html[data-theme="light"] .journal-card-theme {
+  background: rgba(255, 255, 255, .88);
+  border-color: rgba(70, 38, 62, .12);
+  color: #4a3543;
+  box-shadow: 0 3px 10px rgba(60, 30, 54, .08);
+}
+html[data-theme="light"] .wear-badge svg { color: #a17388; }
+
+html[data-theme="light"] .header-login {
+  background: #fff0f6;
+  border-color: #f3b8ce;
+  color: #b01752;
+}
+html[data-theme="light"] .header-login:hover { background: #e92767; border-color: #e92767; color: #fff; }
+
+/* Locked proof card: pastel glass instead of a black media block. */
+html[data-theme="light"] .ppv-card { background: #f8f1f9; border-color: #ecdde9; }
+html[data-theme="light"] .ppv-card:not(.unlocked) img { opacity: .26; }
+html[data-theme="light"] .ppv-card:not(.unlocked) .ppv-overlay {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 247, 251, .62));
+}
+html[data-theme="light"] .ppv-card:not(.unlocked) .ppv-lock {
+  color: #d01554;
+  filter: drop-shadow(0 2px 8px rgba(255, 57, 133, .2));
+}

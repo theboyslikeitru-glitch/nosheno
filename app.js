@@ -58,6 +58,7 @@
   var PLACEHOLDER_CHAT_IMAGE = 'assets/brand/placeholder-camera.webp';
   var AGE_GATE_KEY = 'nosheno_age_gate_v1';
   var TELEGRAM_SUPPORT_URL = 'https://t.me/nosheno_help_bot';
+  var TELEGRAM_CHANNEL_URL = 'https://t.me/nosheno_official';
 
   /* One clear scent list shared by filters and the publish form. */
   var SCENTS = [
@@ -4422,7 +4423,7 @@
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
-          '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Поддержка</span></a>' +
+          '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Связаться с нами</span></a>' +
         '</nav>' +
         '<div class="escrow-promo">' +
           '<div class="escrow-promo-icon">' + icon('headset', 22) + '</div>' +
@@ -5926,28 +5927,7 @@
      ============================================================ */
 
   function sadCatIllustration() {
-    return '<svg class="sad-cat-illustration" viewBox="0 0 180 172" fill="none" aria-hidden="true">' +
-      '<defs><linearGradient id="sadCatFur" x1="90" y1="30" x2="90" y2="154" gradientUnits="userSpaceOnUse"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".055"/></linearGradient></defs>' +
-      '<ellipse cx="90" cy="157" rx="55" ry="9" fill="currentColor" opacity=".09"/>' +
-      '<path d="M126 147c21 1 31-11 29-27-2-13-12-19-20-12-8 6-3 17 6 16 6-1 9 8 3 12-5 4-12 4-18 2" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" opacity=".68"/>' +
-      '<path d="M53 44 46 14l28 18M127 44l7-30-28 18" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/>' +
-      '<path d="M54 36 50 22l14 10M126 36l4-14-14 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".48"/>' +
-      '<path d="M62 148c-13-3-21-17-19-34 2-18 17-27 47-27s45 9 47 27c2 17-6 31-19 34-14 4-42 4-56 0Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.3"/>' +
-      '<path d="M76 115c-7 12 0 27 14 33 14-6 21-21 14-33-6-9-22-9-28 0Z" fill="currentColor" opacity=".055"/>' +
-      '<path d="M65 115c-4 4-5 10-3 15M115 115c4 4 5 10 3 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M90 28c-25 0-41 16-41 40 0 23 16 38 41 38s41-15 41-38c0-24-16-40-41-40Z" fill="url(#sadCatFur)" stroke="currentColor" stroke-width="3.4"/>' +
-      '<path d="M90 32v10M82 34l-3 9M98 34l3 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M66 70c5 4 11 4 16 0M98 70c5 4 11 4 16 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M64 61c4-4 9-5 14-2M116 61c-4-4-9-5-14-2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".6"/>' +
-      '<path d="M87 83h6l-3 4-3-4Z" fill="currentColor" opacity=".72"/>' +
-      '<path d="M90 87v4M83 96c2-3 5-3 7 0 2-3 5-3 7 0" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>' +
-      '<path d="M116 77c3 5 4 8 2 11-2 3-6 2-6-1 0-2 2-5 4-10Z" fill="currentColor" opacity=".38" stroke="currentColor" stroke-width="1.2"/>' +
-      '<path d="M118 91c0 4-1 7-3 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".36"/>' +
-      '<path d="M58 82c7 1 12 4 16 8M58 91c7 0 12 2 16 5M122 82c-7 1-12 4-16 8M122 91c-7 0-12 2-16 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".4"/>' +
-      '<path d="M64 142c-7 1-11 6-9 10 2 4 8 4 13 1M116 142c7 1 11 6 9 10-2 4-8 4-13 1" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>' +
-      '<path d="M63 149v3M74 149v3M106 149v3M117 149v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>' +
-      '<path d="M84 127c4 2 8 2 12 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".28"/>' +
-    '</svg>';
+    return '<img class="sad-cat-illustration" src="assets/SadCat.png" alt="" aria-hidden="true" decoding="async">';
   }
 
   function lotIsUnavailable(lot) {
@@ -10148,7 +10128,7 @@
     return '<div class="account-layout">' +
       accountSidebar('support') +
       '<div class="account-main support-page-main">' +
-        '<div class="account-head"><div><h1>Поддержка</h1><p class="page-subtitle">Помощь по заказам, доставке и правилам площадки.</p></div></div>' +
+        '<div class="account-head"><div><h1>Связаться с нами</h1><p class="page-subtitle">Поддержка по заказам, доставке и официальный Telegram-канал сервиса.</p></div></div>' +
         '<section class="support-telegram-card panel">' +
           '<div class="support-telegram-icon">' + icon('telegram', 30) + '</div>' +
           '<div class="support-telegram-copy">' +
@@ -10156,6 +10136,15 @@
             '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
             '<p>Все обращения и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>.<br>Это единственный канал поддержки НОШЕНО.</p>' +
             '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Написать в поддержку</a>' +
+          '</div>' +
+        '</section>' +
+        '<section class="support-telegram-card support-channel-card panel">' +
+          '<div class="support-telegram-icon">' + icon('telegram', 30) + '</div>' +
+          '<div class="support-telegram-copy">' +
+            '<span class="support-telegram-kicker">Официальный Telegram-канал</span>' +
+            '<h2>Обновления сервиса и статьи НОШЕНО</h2>' +
+            '<p>Все обновления площадки, интересные статьи и всё, что связано с работой НОШЕНО, публикуем в канале <b>@nosheno_official</b>.</p>' +
+            '<a class="btn btn-secondary support-telegram-btn support-channel-btn" href="' + TELEGRAM_CHANNEL_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Открыть канал</a>' +
           '</div>' +
         '</section>' +
         '<div class="support-telegram-note">' + icon('checkCircle', 13) + 'Сотрудники поддержки никогда не просят пароль, резервный ключ или seed-фразу.</div>' +
