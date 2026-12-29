@@ -668,7 +668,8 @@
     users: '<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.4 3.4 0 0 1 0 5.6M17.5 20a6.2 6.2 0 0 0-2-4.6"/>',
     ton: '<path d="M12 2.6 21 6.7 12 21.4 3 6.7 12 2.6Z"/><path d="M3 6.7h18M7.2 6.7 12 14.8l4.8-8.1"/>',
     qr: '<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 18v3"/>',
-    logout: '<path d="M9 4H5a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 5 20h4"/><path d="M15 8l4 4-4 4M19 12H9"/>'
+    logout: '<path d="M9 4H5a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 5 20h4"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+    chart: '<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>'
   };
 
   function icon(name, size, cls, strokeWidth) {
@@ -1027,7 +1028,7 @@
   function imageFallbackFor(img) {
     if (!img || img.tagName !== 'IMG') return '';
     if (img.closest('.bubble-image, .ppv-card, .ppv-full-body')) return PLACEHOLDER_CHAT_IMAGE;
-    if (img.closest('.product-media, .card-media-slide, .ref-gallery, .gallery-thumbs, .lightbox-figure, .auction-gallery, .auction-gallery-thumbs, .cart-item, .order-list-card, .order-item-row')) return PLACEHOLDER_LOT_IMAGE;
+    if (img.closest('.product-media, .card-media-slide, .ref-gallery, .gallery-thumbs, .lightbox-figure, .auction-gallery, .auction-gallery-thumbs, .cart-item, .order-list-card, .order-item-row, .stats-lot-thumb')) return PLACEHOLDER_LOT_IMAGE;
     return '';
   }
 
@@ -1716,6 +1717,8 @@
       cart: [],
       orders: [seedOrder()],
       deliveryRequests: [],
+      statsViews: [],
+      statsFavorites: [],
       buyerRequests: seedBuyerRequests(),
       buyerOffers: [],
       notifications: [],
@@ -1760,6 +1763,8 @@
         page: 1,
         filters: { wear: 'all', categories: [], scents: [], extras: [], priceMin: '', priceMax: '' },
         orderFilter: 'all',
+        statsPeriod: '30',
+        statsSort: 'views',
         chatQuery: '',
         scentFilterOpen: true,
         auctionNew: false,
@@ -1825,7 +1830,7 @@
     }
     s.ui.filters.priceMin = storedPriceMin;
     s.ui.filters.priceMax = storedPriceMax;
-    ['lots', 'wishlist', 'follows', 'cart', 'orders', 'deliveryRequests', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
+    ['lots', 'wishlist', 'follows', 'cart', 'orders', 'deliveryRequests', 'statsViews', 'statsFavorites', 'chats', 'reviews', 'transactions', 'disputes', 'tickets', 'auctions'].forEach(function (k) {
       if (!Array.isArray(s[k])) s[k] = base[k];
     });
     if (!Array.isArray(s.buyerRequests)) { s.buyerRequests = seedBuyerRequests(); stateNeedsSave = true; }
@@ -2697,7 +2702,7 @@
       name = 'how-orders-work';
       try { history.replaceState(null, '', '#/how-orders-work'); } catch (e) {}
     }
-    var known = ['catalog', 'product', 'favorites', 'messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal', 'stats'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -2944,7 +2949,7 @@
     return !!(state.auth && state.auth.authenticated);
   }
 
-  var AUTH_ROUTE_GUARDS = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests'];
+  var AUTH_ROUTE_GUARDS = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests', 'stats'];
   var AUTH_GATE_COPY = {
     checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
     delivery: 'Войдите, чтобы отправить продавцу запрос на расчёт доставки.',
@@ -4555,7 +4560,7 @@
 
   function syncRobotsMeta(name) {
     var meta = document.getElementById('robotsMeta');
-    if (meta) meta.setAttribute('content', name === 'requests' ? 'noindex,nofollow' : 'index,follow');
+    if (meta) meta.setAttribute('content', (name === 'requests' || name === 'stats') ? 'noindex,nofollow' : 'index,follow');
   }
 
   function render() {
@@ -4643,7 +4648,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : 'NOSHENO — приватный P2P-маркетплейс';
+    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'NOSHENO — приватный P2P-маркетплейс';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -4667,6 +4672,7 @@
       case 'seller': html = renderSellerPage(route.id); break;
       case 'settings': html = renderSettingsPage(); break;
       case 'support': html = renderSupportPage(); break;
+      case 'stats': html = renderSellerStatsPage(); break;
       case 'sell': html = renderSellGate(); break;
       case 'verify': html = renderVerificationPage(); break;
       case 'auctions': html = renderAuctionsPage(); break;
@@ -4690,6 +4696,7 @@
   }
 
   function afterRender(route) {
+    if (route.name === 'stats') bindStatsLots();
     var activeAccountLink = document.querySelector('.account-nav .account-link.active');
     if (activeAccountLink) {
       var accountNav = activeAccountLink.parentElement;
@@ -4800,6 +4807,7 @@
         '<nav class="account-nav">' +
           '<a class="account-link ' + (active === 'profile' ? 'active' : '') + '" href="#/profile">' + icon('user', 18) + '<span>Профиль</span></a>' +
           '<a class="account-link ' + (active === 'orders' ? 'active' : '') + '" href="#/orders">' + icon('package', 18) + '<span>Мои заказы</span><span class="link-count ' + (activeOrders().length ? '' : 'hidden') + '">' + activeOrders().length + '</span></a>' +
+          (sellerStatsAllowed() ? '<a class="account-link ' + (active === 'stats' ? 'active' : '') + '" href="#/stats">' + icon('chart', 18) + '<span>Моя статистика</span></a>' : '') +
           '<a class="account-link ' + (active === 'settings' ? 'active' : '') + '" href="#/settings">' + icon('settings', 18) + '<span>Настройки</span></a>' +
           '<a class="account-link ' + (active === 'support' ? 'active' : '') + '" href="#/support">' + icon('headset', 18) + '<span>Связаться с нами</span></a>' +
         '</nav>' +
@@ -6533,16 +6541,24 @@
   function buildSnapshotItem(lot, options, qty) {
     var price = calcItemPrice(lot, options);
     var seller = sellerForLot(lot);
+    var units = qty || 1;
+    var grossRub = round2(price.total * units * RUB_RATE);
+    var commissionRub = round2(grossRub * PLATFORM_FEE);
     return {
       lotId: lot.id,
       title: lot.title,
       image: lotImages(lot)[0],
       basePrice: price.base,
       price: price.total,
-      qty: qty || 1,
+      qty: units,
       options: Object.assign({}, options),
       wear: lot.wear || '',
-      seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+      seller: { id: seller.id, name: seller.name, avatar: seller.avatar },
+      /* Fixed at checkout: later price or commission changes must not
+         rewrite already earned amounts. */
+      sellerGrossRub: grossRub,
+      sellerCommissionRub: commissionRub,
+      sellerNetRub: round2(grossRub - commissionRub)
     };
   }
 
@@ -6660,6 +6676,8 @@
       status: 'escrow',
       items: pendingCheckout.items,
       total: total,
+      paymentStatus: 'paid',
+      commissionRate: PLATFORM_FEE,
       delivery: {
         provider: pickup.provider,
         tracking: String(Math.floor(100000000 + Math.random() * 899999999)),
@@ -7212,12 +7230,18 @@
         qty: 1,
         options: { wear: canonicalWear(lot && lot.wear) },
         wear: lot ? lot.wear : '',
-        seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+        seller: { id: seller.id, name: seller.name, avatar: seller.avatar },
+        sellerGrossRub: offer.itemRub,
+        sellerCommissionRub: round2(offer.itemRub * PLATFORM_FEE),
+        sellerNetRub: round2(offer.itemRub * (1 - PLATFORM_FEE))
       }],
       total: round2(offer.totalRub / RUB_RATE),
       itemTotalRub: offer.itemRub,
       deliveryCostRub: offer.deliveryPayer === 'seller' ? 0 : offer.deliveryRub,
       totalRub: offer.totalRub,
+      paymentStatus: 'pending',
+      commissionRate: PLATFORM_FEE,
+      sellerExpensesRub: offer.deliveryPayer === 'seller' ? Number(offer.deliveryRub) || 0 : 0,
       delivery: {
         provider: deliveryServiceLabel(offer.service),
         tracking: '',
@@ -10453,8 +10477,298 @@
     return 42 + Math.abs(hash % 850);
   }
 
+  /* ============================================================
+     Round 55: seller statistics
+     ============================================================ */
+
+  var SELLER_STATS_PERIODS = [
+    { id: '7', label: '7 дней', days: 7 },
+    { id: '30', label: '30 дней', days: 30 },
+    { id: '90', label: '90 дней', days: 90 },
+    { id: 'all', label: 'За всё время', days: 0 }
+  ];
+
+  function sellerStatsAllowed() {
+    if (!isAuthenticated()) return false;
+    var vs = verificationStatus();
+    if (vs === 'approved') return true;
+    if (!currentUserIsSeller()) return false;
+    return ['pending', 'clarify', 'review', 'rejected'].indexOf(vs) === -1;
+  }
+
+  function statsVisitorId() {
+    if (isAuthenticated() && state.user && state.user.userId) return 'u:' + String(state.user.userId);
+    var key = 'nosheno_stats_visitor_v1';
+    try {
+      var saved = localStorage.getItem(key);
+      if (saved) return saved;
+      var fresh = 'g:' + uid('visitor');
+      localStorage.setItem(key, fresh);
+      return fresh;
+    } catch (e) {
+      return 'g:guest';
+    }
+  }
+
+  function recordStatsView(lot) {
+    if (!lot || isOwnLot(lot)) return;
+    /* Staff previews must never inflate a seller's numbers. */
+    try { if (localStorage.getItem('nosheno_moderation_session_v1')) return; } catch (e) {}
+    var sellerId = String(lot.sellerId || (lot.seller && lot.seller.id) || '');
+    if (!sellerId || sellerId === 'me') return;
+    var now = Date.now();
+    var visitorId = statsVisitorId();
+    var events = state.statsViews || (state.statsViews = []);
+    var duplicate = events.some(function (e) {
+      return e && String(e.lotId) === String(lot.id) && String(e.visitorId) === visitorId && now - Number(e.ts || 0) < 24 * 3600 * 1000;
+    });
+    if (duplicate) return;
+    events.push({
+      id: uid('view'),
+      lotId: String(lot.id),
+      sellerId: sellerId,
+      visitorId: visitorId,
+      ts: now
+    });
+    if (events.length > 5000) events.splice(0, events.length - 5000);
+    saveState();
+  }
+
+  function recordStatsFavorite(lot) {
+    if (!lot || isOwnLot(lot)) return;
+    var sellerId = String(lot.sellerId || (lot.seller && lot.seller.id) || '');
+    if (!sellerId || sellerId === 'me') return;
+    var buyerId = statsVisitorId();
+    var events = state.statsFavorites || (state.statsFavorites = []);
+    var duplicate = events.some(function (e) {
+      return e && String(e.lotId) === String(lot.id) && String(e.buyerId) === buyerId;
+    });
+    if (duplicate) return;
+    events.push({
+      id: uid('fav'),
+      lotId: String(lot.id),
+      sellerId: sellerId,
+      buyerId: buyerId,
+      ts: Date.now()
+    });
+    if (events.length > 5000) events.splice(0, events.length - 5000);
+  }
+
+  function statsPeriodId() {
+    var id = String((state.ui && state.ui.statsPeriod) || '30');
+    return SELLER_STATS_PERIODS.some(function (p) { return p.id === id; }) ? id : '30';
+  }
+
+  function statsPeriodStart(id) {
+    var period = SELLER_STATS_PERIODS.filter(function (p) { return p.id === id; })[0] || SELLER_STATS_PERIODS[1];
+    return period.days ? Date.now() - period.days * 24 * 3600 * 1000 : 0;
+  }
+
+  function statsPeriodLabel(id) {
+    var period = SELLER_STATS_PERIODS.filter(function (p) { return p.id === id; })[0] || SELLER_STATS_PERIODS[1];
+    return period.id === 'all' ? 'За всё время' : 'За ' + period.label;
+  }
+
+  function statsOrderIsExternal(order) {
+    return !!(order && (order.paymentOutside === true || order.paymentChannel === 'external' || order.paymentMethod === 'external' || order.paidOutside === true || (order.payment && (order.payment.method === 'external' || order.payment.outside === true))));
+  }
+
+  function statsOrderPaymentConfirmed(order) {
+    if (!order || statsOrderIsExternal(order)) return false;
+    if (order.paymentStatus === 'paid' || order.paymentStatus === 'confirmed' || order.paymentConfirmed === true) return true;
+    if (order.paymentStatus === 'pending' || order.paymentStatus === 'failed' || order.paymentPending === true) return false;
+    return true;
+  }
+
+  function statsOrderCompletedAt(order) {
+    if (!order) return 0;
+    return Number(order.completedAt) || Number(order.timeline && order.timeline.completedAt) || Number(order.createdAt) || 0;
+  }
+
+  function statsSellerItems(order, sellerId) {
+    if (!order || !Array.isArray(order.items)) return [];
+    return order.items.filter(function (item) {
+      return item && item.seller && String(item.seller.id) === String(sellerId);
+    });
+  }
+
+  function statsItemGrossRub(item) {
+    if (!item) return 0;
+    if (item.sellerGrossRub !== undefined && item.sellerGrossRub !== null && item.sellerGrossRub !== '') {
+      return Math.max(0, Number(item.sellerGrossRub) || 0);
+    }
+    var qty = Math.max(1, Number(item.qty) || 1);
+    return round2((Number(item.price) || 0) * qty * RUB_RATE);
+  }
+
+  function statsItemCommissionRub(item, grossRub) {
+    if (!item) return 0;
+    if (item.sellerCommissionRub !== undefined && item.sellerCommissionRub !== null && item.sellerCommissionRub !== '') {
+      return Math.max(0, Number(item.sellerCommissionRub) || 0);
+    }
+    var rate = item.commissionRate !== undefined && item.commissionRate !== null ? Number(item.commissionRate) : PLATFORM_FEE;
+    if (!isFinite(rate)) rate = PLATFORM_FEE;
+    return round2(Math.max(0, grossRub) * rate);
+  }
+
+  function statsOrderNetRub(order, sellerId) {
+    if (!order || !statsOrderPaymentConfirmed(order)) return 0;
+    var items = statsSellerItems(order, sellerId);
+    var gross = 0;
+    var commission = 0;
+    var refunds = Number(order.refundsRub) || 0;
+    var expenses = Number(order.sellerExpensesRub) || 0;
+    items.forEach(function (item) {
+      var itemGross = statsItemGrossRub(item);
+      gross += itemGross;
+      commission += statsItemCommissionRub(item, itemGross);
+      refunds += Number(item.refundRub) || 0;
+      expenses += Number(item.sellerExpensesRub) || 0;
+    });
+    return Math.max(0, round2(gross - commission - expenses - refunds));
+  }
+
+  function statsUniqueBuyers(events) {
+    var seen = {};
+    (events || []).forEach(function (e) {
+      var id = e && (e.buyerId || e.visitorId);
+      if (id) seen[String(id)] = true;
+    });
+    return Object.keys(seen).length;
+  }
+
+  function buildSellerStats(sellerId, periodId) {
+    sellerId = String(sellerId || 'me');
+    periodId = periodId || statsPeriodId();
+    var since = statsPeriodStart(periodId);
+    var lots = (state.lots || []).filter(function (lot) { return lot && isOwnLot(lot); });
+
+    var allViews = (state.statsViews || []).filter(function (e) {
+      return e && String(e.sellerId) === sellerId && Number(e.ts || 0) >= since;
+    });
+    var allFavorites = (state.statsFavorites || []).filter(function (e) {
+      return e && String(e.sellerId) === sellerId && Number(e.ts || 0) >= since;
+    });
+    var requests = (state.deliveryRequests || []).filter(function (r) {
+      return r && String(r.sellerId) === sellerId && Number(r.createdAt || 0) >= since;
+    });
+
+    var viewByLot = {};
+    allViews.forEach(function (e) {
+      var id = String(e.lotId);
+      viewByLot[id] = (viewByLot[id] || 0) + 1;
+    });
+
+    var favoriteByLot = {};
+    allFavorites.forEach(function (e) {
+      var id = String(e.lotId);
+      if (!favoriteByLot[id]) favoriteByLot[id] = {};
+      if (e.buyerId) favoriteByLot[id][String(e.buyerId)] = true;
+    });
+    var favoriteCountByLot = {};
+    Object.keys(favoriteByLot).forEach(function (id) { favoriteCountByLot[id] = Object.keys(favoriteByLot[id]).length; });
+
+    var requestByLot = {};
+    requests.forEach(function (r) {
+      var id = String(r.lotId || '');
+      if (id) requestByLot[id] = (requestByLot[id] || 0) + 1;
+    });
+
+    var completedByLot = {};
+    var earnedByLot = {};
+    var completedOrders = [];
+    var externalOrders = [];
+    var totalEarned = 0;
+    var allTimeEarned = 0;
+    var deliveryIncome = 0;
+    var hasConfirmedEarnings = false;
+
+    (state.orders || []).forEach(function (order) {
+      var items = statsSellerItems(order, sellerId);
+      if (!items.length) return;
+      var completedAt = statsOrderCompletedAt(order);
+      var isCompleted = order.status === 'completed';
+      var isConfirmed = isCompleted && statsOrderPaymentConfirmed(order);
+      if (isConfirmed) hasConfirmedEarnings = true;
+      if (isCompleted) allTimeEarned += statsOrderNetRub(order, sellerId);
+      if (!isCompleted) return;
+      if (completedAt < since) return;
+      if (isConfirmed) {
+        deliveryIncome += Number(order.sellerDeliveryIncomeRub) || 0;
+        items.forEach(function (item) { deliveryIncome += Number(item.sellerDeliveryIncomeRub) || 0; });
+      }
+      if (statsOrderIsExternal(order)) externalOrders.push(order);
+      completedOrders.push(order);
+      var orderLots = {};
+      items.forEach(function (item) {
+        var lotId = String(item.lotId || '');
+        if (!lotId) return;
+        if (!orderLots[lotId]) {
+          completedByLot[lotId] = (completedByLot[lotId] || 0) + 1;
+          orderLots[lotId] = true;
+        }
+      });
+      var net = statsOrderNetRub(order, sellerId);
+      totalEarned += net;
+      var splitLots = {};
+      items.forEach(function (item) {
+        var lotId = String(item.lotId || '');
+        if (!lotId || splitLots[lotId]) return;
+        var sameLotItems = items.filter(function (it) { return String(it.lotId || '') === lotId; });
+        var lotNet = sameLotItems.reduce(function (sum, it) { return sum + statsItemNetRub(order, it); }, 0);
+        earnedByLot[lotId] = (earnedByLot[lotId] || 0) + lotNet;
+        splitLots[lotId] = true;
+      });
+    });
+
+    var requestsCancelled = requests.filter(function (r) { return r.status === 'cancelled'; }).length;
+    var requestsAccepted = requests.filter(function (r) { return r.orderId || r.status === 'accepted' || r.status === 'ordered'; }).length;
+
+    var lotRows = lots.map(function (lot) {
+      var id = String(lot.id);
+      return {
+        id: id,
+        title: lot.title || 'Объявление',
+        image: lotImages(lot)[0],
+        status: lot.status || 'active',
+        views: viewByLot[id] || 0,
+        favorites: favoriteCountByLot[id] || 0,
+        requests: requestByLot[id] || 0,
+        completed: completedByLot[id] || 0,
+        earned: round2(earnedByLot[id] || 0)
+      };
+    });
+
+    return {
+      period: periodId,
+      lots: lotRows,
+      totals: {
+        views: allViews.length,
+        favorites: statsUniqueBuyers(allFavorites),
+        requests: requests.length,
+        requestsCancelled: requestsCancelled,
+        requestsAccepted: requestsAccepted,
+        completedOrders: completedOrders.length,
+        earned: round2(totalEarned),
+        allTimeEarned: round2(allTimeEarned),
+        externalOrders: externalOrders.length,
+        deliveryIncome: round2(deliveryIncome),
+        hasConfirmedEarnings: hasConfirmedEarnings
+      },
+      hasAnyData: !!(lots.length || allViews.length || allFavorites.length || requests.length || completedOrders.length)
+    };
+  }
+
+  function statsItemNetRub(order, item) {
+    if (!order || !statsOrderPaymentConfirmed(order)) return 0;
+    var gross = statsItemGrossRub(item);
+    var commission = statsItemCommissionRub(item, gross);
+    return Math.max(0, round2(gross - commission - (Number(item.refundRub) || 0) - (Number(item.sellerExpensesRub) || 0)));
+  }
+
   function recordLotView(lot) {
-    if (!lot || lot.sellerId === 'me') return;
+    if (!lot || isOwnLot(lot)) return;
+    recordStatsView(lot);
     var key = 'nosheno_lot_views_v1';
     var seen = {};
     try { seen = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { seen = {}; }
@@ -11425,7 +11739,10 @@
       price: price,
       qty: 1,
       options: {},
-      seller: { id: seller.id, name: seller.name, avatar: seller.avatar }
+      seller: { id: seller.id, name: seller.name, avatar: seller.avatar },
+      sellerGrossRub: round2(price * RUB_RATE),
+      sellerCommissionRub: round2(price * RUB_RATE * PLATFORM_FEE),
+      sellerNetRub: round2(price * RUB_RATE * (1 - PLATFORM_FEE))
     };
     openCheckout({ source: 'auction', auctionId: a.id, auctionMode: mode, items: [item], total: price });
   }
@@ -11531,6 +11848,261 @@
     var currentId = state.verification && state.verification.applicationId;
     var found = currentId ? list.filter(function (app) { return String(app.id) === String(currentId); })[0] : null;
     return found || list[list.length - 1] || null;
+  }
+
+  /* ============================================================
+     Round 55: seller statistics page
+     ============================================================ */
+
+  var STATS_LOT_STATUS = {
+    active: { label: 'Опубликовано', tone: 'published' },
+    moderation: { label: 'На проверке', tone: 'pending' },
+    changes: { label: 'На проверке', tone: 'pending' },
+    rejected: { label: 'Снято с публикации', tone: 'archived' },
+    sold: { label: 'Продан', tone: 'sold' },
+    archived: { label: 'Снято с публикации', tone: 'archived' },
+    hidden: { label: 'Снято с публикации', tone: 'archived' },
+    draft: { label: 'Снято с публикации', tone: 'archived' }
+  };
+
+  function statsNumber(value) {
+    return new Intl.NumberFormat('ru-RU').format(Math.max(0, Number(value) || 0));
+  }
+
+  function statsSortId() {
+    var id = String((state.ui && state.ui.statsSort) || 'views');
+    return ['views', 'favorites', 'requests', 'earned'].indexOf(id) === -1 ? 'views' : id;
+  }
+
+  function statsSortLabel(id) {
+    return { views: 'По просмотрам', favorites: 'По избранному', requests: 'По запросам', earned: 'По заработку' }[id] || 'По просмотрам';
+  }
+
+  function statsSortedRows(rows, sortId) {
+    var list = (rows || []).slice();
+    list.sort(function (a, b) {
+      var diff = (Number(b[sortId]) || 0) - (Number(a[sortId]) || 0);
+      if (diff) return diff;
+      return String(a.title || '').localeCompare(String(b.title || ''), 'ru');
+    });
+    return list;
+  }
+
+  function statsAccessDeniedHtml() {
+    return '<div class="account-layout stats-account-layout">' +
+      accountSidebar('stats') +
+      '<div class="account-main">' +
+        '<div class="account-head"><div><h1>Статистика</h1><p class="page-subtitle">Показатели твоих объявлений и заказов</p></div></div>' +
+        '<div class="empty-state stats-access-empty">' +
+          '<div class="empty-orbit">' + icon('chart', 27) + '</div>' +
+          '<h2 class="empty-title">Статистика доступна пользователям со статусом продавца</h2>' +
+          '<p class="empty-text">Раздел появится после одобрения статуса продавца. Пока можно пользоваться каталогом, заказами и чатами.</p>' +
+          '<div class="empty-actions"><a class="btn btn-primary" href="#/profile">В профиль</a><a class="btn btn-secondary" href="#/catalog">В каталог</a></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function statsErrorHtml() {
+    return '<div class="account-layout stats-account-layout">' +
+      accountSidebar('stats') +
+      '<div class="account-main">' +
+        '<div class="account-head"><div><h1>Статистика</h1><p class="page-subtitle">Показатели твоих объявлений и заказов</p></div></div>' +
+        '<div class="empty-state stats-access-empty">' +
+          '<div class="empty-orbit">' + icon('alert', 27) + '</div>' +
+          '<h2 class="empty-title">Не удалось загрузить статистику</h2>' +
+          '<p class="empty-text">Попробуй обновить данные ещё раз. Если ошибка повторится, напиши в поддержку.</p>' +
+          '<div class="empty-actions"><button type="button" class="btn btn-primary" data-action="stats-retry">' + icon('refresh', 14) + 'Повторить</button><a class="btn btn-secondary" href="#/support">Поддержка</a></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function statsPeriodButtonsHtml(activeId) {
+    return '<div class="stats-period" role="group" aria-label="Период статистики">' +
+      SELLER_STATS_PERIODS.map(function (p) {
+        return '<button type="button" class="stats-period-btn' + (p.id === activeId ? ' active' : '') + '" data-action="stats-period" data-period="' + p.id + '" aria-pressed="' + (p.id === activeId ? 'true' : 'false') + '">' + p.label + '</button>';
+      }).join('') +
+    '</div>';
+  }
+
+  function statsMetricCardHtml(opts) {
+    var tag = opts.action ? 'button' : 'div';
+    var attrs = (opts.action ? ' type="button" data-action="' + esc(opts.action) + '"' : '') + ' title="' + esc(opts.hint || opts.label) + '"';
+    return '<' + tag + ' class="stats-metric' + (opts.action ? ' is-clickable' : '') + '"' + attrs + '>' +
+      '<span class="stats-metric-label">' + icon(opts.icon, 14) + '<span>' + esc(opts.label) + '</span>' + (opts.action ? '<span class="stats-metric-info">' + icon('info', 13) + '</span>' : '') + '</span>' +
+      '<strong class="stats-metric-value' + (opts.tone ? ' ' + opts.tone : '') + '">' + opts.value + '</strong>' +
+      (opts.note ? '<span class="stats-metric-note">' + opts.note + '</span>' : '') +
+      (opts.hint ? '<span class="stats-metric-hint">' + opts.hint + '</span>' : '') +
+    '</' + tag + '>';
+  }
+
+  function statsLotRowsHtml(rows) {
+    if (!rows.length) {
+      return '<div class="stats-lots-empty">' +
+        '<div class="stats-lots-empty-icon">' + icon('hanger', 24) + '</div>' +
+        '<strong>Объявлений пока нет</strong>' +
+        '<span>Опубликуй первый лот — его просмотры и заказы появятся здесь.</span>' +
+        '<a class="btn btn-primary" href="#/profile">Разместить объявление</a>' +
+      '</div>';
+    }
+    return rows.map(function (row) {
+      var meta = STATS_LOT_STATUS[row.status] || STATS_LOT_STATUS.active;
+      return '<article class="stats-lot-row" data-stats-lot data-title="' + esc(row.title) + '">' +
+        '<div class="stats-lot-main">' +
+          '<img class="stats-lot-thumb" src="' + esc(safeImage(row.image)) + '" alt="">' +
+          '<div class="stats-lot-copy"><strong>' + esc(row.title) + '</strong><span class="status-badge status-' + meta.tone + '">' + esc(meta.label) + '</span></div>' +
+        '</div>' +
+        '<div class="stats-lot-metric"><span>Просмотры</span><strong>' + statsNumber(row.views) + '</strong></div>' +
+        '<div class="stats-lot-metric"><span>В избранном</span><strong>' + statsNumber(row.favorites) + '</strong></div>' +
+        '<div class="stats-lot-metric"><span>Запросы</span><strong>' + statsNumber(row.requests) + '</strong></div>' +
+        '<div class="stats-lot-metric"><span>Завершено</span><strong>' + statsNumber(row.completed) + '</strong></div>' +
+        '<div class="stats-lot-metric is-earned"><span>Заработано</span><strong>' + rubles(row.earned) + '</strong></div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderSellerStatsPage() {
+    if (!sellerStatsAllowed()) return statsAccessDeniedHtml();
+    var stats;
+    try {
+      stats = buildSellerStats('me', statsPeriodId());
+    } catch (e) {
+      return statsErrorHtml();
+    }
+    var periodId = statsPeriodId();
+    var sortId = statsSortId();
+    var totals = stats.totals;
+    var earnedHtml = rubles(totals.earned);
+    var allTimeHtml = 'За всё время: ' + rubles(totals.allTimeEarned);
+    var requestNote = 'Получено ' + statsNumber(totals.requests) + ' · отменено ' + statsNumber(totals.requestsCancelled) + ' · принято ' + statsNumber(totals.requestsAccepted);
+    var head = '<div class="account-head"><div><h1>Статистика</h1><p class="page-subtitle">Показатели твоих объявлений и заказов</p></div></div>';
+    var sidebar = accountSidebar('stats');
+    var period = statsPeriodButtonsHtml(periodId);
+
+    if (!stats.hasAnyData) {
+      return '<div class="account-layout stats-account-layout">' + sidebar +
+        '<div class="account-main stats-page">' + head +
+          '<div class="empty-state stats-access-empty">' +
+            '<div class="empty-orbit">' + icon('chart', 27) + '</div>' +
+            '<h2 class="empty-title">Пока нет данных</h2>' +
+            '<p class="empty-text">Когда покупатели начнут просматривать твои объявления, здесь появится статистика.</p>' +
+            '<div class="empty-actions"><a class="btn btn-primary" href="#/profile">К профилю</a><a class="btn btn-secondary" href="#/catalog">В каталог</a></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var metrics = '<div class="stats-metrics">' +
+      statsMetricCardHtml({
+        action: 'stats-earned-info',
+        icon: 'creditCard',
+        label: 'Заработано',
+        value: earnedHtml,
+        tone: 'pink',
+        note: allTimeHtml,
+        hint: 'Доход по завершённым заказам'
+      }) +
+      statsMetricCardHtml({
+        icon: 'checkCircle',
+        label: 'Завершённые заказы',
+        value: statsNumber(totals.completedOrders),
+        hint: 'Только заказы со статусом «Завершён»'
+      }) +
+      statsMetricCardHtml({
+        icon: 'message',
+        label: 'Запросы на заказ',
+        value: statsNumber(totals.requests),
+        note: requestNote,
+        hint: 'Запросы покупателей по твоим лотам'
+      }) +
+      statsMetricCardHtml({
+        icon: 'heart',
+        label: 'Добавили в избранное',
+        value: statsNumber(totals.favorites),
+        hint: 'Уникальные покупатели за период'
+      }) +
+      statsMetricCardHtml({
+        icon: 'eye',
+        label: 'Просмотры лотов',
+        value: statsNumber(totals.views),
+        hint: 'Открытия полной страницы объявления'
+      }) +
+    '</div>';
+
+    var notes = '';
+    if (!totals.hasConfirmedEarnings) {
+      notes += '<div class="stats-note">' + icon('info', 14) + '<span>Данные о заработке появятся после подключения и подтверждения оплаты через площадку.</span></div>';
+    }
+    if (totals.externalOrders > 0) {
+      notes += '<div class="stats-warning">' + icon('alert', 16) + '<div><strong>Оплата вне НОШЕНО</strong><span>Площадка не может подтвердить получение денег и автоматически рассчитать заработок по этому заказу. Такие сделки не входят в подтверждённую сумму «Заработано».</span></div></div>';
+    }
+
+    var sortedRows = statsSortedRows(stats.lots, sortId);
+    var lotsPanel = '<section class="stats-lots-panel panel">' +
+      '<div class="stats-lots-head"><div><h2>По объявлениям</h2><p>История сохраняется даже после снятия лота с публикации</p></div>' +
+        '<div class="stats-lots-tools">' +
+          '<label class="stats-search">' + icon('search', 14) + '<input type="search" id="statsLotSearch" placeholder="Поиск по названию" autocomplete="off" aria-label="Поиск по названию лота"></label>' +
+          '<label class="stats-sort"><span>Сортировка</span><select id="statsLotSort" aria-label="Сортировка лотов">' +
+            ['views', 'favorites', 'requests', 'earned'].map(function (id) {
+              return '<option value="' + id + '"' + (id === sortId ? ' selected' : '') + '>' + statsSortLabel(id) + '</option>';
+            }).join('') +
+          '</select></label>' +
+        '</div>' +
+      '</div>' +
+      '<div class="stats-lots-table" data-stats-lots>' + statsLotRowsHtml(sortedRows) + '</div>' +
+      '<div class="stats-lots-search-empty" id="statsLotSearchEmpty" hidden>Ничего не найдено. Попробуй изменить запрос.</div>' +
+    '</section>';
+
+    return '<div class="account-layout stats-account-layout">' + sidebar +
+      '<div class="account-main stats-page">' + head +
+        '<div class="stats-toolbar">' + period + '<span class="stats-period-caption">' + esc(statsPeriodLabel(periodId)) + '</span></div>' +
+        metrics + notes + lotsPanel +
+      '</div>' +
+    '</div>';
+  }
+
+  function bindStatsLots() {
+    var input = $('#statsLotSearch');
+    if (input) {
+      input.addEventListener('input', function () {
+        var query = String(input.value || '').trim().toLowerCase().replace(/ё/g, 'е');
+        var visible = 0;
+        $$('[data-stats-lot]').forEach(function (row) {
+          var title = String(row.getAttribute('data-title') || '').toLowerCase().replace(/ё/g, 'е');
+          var match = !query || title.indexOf(query) !== -1;
+          row.hidden = !match;
+          if (match) visible++;
+        });
+        var empty = $('#statsLotSearchEmpty');
+        if (empty) empty.hidden = visible !== 0;
+      });
+    }
+    var select = $('#statsLotSort');
+    if (select) {
+      select.addEventListener('change', function () {
+        state.ui.statsSort = statsSortIdFromValue(select.value);
+        saveState();
+        render();
+      });
+    }
+  }
+
+  function statsSortIdFromValue(value) {
+    var id = String(value || 'views');
+    return ['views', 'favorites', 'requests', 'earned'].indexOf(id) === -1 ? 'views' : id;
+  }
+
+  function openStatsEarnedInfo() {
+    var stats = null;
+    try { stats = buildSellerStats('me', statsPeriodId()); } catch (e) { stats = null; }
+    var deliveryLine = stats && stats.totals.deliveryIncome > 0
+      ? '<div><span>Доставка, переданная продавцу</span><strong>' + rubles(stats.totals.deliveryIncome) + ' · отдельно, в «Заработано» не входит</strong></div>'
+      : '';
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Статистика</div><div class="modal-title">Как считается «Заработано»</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body"><div class="stats-info-callout">' + icon('info', 18) + '<p>Доход рассчитан по завершённым заказам с подтверждённой оплатой. Доставка в сумму не входит.</p></div>' +
+      '<div class="stats-info-list"><div><span>Сумма продавца</span><strong>зафиксирована при оформлении заказа</strong></div><div><span>Комиссия НОШЕНО</span><strong>удержана с продавца</strong></div><div><span>Возвраты и расходы</span><strong>уменьшают итог</strong></div><div><span>Оплата вне площадки</span><strong>не входит в подтверждённую сумму</strong></div>' + deliveryLine + '</div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-primary" data-action="close-modal">Понятно</button></div>', { className: 'stats-info-modal' });
   }
 
   function renderSellGate() {
@@ -14279,6 +14851,7 @@
         var likedLot = getLotById(wid);
         if (likedLot) {
           likedLot.favorites = Math.max(0, (Number(likedLot.favorites) || 0) + (added ? 1 : -1));
+          if (added) recordStatsFavorite(likedLot);
         }
         saveState();
         /* The heart answers immediately, the page catches up after the beat. */
@@ -14961,6 +15534,19 @@
         $$('[data-profile-panel]').forEach(function (p) { p.classList.toggle('active', p.getAttribute('data-profile-panel') === profileSettingsTab); });
         break;
       }
+      case 'stats-period': {
+        var statsPeriod = String(el.getAttribute('data-period') || '30');
+        state.ui.statsPeriod = SELLER_STATS_PERIODS.some(function (p) { return p.id === statsPeriod; }) ? statsPeriod : '30';
+        saveState();
+        render();
+        break;
+      }
+      case 'stats-earned-info':
+        openStatsEarnedInfo();
+        break;
+      case 'stats-retry':
+        render();
+        break;
       case 'profile-banner-choose': {
         var pbInput = $('#profileBannerInput');
         if (pbInput) pbInput.click();
