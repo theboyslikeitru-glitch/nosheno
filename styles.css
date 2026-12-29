@@ -16807,3 +16807,232 @@ html[data-theme="light"] .ppv-card:not(.unlocked) .ppv-lock {
   color: #d01554;
   filter: drop-shadow(0 2px 8px rgba(255, 57, 133, .2));
 }
+
+/* ============================================================
+   Round 48 — filter scrollbar, request filters, offer picker,
+   stable publish modal and honest promotion payment
+   ============================================================ */
+
+/* The catalogue filter rail still scrolls with the wheel, but the
+   draggable scrollbar thumb is intentionally gone. */
+.catalog-sidebar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-gutter: auto;
+}
+.catalog-sidebar::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+/* Requests for sellers: only category and size, both as soft animated selects. */
+.brq-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.brq-filter-field { display: flex; flex-direction: column; gap: 5px; color: #b39aa6; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.brq-filter-select { position: relative; }
+.brq-filter-select .brq-select-btn { min-height: 40px; font-size: 10.5px; }
+.brq-filter-select .brq-select-menu { max-height: 236px; overflow-y: auto; }
+html[data-theme="light"] .brq-filter-field { color: #7b6370; }
+@media (max-width: 1000px) {
+  .brq-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .brq-filters { grid-template-columns: 1fr; }
+}
+
+/* Custom order wizard: never show a dark media block while a category
+   photo is downloading, and fade a newly selected photo into place. */
+.brq-step-media { background: #120a12; }
+.brq-step-media img { animation: brqStepMediaIn .34s cubic-bezier(.22, .61, .36, 1) both; }
+html[data-theme="light"] .brq-step-media { background: #f6eef3; }
+@keyframes brqStepMediaIn {
+  from { opacity: .35; transform: scale(1.018); filter: saturate(.9); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brq-step-media img { animation: none; }
+}
+
+/* Offer modal: a compact selected-lot card plus a replace list. */
+.brq-lot-field > small { display: block; margin-top: 4px; color: #8f7b86; font-size: 9px; line-height: 1.4; }
+.brq-lot-picker { margin-top: 6px; }
+.brq-lot-picked {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid #3a2634;
+  border-radius: 11px;
+  background: #120c13;
+}
+.brq-lot-picked > img { width: 46px; height: 46px; flex: 0 0 auto; border-radius: 8px; object-fit: cover; background: #201622; }
+.brq-lot-picked-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.brq-lot-picked-copy > span { color: #a98d9b; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.brq-lot-picked-copy > strong { overflow: hidden; color: #f3e4eb; font-size: 10.5px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.brq-lot-picked-copy > small { color: #9e8490; font-size: 9px; }
+.brq-lot-change {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid #4a3040;
+  border-radius: 7px;
+  background: #1b1119;
+  color: #e7a7be;
+  font-size: 9px;
+  font-weight: 650;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.brq-lot-change:hover { border-color: #9e4e6b; color: #fff; background: #281521; }
+.brq-lot-list {
+  margin-top: 6px;
+  padding: 5px;
+  max-height: 226px;
+  overflow-y: auto;
+  border: 1px solid #432b3a;
+  border-radius: 11px;
+  background: #170e17;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .35);
+}
+.brq-lot-list[hidden] { display: none; }
+.brq-lot-list.is-entering { animation: brqLotListIn .24s cubic-bezier(.22, .61, .36, 1) both; }
+@keyframes brqLotListIn {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+.brq-lot-list-head { padding: 5px 7px 6px; color: #a58c98; font-size: 8px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.brq-lot-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px;
+  border-radius: 8px;
+  color: #cbb5bf;
+  text-align: left;
+  transition: background .16s ease, color .16s ease;
+}
+.brq-lot-option > img { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 7px; object-fit: cover; background: #201622; }
+.brq-lot-option-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.brq-lot-option-copy strong { overflow: hidden; color: #e9d6df; font-size: 10px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.brq-lot-option-copy small { color: #9d8490; font-size: 8.5px; }
+.brq-lot-option:hover { background: #281521; color: #fff; }
+.brq-lot-option.is-selected { background: #2b1221; }
+.brq-lot-option.is-selected .brq-lot-option-copy strong { color: #ffd0e0; }
+.brq-lot-option-check { display: none; flex: 0 0 auto; color: #ff6b9d; }
+.brq-lot-option.is-selected .brq-lot-option-check { display: inline-flex; }
+html[data-theme="light"] .brq-lot-picked,
+html[data-theme="light"] .brq-lot-list { background: #fff; border-color: #e6d4de; box-shadow: 0 12px 28px rgba(50, 20, 40, .1); }
+html[data-theme="light"] .brq-lot-picked > img,
+html[data-theme="light"] .brq-lot-option > img { background: #f7edf2; }
+html[data-theme="light"] .brq-lot-picked-copy > span,
+html[data-theme="light"] .brq-lot-list-head { color: #977b87; }
+html[data-theme="light"] .brq-lot-picked-copy > strong,
+html[data-theme="light"] .brq-lot-option-copy strong { color: #3b2833; }
+html[data-theme="light"] .brq-lot-picked-copy > small,
+html[data-theme="light"] .brq-lot-option-copy small { color: #8c7480; }
+html[data-theme="light"] .brq-lot-change { background: #fff4f8; border-color: #e9c1d2; color: #a52b58; }
+html[data-theme="light"] .brq-lot-change:hover { background: #ffe7f0; border-color: #d98bab; color: #8e1d47; }
+html[data-theme="light"] .brq-lot-option:hover { background: #fff4f8; color: #7d4d60; }
+html[data-theme="light"] .brq-lot-option.is-selected { background: #fff0f6; }
+html[data-theme="light"] .brq-lot-option.is-selected .brq-lot-option-copy strong { color: #a52b58; }
+
+/* Publish preview title: let a long title wrap and push the seller row down
+   instead of escaping the card or hiding behind a fixed empty gap. */
+.product-card.is-preview-card .product-title-row { min-height: 0; }
+.product-card.is-preview-card .product-title {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.product-card.is-preview-card .product-seller { margin-top: 5px; }
+
+/* The publish window is a fixed-height shell. Never let the browser scroll
+   the outer modal when a checkbox/radio receives focus: that exposed a blank
+   white sheet and hid the form. Inner columns still scroll normally. */
+.modal.publish-modal { overflow: clip; }
+.publish-main { scroll-behavior: smooth; }
+
+/* Promotion payment is an in-place layer, so the publish form and its draft
+   stay alive while the seller pays by card or SBP. */
+.publish-payment-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: inherit;
+  background: rgba(8, 5, 10, .72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fadeIn .16s ease;
+}
+.publish-payment-card {
+  width: min(410px, 100%);
+  overflow: hidden;
+  border: 1px solid #3a2c3f;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #17121c, #100c14);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .55);
+  animation: modalIn .2s cubic-bezier(.2, .8, .3, 1);
+}
+.publish-payment-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 0; }
+.publish-payment-head > div { flex: 1; min-width: 0; }
+.publish-payment-kicker { color: #ff8db4; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.publish-payment-head h3 { margin: 4px 0 0; color: #fff7fa; font-size: 19px; font-weight: 700; letter-spacing: -.03em; }
+.publish-payment-close { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 8px; color: #9b8fa5; }
+.publish-payment-close:hover { background: #241a2a; color: #fff; }
+.publish-payment-body { padding: 16px 18px 4px; }
+.publish-payment-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid #33273a; border-radius: 10px; background: #120d16; }
+.publish-payment-summary span { color: #b9a8c2; font-size: 10px; }
+.publish-payment-summary strong { color: #ffb3cb; font-size: 19px; font-weight: 700; }
+.publish-payment-label { margin-top: 13px; color: #a997b3; font-size: 9px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.publish-payment-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 7px; }
+.publish-payment-method { display: flex; flex-direction: column; gap: 2px; padding: 10px 11px; border: 1px solid #392b3f; border-radius: 10px; background: #140f18; color: #d3c2db; text-align: left; transition: border-color .2s ease, background .2s ease, color .2s ease; }
+.publish-payment-method span { font-size: 11px; font-weight: 650; }
+.publish-payment-method small { color: #95869f; font-size: 8.5px; }
+.publish-payment-method:hover { border-color: #67475b; }
+.publish-payment-method.is-active { border-color: #ff3985; background: #2b1221; color: #fff; box-shadow: 0 0 0 1px rgba(255, 57, 133, .15); }
+.publish-payment-method.is-active small { color: #d7b5c2; }
+.publish-payment-note { display: flex; align-items: flex-start; gap: 6px; margin: 12px 0 4px; color: #97879f; font-size: 9.5px; line-height: 1.45; }
+.publish-payment-note svg { flex: 0 0 auto; color: #d48aa7; margin-top: 1px; }
+.publish-payment-foot { display: flex; gap: 8px; padding: 12px 18px 18px; }
+.publish-payment-foot .btn { flex: 1; justify-content: center; }
+html[data-theme="light"] .publish-payment-overlay { background: rgba(48, 24, 42, .34); }
+html[data-theme="light"] .publish-payment-card { background: #fff; border-color: #e6d9ec; box-shadow: 0 24px 60px rgba(48, 22, 42, .2); }
+html[data-theme="light"] .publish-payment-head h3 { color: #241a2b; }
+html[data-theme="light"] .publish-payment-close { color: #8d7b97; }
+html[data-theme="light"] .publish-payment-close:hover { background: #f7eef8; color: #b01752; }
+html[data-theme="light"] .publish-payment-summary { background: #fbf6fc; border-color: #eaddec; }
+html[data-theme="light"] .publish-payment-summary span,
+html[data-theme="light"] .publish-payment-label { color: #7c6a87; }
+html[data-theme="light"] .publish-payment-summary strong { color: #b01752; }
+html[data-theme="light"] .publish-payment-method { background: #fff; border-color: #eaddec; color: #4d3b56; }
+html[data-theme="light"] .publish-payment-method small { color: #8c7b96; }
+html[data-theme="light"] .publish-payment-method:hover { border-color: #e0a8c0; }
+html[data-theme="light"] .publish-payment-method.is-active { background: #fff0f6; border-color: #ff3985; color: #a3134d; }
+html[data-theme="light"] .publish-payment-method.is-active small { color: #9c6680; }
+html[data-theme="light"] .publish-payment-note { color: #7f6d89; }
+html[data-theme="light"] .publish-payment-note svg { color: #c24475; }
+
+@media (max-width: 760px) {
+  .publish-payment-overlay { padding: 12px; }
+  .publish-payment-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .publish-payment-methods { grid-template-columns: 1fr; }
+}
+
+html[data-theme="light"] .brq-select.is-open .brq-select-btn {
+  background: #fff0f6;
+  border-color: #d98bab;
+  color: #9f2854;
+  box-shadow: 0 0 0 3px rgba(255, 57, 133, .1);
+}
+html[data-theme="light"] .brq-offer-request-strip {
+  background: #fff7fa;
+  border-color: #edd5df;
+}
+html[data-theme="light"] .brq-offer-request-strip span { color: #a6788a; }
+html[data-theme="light"] .brq-offer-request-strip strong { color: #3a2430; }
+html[data-theme="light"] .brq-offer-request-strip small { color: #806471; }
+html[data-theme="light"] .brq-no-lot { border-color: #e7d2dc; color: #7e6672; }
+html[data-theme="light"] .brq-no-lot strong { color: #3a2430; }

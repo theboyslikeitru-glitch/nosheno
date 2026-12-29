@@ -36,7 +36,7 @@
     return { id: c.id, label: c.label, category: c.id, subcategory: c.subs[0], note: c.note || '' };
   });
   var PUBLISH_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  var PUBLISH_FOOT_SIZES = ['36', '37', '38', '39', '40', '41'];
+  var PUBLISH_FOOT_SIZES = PUBLISH_SIZES.slice();
   /* One wear-time scale for the catalog card, filters, profile and publish form. */
   var WEAR_SCALE = [
     { id: '24h', label: 'до 24 часов' },
@@ -253,7 +253,7 @@
       reviews: 93,
       images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
       tags: ['Боди', 'Кружево', 'Премиум качество'],
-      description: 'Чёрное кружевное боди с регулируемыми подвязками. Носилось 1–3 часа, лёгкий мускусный аромат. Размер S/M, регулируемые застёжки.\nПолный комплект, отправка в анонимной упаковке.',
+      description: 'Чёрное кружевное боди с регулируемыми подвязками. Носилось 1–3 часа, лёгкий мускусный аромат. Размер M, регулируемые застёжки.\nПолный комплект, отправка в анонимной упаковке.',
       options: { perfume: true, video: true },
       extras: ['masturbation'],
       createdAt: Date.now() - 1000 * 60 * 60 * 10
@@ -271,8 +271,8 @@
       rating: 4.9,
       reviews: 64,
       images: ['assets/products/white1.jpg', 'assets/products/white1-zoom.jpg', 'assets/products/white2.jpg'],
-      tags: ['Кружево', 'Цветочный аромат', 'Размер 75B'],
-      description: 'Кружевной бюстгальтер Aurora в нежном белом цвете. Носился 1–3 часа, лёгкий цветочный аромат. Размер 75B, регулируемые бретели.\nСостояние идеальное, без затяжек. Отправка в анонимной упаковке.',
+      tags: ['Кружево', 'Цветочный аромат', 'Размер M'],
+      description: 'Кружевной бюстгальтер Aurora в нежном белом цвете. Носился 1–3 часа, лёгкий цветочный аромат. Размер M, регулируемые бретели.\nСостояние идеальное, без затяжек. Отправка в анонимной упаковке.',
       options: { perfume: true, video: true },
       extras: ['urinate'],
       createdAt: Date.now() - 1000 * 60 * 60 * 8
@@ -291,7 +291,7 @@
       reviews: 47,
       images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink2.jpg'],
       tags: ['Атлас', 'Кроп-топ', 'Ванильный аромат'],
-      description: 'Атласный кроп-топ с кружевной отделкой по краю. Носился 3–6 часов, мягкий ванильный аромат. Размер S/M, тянется.\nОтлично сочетается с комплектом из каталога. Отправлю в день оплаты.',
+      description: 'Атласный кроп-топ с кружевной отделкой по краю. Носился 3–6 часов, мягкий ванильный аромат. Размер M, тянется.\nОтлично сочетается с комплектом из каталога. Отправлю в день оплаты.',
       options: { perfume: true, video: false },
       createdAt: Date.now() - 1000 * 60 * 60 * 6
     },
@@ -376,7 +376,7 @@
         }
       },
       tags: ['Чёрное кружево', 'Premium', 'Видео'],
-      description: 'Чёрный кружевной комплект с полупрозрачными чашечками и тонкими бретелями. Носился 1–2 дня, мягкий ванильный аромат держится на ткани.\nВ карточке есть видео: можно рассмотреть кружево и посадку в движении. Размер S/M, все элементы целы, отправка в день оплаты.',
+      description: 'Чёрный кружевной комплект с полупрозрачными чашечками и тонкими бретелями. Носился 1–2 дня, мягкий ванильный аромат держится на ткани.\nВ карточке есть видео: можно рассмотреть кружево и посадку в движении. Размер M, все элементы целы, отправка в день оплаты.',
       paidOptions: [
         { title: 'Видео-знакомство', price: 6, on: true },
         { title: 'Дополнительное фото', price: 4, on: true }
@@ -430,7 +430,7 @@
         'assets/5/Screenshot_20261222_205801_Firefox.png'
       ],
       tags: ['Хлопок', 'Мягкая резинка', 'Набор оттенков'],
-      description: 'Мягкие трусики на каждый день: белые, серые, чёрные и розовые. Носились до 24 часов, без парфюма — сохранился натуральный аромат.\nРазмер S/M, хлопковая ластовица, резинка не давит. Все фото сделаны на модели, отправляю в анонимной упаковке.',
+      description: 'Мягкие трусики на каждый день: белые, серые, чёрные и розовые. Носились до 24 часов, без парфюма — сохранился натуральный аромат.\nРазмер M, хлопковая ластовица, резинка не давит. Все фото сделаны на модели, отправляю в анонимной упаковке.',
       options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 9
     },
@@ -454,7 +454,7 @@
         'assets/6/Screenshot_20261222_205822_Firefox.png'
       ],
       tags: ['Красный бралетт', 'Белые трусики', 'Кружево'],
-      description: 'Красный кружевной бралетт с белыми трусиками — готовый образ на вечер. Носился до 24 часов, лёгкий цветочный аромат.\nНа фото есть крупные планы кружева и посадка на модели. Размер S/M, бретели регулируются. Отправляю в день оплаты.',
+      description: 'Красный кружевной бралетт с белыми трусиками — готовый образ на вечер. Носился до 24 часов, лёгкий цветочный аромат.\nНа фото есть крупные планы кружева и посадка на модели. Размер M, бретели регулируются. Отправляю в день оплаты.',
       options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 5
     },
@@ -508,7 +508,7 @@
         'assets/8/Screenshot_20261222_210410_Firefox.png'
       ],
       tags: ['Халтер', '4 цвета', 'Кольцо-акцент'],
-      description: 'Топ-халтер с металлическим кольцом и открытой спиной: белый, чёрный, розовый и голубой. Носился до 24 часов, лёгкий парфюмерный аромат.\nРазмер S/M, ткань тянется, завязки регулируются. На фото — все цвета. Отправляю в день оплаты.',
+      description: 'Топ-халтер с металлическим кольцом и открытой спиной: белый, чёрный, розовый и голубой. Носился до 24 часов, лёгкий парфюмерный аромат.\nРазмер M, ткань тянется, завязки регулируются. На фото — все цвета. Отправляю в день оплаты.',
       options: { perfume: true, video: true },
       createdAt: Date.now() - 1000 * 60 * 60 * 11
     },
@@ -1255,8 +1255,8 @@
       },
       {
         id: 'brq-demo-3', buyerId: 'demo-lera', buyerName: 'Лера', category: 'stockings', subcategory: 'Чулки',
-        size: '', footSize: '38', wear: '1-2', scent: 'natural', budgetRub: 3400, city: 'Казань',
-        service: '5post', pickupPoint: '', comment: 'Ищу чулки без потерь, размер ноги 38. Доставка в пункт выдачи.',
+        size: '', footSize: 'M', wear: '1-2', scent: 'natural', budgetRub: 3400, city: 'Казань',
+        service: '5post', pickupPoint: '', comment: 'Ищу чулки без потерь, размер M. Доставка в пункт выдачи.',
         status: 'published', createdAt: now - 1 * day, publishedAt: now - 1 * day + 6000, expiresAt: now + 13 * day
       },
       {
@@ -1538,6 +1538,21 @@
     });
     if (!Array.isArray(s.buyerRequests)) { s.buyerRequests = seedBuyerRequests(); stateNeedsSave = true; }
     if (!Array.isArray(s.buyerOffers)) { s.buyerOffers = []; stateNeedsSave = true; }
+    /* Sizes are letter-only now. Quietly upgrade old numeric foot sizes so a
+       saved draft, request or lot never shows a stale 36–41 value. */
+    var legacySizeLetters = { '36': 'XS', '37': 'S', '38': 'M', '39': 'L', '40': 'XL', '41': 'XXL' };
+    function upgradeLetterSize(value) { return legacySizeLetters[String(value || '')] || value; }
+    function upgradeSizedItem(item) {
+      if (!item) return;
+      var nextSize = upgradeLetterSize(item.size);
+      var nextFoot = upgradeLetterSize(item.footSize);
+      if (nextSize !== item.size) { item.size = nextSize; stateNeedsSave = true; }
+      if (nextFoot !== item.footSize) { item.footSize = nextFoot; stateNeedsSave = true; }
+    }
+    s.lots.forEach(upgradeSizedItem);
+    s.auctions.forEach(upgradeSizedItem);
+    s.buyerRequests.forEach(upgradeSizedItem);
+    upgradeSizedItem(s.publishDraft);
     s.disputes.forEach(function (d) {
       if (!d || typeof d !== 'object') return;
       if (!d.number) d.number = 'NSH-' + String(d.id || Date.now()).slice(-6).toUpperCase();
@@ -6328,7 +6343,7 @@
      ============================================================ */
 
   var buyerRequestsTab = 'buyer';
-  var buyerRequestFilters = { category: '', size: '', city: '' };
+  var buyerRequestFilters = { category: '', size: '' };
   var BUYER_REQUEST_DAYS = 7;
   var BUYER_REQUEST_STATUS_META = {
     moderation: { label: 'На проверке', tone: 'moderation', icon: 'clock' },
@@ -6381,6 +6396,29 @@
     'Танга': ['assets/panties/Танга.png', 'assets/panties/tanga.jpg']
   };
   var BRQ_WIZARD_FALLBACK_IMAGE = 'assets/products/pink1.jpg';
+  var brqPreloadedImages = [];
+  var brqImagesPreloaded = false;
+
+  function preloadBrqCategoryImages() {
+    if (brqImagesPreloaded) return;
+    brqImagesPreloaded = true;
+    var sources = [BRQ_WIZARD_FALLBACK_IMAGE];
+    Object.keys(BRQ_CATEGORY_IMAGES).forEach(function (key) {
+      sources = sources.concat(BRQ_CATEGORY_IMAGES[key] || []);
+    });
+    Object.keys(PANTY_TYPE_IMAGES).forEach(function (key) {
+      sources = sources.concat(PANTY_TYPE_IMAGES[key] || []);
+    });
+    var seen = {};
+    sources.forEach(function (src) {
+      if (!src || seen[src]) return;
+      seen[src] = true;
+      var image = new Image();
+      image.decoding = 'async';
+      image.src = src;
+      brqPreloadedImages.push(image);
+    });
+  }
 
   function buyerRequestById(id) {
     return (state.buyerRequests || []).filter(function (r) { return r && String(r.id) === String(id); })[0] || null;
@@ -6393,6 +6431,41 @@
   function offersForRequest(requestId) {
     return (state.buyerOffers || []).filter(function (o) { return o && String(o.requestId) === String(requestId); })
       .sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+  }
+
+  function removeOffersForDeletedLot(lotId) {
+    var removed = {};
+    var affected = {};
+    var changed = false;
+    state.buyerOffers = (state.buyerOffers || []).filter(function (offer) {
+      if (!offer || String(offer.lotId) !== String(lotId)) return true;
+      removed[offer.id] = true;
+      affected[offer.requestId] = true;
+      changed = true;
+      return false;
+    });
+    Object.keys(affected).forEach(function (requestId) {
+      var req = buyerRequestById(requestId);
+      if (!req || req.status !== 'offers') return;
+      var hasSent = offersForRequest(req.id).some(function (offer) { return offer.status === 'sent'; });
+      if (!hasSent) req.status = 'published';
+    });
+    if (Object.keys(removed).length) {
+      (state.chats || []).forEach(function (chat) {
+        if (!chat || !Array.isArray(chat.messages)) return;
+        var before = chat.messages.length;
+        chat.messages = chat.messages.filter(function (message) {
+          return !(message && message.offerId && removed[message.offerId]);
+        });
+        if (!chat.messages.some(function (message) { return message && message.type === 'buyer_request_offer'; })) {
+          chat.messages = chat.messages.filter(function (message) {
+            return !(message && message.type === 'system' && /Продавец ответил на запрос покупателя/.test(String(message.text || '')));
+          });
+        }
+        if (chat.messages.length !== before) changed = true;
+      });
+    }
+    return changed;
   }
 
   function myBuyerRequests() {
@@ -7014,6 +7087,22 @@
     '</div>';
   }
 
+  function brqFilterSelectHtml(key, value, options) {
+    var current = options.filter(function (option) { return String(option.value) === String(value || ''); })[0] || options[0];
+    return '<div class="brq-filter-field"><span>' + (key === 'category' ? 'Категория' : 'Размер') + '</span>' +
+      '<div class="brq-select brq-filter-select" data-request-filter="' + esc(key) + '" data-value="' + esc(current.value) + '">' +
+        '<button type="button" class="brq-select-btn" data-request-filter-trigger aria-haspopup="listbox" aria-expanded="false">' +
+          '<span class="brq-select-value">' + esc(current.label) + '</span>' + icon('chevronDown', 15) +
+        '</button>' +
+        '<div class="brq-select-menu" role="listbox">' +
+          options.map(function (option) {
+            var selected = String(option.value) === String(current.value);
+            return '<button type="button" role="option" class="brq-select-option' + (selected ? ' is-selected' : '') + '" data-request-filter-value="' + esc(option.value) + '" aria-selected="' + selected + '">' + esc(option.label) + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div></div>';
+  }
+
   function buyerRequestsSellerTabHtml() {
     if (!currentUserIsSeller()) {
       return '<div class="empty-state compact"><div class="empty-orbit">' + icon('store', 26) + '</div><h2 class="empty-title">Раздел для продавцов</h2><p class="empty-text">Запросы покупателей доступны продавцам с опубликованными лотами.</p><div class="empty-actions"><button type="button" class="btn btn-primary" data-action="open-publish">Стать продавцом</button></div></div>';
@@ -7021,26 +7110,19 @@
     var published = (state.buyerRequests || []).filter(function (r) {
       return r && r.buyerId !== 'me' && ['published', 'offers'].indexOf(r.status) !== -1;
     });
-    var cities = [];
-    published.forEach(function (r) { if (r.city && cities.indexOf(r.city) === -1) cities.push(r.city); });
-    cities.sort();
     var f = buyerRequestFilters;
     var filtered = published.filter(function (r) {
       if (f.category && r.category !== f.category) return false;
       if (f.size && r.size !== f.size && r.footSize !== f.size) return false;
-      if (f.city && r.city !== f.city) return false;
       return true;
     });
-    var hasFilters = !!(f.category || f.size || f.city);
-    var categoryOptions = '<option value="">Все категории</option>' + CATEGORIES.map(function (c) {
-      return '<option value="' + c.id + '"' + (f.category === c.id ? ' selected' : '') + '>' + esc(c.label) + '</option>';
-    }).join('');
-    var sizeOptions = '<option value="">Любой размер</option>' + PUBLISH_SIZES.concat(PUBLISH_FOOT_SIZES).map(function (sz) {
-      return '<option value="' + sz + '"' + (f.size === sz ? ' selected' : '') + '>' + sz + '</option>';
-    }).join('');
-    var cityOptions = '<option value="">Все города</option>' + cities.map(function (city) {
-      return '<option value="' + esc(city) + '"' + (f.city === city ? ' selected' : '') + '>' + esc(city) + '</option>';
-    }).join('');
+    var hasFilters = !!(f.category || f.size);
+    var categoryOptions = [{ value: '', label: 'Все категории' }].concat(CATEGORIES.map(function (c) {
+      return { value: c.id, label: c.label };
+    }));
+    var sizeOptions = [{ value: '', label: 'Любой размер' }].concat(PUBLISH_SIZES.map(function (sz) {
+      return { value: sz, label: sz };
+    }));
     var cards = filtered.length
       ? '<div class="brq-list">' + filtered.map(function (req) { return buyerRequestCardHtml(req, { seller: true }); }).join('') + '</div>'
       : '<div class="empty-state compact brq-empty"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Подходящих запросов нет</h2><p class="empty-text">Попробуйте изменить фильтры. Новые запросы появляются после проверки.</p>' + (hasFilters ? '<div class="empty-actions"><button type="button" class="btn btn-secondary" data-action="request-filter-reset">Сбросить фильтры</button></div>' : '') + '</div>';
@@ -7048,9 +7130,8 @@
       '<div class="brq-head"><div><span class="brq-eyebrow">Для продавцов</span><h1>Запросы покупателей</h1><p class="page-subtitle">Только опубликованные запросы. Покупатель показывает параметры и вознаграждение — без адреса и контактов.</p></div></div>' +
       '<div class="brq-privacy"><span class="brq-privacy-icon">' + icon('lock', 16) + '</span><div><strong>Приватность покупателя</strong><span>Точный адрес, телефон и почта не публикуются. Общение и уточнения — внутри платформы.</span></div></div>' +
       '<div class="brq-filters">' +
-        '<label><span>Категория</span><select class="input" data-buyer-filter="category">' + categoryOptions + '</select></label>' +
-        '<label><span>Размер</span><select class="input" data-buyer-filter="size">' + sizeOptions + '</select></label>' +
-        '<label><span>Город</span><select class="input" data-buyer-filter="city">' + cityOptions + '</select></label>' +
+        brqFilterSelectHtml('category', f.category, categoryOptions) +
+        brqFilterSelectHtml('size', f.size, sizeOptions) +
         '<button type="button" class="brq-filter-reset' + (hasFilters ? ' is-visible' : '') + '" data-action="request-filter-reset">Сбросить</button>' +
       '</div>' +
       '<div class="brq-found">' + (filtered.length ? 'Найдено: ' + filtered.length + ' ' + plural(filtered.length, ['запрос', 'запроса', 'запросов']) : 'Ничего не найдено') + '</div>' +
@@ -7116,6 +7197,9 @@
 
   function openBuyerRequestModal() {
     if (guardAuth({ type: 'buyer-request', href: location.hash || '#/catalog' }, 'Войдите, чтобы создать запрос покупателя.')) return;
+    /* Warm every category image before the first switch so the media panel
+       never flashes a dark rectangle while a new photo is downloaded. */
+    preloadBrqCategoryImages();
     var draft = {
       category: 'panties',
       subcategory: buyerRequestCategory('panties').subs[0],
@@ -7178,7 +7262,18 @@
       if (!img) return;
       bindStepMediaFallback();
       var next = stepMediaSrc(BRQ_WIZARD_STEPS[currentStep]);
-      if (img.getAttribute('src') !== next) img.src = next;
+      if (img.getAttribute('src') === next) return;
+      img.src = next;
+      /* Repainting the step replays the CSS fade, but picking another product
+         type only swaps src. Fade that swap too so the photo never pops in. */
+      if (!img.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      if (img.__brqFade) {
+        try { img.__brqFade.cancel(); } catch (e) {}
+      }
+      img.__brqFade = img.animate([
+        { opacity: .35, transform: 'scale(1.018)' },
+        { opacity: 1, transform: 'none' }
+      ], { duration: 340, easing: 'cubic-bezier(.22,.61,.36,1)' });
     }
 
     function stepShell(body) {
@@ -7610,8 +7705,8 @@
     if (!buyerRequestIsOpen(req)) { toast('Запрос уже закрыт или истёк', 'info'); return; }
     var existing = offersForRequest(req.id).filter(function (o) { return o.sellerId === 'me'; })[0];
     if (existing) { toast('Вы уже отправили предложение по этому запросу', 'info'); return; }
-    var lots = state.lots.filter(function (lot) {
-      return lot && (lot.status || 'active') === 'active' && !lotIsUnavailable(lot) && !lot.reserved;
+    var lots = (state.lots || []).filter(function (lot) {
+      return lot && isOwnLot(lot) && !lotIsUnavailable(lot) && !lot.reserved;
     }).sort(function (a, b) {
       var am = a.category === req.category ? 0 : 1;
       var bm = b.category === req.category ? 0 : 1;
@@ -7620,14 +7715,35 @@
     });
     if (!lots.length) {
       openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Нужен опубликованный лот</div><div class="modal-sub">Ответить на запрос можно только своим опубликованным и доступным объявлением.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
-        '<div class="modal-body"><div class="brq-no-lot">' + icon('package', 24) + '<div><strong>У вас пока нет подходящего опубликованного лота</strong><p>Разместите обычное объявление. После проверки оно станет доступно для предложений по запросам.</p></div></div></div>' +
-        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Разместить объявление</button></div>', { className: 'brq-modal', narrow: true });
+        '<div class="modal-body"><div class="brq-no-lot">' + icon('package', 24) + '<div><strong>Пока нет объявлений для предложения</strong><p>Создайте объявление — после публикации его можно будет прикрепить к запросу покупателя.</p></div></div></div>' +
+        '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Закрыть</button><button type="button" class="btn btn-primary" data-action="open-publish">' + icon('plus', 14) + 'Создать объявление</button></div>', { className: 'brq-modal', narrow: true });
       return;
     }
-    var lotOptions = lots.map(function (lot) {
-      var priceRub = Math.round((Number(lot.price) || 0) * RUB_RATE);
-      return '<option value="' + esc(lot.id) + '">' + esc(lot.title) + ' · ' + rubles(priceRub) + '</option>';
-    }).join('');
+    function offerLotPrice(lot) {
+      return rubles(Math.round((Number(lot.price) || 0) * RUB_RATE));
+    }
+    function offerLotMeta(lot) {
+      var bits = [offerLotPrice(lot)];
+      if (lot.size) bits.push('размер ' + String(lot.size));
+      if (lot.footSize) bits.push('размер ноги ' + String(lot.footSize));
+      return bits.join(' · ');
+    }
+    function offerLotPickedHtml(lot) {
+      return '<div class="brq-lot-picked" id="brqOfferLotPicked">' +
+        '<img src="' + esc(lotThumbImages(lot)[0]) + '" alt="">' +
+        '<div class="brq-lot-picked-copy"><span>Выбранный лот</span><strong>' + esc(lot.title) + '</strong><small>' + esc(offerLotMeta(lot)) + '</small></div>' +
+        '<button type="button" class="brq-lot-change" data-brq-lot-change aria-label="Заменить выбранное объявление">Заменить</button>' +
+      '</div>';
+    }
+    function offerLotOptionHtml(lot, index) {
+      var selected = index === 0;
+      return '<button type="button" class="brq-lot-option' + (selected ? ' is-selected' : '') + '" data-brq-offer-lot="' + esc(lot.id) + '" aria-pressed="' + selected + '">' +
+        '<img src="' + esc(lotThumbImages(lot)[0]) + '" alt="">' +
+        '<span class="brq-lot-option-copy"><strong>' + esc(lot.title) + '</strong><small>' + esc(offerLotMeta(lot)) + '</small></span>' +
+        '<span class="brq-lot-option-check">' + icon('check', 11) + '</span>' +
+      '</button>';
+    }
+    var firstLot = lots[0];
     var serviceOptions = ['cdek', 'ozon', '5post', 'yandex', 'russianpost'].map(function (key) {
       return '<option value="' + key + '"' + ((req.service || 'cdek') === key ? ' selected' : '') + '>' + esc(deliveryServiceLabel(key)) + '</option>';
     }).join('');
@@ -7636,7 +7752,17 @@
       '<form data-form="buyer-offer" data-id="' + esc(req.id) + '" novalidate>' +
         '<div class="modal-body brq-form">' +
           '<div class="brq-offer-request-strip"><span>Запрос покупателя</span><strong>' + esc(buyerRequestCategoryLabel(req)) + '</strong><small>' + (req.city ? esc(req.city) : '') + (req.size ? (req.city ? ' · ' : '') + 'размер ' + esc(req.size) : '') + (req.footSize ? (req.city || req.size ? ' · ' : '') + 'размер ноги ' + esc(req.footSize) : '') + (buyerRequestExtrasLabel(req) ? ' · ' + esc(buyerRequestExtrasLabel(req)) : '') + '</small><small>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</small></div>' +
-          '<label class="brq-field"><span>Ваш опубликованный лот</span><select class="input" name="lotId" id="brqOfferLot">' + lotOptions + '</select><small>Можно прикрепить только своё опубликованное и доступное объявление.</small></label>' +
+          '<div class="brq-field brq-lot-field"><span>Ваш опубликованный лот</span>' +
+            '<div class="brq-lot-picker" id="brqOfferLotPicker">' +
+              '<input type="hidden" name="lotId" id="brqOfferLot" value="' + esc(firstLot.id) + '">' +
+              offerLotPickedHtml(firstLot) +
+              '<div class="brq-lot-list" id="brqOfferLotList" hidden>' +
+                '<div class="brq-lot-list-head">Выберите одно объявление</div>' +
+                lots.map(offerLotOptionHtml).join('') +
+              '</div>' +
+            '</div>' +
+            '<small>Можно прикрепить только своё опубликованное и доступное объявление.</small>' +
+          '</div>' +
           '<div class="brq-form-grid">' +
             '<label class="brq-field"><span>Цена товара</span><div class="brq-fixed-price" id="brqOfferItem">—</div><small>Берётся из объявления и не редактируется.</small></label>' +
             '<label class="brq-field"><span>Стоимость доставки, ₽</span><input class="input" type="number" name="delivery" id="brqOfferDelivery" min="0" max="10000" step="10" value="350" inputmode="numeric" required><small>Введите расчёт по выбранной службе.</small></label>' +
@@ -7659,8 +7785,42 @@
       '</form>';
     openModal(html, { className: 'brq-modal', wide: true });
     var lotSelect = $('#brqOfferLot');
+    var lotPicker = $('#brqOfferLotPicker');
     var deliveryInput = $('#brqOfferDelivery');
     function lotById(id) { return lots.filter(function (l) { return String(l.id) === String(id); })[0] || lots[0]; }
+    function chooseOfferLot(id) {
+      var lot = lotById(id);
+      if (!lot || !lotSelect) return;
+      lotSelect.value = lot.id;
+      var picked = $('#brqOfferLotPicked');
+      if (picked) picked.outerHTML = offerLotPickedHtml(lot);
+      var list = $('#brqOfferLotList');
+      if (list) list.hidden = true;
+      if (lotPicker) {
+        $$('.brq-lot-option', lotPicker).forEach(function (item) {
+          var active = String(item.getAttribute('data-brq-offer-lot')) === String(lot.id);
+          item.classList.toggle('is-selected', active);
+          item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+      refreshCalc();
+    }
+    if (lotPicker) {
+      lotPicker.addEventListener('click', function (e) {
+        if (e.target.closest('[data-brq-lot-change]')) {
+          var list = $('#brqOfferLotList');
+          if (list) {
+            list.hidden = false;
+            list.classList.remove('is-entering');
+            void list.offsetWidth;
+            list.classList.add('is-entering');
+          }
+          return;
+        }
+        var option = e.target.closest('[data-brq-offer-lot]');
+        if (option) chooseOfferLot(option.getAttribute('data-brq-offer-lot'));
+      });
+    }
     function refreshCalc() {
       var lot = lotById(lotSelect ? lotSelect.value : '');
       var itemRub = lot ? Math.round((Number(lot.price) || 0) * RUB_RATE) : 0;
@@ -9968,7 +10128,6 @@
               '<div class="pf-trust-item"><strong>' + deals + '</strong><span>Завершённых сделок</span></div>' +
               '<div class="pf-trust-item"><strong class="rating-tone' + ratingToneClass(sellerRatingValue(seller)) + '">' + ratingText + '</strong><span>Рейтинг</span></div>' +
               '<div class="pf-trust-item"><strong data-follow-count data-seller="' + esc(seller.id) + '" data-follow-base="' + followerBase + '">' + formatFollowerCount(sellerFollowersValue(seller, followed)) + '</strong><span>Подписчиков</span></div>' +
-              '<div class="pf-trust-item"><strong>' + esc(seller.responseTime || '1–2 часа') + '</strong><span>Скорость ответа</span></div>' +
             '</div>'
           : '') +
       '</div>' +
@@ -10496,7 +10655,7 @@
         subcategory: 'Комплекты',
         sellerId: 'dark',
         images: ['assets/products/black2.jpg', 'assets/products/black2-zoom.jpg', 'assets/products/black1.jpg'],
-        description: 'Чёрный комплект из плотного кружева, носился до 24 часов. Ванильный аромат, идеальное состояние. В комплекте бюстгальтер и трусики, размер S/M. Отправка в анонимной непрозрачной упаковке.',
+        description: 'Чёрный комплект из плотного кружева, носился до 24 часов. Ванильный аромат, идеальное состояние. В комплекте бюстгальтер и трусики, размер M. Отправка в анонимной непрозрачной упаковке.',
         startPrice: 30,
         currentBid: 38,
         minStep: 2,
@@ -10516,7 +10675,7 @@
         subcategory: 'Комплекты',
         sellerId: 'sweet',
         images: ['assets/products/lilac1.jpg', 'assets/products/lilac1-zoom.jpg', 'assets/products/pink1.jpg'],
-        description: 'Лимитированная лавандовая модель из цветочного кружева. Носилась 3–6 часов, нежный цветочный аромат. Размер 75B/S. Все бирки сохранены, отправка СДЭК или Ozon.',
+        description: 'Лимитированная лавандовая модель из цветочного кружева. Носилась 3–6 часов, нежный цветочный аромат. Размер M. Все бирки сохранены, отправка СДЭК или Ozon.',
         startPrice: 24,
         currentBid: 31,
         minStep: 1,
@@ -11421,7 +11580,6 @@
         '<div class="sp-info-row">' + icon('user', 15) + '<span>Продавец</span><strong>' + esc(seller.name) + '</strong></div>' +
         '<div class="sp-info-row">' + icon('package', 15) + '<span>Специализация</span><strong>Женское бельё и аксессуары</strong></div>' +
         '<div class="sp-info-row">' + icon('truck', 15) + '<span>Доставка</span><strong>СДЭК, Ozon · в постамат</strong></div>' +
-        '<div class="sp-info-row">' + icon('clock', 15) + '<span>Ответ</span><strong>~ 12 минут</strong></div>' +
         '<div class="sp-info-row">' + icon('calendar', 15) + '<span>На платформе</span><strong>с 2024 года</strong></div>' +
         '<div class="sp-info-row">' + icon('checkCircle', 15) + '<span>Проверка</span><strong>Документы и товары проверены</strong></div>' +
       '</div></div></div>';
@@ -11431,7 +11589,6 @@
         '<div class="sp-stat-big"><span>Завершённых сделок</span><strong>' + deals + '</strong><small>на НОШЕНО</small></div>' +
         '<div class="sp-stat-big"><span>Средний рейтинг</span><strong class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + '</strong><small>из 5.00</small></div>' +
         '<div class="sp-stat-big"><span>Отзывов</span><strong>' + seller.reviews + '</strong><small>за всё время</small></div>' +
-        '<div class="sp-stat-big"><span>Средний ответ</span><strong>~12 мин</strong><small>в рабочее время</small></div>' +
       '</div></div></div>';
 
     var html = '<div class="seller-profile-modal sp-profile">' +
@@ -11441,7 +11598,7 @@
         '<div class="seller-profile-avatar sp-avatar">' + (seller.avatar ? '<img src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span>' + esc(String(seller.name).charAt(0).toUpperCase()) + '</span>') + (seller.verified ? '<span class="seller-verified-badge" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</div>' +
         '<div class="sp-identity"><h2>' + esc(seller.name) + (seller.verified ? '<span class="sp-verified" title="Проверены личность, возраст и адрес доставки">' + icon('check', 11, '', 3) + '</span>' : '') + '</h2>' +
           '<div class="seller-profile-meta"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + '<span>·</span><span class="rating-tone' + ratingToneClass(seller.rating) + '">' + money(seller.rating) + ' ' + icon('star', 11) + '</span><span>·</span><span>' + seller.reviews + ' ' + plural(seller.reviews, ['отзыв', 'отзыва', 'отзывов']) + '</span></div>' +
-          '<div class="seller-profile-badges"><span class="status-badge status-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 11) + 'Продавец проверен</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span><span class="badge badge-muted">' + icon('clock', 10) + '~ 12 мин ответ</span></div>' +
+          '<div class="seller-profile-badges"><span class="status-badge status-verified" title="Проверены личность, возраст и адрес доставки">' + icon('checkCircle', 11) + 'Продавец проверен</span><span class="badge badge-muted">' + icon('package', 10) + deals + ' сделок</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="sp-stats">' +
@@ -11489,6 +11646,8 @@
   var publishVideo = null;
   var publishDraftTimer = null;
   var publishSubmitting = false;
+  var publishPromoPaid = false;
+  var pendingPromotionPayment = null;
   var profileSettingsDirty = false;
   var editingPublishLotId = null;
   var publishPreviewWished = false;
@@ -11542,7 +11701,7 @@
       category: 'sets',
       customCategory: '',
       size: 'M',
-      footSize: '38',
+      footSize: 'M',
       wear: '1-2',
       scent: 'natural',
       photos: [],
@@ -11711,11 +11870,9 @@
     var premiumInfo = premiumLimitInfo(d.category);
     var editable = !editingPublishLotId;
     var costRub = promotionCostRub(d);
-    var costUsdt = rubToUsdt(costRub);
-    var canPay = state.balance >= costUsdt;
     return '<div class="publish-promo-panel" id="publishPromoPanel">' +
       '<div class="publish-promo-title">' + icon('sparkles', 14) + 'Продвижение лота</div>' +
-      '<div class="publish-promo-note">Необязательно. Списывается с баланса продавца, без автопродления. Premium не меняет место в общей выдаче.</div>' +
+      '<div class="publish-promo-note">Необязательно. Оплата картой или через СБП на следующем шаге, без автопродления. Premium не меняет место в общей выдаче.</div>' +
       '<div class="publish-promo-list">' +
         '<button type="button" class="publish-promo-option' + (d.premium ? ' is-active' : '') + (!editable || !premiumInfo.available ? ' is-disabled' : '') + '" data-action="publish-promo-premium"' + (!editable || !premiumInfo.available ? ' disabled' : '') + '>' +
           '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
@@ -11736,15 +11893,46 @@
       '<div class="publish-promo-total">' +
         '<span>К оплате за продвижение</span>' +
         '<strong>' + (costRub ? costRub + ' ₽' : '0 ₽') + '</strong>' +
-        '<small>' + money(costUsdt) + ' USDT</small>' +
+        '<small>картой или через СБП</small>' +
       '</div>' +
-      '<div class="publish-promo-balance"><span>Баланс продавца</span><b class="' + (canPay ? '' : 'low') + '">' + money(state.balance) + ' USDT</b></div>' +
-      '<div class="insufficient-funds" id="publishFundsError">На балансе недостаточно средств</div>' +
-      '<button type="button" class="publish-promo-pay" data-action="publish-promo-pay"' + (!editable || !costRub ? ' disabled' : '') + '>' +
-        icon('creditCard', 15) + 'Оплатить продвижение' +
-      '</button>' +
-      '<div class="publish-promo-pay-note">Спишется с баланса при публикации · без автопродления</div>' +
+      '<div class="publish-promo-pay-note">Оплата через НОШЕНО · карта или СБП · без автопродления</div>' +
     '</div>';
+  }
+
+  function openPromotionPaymentOverlay(amountRub, callback) {
+    var host = document.querySelector('.modal.publish-modal');
+    if (!host) return;
+    var old = host.querySelector('.publish-payment-overlay');
+    if (old) old.remove();
+    var d = publishDraftState || {};
+    var summary = [];
+    if (d.premium) summary.push('Premium-карточка');
+    if (d.pin) summary.push('Закрепление · ' + d.pin + ' ч');
+    pendingPromotionPayment = { amountRub: amountRub, callback: callback || null };
+    var overlay = document.createElement('div');
+    overlay.className = 'publish-payment-overlay';
+    overlay.innerHTML = '<div class="publish-payment-card" role="dialog" aria-modal="true" aria-label="Оплата продвижения">' +
+      '<div class="publish-payment-head">' +
+        '<div><span class="publish-payment-kicker">Продвижение лота</span><h3>Оплата продвижения</h3></div>' +
+        '<button type="button" class="publish-payment-close" data-action="promo-pay-cancel" aria-label="Отменить оплату">' + icon('x', 17) + '</button>' +
+      '</div>' +
+      '<div class="publish-payment-body">' +
+        '<div class="publish-payment-summary"><span>' + esc(summary.join(' · ') || 'Продвижение') + '</span><strong>' + rubles(amountRub) + '</strong></div>' +
+        '<div class="publish-payment-label">Способ оплаты</div>' +
+        '<div class="publish-payment-methods">' +
+          '<button type="button" class="publish-payment-method is-active" data-action="promo-pay-method" data-method="sbp"><span>СБП</span><small>По QR-коду</small></button>' +
+          '<button type="button" class="publish-payment-method" data-action="promo-pay-method" data-method="card"><span>Банковская карта</span><small>МИР, Visa, Mastercard</small></button>' +
+        '</div>' +
+        '<div class="publish-payment-note">' + icon('lock', 13) + '<span>Платёж проходит через НОШЕНО. Автопродления нет.</span></div>' +
+      '</div>' +
+      '<div class="publish-payment-foot">' +
+        '<button type="button" class="btn btn-secondary" data-action="promo-pay-cancel">Отмена</button>' +
+        '<button type="button" class="btn btn-primary" data-action="promo-pay-confirm">Оплатить ' + rubles(amountRub) + '</button>' +
+      '</div>' +
+    '</div>';
+    host.appendChild(overlay);
+    var focusTarget = overlay.querySelector('[data-action="promo-pay-confirm"]');
+    if (focusTarget) setTimeout(function () { try { focusTarget.focus({ preventScroll: true }); } catch (e) {} }, 40);
   }
 
   function refreshPublishPromoPanel() {
@@ -11916,9 +12104,19 @@
     var draftSnapshot = state.publishDraft || null;
     publishDraftState = normalizePublishDraft(draftSnapshot || defaultPublishDraft());
     publishPreviewWished = false;
+    publishPromoPaid = false;
+    pendingPromotionPayment = null;
     if (!keepVideo && !restored) publishVideo = null;
     openModal(publishFormHtml(publishDraftState), { className: 'publish-modal', noFocus: true });
     lockPublishModalHeight();
+    var publishModalNode = document.querySelector('.modal.publish-modal');
+    if (publishModalNode) {
+      publishModalNode.addEventListener('scroll', function () {
+        /* The shell must never scroll. Focused rules/delivery controls used to
+           move the whole window up and leave a blank white card. */
+        if (this.scrollTop) this.scrollTop = 0;
+      });
+    }
     startPublishAutosave();
     updatePublishCounter();
     updatePublishPricing();
@@ -12590,17 +12788,15 @@
     if (d.premium && !premiumLimitInfo(d.category).available && !editingPublishLotId) {
       problems.push({ selector: '#publishPromoPanel', message: premiumLimitInfo(d.category).reason || 'Лимит Premium в категории занят' });
     }
-    var promoUsdt = editingPublishLotId ? 0 : promotionCostUsdt(d);
-    if (promoUsdt > state.balance) {
-      flashPublishFunds();
-      var promoPanel = $('#publishPromoPanel');
-      if (promoPanel) {
-        try { promoPanel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-      }
-      toast('На балансе недостаточно средств', 'error');
+    var promoRub = editingPublishLotId ? 0 : promotionCostRub(d);
+    if (problems.length) return showPublishValidation(problems);
+    if (promoRub > 0 && !publishPromoPaid) {
+      openPromotionPaymentOverlay(promoRub, function () {
+        publishPromoPaid = true;
+        submitPublishLot(form);
+      });
       return;
     }
-    if (problems.length) return showPublishValidation(problems);
 
     publishSubmitting = true;
     var submit = $('#publishSubmit');
@@ -12702,19 +12898,11 @@
           state.ui.auctionNew = true;
           destination = '#/auction/' + encodeURIComponent(auc.id);
         }
-        if (promoUsdt > 0) {
-          state.balance = round2(state.balance - promoUsdt);
-          addTransaction({
-            type: 'purchase',
-            title: 'Продвижение лота',
-            amount: -promoUsdt,
-            status: 'success',
-            ref: lot.id
-          });
+        if (promoRub > 0) {
           pushNotification({
             type: 'order',
             title: 'Продвижение оплачено',
-            text: 'Premium и закрепление активированы на ' + (d.premium ? PREMIUM_DAYS + ' дней' : '') + (d.premium && d.pin ? ' и ' : '') + (d.pin ? d.pin + ' ч' : '') + '. Автопродления нет.',
+            text: 'Оплата ' + rubles(promoRub) + ' прошла через НОШЕНО. Premium и закрепление активированы на ' + (d.premium ? PREMIUM_DAYS + ' дней' : '') + (d.premium && d.pin ? ' и ' : '') + (d.pin ? d.pin + ' ч' : '') + '. Автопродления нет.',
             link: '#/product/' + lot.id
           });
         }
@@ -12729,6 +12917,7 @@
         toast(d.mode === 'auction' ? 'Аукцион опубликован' : 'Объявление опубликовано', 'success');
         navigateTo(destination);
         publishSubmitting = false;
+        publishPromoPaid = false;
       } catch (err) {
         publishSubmitting = false;
         toast('Не удалось опубликовать лот', 'error');
@@ -13534,7 +13723,7 @@
         render();
         break;
       case 'request-filter-reset':
-        buyerRequestFilters = { category: '', size: '', city: '' };
+        buyerRequestFilters = { category: '', size: '' };
         render();
         break;
       case 'open-buyer-offer':
@@ -13808,6 +13997,7 @@
         deleteLot(id);
         break;
       case 'confirm-delete-lot': {
+        removeOffersForDeletedLot(id);
         state.lots = state.lots.filter(function (l) { return l.id !== id; });
         state.wishlist = state.wishlist.filter(function (w) { return w !== id; });
         state.cart = state.cart.filter(function (c) { return c.lotId !== id; });
@@ -13922,17 +14112,39 @@
         break;
       case 'publish-promo-pay': {
         if (!publishDraftState) break;
-        if (!promotionCostRub(publishDraftState)) {
+        var promoAmount = promotionCostRub(publishDraftState);
+        if (!promoAmount) {
           toast('Выберите Premium или закрепление', 'info');
           break;
         }
-        if (promotionCostUsdt(publishDraftState) > state.balance) {
-          flashPublishFunds();
-          toast('На балансе недостаточно средств', 'error');
-          break;
+        openPromotionPaymentOverlay(promoAmount, function () {
+          publishPromoPaid = true;
+          var publishForm = document.querySelector('form[data-form="publish-lot"]');
+          if (publishForm) publishForm.requestSubmit();
+        });
+        break;
+      }
+      case 'promo-pay-method': {
+        var payBox = el.closest('.publish-payment-overlay');
+        if (payBox) $$('.publish-payment-method', payBox).forEach(function (button) { button.classList.toggle('is-active', button === el); });
+        break;
+      }
+      case 'promo-pay-cancel': {
+        var payCancelBox = el.closest('.publish-payment-overlay');
+        if (payCancelBox) payCancelBox.remove();
+        pendingPromotionPayment = null;
+        break;
+      }
+      case 'promo-pay-confirm': {
+        var payment = pendingPromotionPayment;
+        if (!payment) break;
+        var payCard = el.closest('.publish-payment-overlay');
+        if (payCard) payCard.remove();
+        pendingPromotionPayment = null;
+        toast('Оплата прошла. Публикуем объявление', 'success');
+        if (typeof payment.callback === 'function') {
+          setTimeout(function () { payment.callback(); }, 80);
         }
-        var publishForm = document.querySelector('form[data-form="publish-lot"]');
-        if (publishForm) publishForm.requestSubmit();
         break;
       }
       case 'publish-promo-premium':
@@ -13940,8 +14152,8 @@
           var premiumInfo = premiumLimitInfo(publishDraftState.category);
           if (!premiumInfo.available && !publishDraftState.premium) break;
           publishDraftState.premium = !publishDraftState.premium;
+          publishPromoPaid = false;
           refreshPublishPromoPanel();
-          if (publishDraftState.premium && promotionCostUsdt(publishDraftState) > state.balance) flashPublishFunds();
           savePublishDraft(false);
         }
         break;
@@ -13950,8 +14162,8 @@
           var pinValue = String(el.getAttribute('data-pin') || '');
           if (!PIN_PRICES_RUB[pinValue]) break;
           publishDraftState.pin = publishDraftState.pin === pinValue ? '' : pinValue;
+          publishPromoPaid = false;
           refreshPublishPromoPanel();
-          if (promotionCostUsdt(publishDraftState) > state.balance) flashPublishFunds();
           savePublishDraft(false);
         }
         break;
@@ -14142,6 +14354,7 @@
         var archiveLot = state.lots.filter(function (l) { return l.id === id; })[0];
         if (archiveLot) {
           archiveLot.status = 'archived';
+          removeOffersForDeletedLot(archiveLot.id);
           saveState();
           closeAllModals();
           render();
@@ -14396,6 +14609,11 @@
     if (isLockedProofTarget(node)) e.preventDefault();
   });
 
+  document.addEventListener('focusin', function (e) {
+    var publishModal = e.target && e.target.closest ? e.target.closest('.modal.publish-modal') : null;
+    if (publishModal && publishModal.scrollTop) publishModal.scrollTop = 0;
+  });
+
   document.addEventListener('click', function (e) {
     handleActionClick(e);
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-modal-backdrop')) {
@@ -14404,8 +14622,51 @@
     if (!e.target.closest || !e.target.closest('.mobile-sort-wrap')) closeMobileSortMenus();
   });
 
+  /* Smooth custom selects in the buyer-requests filter bar. */
+  document.addEventListener('click', function (e) {
+    var trigger = e.target.closest ? e.target.closest('[data-request-filter-trigger]') : null;
+    if (trigger) {
+      var select = trigger.closest('.brq-filter-select');
+      var open = !select.classList.contains('is-open');
+      $$('.brq-filter-select.is-open').forEach(function (item) {
+        if (item !== select) {
+          item.classList.remove('is-open');
+          var btn = item.querySelector('[data-request-filter-trigger]');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      select.classList.toggle('is-open', open);
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      e.preventDefault();
+      return;
+    }
+    var option = e.target.closest ? e.target.closest('[data-request-filter-value]') : null;
+    if (option) {
+      var box = option.closest('.brq-filter-select');
+      var key = box.getAttribute('data-request-filter');
+      if (key === 'category' || key === 'size') {
+        buyerRequestFilters[key] = option.getAttribute('data-request-filter-value') || '';
+        render();
+      }
+      e.preventDefault();
+      return;
+    }
+    $$('.brq-filter-select.is-open').forEach(function (item) {
+      item.classList.remove('is-open');
+      var btn = item.querySelector('[data-request-filter-trigger]');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeMobileSortMenus();
+    if (e.key === 'Escape') {
+      closeMobileSortMenus();
+      $$('.brq-filter-select.is-open').forEach(function (item) {
+        item.classList.remove('is-open');
+        var btn = item.querySelector('[data-request-filter-trigger]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
   });
   window.addEventListener('scroll', closeMobileSortMenus, { passive: true });
   window.addEventListener('resize', closeMobileSortMenus);
