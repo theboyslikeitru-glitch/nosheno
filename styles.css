@@ -17277,3 +17277,221 @@ html[data-theme="light"] .pf-moderation-note span { color: #6f6279; }
 html[data-theme="light"] .pf-moderation-note-action { border-color: #e4d8e1; color: #5d4b65; }
 html[data-theme="light"] .auction-pill.pending { border-color: rgba(154, 95, 10, .28); background: rgba(154, 95, 10, .08); color: #7b4a04; }
 html[data-theme="light"] .auction-pill.ended { border-color: rgba(93, 75, 101, .16); background: rgba(93, 75, 101, .06); color: #5f5268; }
+
+/* Round 52: avatar/banner cropper and welcome photo */
+body.media-crop-open { overflow: hidden; }
+.media-crop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 420;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+  background: rgba(5, 3, 8, .78);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+.media-crop-modal {
+  width: min(680px, 100%);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid #342c3c;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #19141f 0%, #120e17 100%);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .04);
+  color: #f2eef4;
+}
+.media-crop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.media-crop-head h3 { margin: 0 0 4px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: #f6f2f8; }
+.media-crop-head p { margin: 0; color: #9d93a6; font-size: 12px; line-height: 1.45; }
+.media-crop-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #36303d;
+  border-radius: 11px;
+  background: #151119;
+  color: #b9aec3;
+  cursor: pointer;
+}
+.media-crop-close:hover { border-color: #5b4b64; color: #fff; }
+.media-crop-close svg { width: 17px; height: 17px; }
+.media-crop-stage {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #09070c;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 14px 34px rgba(0, 0, 0, .3);
+}
+.media-crop-stage.avatar { width: min(300px, 72vw); aspect-ratio: 1; border-radius: 50%; }
+.media-crop-stage.banner { width: min(600px, 100%); aspect-ratio: 5 / 2; border-radius: 14px; }
+.media-crop-stage.is-dragging { cursor: grabbing; }
+.media-crop-stage img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  transform-origin: center;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.media-crop-stage.avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .32), inset 0 0 45px rgba(0, 0, 0, .22);
+}
+.media-crop-stage.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25), inset 0 0 55px rgba(0, 0, 0, .18);
+}
+.media-crop-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 2;
+  max-width: calc(100% - 30px);
+  transform: translateX(-50%);
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  background: rgba(10, 7, 13, .62);
+  color: rgba(255, 255, 255, .84);
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity .16s ease;
+}
+.media-crop-stage.avatar .media-crop-hint { bottom: 16px; white-space: normal; }
+.media-crop-stage.is-dragging .media-crop-hint { opacity: .25; }
+.media-crop-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(600px, 100%);
+  margin: 18px auto 0;
+  padding: 0 4px;
+}
+.media-crop-zoom-icon { display: flex; flex: 0 0 auto; color: #9b90a3; }
+.media-crop-zoom-icon svg { width: 16px; height: 16px; }
+.media-crop-controls input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 5px;
+  border-radius: 99px;
+  accent-color: #ff397f;
+  cursor: pointer;
+}
+.media-crop-controls output {
+  flex: 0 0 48px;
+  color: #cfc6d5;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.media-crop-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.media-crop-foot .btn { min-width: 128px; height: 44px; border-radius: 13px; }
+.media-crop-foot .media-crop-cancel { border: 1px solid #373039; background: #17131c; color: #ddd4e2; }
+.media-crop-foot .media-crop-cancel:hover { border-color: #584b60; background: #201a25; }
+
+.profile-welcome-photo {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #302b38;
+  border-radius: 15px;
+  background: #120f16;
+}
+.profile-welcome-photo-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border: 1px solid #38313f;
+  border-radius: 12px;
+  background: #1b1720;
+  color: #8e8398;
+}
+.profile-welcome-photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.profile-welcome-photo-preview svg { width: 23px; height: 23px; }
+.profile-welcome-photo-copy { display: grid; gap: 3px; min-width: 0; }
+.profile-welcome-photo-copy strong { color: #eee8f1; font-size: 12.5px; font-weight: 650; }
+.profile-welcome-photo-copy span { color: #92889c; font-size: 10.5px; line-height: 1.4; }
+.profile-welcome-photo-actions { display: flex; gap: 6px; margin-left: auto; flex: 0 0 auto; }
+.profile-welcome-photo-actions .btn {
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid #37313e;
+  border-radius: 10px;
+  background: #1a161f;
+  color: #e4dce7;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.profile-welcome-photo-actions .btn:hover { border-color: #594c61; background: #221c28; }
+.profile-welcome-photo-actions .btn svg { width: 14px; height: 14px; }
+.profile-welcome-photo-remove { width: 36px; padding: 0 !important; }
+
+html[data-theme="light"] .media-crop-backdrop { background: rgba(44, 30, 48, .42); }
+html[data-theme="light"] .media-crop-modal {
+  border-color: #e5d9e3;
+  background: linear-gradient(180deg, #fff 0%, #fbf7fb 100%);
+  box-shadow: 0 28px 90px rgba(72, 39, 65, .22), inset 0 1px 0 #fff;
+  color: #2b2031;
+}
+html[data-theme="light"] .media-crop-head h3 { color: #2b2031; }
+html[data-theme="light"] .media-crop-head p { color: #817287; }
+html[data-theme="light"] .media-crop-close { border-color: #e4d8e2; background: #fbf7fb; color: #6f5f77; }
+html[data-theme="light"] .media-crop-close:hover { border-color: #caaec0; color: #3a2340; }
+html[data-theme="light"] .media-crop-controls output { color: #65566e; }
+html[data-theme="light"] .media-crop-zoom-icon { color: #8d7e94; }
+html[data-theme="light"] .media-crop-foot .media-crop-cancel { border-color: #e6dbe4; background: #fff; color: #4d3d56; }
+html[data-theme="light"] .media-crop-foot .media-crop-cancel:hover { border-color: #c9b0c3; background: #fdf8fc; }
+html[data-theme="light"] .profile-welcome-photo { border-color: #eadfe7; background: #fdfafe; }
+html[data-theme="light"] .profile-welcome-photo-preview { border-color: #e6dae4; background: #f7f1f7; color: #9f90a6; }
+html[data-theme="light"] .profile-welcome-photo-copy strong { color: #35243c; }
+html[data-theme="light"] .profile-welcome-photo-copy span { color: #817287; }
+html[data-theme="light"] .profile-welcome-photo-actions .btn { border-color: #e4d8e2; background: #fff; color: #4c3a54; }
+html[data-theme="light"] .profile-welcome-photo-actions .btn:hover { border-color: #c9aec0; background: #fdf8fc; }
+
+@media (max-width: 620px) {
+  .media-crop-backdrop { align-items: flex-start; padding: 12px; }
+  .media-crop-modal { padding: 16px; border-radius: 18px; }
+  .media-crop-head { margin-bottom: 14px; }
+  .media-crop-head h3 { font-size: 17px; }
+  .media-crop-controls { margin-top: 14px; gap: 9px; }
+  .media-crop-foot { margin-top: 16px; }
+  .media-crop-foot .btn { flex: 1 1 0; min-width: 0; }
+  .profile-welcome-photo { align-items: flex-start; flex-wrap: wrap; }
+  .profile-welcome-photo-copy { flex: 1 1 calc(100% - 72px); }
+  .profile-welcome-photo-actions { width: 100%; margin-left: 0; }
+  .profile-welcome-photo-actions .btn { flex: 1 1 0; }
+  .profile-welcome-photo-remove { flex: 0 0 38px !important; }
+}
