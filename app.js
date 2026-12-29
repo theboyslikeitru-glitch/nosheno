@@ -874,8 +874,16 @@
     if (!list.length) {
       return '<div class="notif-empty empty-stagger"><span class="notif-empty-icon">' + icon('bell', 24) + '</span><strong>Нет новых уведомлений</strong><p>Здесь появятся подтверждения оплат, статусы заказов и результаты проверки.</p></div>';
     }
-    return list.slice(0, 30).map(function (n) {
-      return '<button type="button" class="notif-item' + (n.read ? '' : ' is-unread') + '" data-action="notif-open" data-id="' + esc(n.id) + '">' +
+    var items = list.slice(0, 30);
+    var hasUnread = items.some(function (n) { return !n.read; });
+    var dividerShown = false;
+    return items.map(function (n) {
+      var divider = '';
+      if (hasUnread && n.read && !dividerShown) {
+        dividerShown = true;
+        divider = '<div class="notif-divider" role="separator"><span>Прочитанные</span></div>';
+      }
+      return divider + '<button type="button" class="notif-item' + (n.read ? '' : ' is-unread') + '" data-action="notif-open" data-id="' + esc(n.id) + '">' +
         '<span class="notif-item-icon is-' + esc(n.type || 'system') + '">' + icon(notificationIcon(n.type), 16) + '</span>' +
         '<span class="notif-item-copy"><strong>' + esc(n.title) + '</strong><span>' + esc(n.text) + '</span><time>' + esc(notificationTime(n.ts)) + '</time></span>' +
         (n.read ? '' : '<span class="notif-item-dot" aria-label="Непрочитанное"></span>') +
@@ -4318,7 +4326,7 @@
       ],
       privacy: [
         'Мы собираем минимум данных: никнейм, пароль в виде хеша, секретный ключ восстановления и историю сделок.',
-        'Телефон, настоящее имя и адрес не запрашиваются. Для доставки используются обезличенный получатель и постамат.',
+        'Телефон, настоящее имя и адрес не запрашиваются. Способ доставки и необходимые для отправки данные покупатель и продавец согласуют до оплаты.',
         'Данные верификации продавца хранятся отдельно, в зашифрованном виде, и доступны только модерации. Их можно удалить.',
         'Платёжные адреса и суммы видны только вам и участникам конкретной сделки. Мы не продаём данные третьим лицам.',
         'Удаление аккаунта стирает профиль, переписку и платёжные идентификаторы. Обезличенная статистика может сохраняться.'
@@ -4332,7 +4340,7 @@
       ],
       anonymity: [
         'В профиле нет настоящих имени и фамилии. Отображается только никнейм и статистика сделок.',
-        'Доставка идёт в постамат. Получатель в накладной — обезличенный код, без вашего телефона и адреса.',
+        'Доставка по договорённости: постамат, пункт выдачи или курьер. Получатель в накладной — обезличенный код, без вашего телефона и адреса.',
         'Фотографии товара публикуются без EXIF-данных и геолокации. Мы удаляем метаданные автоматически.',
         'Верификация продавца нужна для доступа к продажам, но документы не показываются покупателям и удаляются по запросу.',
         'Секретный ключ восстановления виден только вам и не отображается в профиле.'
@@ -4657,7 +4665,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'NOSHENO — приватный P2P-маркетплейс';
+    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'НОШЕНО — бельё 18+';
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -6624,7 +6632,7 @@
             '<div class="checkout-items">' + itemsHtml + '</div>' +
           '</section>' +
           '<section class="checkout-section">' +
-            '<h3 class="checkout-section-title">Доставка в постамат</h3>' +
+            '<h3 class="checkout-section-title">Способ доставки</h3>' +
             '<div class="checkout-select-wrap">' +
               '<span class="checkout-select-icon">' + icon('mapPin', 23) + '</span>' +
               '<select class="checkout-select" id="checkoutPickup" name="pickup">' + pickupOptionsHtml(0) + '</select>' +
@@ -11070,8 +11078,10 @@
           '<div class="support-telegram-icon">' + icon('telegram', 30) + '</div>' +
           '<div class="support-telegram-copy">' +
             '<span class="support-telegram-kicker">Официальная поддержка</span>' +
-            '<h2>Служба поддержки доступна в Telegram-боте</h2>' +
-            '<p>Все обращения и вопросы по заказам принимаются в официальном боте <b>@nosheno_help_bot</b>.<br>Это единственный канал поддержки НОШЕНО.</p>' +
+            '<h2>Поддержка НОШЕНО</h2>' +
+            '<p>Есть вопрос по аккаунту, объявлению или заказу? Напиши в официальный бот: <b>@nosheno_help_bot</b>.</p>' +
+            '<p>Чтобы мы быстрее помогли, укажи свой ID пользователя НОШЕНО и, если обращение по заказу, его номер.</p>' +
+            '<p>Это единственный официальный канал поддержки.</p>' +
             '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Написать в поддержку</a>' +
           '</div>' +
         '</section>' +
@@ -11259,7 +11269,7 @@
     var steps = [
       { n: '01', icon: 'wallet', title: 'Оплата через НОШЕНО', text: 'Покупатель оплачивает заказ на платформе. НОШЕНО хранит средства до завершения сделки.' },
       { n: '02', icon: 'package', title: 'Заказ на НОШЕНО', text: 'Заказ и переписка остаются на площадке: удобно следить за статусом и сохранять договорённости.' },
-      { n: '03', icon: 'truck', title: 'Анонимная доставка', text: 'Продавец отправляет непрозрачную посылку в постамат и прикрепляет трек-код в заказ.' },
+      { n: '03', icon: 'truck', title: 'Доставка по договорённости', text: 'Покупатель и продавец выбирают доступный способ доставки: в постамат, пункт выдачи или курьером по адресу. Стоимость и необходимые данные для отправки согласуются до оплаты.' },
       { n: '04', icon: 'checkCircle', title: 'Подтверждение', text: 'Вы проверяете товар и отмечаете получение. После этого средства передаются продавцу, а вы можете оставить отзыв.' }
     ].map(function (s) {
       return '<div class="escrow-step panel"><div class="escrow-step-top"><span class="step-num">' + s.n + '</span>' + icon(s.icon, 20) + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p></div>';
@@ -11267,7 +11277,7 @@
 
     var benefits = [
       { icon: 'info', title: 'Честные условия', text: 'НОШЕНО принимает и хранит средства: статус оплаты и возврат рассматриваются по правилам сервиса.' },
-      { icon: 'user', title: 'Никнейм вместо имени', text: 'Публично видны только никнейм и статистика. Доставка идёт в постамат без телефона и адреса в накладной.' },
+      { icon: 'user', title: 'Никнейм вместо имени', text: 'Публично видны только никнейм и статистика. Данные для отправки обсуждаются в чате и не публикуются в профиле.' },
       { icon: 'lock', title: 'Anti-Leak фильтр', text: 'Контакты и внешние ссылки блокируются в чате, чтобы сделка оставалась внутри платформы.' },
       { icon: 'headset', title: 'Поддержка по проблемам', text: 'Если нарушены правила, поддержка проверит ситуацию, статус средств и рассмотрит возврат по правилам сервиса.' }
     ].map(function (b) {
@@ -11585,7 +11595,7 @@
       '<div class="auctions-hero-main">' +
         '<span class="badge badge-pink">' + icon('gavel', 12) + 'Живые торги</span>' +
         '<h1>Аукционы NOSHENO</h1>' +
-        '<p>Редкие лоты, прозрачные ставки и анонимная доставка. Побеждает лучшая ставка — оплата проходит через НОШЕНО.</p>' +
+        '<p>Редкие лоты, прозрачные ставки и доставка по договорённости. Побеждает лучшая ставка — оплата проходит через НОШЕНО.</p>' +
       '</div>' +
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
@@ -11598,7 +11608,7 @@
     '<div class="auction-rules">' +
       '<div class="auction-rule">' + icon('alert', 17) + '<div><strong>Оплата через НОШЕНО</strong><span>Победитель оплачивает лот на платформе. НОШЕНО хранит средства до завершения сделки.</span></div></div>' +
       '<div class="auction-rule">' + icon('clock', 17) + '<div><strong>Ставка — обязательство</strong><span>Победитель оплачивает лот в течение 24 часов после окончания торгов.</span></div></div>' +
-      '<div class="auction-rule">' + icon('lock', 17) + '<div><strong>Анонимность</strong><span>Имена участников скрыты, доставка идёт в анонимный постамат.</span></div></div>' +
+      '<div class="auction-rule">' + icon('truck', 17) + '<div><strong>Доставка по договорённости</strong><span>Покупатель и продавец выбирают доступный способ доставки: в постамат, пункт выдачи или курьером по адресу. Стоимость и необходимые данные для отправки согласуются до оплаты.</span></div></div>' +
     '</div>';
     return '<div class="full-layout auctions-page">' + body + '</div>';
   }
@@ -11630,7 +11640,7 @@
       actionHtml = '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-bid" data-id="' + esc(a.id) + '">' + icon('gavel', 16) + 'Сделать ставку</button>' +
         '<button type="button" class="btn btn-secondary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="buyout">Выкупить за ' + rub(a.buyout) + '</button></div>';
     } else if (isWinner) {
-      actionHtml = '<div class="auction-winner-note">' + icon('crown', 18) + '<div><strong>Вы победили!</strong><span>Оплатите лот в течение 24 часов, чтобы оформить анонимную доставку.</span></div></div>' +
+      actionHtml = '<div class="auction-winner-note">' + icon('crown', 18) + '<div><strong>Вы победили!</strong><span>Оплатите лот в течение 24 часов и согласуйте доставку с продавцом.</span></div></div>' +
         '<div class="auction-actions"><button type="button" class="btn btn-primary btn-lg" data-action="auction-checkout" data-id="' + esc(a.id) + '" data-mode="win">' + icon('creditCard', 16) + 'Оплатить ' + rub(price) + '</button></div>';
     } else if (st === 'paid') {
       actionHtml = '<div class="auction-winner-note paid">' + icon('checkCircle', 18) + '<div><strong>Лот оплачен</strong><span>Заказ создан. Следите за статусом в разделе «Мои заказы».</span></div></div>' + (a.orderId ? '<a class="btn btn-secondary btn-block" href="#/order/' + esc(a.orderId) + '">Открыть заказ #' + esc(a.orderId) + '</a>' : '');
@@ -11657,7 +11667,7 @@
             '</div>' +
             '<div class="direct-pay-warning auction-direct-warning">' + icon('alert', 15) + '<span><b>Важно:</b> оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки и рассматривает возврат по правилам сервиса.</span></div>' +
             actionHtml +
-            '<div class="auction-trust">' + icon('package', 14) + 'Заказ на НОШЕНО · анонимная доставка</div>' +
+            '<div class="auction-trust">' + icon('package', 14) + 'Заказ на НОШЕНО · доставка по договорённости</div>' +
           '</div>' +
           '<div class="auction-side-panel panel">' +
             '<div class="section-title-row"><h2>История ставок</h2><span class="badge badge-muted">' + (a.bids || []).length + '</span></div>' +
@@ -11666,7 +11676,7 @@
         '</div>' +
       '</div>' +
       '<div class="auction-info-grid">' +
-        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Анонимная доставка</span><span>Оплата через НОШЕНО</span></div></div>' +
+        '<div class="panel auction-desc"><div class="section-title-row"><h2>Описание лота</h2></div><p>' + esc(a.description) + '</p><div class="auction-tags"><span>18+</span><span>Доставка по договорённости</span><span>Оплата через НОШЕНО</span></div></div>' +
         '<div class="panel auction-rules-panel"><div class="section-title-row"><h2>Правила аукциона</h2></div>' +
           '<div class="auction-rule">' + icon('gavel', 16) + '<div><strong>Минимальный шаг</strong><span>' + rub(a.minStep) + '. Ставка ниже шага не принимается.</span></div></div>' +
           '<div class="auction-rule">' + icon('clock', 16) + '<div><strong>Время торгов</strong><span>Ставки принимаются до 00:00:00 на таймере. В последнюю минуту таймер не продлевается.</span></div></div>' +
