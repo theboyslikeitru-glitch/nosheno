@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#08060a">
-  <meta name="description" content="НОШЕНО — панель модерации объявлений и доступа аккаунтов.">
+  <meta name="description" content="НОШЕНО — закрытая панель модерации объявлений, жалоб и заявок продавцов.">
   <meta name="robots" content="noindex, nofollow">
   <title>Модерация — НОШЕНО</title>
   <link rel="icon" href="favicon.ico" sizes="any">
@@ -14,99 +14,106 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="moderation.css?v=32">
+  <link rel="stylesheet" href="moderation.css?v=34">
 </head>
 <body>
-  <header class="mod-header">
-    <div class="mod-header-inner">
-      <a class="mod-brand" href="index.html" aria-label="НОШЕНО — на главную">
-        <span class="mod-brand-heart" aria-hidden="true">
+  <div class="mdr-auth-screen" id="mdrAuth" hidden>
+    <div class="mdr-auth-card">
+      <div class="mdr-auth-brand">
+        <span class="mdr-brand-heart" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.5 3.1c0 6.1-8.5 11.2-8.5 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         </span>
-        <span class="mod-brand-word">НОШЕНО</span>
-        <span class="mod-brand-section">Модерация</span>
-      </a>
-      <div class="mod-header-right">
-        <a class="mod-site-link" href="index.html">На сайт <span aria-hidden="true">↗</span></a>
-        <span class="mod-avatar" aria-label="Модератор">М</span>
+        <span class="mdr-brand-word">НОШЕНО</span>
+        <span class="mdr-brand-section">Модерация</span>
+      </div>
+      <div class="mdr-auth-copy">
+        <span class="mdr-kicker">Только для сотрудников</span>
+        <h1 id="mdrAuthTitle">Вход в панель</h1>
+        <p>Личный аккаунт сотрудника. Все решения сохраняются с именем модератора.</p>
+      </div>
+      <div class="mdr-auth-tabs" role="tablist" aria-label="Вход или регистрация">
+        <button type="button" class="mdr-auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true">Вход</button>
+        <button type="button" class="mdr-auth-tab" data-auth-tab="register" role="tab" aria-selected="false">Регистрация</button>
+      </div>
+      <form class="mdr-auth-form" id="mdrAuthForm" autocomplete="on" novalidate>
+        <label class="mdr-auth-field mdr-auth-password-only">
+          <span>Логин</span>
+          <input id="mdrLogin" name="login" type="text" autocomplete="username" placeholder="m_ivanova" spellcheck="false">
+        </label>
+        <label class="mdr-auth-field mdr-auth-password-only">
+          <span>Пароль</span>
+          <input id="mdrPassword" name="password" type="password" autocomplete="current-password" placeholder="Минимум 8 символов">
+        </label>
+        <label class="mdr-auth-field mdr-auth-register-only" hidden>
+          <span>Повторите пароль</span>
+          <input id="mdrPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" placeholder="Ещё раз">
+        </label>
+        <label class="mdr-auth-field mdr-auth-2fa-only" hidden>
+          <span>Код 2FA <small>демо-подтверждение</small></span>
+          <input id="mdr2faCode" name="twoFactorCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 цифр">
+        </label>
+        <div class="mdr-auth-error" id="mdrAuthError" role="alert"></div>
+        <button type="submit" class="mdr-auth-submit" id="mdrAuthSubmit">Войти</button>
+        <p class="mdr-auth-hint" id="mdrAuthHint">Вход по логину и паролю. Сессия хранится до выхода.</p>
+      </form>
+      <p class="mdr-auth-demo">Демо-версия: аккаунты, документы и решения хранятся в локальном браузере. Рабочая версия требует серверной авторизации, 2FA и приватного хранилища документов.</p>
+      <div class="mdr-auth-foot">
+        <a href="index.html">На пользовательский сайт <span aria-hidden="true">↗</span></a>
+        <button type="button" class="mdr-theme-link" id="mdrAuthTheme">Светлая тема</button>
       </div>
     </div>
-  </header>
+  </div>
 
-  <main class="mod-main">
-    <section class="mod-hero">
-      <div class="mod-hero-copy">
-        <span class="mod-kicker">Проверка объявлений</span>
-        <h1>Модерация лотов</h1>
-        <p>Просмотр карточки, проверка медиа и решение по объявлению. Доступы аккаунтов — в отдельном блоке ниже.</p>
-      </div>
-      <div class="mod-stats" aria-label="Сводка очереди">
-        <div class="mod-stat"><b id="statPending">5</b><span>на проверке</span></div>
-        <div class="mod-stat"><b id="statReports">4</b><span>жалобы</span></div>
-        <div class="mod-stat"><b id="statBlocks">0</b><span>блокировки</span></div>
-      </div>
-    </section>
-
-    <section class="mod-access" aria-label="Доступы аккаунтов">
-      <div class="mod-access-copy">
-        <span class="mod-access-kicker">Доступы аккаунтов</span>
-        <h2>Блокировка по user-id</h2>
-        <p>Найдите аккаунт по ID, укажите причину и срок блокировки. Номер блокировки присваивается автоматически и нужен для снятия ограничения.</p>
-      </div>
-      <div class="mod-access-actions">
-        <button type="button" class="mod-access-btn primary" data-block-open>
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.2" y="8.8" width="13.6" height="8.8" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 8.8V6a3.6 3.6 0 0 1 7.2 0v2.8M10 12.2v1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          Заблокировать аккаунт
-        </button>
-        <button type="button" class="mod-access-btn" data-block-find>
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.6"/><path d="m13.4 13.4 3.1 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          Найти блокировку
-        </button>
-      </div>
-    </section>
-
-    <section class="mod-workspace" aria-label="Очередь модерации">
-      <div class="mod-toolbar">
-        <div class="mod-tabs" role="tablist" aria-label="Разделы модерации">
-          <button type="button" class="mod-tab is-active" role="tab" aria-selected="true" data-tab="pending">
-            На проверке <span id="tabPendingCount">5</span>
-          </button>
-          <button type="button" class="mod-tab" role="tab" aria-selected="false" data-tab="reports">
-            Жалобы <span id="tabReportsCount">4</span>
-          </button>
-        </div>
-        <label class="mod-search">
-          <span class="mod-search-icon" aria-hidden="true">
-            <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.6"/><path d="m13.4 13.4 3.1 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  <div class="mdr-app" id="mdrApp" hidden>
+    <header class="mdr-header">
+      <div class="mdr-header-inner">
+        <a class="mdr-brand" href="index.html" aria-label="НОШЕНО — на главную">
+          <span class="mdr-brand-heart" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.5 3.1c0 6.1-8.5 11.2-8.5 11.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
           </span>
-          <input type="search" id="modSearch" placeholder="Название, ID или продавец" aria-label="Поиск по объявлениям">
-        </label>
+          <span class="mdr-brand-word">НОШЕНО</span>
+          <span class="mdr-brand-section">Модерация</span>
+        </a>
+        <div class="mdr-header-right">
+          <span class="mdr-staff" id="mdrStaff"></span>
+          <a class="mdr-site-link" href="index.html">На сайт <span aria-hidden="true">↗</span></a>
+          <button type="button" class="mdr-header-btn" id="mdrThemeToggle" aria-label="Переключить тему">
+            <span class="mdr-theme-icon" data-theme-icon></span>
+          </button>
+          <button type="button" class="mdr-header-btn is-logout" id="mdrLogout">
+            <span class="mdr-logout-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M8 4H4.5A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16H8M13 6.5 16.5 10 13 13.5M7 10h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            Выйти
+          </button>
+        </div>
       </div>
+    </header>
 
-      <div class="mod-list-card">
-        <div class="mod-list-head" id="modListHead">
-          <span>Объявление</span>
-          <span>Категория</span>
-          <span>Продавец</span>
-          <span>Отправлено</span>
-          <span>Медиа</span>
-          <span></span>
-        </div>
-        <div class="mod-list" id="modList"></div>
-        <div class="mod-empty" id="modEmpty" hidden>
-          <div class="mod-empty-orbit" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-11Z" stroke="currentColor" stroke-width="1.6"/><path d="m4.5 8 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          </div>
-          <h2>Здесь пока пусто</h2>
-          <p id="modEmptyText">Все объявления в этой вкладке уже обработаны.</p>
-        </div>
+    <nav class="mdr-nav-wrap" aria-label="Разделы панели модерации">
+      <div class="mdr-nav" id="mdrNav">
+        <button type="button" class="mdr-nav-btn" data-section="home">Главная</button>
+        <button type="button" class="mdr-nav-btn" data-section="lots">Объявления <span data-count="lots"></span></button>
+        <button type="button" class="mdr-nav-btn" data-section="reports">Жалобы <span data-count="reports"></span></button>
+        <button type="button" class="mdr-nav-btn" data-section="applications">Заявки продавцов <span data-count="applications"></span></button>
+        <button type="button" class="mdr-nav-btn" data-section="users">Пользователи и ограничения <span data-count="restrictions"></span></button>
+        <button type="button" class="mdr-nav-btn" data-section="history">История решений</button>
       </div>
-    </section>
-  </main>
+    </nav>
+
+    <div class="mdr-connection" id="mdrConnection" hidden>
+      <span class="mdr-connection-dot"></span>
+      <span>Новые записи проверяются автоматически каждые 30 секунд</span>
+    </div>
+
+    <main class="mdr-main" id="mdrMain">
+      <div id="mdrPage"></div>
+    </main>
+  </div>
 
   <div class="mod-modal-root" id="modModalRoot"></div>
   <div class="mod-toast-root" id="modToastRoot" aria-live="polite"></div>
   <script src="access-blocks.js?v=1"></script>
-  <script src="moderation.js?v=32"></script>
+  <script src="moderation.js?v=34"></script>
 </body>
 </html>
