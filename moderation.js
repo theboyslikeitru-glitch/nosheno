@@ -184,6 +184,7 @@
     if (section === 'reports') return can('reports');
     if (section === 'applications') return can('applications');
     if (section === 'users') return can('restrictions') || can('blocks') || can('lots') || can('admin');
+    if (section === 'journal') return can('journal');
     return false;
   }
 
@@ -662,6 +663,10 @@
         counter.classList.toggle('has-count', value > 0);
       }
     });
+    var active = navEl && navEl.querySelector('.mdr-nav-btn.is-active');
+    if (active && navEl.scrollWidth > navEl.clientWidth && active.scrollIntoView) {
+      active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
   }
 
   function renderPage() {
@@ -672,6 +677,7 @@
     else if (ui.section === 'reports') pageEl.innerHTML = renderReports();
     else if (ui.section === 'applications') pageEl.innerHTML = renderApplications();
     else if (ui.section === 'users') pageEl.innerHTML = renderUsers();
+    else if (ui.section === 'journal') pageEl.innerHTML = renderJournal();
     else pageEl.innerHTML = renderHome();
     pageEl.classList.remove('mdr-page-enter');
     void pageEl.offsetWidth;
@@ -898,6 +904,69 @@
 
   function userRestrictions(userId) {
     return store.restrictions.filter(function (item) { return String(item.userId) === String(userId); }).sort(function (a, b) { return Number(b.createdAt) - Number(a.createdAt); });
+  }
+
+  /* ============================================================
+     Journal issue controls
+     ============================================================ */
+
+  var JOURNAL_SETTINGS_KEY = 'nosheno_journal_settings_v1';
+  var JOURNAL_DEFAULT_SETTINGS = { featuredSlug: 'personal-preferences', issueLabel: 'Декабрь 2026 · Выпуск 01' };
+  /* Short labels keep the native select readable; slugs match app.js exactly. */
+  var JOURNAL_ARTICLES = [
+    ['personal-preferences', 'Личные предпочтения: это нормально'],
+    ['how-price-works', 'Из чего складывается цена'],
+    ['delivery-without-surprises', 'Доставка без сюрпризов'],
+    ['care-lace-silk', 'Уход за кружевом и шёлком'],
+    ['texture-and-story', 'Фактура и личная история'],
+    ['consent-and-boundaries', 'Согласие начинается с разговора'],
+    ['culture-honest-frame', 'Культура честного кадра'],
+    ['privacy-as-respect', 'Приватность — часть уважения'],
+    ['community-anonymity-not-loneliness', 'Анонимность — не одиночество']
+  ];
+
+  function journalSettings() {
+    var data = readJSON(JOURNAL_SETTINGS_KEY, null);
+    return data && typeof data === 'object' ? data : {};
+  }
+
+  function renderJournal() {
+    var settings = journalSettings();
+    var featured = settings.featuredSlug || JOURNAL_DEFAULT_SETTINGS.featuredSlug;
+    var issue = settings.issueLabel || JOURNAL_DEFAULT_SETTINGS.issueLabel;
+    if (!JOURNAL_ARTICLES.some(function (item) { return item[0] === featured; })) featured = JOURNAL_DEFAULT_SETTINGS.featuredSlug;
+    var options = JOURNAL_ARTICLES.map(function (item) {
+      return '<option value="' + esc(item[0]) + '"' + (item[0] === featured ? ' selected' : '') + '>' + esc(item[1]) + '</option>';
+    }).join('');
+    return sectionHead('Журнал', 'Обложка выпуска и подпись на странице «Журнал НОШЕНО». Изменения появятся на витрине после обновления страницы.', can('journal') ? '<button type="button" class="mdr-btn mdr-btn-ghost" data-journal-reset>' + ico('refresh', 15) + 'Сбросить' : '') +
+      '<section class="mdr-card mdr-journal-card">' +
+        '<div class="mdr-card-head"><h2>Главный материал выпуска</h2><span class="mdr-card-counter">' + JOURNAL_ARTICLES.length + '</span></div>' +
+        '<p class="mdr-desc">Выбранная статья становится обложкой: она показывается первой и не дублируется в ленте «Последние публикации» и в блоке похожих материалов.</p>' +
+        '<div class="mdr-journal-form">' +
+          '<label class="mdr-field"><span>Статья на обложке</span><select data-journal-featured>' + options + '</select><small>В ленте останутся остальные материалы выпуска.</small></label>' +
+          '<label class="mdr-field"><span>Подпись выпуска</span><input type="text" data-journal-issue value="' + esc(issue) + '" maxlength="64" placeholder="Декабрь 2026 · Выпуск 01"><small>Показывается в правом верхнем углу обложки журнала.</small></label>' +
+        '</div>' +
+        '<div class="mdr-journal-note">' + ico('info', 15) + '<span>Редакционные тексты остаются в приложении и не редактируются из панели. Здесь меняется только обложка выпуска.</span></div>' +
+        '<div class="mdr-form-actions"><button type="button" class="mdr-btn mdr-btn-primary" data-journal-save>' + ico('check', 15) + 'Сохранить обложку</button></div>' +
+      '</section>';
+  }
+
+  function saveJournalSettings() {
+    var select = document.querySelector('[data-journal-featured]');
+    var issue = document.querySelector('[data-journal-issue]');
+    if (!select) return;
+    var slug = select.value;
+    if (!JOURNAL_ARTICLES.some(function (item) { return item[0] === slug; })) return;
+    var label = issue ? String(issue.value || '').trim() : '';
+    writeJSON(JOURNAL_SETTINGS_KEY, { featuredSlug: slug, issueLabel: label || JOURNAL_DEFAULT_SETTINGS.issueLabel });
+    renderPage();
+    toast('Обложка журнала обновлена', 'success');
+  }
+
+  function resetJournalSettings() {
+    try { localStorage.removeItem(JOURNAL_SETTINGS_KEY); } catch (e) {}
+    renderPage();
+    toast('Настройки журнала возвращены к выпуску по умолчанию', 'info');
   }
 
   function renderUsers() {
@@ -1691,6 +1760,9 @@
     if (node.id === 'mdrThemeToggle' || node.id === 'mdrAuthTheme') { toggleTheme(); return; }
     if (node.id === 'mdrLogout') { logout(); return; }
     if (node.hasAttribute('data-auth-tab')) { setAuthMode(node.getAttribute('data-auth-tab')); return; }
+
+    if (node.hasAttribute('data-journal-save')) { saveJournalSettings(); return; }
+    if (node.hasAttribute('data-journal-reset')) { resetJournalSettings(); return; }
 
     var section = node.getAttribute('data-section') || node.getAttribute('data-section-link');
     if (section) {

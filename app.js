@@ -4666,6 +4666,7 @@
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
     document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'НОШЕНО — бельё 18+';
+    updateRouteMeta(route);
 
     var routeKey = route.name + '/' + (route.id || '');
     var routeChanged = routeKey !== lastRouteKey;
@@ -4740,7 +4741,13 @@
       updateProductTotals(false);
     }
 
-    if (route.name === 'journal') bindJournalCoverFallback();
+    if (route.name === 'journal') {
+      bindJournalCoverFallback();
+      if (route.id) bindJournalArticleUi();
+      else { unbindJournalArticleUi(); syncJournalActiveCategory(); }
+    } else {
+      unbindJournalArticleUi();
+    }
 
     if (route.name === 'messages') {
       if (chatReplyTo && (!route.id || chatReplyTo.chatId !== route.id)) chatReplyTo = null;
@@ -5448,18 +5455,47 @@
      ============================================================ */
 
   var JOURNAL_THEMES = [
-    { id: 'preferences', title: 'Личные предпочтения', lead: 'Почему разные взрослые люди выбирают разное — и почему это не требует оправданий.' },
-    { id: 'boundaries', title: 'Личные границы и приватность', lead: 'Как говорить о желаниях, уважать «нет» и не превращать личное в публичное.' },
-    { id: 'delivery', title: 'Покупка и доставка', lead: 'Из чего складывается цена, как проходит заказ и что действительно доступно.' }
+    { id: 'preferences', title: 'Личные предпочтения', short: 'Предпочтения', lead: 'Почему разные взрослые люди выбирают разное — и почему это не требует оправданий.' },
+    { id: 'privacy', title: 'Приватность и безопасность', short: 'Приватность', lead: 'Как говорить о желаниях, уважать «нет» и не превращать личное в публичное.' },
+    { id: 'materials', title: 'Материалы и фактуры', short: 'Материалы', lead: 'Кружево, шёлк и хлопок: как читать состав, свет и характер ткани.' },
+    { id: 'care', title: 'Уход и хранение', short: 'Уход', lead: 'Спокойные правила, которые сохраняют форму, цвет и мягкость любимых вещей.' },
+    { id: 'community', title: 'Истории сообщества', short: 'Сообщество', lead: 'О людях, границах и внимании друг к другу — без лиц, имён и лишних подробностей.' },
+    { id: 'culture', title: 'Культура и эстетика', short: 'Культура', lead: 'О красоте вещей, честном кадре и вкусе, который не зависит от глянца.' },
+    { id: 'delivery', title: 'Покупка и доставка', short: 'Доставка', lead: 'Из чего складывается цена, как проходит заказ и что действительно доступно.' }
   ];
+
+  var JOURNAL_SETTINGS_KEY = 'nosheno_journal_settings_v1';
+  var JOURNAL_FEATURED_SLUG = 'personal-preferences';
+  var JOURNAL_EDITOR_PICKS = ['care-lace-silk', 'community-anonymity-not-loneliness'];
+  var JOURNAL_ISSUE_LABEL = 'Декабрь 2026 · Выпуск 01';
+
+  function journalReadSettings() {
+    try {
+      var data = JSON.parse(localStorage.getItem(JOURNAL_SETTINGS_KEY) || 'null');
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  function journalFeaturedSlug() {
+    var slug = journalReadSettings().featuredSlug;
+    return typeof slug === 'string' && journalArticleBySlug(slug) ? slug : JOURNAL_FEATURED_SLUG;
+  }
+
+  function journalIssueLabel() {
+    var label = journalReadSettings().issueLabel;
+    return typeof label === 'string' && label.trim() ? label.trim() : JOURNAL_ISSUE_LABEL;
+  }
 
   var JOURNAL_ARTICLES = [
     {
       slug: 'personal-preferences', theme: 'preferences', title: 'Это нормально — интересоваться ношеными вещами?',
       excerpt: 'Короткий ответ: да, если это остаётся личным выбором взрослых людей и не нарушает чужих границ.',
-      read: '4 мин', image: 'assets/Ношено.jpg', imageFallbacks: ['assets/Ношено.png', 'assets/Ношено.webp', 'assets/Ношено.jpeg'],
+      read: '4 мин', publishedAt: '2026-12-18', author: 'Редакция НОШЕНО',
+      image: 'assets/Ношено.jpg', imageFallbacks: ['assets/Ношено.png', 'assets/Ношено.webp', 'assets/Ношено.jpeg'],
+      imageAlt: 'Кружевная вещь в мягком вечернем свете', caption: 'Съёмка для редакции НОШЕНО. Фактура и свет важнее глянца.',
       body: [
         { type: 'p', text: 'Если вам интересны ношеные вещи, это не делает вас странным, больным или «неправильным». Взрослые люди устроены по-разному: одним важен вид ткани, другим — запах, третьим — ощущение близости или приватности. У каждого может быть своя причина, и она не обязана совпадать с чужой.' },
+        { type: 'figure', src: 'assets/journal/fabric-hero.jpg', webp: 'assets/journal/webp/culture-honest-frame.webp', alt: 'Крупный план ткани с мягкими складками', caption: 'Ткань, свет и тень — детали, из которых складывается личное впечатление.' },
         { type: 'h', text: 'Возможные причины — не универсальный список' },
         { type: 'list', items: ['Эстетика: фактура кружева, шёлка или хлопка, следы времени, цвет и посадка.', 'Телесность: естественный запах и ощущение, что вещь уже была в контакте с человеком.', 'Приватность: личная история, которую не нужно показывать всем.', 'Фантазия: игра воображения, в которой важны детали, а не публичность.', 'Выбор: желание получить именно эту вещь, а не «как у всех».'] },
         { type: 'p', text: 'Это возможные объяснения, а не доказанные причины для всех. Ни один список не описывает человека целиком. Если вам комфортно и вы не причиняете вреда другим, вам не нужно подбирать себе оправдание.' },
@@ -5470,11 +5506,13 @@
       ]
     },
     {
-      slug: 'texture-and-story', theme: 'preferences', title: 'Фактура, запах и личная история',
+      slug: 'texture-and-story', theme: 'materials', title: 'Фактура, запах и личная история',
       excerpt: 'Вещь может быть интересна не только внешне. Иногда важны материал, следы носки и ощущение личной истории.',
-      read: '3 мин', image: 'assets/Фактура.jpg',
+      read: '3 мин', publishedAt: '2026-12-16', author: 'Редакция НОШЕНО',
+      image: 'assets/Фактура.jpg', imageAlt: 'Кружево и мягкая ткань крупным планом', caption: 'Фактура читается вблизи: важны плотность, рельеф и способ плетения.',
       body: [
         { type: 'p', text: 'В разговорах о ношеных вещах часто остаётся только одна тема — запах. Но впечатление складывается из многого: как ткань лежит на теле, насколько она мягкая, что осталось от прежней носки, как вещь упакована и что о ней честно рассказал продавец.' },
+        { type: 'figure', src: 'assets/journal/fabric-blush.jpg', webp: 'assets/journal/webp/care-lace-silk.webp', alt: 'Нежная ткань с мягкими складками', caption: 'Мягкий свет показывает рельеф ткани без лишней декоративности.' },
         { type: 'p', text: 'Кому-то важен именно натуральный аромат. Кому-то — нейтральный, без парфюма. Кому-то — только фактура и посадка. Это разные предпочтения, и ни одно из них не делает человека лучше или хуже.' },
         { type: 'h', text: 'Честность важнее эффекта' },
         { type: 'p', text: 'Хорошее описание не пытается удивить. В нём есть срок носки, аромат, состояние, размер и понятные детали. Если продавец пишет «идеально», но не уточняет, что именно проверял, это повод задать вопрос. Спокойная конкретика обычно убедительнее громких обещаний.' },
@@ -5482,9 +5520,30 @@
       ]
     },
     {
-      slug: 'consent-and-boundaries', theme: 'boundaries', title: 'Согласие начинается с разговора',
+      slug: 'care-lace-silk', theme: 'care', title: 'Как ухаживать за кружевом, шёлком и хлопком',
+      excerpt: 'Кружево не любит спешки: несколько спокойных правил сохраняют форму, цвет и мягкость намного дольше.',
+      read: '5 мин', publishedAt: '2026-12-15', author: 'Редакция НОШЕНО',
+      image: 'assets/journal/fabric-blush.jpg', imageAlt: 'Кружево и тонкая ткань в мягком свете', caption: 'Деликатная ткань требует не силы, а внимания к деталям.',
+      body: [
+        { type: 'p', text: 'Кружево, шёлк и тонкий хлопок выглядят хрупкими, но всё решает не сила, а аккуратность. Горячая вода, агрессивный порошок и сушилка разрушают волокна быстрее, чем обычная носка.' },
+        { type: 'h', text: 'Начните с ярлыка' },
+        { type: 'p', text: 'Состав и рекомендации производителя важнее универсальных советов. Если на ярлыке указана только ручная стирка, не стоит проверять машину «на деликатном режиме». У разных тканей разная терпимость к воде, трению и температуре.' },
+        { type: 'list', items: ['Кружево и шёлк — ручная стирка в прохладной воде.', 'Хлопок выдерживает более активный режим, но теряет форму в горячей воде.', 'Кружево с жёсткой фурнитурой стирайте отдельно или в мешке.', 'Не замачивайте надолго: краситель и эластан не любят долгого контакта с водой.'] },
+        { type: 'h', text: 'Стирка без агрессии' },
+        { type: 'p', text: 'Используйте жидкое средство для деликатных тканей и не лейте его прямо на кружево. Растворите средство в воде, аккуратно погрузите вещь и оставьте на несколько минут. Трите только самые загрязнённые места — мягко, подушечками пальцев, без щётки.' },
+        { type: 'p', text: 'Полощите в воде той же температуры: резкий перепад может деформировать волокна. Не выкручивайте вещь. Лучше завернуть её в махровое полотенце и аккуратно прижать, чтобы ткань отдала лишнюю воду.' },
+        { type: 'quote', text: 'Уход — это не про идеальную вещь. Это про уважение к тому, что уже живёт в вашем шкафу.' },
+        { type: 'h', text: 'Сушка и хранение' },
+        { type: 'list', items: ['Сушите вдали от радиатора, батареи и прямого солнца.', 'Придайте вещи форму руками и оставьте на горизонтальной сушилке.', 'Храните кружево в дышащем мешке, отдельно от вещей с крючками и молниями.', 'Чашки бюстгальтера складывайте одна в другую, не перегибая косточки.'] },
+        { type: 'p', text: 'Деликатность не требует отдельной полки и специальной лаборатории. Достаточно прохладной воды, свободного места и привычки не торопиться. Вещь отвечает тем же: дольше сохраняет форму и тот самый вид, за который её выбрали.' },
+        { type: 'figure', src: 'assets/journal/fabric-plum.jpg', webp: 'assets/journal/webp/community-anonymity-not-loneliness.webp', alt: 'Тёмная ткань с мягкими складками', caption: 'Свободное место и спокойный свет — лучшая среда для хранения.' }
+      ]
+    },
+    {
+      slug: 'consent-and-boundaries', theme: 'privacy', coverStyle: 'icon', title: 'Согласие начинается с разговора',
       excerpt: 'Как обсуждать желания, задавать вопросы и слышать «нет» — без давления и лишних подробностей.',
-      read: '4 мин', image: 'assets/Чат.png',
+      read: '4 мин', publishedAt: '2026-12-14', author: 'Редакция НОШЕНО',
+      image: 'assets/Чат.png', imageAlt: 'Интерфейс приватного чата НОШЕНО', caption: 'Разговор в чате площадки остаётся в границах сделки.',
       body: [
         { type: 'p', text: 'Согласие — это не один формальный вопрос в начале. Это возможность каждого взрослого участника понимать, что происходит, и в любой момент изменить решение. В покупке вещи тоже есть границы: что человек готов рассказать, что готов отправить и на что не согласен.' },
         { type: 'h', text: 'Что помогает разговору' },
@@ -5494,9 +5553,10 @@
       ]
     },
     {
-      slug: 'privacy-as-respect', theme: 'boundaries', title: 'Приватность — часть уважения',
+      slug: 'privacy-as-respect', theme: 'privacy', coverStyle: 'icon', title: 'Приватность — часть уважения',
       excerpt: 'Почему на площадке нет телефонов и точных адресов — и как это защищает обе стороны.',
-      read: '3 мин', image: 'assets/Приватность.png',
+      read: '3 мин', publishedAt: '2026-12-12', author: 'Редакция НОШЕНО',
+      image: 'assets/Приватность.png', imageAlt: 'Спокойная композиция о приватности', caption: 'Приватность — это возможность выбирать, что о вас знают другие.',
       body: [
         { type: 'p', text: 'Приватность нужна не для того, чтобы что-то скрыть. Она даёт человеку возможность выбирать, что о нём знают другие. На НОШЕНО покупатель показывает продавцу город и параметры запроса, но не домашний адрес, телефон или почту.' },
         { type: 'p', text: 'Это защищает обе стороны. Покупатель не рискует получить нежелательные сообщения за пределами площадки. Продавец не берёт на себя лишнюю ответственность за чужие контакты. Общение остаётся в одном месте, где видны условия и история.' },
@@ -5506,9 +5566,28 @@
       ]
     },
     {
-      slug: 'how-price-works', theme: 'delivery', title: 'Из чего складывается цена',
+      slug: 'culture-honest-frame', theme: 'culture', title: 'Фактура, свет и честный кадр',
+      excerpt: 'Почему хорошая фотография вещи начинается не с фильтра, а с уважения к материалу и реальности.',
+      read: '4 мин', publishedAt: '2026-12-11', author: 'Редакция НОШЕНО',
+      image: 'assets/journal/fabric-hero.jpg', imageAlt: 'Складки ткани в мягком рассеянном свете', caption: 'Рассеянный свет показывает рельеф, не превращая вещь в глянцевую картинку.',
+      body: [
+        { type: 'p', text: 'Фотография вещи — это не украшение объявления, а способ показать материал. Кружево, шёлк и хлопок выглядят по-разному в зависимости от света, фона и угла. Хороший кадр не приукрашивает, а объясняет.' },
+        { type: 'h', text: 'Свет важнее эффекта' },
+        { type: 'p', text: 'Мягкий свет из окна обычно работает лучше вспышки: он показывает рельеф ткани и не съедает оттенки. Прямой солнечный луч может сделать белое кружево плоским, а чёрное — провалиться в тень. Если света мало, лучше подождать или использовать рассеиватель, чем усиливать контраст фильтром.' },
+        { type: 'figure', src: 'assets/journal/fabric-plum.jpg', webp: 'assets/journal/webp/community-anonymity-not-loneliness.webp', alt: 'Ткань в приглушённом свете', caption: 'Приглушённый свет оставляет видимыми и цвет, и фактуру.' },
+        { type: 'h', text: 'Кадр, которому можно доверять' },
+        { type: 'list', items: ['Покажите вещь целиком и крупно — общий план и деталь.', 'Снимите швы, резинку и фурнитуру: именно там видно состояние.', 'Оставьте в кадре ориентир масштаба, но без лишних предметов.', 'Не прячьте заметные следы носки: честность снижает риск спора.', 'Проверьте цвет на экране при обычной яркости — не только в редакторе.'] },
+        { type: 'h', text: 'Красота без глянца' },
+        { type: 'p', text: 'Глянцевая обработка делает все вещи похожими. Живая фотография оставляет место характеру: небольшой неровности, мягкой тени, следу времени. Это не недостаток, а информация, по которой покупатель принимает решение.' },
+        { type: 'quote', text: 'Честный кадр не делает вещь менее красивой. Он делает её понятной.' },
+        { type: 'p', text: 'Именно поэтому редакция выбирает спокойный свет и простой фон. Они не соревнуются с вещью за внимание — они дают ей быть собой.' }
+      ]
+    },
+    {
+      slug: 'how-price-works', theme: 'delivery', coverStyle: 'icon', title: 'Из чего складывается цена',
       excerpt: 'Товар, доставка и итог — три разные строки. Их полезно видеть до принятия предложения.',
-      read: '3 мин', image: 'assets/Рубль.png',
+      read: '3 мин', publishedAt: '2026-12-09', author: 'Редакция НОШЕНО',
+      image: 'assets/Рубль.png', imageAlt: 'Редакционная иллюстрация о стоимости и расчётах', caption: 'Цена товара и доставка — разные строки, которые складываются в итог.',
       body: [
         { type: 'p', text: 'В предложении продавца есть три понятные суммы: цена товара, стоимость доставки и итог. Цена товара берётся из опубликованного лота и не меняется в момент предложения. Стоимость доставки продавец рассчитывает по службе и пункту выдачи. Итог — это сумма двух строк.' },
         { type: 'p', text: 'Пока покупатель не принял предложение, ничего не закреплено. После принятия цена товара и доставки фиксируется, другие предложения по запросу закрываются, а лот резервируется. Так покупатель видит, за что платит, а продавец — что именно откладывает.' },
@@ -5518,9 +5597,28 @@
       ]
     },
     {
-      slug: 'delivery-without-surprises', theme: 'delivery', title: 'Доставка без сюрпризов',
+      slug: 'community-anonymity-not-loneliness', theme: 'community', title: 'Анонимность — это не одиночество',
+      excerpt: 'Почему сообщество, где не показывают лиц, может быть внимательным и поддерживающим.',
+      read: '4 мин', publishedAt: '2026-12-08', author: 'Редакция НОШЕНО',
+      image: 'assets/journal/fabric-plum.jpg', imageAlt: 'Тёмная ткань с мягкими складками', caption: 'Тишина и границы не мешают вниманию друг к другу.',
+      body: [
+        { type: 'p', text: 'Анонимность часто представляют как стену между людьми. Но у неё другая задача: убрать лишнее и оставить главное. На площадке не нужно показывать лицо, чтобы договориться о вещи, задать вопрос или получить поддержку.' },
+        { type: 'h', text: 'Уважение без личных данных' },
+        { type: 'p', text: 'Когда никто не знает настоящего имени и адреса, разговор строится вокруг сделки, а не вокруг статуса или внешности. Это не отменяет эмпатию. Наоборот, требует её: за ником тоже стоит человек, у которого есть границы, сомнения и право передумать.' },
+        { type: 'h', text: 'Что объединяет сообщество' },
+        { type: 'list', items: ['Общие правила: не публиковать чужие данные и не выводить сделку за пределы площадки.', 'Возможность говорить о желаниях без страха, что это станет известно вне разговора.', 'Право передумать в любой момент — без объяснений и уговоров.', 'Поддержка, когда что-то пошло не так: не поиск виноватого, а решение вопроса.'] },
+        { type: 'p', text: 'У сообщества нет общего портрета, потому что оно состоит из разных взрослых людей. Их объединяет не одинаковость, а согласие соблюдать границы друг друга.' },
+        { type: 'quote', text: 'Анонимность убирает лишнее, но не отменяет внимание. Она оставляет место уважению.' },
+        { type: 'h', text: 'Границы начинаются с языка' },
+        { type: 'p', text: 'Спокойный тон, конкретный вопрос и умение остановиться — уже часть культуры. Не нужно знать имя собеседника, чтобы относиться к нему бережно. Достаточно помнить, что за экраном находится взрослый человек, который выбрал остаться без лица.' },
+        { type: 'p', text: 'Поэтому редакция пишет о сообществе без пересказа чужих личных историй. Мы говорим о принципах, которые делают пространство безопасным, и оставляем людям право на тишину.' }
+      ]
+    },
+    {
+      slug: 'delivery-without-surprises', theme: 'delivery', coverStyle: 'icon', title: 'Доставка без сюрпризов',
       excerpt: 'Как выбрать службу, что уточнить у продавца и почему анонимная упаковка — нормальная часть сервиса.',
-      read: '3 мин', image: 'assets/Доставка.png',
+      read: '3 мин', publishedAt: '2026-12-06', author: 'Редакция НОШЕНО',
+      image: 'assets/Доставка.png', imageAlt: 'Редакционная иллюстрация о доставке', caption: 'Спокойная доставка начинается с понятного способа и согласованной стоимости.',
       body: [
         { type: 'p', text: 'Доставка начинается не с трек-номера, а с вопроса: какой способ действительно доступен. У продавца могут быть подключены СДЭК, Ozon, 5Post, Яндекс Доставка или Почта России. Если служба не указана, лучше уточнить её до принятия предложения.' },
         { type: 'p', text: 'Пункт выдачи удобнее выбирать рядом с работой или домом, но не указывать домашний адрес в публичном запросе. Для получения обычно достаточно города и выбранного пункта. Анонимная упаковка без описания содержимого — обычная практика, а не признак чего-то подозрительного.' },
@@ -5531,12 +5629,74 @@
     }
   ];
 
+  var journalState = { category: 'all', limit: 3 };
+
   function journalArticleBySlug(slug) {
     return JOURNAL_ARTICLES.filter(function (a) { return a.slug === slug; })[0] || null;
   }
 
   function journalThemeById(id) {
     return JOURNAL_THEMES.filter(function (t) { return t.id === id; })[0] || JOURNAL_THEMES[0];
+  }
+
+  function journalDateLabel(iso) {
+    if (!iso) return '';
+    var parts = String(iso).split('-');
+    var months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    var month = months[Number(parts[1]) - 1] || '';
+    return Number(parts[2]) + ' ' + month + ' ' + parts[0];
+  }
+
+  function journalArticlesSorted() {
+    return JOURNAL_ARTICLES.slice().sort(function (a, b) {
+      return String(b.publishedAt || '').localeCompare(String(a.publishedAt || ''));
+    });
+  }
+
+  function journalFeaturedArticle() {
+    return journalArticleBySlug(journalFeaturedSlug()) || journalArticlesSorted()[0] || null;
+  }
+
+  function journalEditorPicks() {
+    var activeFeatured = journalFeaturedSlug();
+    var picks = JOURNAL_EDITOR_PICKS.filter(function (slug) { return slug !== activeFeatured; }).map(journalArticleBySlug).filter(Boolean);
+    if (picks.length < 2) {
+      journalArticlesSorted().forEach(function (a) {
+        if (picks.length < 2 && picks.indexOf(a) === -1 && (!journalFeaturedArticle() || a.slug !== journalFeaturedArticle().slug)) picks.push(a);
+      });
+    }
+    return picks.slice(0, 2);
+  }
+
+  function journalCategoryCount(id) {
+    if (id === 'all') return JOURNAL_ARTICLES.length;
+    return JOURNAL_ARTICLES.filter(function (a) { return a.theme === id; }).length;
+  }
+
+  function journalFilteredPool() {
+    var featured = journalFeaturedArticle();
+    var pickSlugs = journalEditorPicks().map(function (a) { return a.slug; });
+    return journalArticlesSorted().filter(function (a) {
+      if (journalState.category === 'all') {
+        if (featured && a.slug === featured.slug) return false;
+        return pickSlugs.indexOf(a.slug) === -1;
+      }
+      return a.theme === journalState.category;
+    });
+  }
+
+  function journalRelatedArticles(article, count) {
+    var featured = journalFeaturedArticle();
+    var list = journalArticlesSorted().filter(function (a) {
+      if (a.slug === article.slug) return false;
+      return !featured || a.slug !== featured.slug;
+    });
+    list.sort(function (a, b) {
+      var aSame = a.theme === article.theme ? 1 : 0;
+      var bSame = b.theme === article.theme ? 1 : 0;
+      return bSame - aSame;
+    });
+    return list.slice(0, count || 3);
   }
 
   var JOURNAL_COVER_FALLBACK = 'assets/journal/fabric-blush.jpg';
@@ -5550,6 +5710,16 @@
 
   function journalCoverImgHtml(article, attrs) {
     return '<img src="' + esc(journalCoverSources(article)[0]) + '" data-journal-cover="' + esc(article.slug) + '"' + (attrs ? ' ' + attrs : '') + '>';
+  }
+
+  function journalCoverPictureHtml(article, eager) {
+    if (!article) return '';
+    var webp = 'assets/journal/webp/' + article.slug + '.webp';
+    var cls = 'journal-picture' + (article.coverStyle === 'icon' ? ' is-illustration' : '');
+    return '<picture class="' + cls + '">' +
+      '<source type="image/webp" srcset="' + esc(webp) + '">' +
+      journalCoverImgHtml(article, 'alt="' + esc(article.imageAlt || article.title) + '" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async"' + (eager ? ' fetchpriority="high"' : '')) +
+    '</picture>';
   }
 
   function bindJournalCoverFallback() {
@@ -5566,38 +5736,179 @@
     });
   }
 
-  function journalArticleCardHtml(article, featured) {
+  function journalArticleCardHtml(article) {
     if (!article) return '';
-    return '<a class="journal-card' + (featured ? ' is-featured' : '') + '" href="#/journal/' + encodeURIComponent(article.slug) + '">' +
-      '<span class="journal-card-media">' + journalCoverImgHtml(article, 'alt="" loading="lazy"') + '</span>' +
-      '<span class="journal-card-body"><span class="journal-card-meta">' + icon('clock', 11) + esc(article.read) + '</span><strong>' + esc(article.title) + '</strong><span class="journal-card-excerpt">' + esc(article.excerpt) + '</span><span class="journal-card-more">Читать ' + icon('arrowRight', 12) + '</span></span>' +
+    var theme = journalThemeById(article.theme);
+    return '<a class="journal-card" href="#/journal/' + encodeURIComponent(article.slug) + '" aria-label="Читать статью: ' + esc(article.title) + '">' +
+      '<span class="journal-card-media">' + journalCoverPictureHtml(article, false) +
+        '<span class="journal-card-flag">' + esc(theme.short) + '</span>' +
+      '</span>' +
+      '<span class="journal-card-body">' +
+        '<span class="journal-card-meta"><span>' + icon('clock', 11) + esc(article.read) + '</span><span class="journal-dot"></span><time datetime="' + esc(article.publishedAt) + '">' + esc(journalDateLabel(article.publishedAt)) + '</time></span>' +
+        '<strong class="journal-card-title">' + esc(article.title) + '</strong>' +
+        '<span class="journal-card-excerpt">' + esc(article.excerpt) + '</span>' +
+        '<span class="journal-card-foot"><span>Читать материал</span><span class="journal-card-more">' + icon('arrowRight', 14) + '</span></span>' +
+      '</span>' +
     '</a>';
   }
 
+  function journalFeatureHtml(article) {
+    if (!article) return '';
+    var theme = journalThemeById(article.theme);
+    return '<article class="journal-feature-card">' +
+      '<a href="#/journal/' + encodeURIComponent(article.slug) + '" aria-label="Главный материал: ' + esc(article.title) + '">' +
+        '<span class="journal-feature-media">' + journalCoverPictureHtml(article, true) +
+          '<span class="journal-feature-label">' + icon('sparkles', 12) + 'Главный материал</span>' +
+        '</span>' +
+        '<span class="journal-feature-copy">' +
+          '<span class="journal-feature-kicker"><span>' + esc(theme.title) + '</span><span class="journal-dot"></span><time datetime="' + esc(article.publishedAt) + '">' + esc(journalDateLabel(article.publishedAt)) + '</time></span>' +
+          '<h2>' + esc(article.title) + '</h2>' +
+          '<p>' + esc(article.excerpt) + '</p>' +
+          '<span class="journal-feature-meta"><span>' + icon('clock', 12) + esc(article.read) + '</span><span>' + esc(article.author || 'Редакция НОШЕНО') + '</span></span>' +
+          '<span class="journal-feature-cta">Читать статью' + icon('arrowRight', 16) + '</span>' +
+        '</span>' +
+      '</a>' +
+    '</article>';
+  }
+
+  function journalPickHtml(article, index) {
+    if (!article) return '';
+    var theme = journalThemeById(article.theme);
+    return '<a class="journal-pick" href="#/journal/' + encodeURIComponent(article.slug) + '" aria-label="Редакционный выбор: ' + esc(article.title) + '">' +
+      '<span class="journal-pick-index">0' + (index + 1) + '</span>' +
+      '<span class="journal-pick-media">' + journalCoverPictureHtml(article, false) + '</span>' +
+      '<span class="journal-pick-copy"><span class="journal-pick-theme">' + esc(theme.short) + '</span><strong>' + esc(article.title) + '</strong><span class="journal-pick-date">' + esc(journalDateLabel(article.publishedAt)) + ' · ' + esc(article.read) + '</span></span>' +
+      '<span class="journal-pick-arrow">' + icon('arrowRight', 16) + '</span>' +
+    '</a>';
+  }
+
+  function journalCategoryButtonsHtml() {
+    var all = '<button type="button" class="journal-category' + (journalState.category === 'all' ? ' is-active' : '') + '" data-action="journal-category" data-category="all" aria-pressed="' + (journalState.category === 'all' ? 'true' : 'false') + '">Все статьи<span class="journal-category-count">' + journalCategoryCount('all') + '</span></button>';
+    return all + JOURNAL_THEMES.map(function (theme) {
+      var active = journalState.category === theme.id;
+      return '<button type="button" class="journal-category' + (active ? ' is-active' : '') + '" data-action="journal-category" data-category="' + esc(theme.id) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + esc(theme.title) + '<span class="journal-category-count">' + journalCategoryCount(theme.id) + '</span></button>';
+    }).join('');
+  }
+
+  function journalEmptyHtml() {
+    return '<div class="journal-empty"><span class="journal-empty-icon">' + icon('search', 24) + '</span><h3>В этом разделе пока нет публикаций</h3><p>Мы готовим новые материалы. Вернитесь к другим разделам журнала — там уже есть что почитать.</p><button type="button" class="journal-empty-reset" data-action="journal-category" data-category="all">Показать все статьи' + icon('arrowRight', 14) + '</button></div>';
+  }
+
+  function journalFeedBodyHtml() {
+    var pool = journalFilteredPool();
+    var visible = pool.slice(0, Math.max(3, journalState.limit || 3));
+    if (!visible.length) return journalEmptyHtml();
+    var more = pool.length > visible.length
+      ? '<div class="journal-load-wrap"><button type="button" class="journal-load-more" data-action="journal-load-more"><span class="journal-load-label">Показать ещё</span><span class="journal-load-count">' + (pool.length - visible.length) + '</span>' + icon('plus', 14) + '</button></div>'
+      : '';
+    var density = visible.length <= 2 ? ' is-' + visible.length : '';
+    return '<div class="journal-feed-grid' + density + '">' + visible.map(journalArticleCardHtml).join('') + '</div>' + more;
+  }
+
+  function journalLatestHeading() {
+    var theme = journalState.category !== 'all' ? journalThemeById(journalState.category) : null;
+    return theme ? theme.title : 'Последние публикации';
+  }
+
+  function journalResultLabel() {
+    var pool = journalFilteredPool();
+    var visible = Math.min(pool.length, Math.max(3, journalState.limit || 3));
+    var noun = pool.length % 10 === 1 && pool.length % 100 !== 11 ? 'материала' : 'материалов';
+    return visible + ' из ' + pool.length + ' ' + noun;
+  }
+
+  function syncJournalActiveCategory() {
+    var list = document.querySelector('.journal-category-list');
+    if (!list) return;
+    var active = list.querySelector('.journal-category.is-active');
+    if (!active || list.scrollWidth <= list.clientWidth) return;
+    var listBox = list.getBoundingClientRect();
+    var activeBox = active.getBoundingClientRect();
+    var next = list.scrollLeft + activeBox.left - listBox.left - (list.clientWidth - activeBox.width) / 2;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ left: Math.max(0, next), behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  function journalRefreshFeed(animate) {
+    var body = $('#journalFeedBody');
+    if (body) {
+      body.innerHTML = journalFeedBodyHtml();
+      if (animate !== false) {
+        body.classList.remove('is-refreshing');
+        void body.offsetWidth;
+        body.classList.add('is-refreshing');
+      }
+    }
+    var label = $('#journalResultLabel');
+    if (label) label.textContent = journalResultLabel();
+    Array.prototype.forEach.call(document.querySelectorAll('.journal-category'), function (btn) {
+      var active = btn.getAttribute('data-category') === journalState.category;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var picks = $('#journalPicks');
+    if (picks) picks.hidden = journalState.category !== 'all';
+    var feature = $('#journalFeature');
+    if (feature) feature.hidden = journalState.category !== 'all';
+    var heading = $('#journalLatestTitle');
+    if (heading) heading.textContent = journalLatestHeading();
+    syncJournalActiveCategory();
+  }
+
+  function journalSections(article) {
+    var n = 0;
+    return (article.body || []).filter(function (part) { return part.type === 'h'; }).map(function (part) {
+      n += 1;
+      return { id: 'journal-' + article.slug + '-' + n, text: part.text };
+    });
+  }
+
   function journalBodyHtml(article) {
+    var headingIndex = 0;
     return (article.body || []).map(function (part) {
-      if (part.type === 'h') return '<h2 class="journal-subhead">' + esc(part.text) + '</h2>';
+      if (part.type === 'h') {
+        headingIndex += 1;
+        return '<h2 class="journal-subhead" id="journal-' + esc(article.slug) + '-' + headingIndex + '">' + esc(part.text) + '</h2>';
+      }
       if (part.type === 'list') return '<ul class="journal-list">' + part.items.map(function (item) { return '<li>' + esc(item) + '</li>'; }).join('') + '</ul>';
-      if (part.type === 'quote') return '<blockquote class="journal-quote">' + esc(part.text) + '</blockquote>';
+      if (part.type === 'quote') return '<blockquote class="journal-quote"><span class="journal-quote-mark" aria-hidden="true">“</span>' + esc(part.text) + '</blockquote>';
+      if (part.type === 'figure') return '<figure class="journal-inline-figure"><picture>' + (part.webp ? '<source type="image/webp" srcset="' + esc(part.webp) + '">' : '') + '<img src="' + esc(part.src) + '" alt="' + esc(part.alt || '') + '" loading="lazy" decoding="async"></picture><figcaption>' + esc(part.caption || '') + '</figcaption></figure>';
       return '<p class="journal-paragraph">' + esc(part.text) + '</p>';
     }).join('');
   }
 
   function renderJournalPage() {
-    var featured = JOURNAL_ARTICLES[0];
-    var sections = JOURNAL_THEMES.map(function (theme) {
-      var items = JOURNAL_ARTICLES.filter(function (a) { return a.theme === theme.id; });
-      return '<section class="journal-theme" id="journal-' + theme.id + '">' +
-        '<div class="journal-theme-head"><span class="journal-theme-index">0' + (JOURNAL_THEMES.indexOf(theme) + 1) + '</span><div><h2>' + esc(theme.title) + '</h2><p>' + esc(theme.lead) + '</p></div></div>' +
-        '<div class="journal-grid">' + items.map(function (a) { return journalArticleCardHtml(a); }).join('') + '</div>' +
-      '</section>';
-    }).join('');
+    if (!JOURNAL_ARTICLES.length) {
+      return '<div class="journal-page"><div class="journal-error"><span class="journal-empty-icon">' + icon('alert', 24) + '</span><h1>Журнал временно недоступен</h1><p>Не удалось загрузить публикации. Обновите страницу или зайдите чуть позже.</p><button type="button" class="journal-empty-reset" data-action="journal-reload">Обновить страницу' + icon('refresh', 14) + '</button></div></div>';
+    }
+    var featured = journalFeaturedArticle();
+    var themes = JOURNAL_THEMES;
+    var picks = journalEditorPicks();
     return '<div class="journal-page">' +
       '<section class="journal-hero">' +
-        '<div class="journal-hero-copy"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><h1>Журнал НОШЕНО</h1><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p></div>' +
+        '<div class="journal-hero-top"><span class="journal-eyebrow">' + icon('sparkles', 13) + 'Закрытый редакционный клуб · 18+</span><span class="journal-issue">' + esc(journalIssueLabel()) + '</span></div>' +
+        '<div class="journal-hero-main">' +
+          '<h1 class="journal-title"><span>Журнал</span><em>НОШЕНО</em></h1>' +
+          '<div class="journal-hero-side"><p>Тексты о личном выборе, границах и спокойных покупках. Без громких обещаний и чужих решений за вас.</p>' +
+            '<div class="journal-hero-stats"><span><strong>' + JOURNAL_ARTICLES.length + '</strong>материалов</span><span><strong>' + themes.length + '</strong>разделов</span><span><strong>18+</strong>только для взрослых</span></div>' +
+          '</div>' +
+        '</div>' +
       '</section>' +
-      '<section class="journal-feature">' + journalArticleCardHtml(featured, true) + '</section>' +
-      '<div class="journal-themes">' + sections + '</div>' +
+      '<section class="journal-feature" id="journalFeature"' + (journalState.category === 'all' ? '' : ' hidden') + ' aria-labelledby="journalFeaturedLabel">' +
+        '<span class="sr-only" id="journalFeaturedLabel">Главная публикация</span>' + journalFeatureHtml(featured) +
+      '</section>' +
+      '<div class="journal-category-shell">' +
+        '<div class="journal-category-head"><span class="journal-section-kicker">Разделы журнала</span><span class="journal-category-hint">Выберите тему</span></div>' +
+        '<div class="journal-category-list" role="group" aria-label="Фильтр журнала по темам">' + journalCategoryButtonsHtml() + '</div>' +
+      '</div>' +
+      '<section class="journal-latest" aria-labelledby="journalLatestTitle">' +
+        '<div class="journal-section-head"><div><span class="journal-section-kicker">Свежие материалы</span><h2 id="journalLatestTitle">' + esc(journalLatestHeading()) + '</h2></div><span class="journal-result-label" id="journalResultLabel">' + journalResultLabel() + '</span></div>' +
+        '<div id="journalFeedBody">' + journalFeedBodyHtml() + '</div>' +
+      '</section>' +
+      '<section class="journal-picks" id="journalPicks" aria-labelledby="journalPicksTitle">' +
+        '<div class="journal-section-head"><div><span class="journal-section-kicker">Редакционный выбор</span><h2 id="journalPicksTitle">С чего продолжить</h2></div><span class="journal-result-label">Два текста для спокойного чтения</span></div>' +
+        '<div class="journal-picks-grid">' + picks.map(journalPickHtml).join('') + '</div>' +
+      '</section>' +
       '<div class="journal-disclaimer">' + icon('info', 14) + '<span>Материалы журнала — редакционные тексты, а не медицинская или психологическая рекомендация. Мы не приводим выдуманную статистику и не ставим диагнозы.</span></div>' +
     '</div>';
   }
@@ -5605,15 +5916,214 @@
   function renderJournalArticlePage(slug) {
     var article = journalArticleBySlug(slug);
     if (!article) {
-      return '<div class="page-wrap"><div class="empty-state compact"><div class="empty-orbit">' + icon('search', 26) + '</div><h2 class="empty-title">Статья не найдена</h2><p class="empty-text">Возможно, текст переехал или ссылка устарела.</p><div class="empty-actions"><a class="btn btn-primary" href="#/journal">В журнал</a></div></div></div>';
+      return '<div class="journal-article"><div class="journal-article-crumbs"><a href="#/journal">' + icon('arrowLeft', 13) + 'Журнал</a></div><div class="journal-error"><span class="journal-empty-icon">' + icon('search', 24) + '</span><h1>Статья не найдена</h1><p>Возможно, текст переехал или ссылка устарела.</p><a class="journal-empty-reset" href="#/journal">Вернуться в журнал' + icon('arrowRight', 14) + '</a></div></div>';
     }
     var theme = journalThemeById(article.theme);
+    var related = journalRelatedArticles(article, 3);
+    var sections = journalSections(article);
+    var toc = sections.length > 1
+      ? '<nav class="journal-toc" aria-label="Содержание статьи"><span class="journal-toc-kicker">В этой статье</span><ol>' + sections.map(function (s) {
+          return '<li><a href="#' + esc(s.id) + '" data-journal-toc="' + esc(s.id) + '">' + esc(s.text) + '</a></li>';
+        }).join('') + '</ol></nav>'
+      : '';
     return '<article class="journal-article">' +
-      '<div class="journal-article-crumbs"><a href="#/journal">Журнал</a><span>' + icon('chevronRight', 11) + '</span><span>' + esc(theme.title) + '</span></div>' +
-      '<header class="journal-article-head"><span class="journal-eyebrow">' + esc(theme.title) + ' · ' + esc(article.read) + '</span><h1>' + esc(article.title) + '</h1><p>' + esc(article.excerpt) + '</p></header>' +
-      '<div class="journal-article-body">' + journalBodyHtml(article) + '</div>' +
-      '<div class="journal-article-foot"><a class="btn btn-secondary" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
+      '<div class="journal-progress" id="journalProgress" aria-hidden="true"><span></span></div>' +
+      '<div class="journal-article-crumbs"><a href="#/journal">' + icon('arrowLeft', 13) + 'Журнал</a><span>' + icon('chevronRight', 11) + '</span><span>' + esc(theme.title) + '</span></div>' +
+      '<header class="journal-article-head">' +
+        '<div class="journal-article-kicker"><a href="#/journal">' + esc(theme.title) + '</a><span class="journal-dot"></span><time datetime="' + esc(article.publishedAt) + '">' + esc(journalDateLabel(article.publishedAt)) + '</time><span class="journal-dot"></span><span>' + esc(article.read) + ' чтения</span></div>' +
+        '<h1>' + esc(article.title) + '</h1>' +
+        '<p class="journal-article-dek">' + esc(article.excerpt) + '</p>' +
+        '<div class="journal-byline"><span class="journal-byline-mark">' + icon('sparkles', 15) + '</span><span class="journal-byline-copy"><strong>' + esc(article.author || 'Редакция НОШЕНО') + '</strong><span>Текст и редактура</span></span><span class="journal-byline-read">' + icon('clock', 12) + esc(article.read) + '</span></div>' +
+      '</header>' +
+      '<figure class="journal-article-hero">' + journalCoverPictureHtml(article, true) + '<figcaption><span>' + esc(article.caption || '') + '</span><span>Иллюстрация: редакция НОШЕНО</span></figcaption></figure>' +
+      '<div class="journal-article-layout">' + toc + '<div class="journal-article-body">' + journalBodyHtml(article) + '</div></div>' +
+      '<div class="journal-article-foot"><a class="journal-back-link" href="#/journal">' + icon('arrowLeft', 14) + 'Все тексты журнала</a><span class="journal-foot-note">' + icon('lock', 12) + 'Спокойно, по делу, без осуждения</span></div>' +
+      '<section class="journal-related" aria-labelledby="journalRelatedTitle"><div class="journal-section-head"><div><span class="journal-section-kicker">Читать дальше</span><h2 id="journalRelatedTitle">Похожие публикации</h2></div><a class="journal-related-all" href="#/journal">Весь журнал' + icon('arrowRight', 13) + '</a></div><div class="journal-related-grid">' + related.map(journalArticleCardHtml).join('') + '</div></section>' +
     '</article>';
+  }
+
+  function siteAbsolute(path) {
+    var base = 'https://theboyslikeitru-glitch.github.io/nosheno/';
+    if (!path) return base;
+    if (/^https?:\/\//.test(path)) return path;
+    return base + encodeURI(String(path).replace(/^\.?\//, ''));
+  }
+
+  function setMetaContent(selector, value) {
+    var el = document.querySelector(selector);
+    if (el) el.setAttribute('content', value || '');
+  }
+
+  function setCanonical(url) {
+    var link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
+    }
+    link.setAttribute('href', url);
+  }
+
+  function removeJournalSchema() {
+    ['journalArticleSchema', 'journalIndexSchema'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.remove();
+    });
+  }
+
+  function restoreDefaultMeta() {
+    var description = 'NOSHENO — приватный P2P-маркетплейс ношеных вещей, авторского контента и индивидуальных заказов. Оплата через НОШЕНО, расчёты в USDT.';
+    setMetaContent('meta[name="description"]', description);
+    setMetaContent('meta[property="og:title"]', 'NOSHENO — приватный маркетплейс');
+    setMetaContent('meta[property="og:description"]', 'Приватный P2P-маркетплейс для совершеннолетних: лоты, аукционы и индивидуальные заказы. Оплата через НОШЕНО.');
+    setMetaContent('meta[property="og:url"]', 'https://theboyslikeitru-glitch.github.io/nosheno/');
+    setMetaContent('meta[property="og:image"]', 'https://theboyslikeitru-glitch.github.io/nosheno/assets/brand/og-default.jpg');
+    setMetaContent('meta[property="og:image:alt"]', 'NOSHENO — приватный маркетплейс. 18+');
+    setMetaContent('meta[name="twitter:title"]', 'NOSHENO — приватный маркетплейс');
+    setMetaContent('meta[name="twitter:description"]', 'Приватный P2P-маркетплейс для совершеннолетних: лоты, аукционы и индивидуальные заказы. Оплата через НОШЕНО.');
+    setMetaContent('meta[name="twitter:image"]', 'https://theboyslikeitru-glitch.github.io/nosheno/assets/brand/og-default.jpg');
+    setMetaContent('meta[property="og:type"]', 'website');
+    setCanonical('https://theboyslikeitru-glitch.github.io/nosheno/');
+    removeJournalSchema();
+  }
+
+  function applyJournalIndexMeta() {
+    var title = 'Журнал НОШЕНО — личный выбор, приватность и эстетика';
+    var description = 'Редакционные тексты НОШЕНО о личных предпочтениях, приватности, материалах, уходе и культуре. Спокойное чтение для взрослых.';
+    var url = 'https://theboyslikeitru-glitch.github.io/nosheno/#/journal';
+    document.title = title;
+    setMetaContent('meta[name="description"]', description);
+    setMetaContent('meta[property="og:title"]', title);
+    setMetaContent('meta[property="og:description"]', description);
+    setMetaContent('meta[property="og:url"]', url);
+    setMetaContent('meta[property="og:image"]', siteAbsolute('assets/journal/fabric-hero.jpg'));
+    setMetaContent('meta[property="og:image:alt"]', 'Журнал НОШЕНО — редакционная подборка');
+    setMetaContent('meta[name="twitter:title"]', title);
+    setMetaContent('meta[name="twitter:description"]', description);
+    setMetaContent('meta[name="twitter:image"]', siteAbsolute('assets/journal/fabric-hero.jpg'));
+    setMetaContent('meta[property="og:type"]', 'website');
+    setCanonical(url);
+    removeJournalSchema();
+    var schema = document.createElement('script');
+    schema.type = 'application/ld+json';
+    schema.id = 'journalIndexSchema';
+    schema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Журнал НОШЕНО',
+      description: description,
+      url: url,
+      inLanguage: 'ru-RU',
+      isPartOf: { '@type': 'WebSite', name: 'НОШЕНО', url: 'https://theboyslikeitru-glitch.github.io/nosheno/' },
+      hasPart: journalArticlesSorted().map(function (a) {
+        return { '@type': 'Article', headline: a.title, url: url.replace(/#\/journal$/, '#/journal/' + a.slug), datePublished: a.publishedAt };
+      })
+    });
+    document.head.appendChild(schema);
+  }
+
+  function applyJournalArticleMeta(article) {
+    var theme = journalThemeById(article.theme);
+    var url = 'https://theboyslikeitru-glitch.github.io/nosheno/#/journal/' + encodeURIComponent(article.slug);
+    document.title = article.title + ' — Журнал НОШЕНО';
+    setMetaContent('meta[name="description"]', article.excerpt);
+    setMetaContent('meta[property="og:title"]', article.title);
+    setMetaContent('meta[property="og:description"]', article.excerpt);
+    setMetaContent('meta[property="og:url"]', url);
+    setMetaContent('meta[property="og:image"]', siteAbsolute(article.image));
+    setMetaContent('meta[property="og:image:alt"]', article.imageAlt || article.title);
+    setMetaContent('meta[name="twitter:title"]', article.title);
+    setMetaContent('meta[name="twitter:description"]', article.excerpt);
+    setMetaContent('meta[name="twitter:image"]', siteAbsolute(article.image));
+    setMetaContent('meta[property="og:type"]', 'article');
+    setCanonical(url);
+    removeJournalSchema();
+    var schema = document.createElement('script');
+    schema.type = 'application/ld+json';
+    schema.id = 'journalArticleSchema';
+    schema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Article',
+          headline: article.title,
+          description: article.excerpt,
+          image: [siteAbsolute(article.image)],
+          datePublished: article.publishedAt + 'T09:00:00+03:00',
+          dateModified: article.publishedAt + 'T09:00:00+03:00',
+          inLanguage: 'ru-RU',
+          articleSection: theme.title,
+          isAccessibleForFree: true,
+          author: { '@type': 'Organization', name: article.author || 'Редакция НОШЕНО' },
+          publisher: { '@type': 'Organization', name: 'НОШЕНО', logo: { '@type': 'ImageObject', url: siteAbsolute('assets/brand/icon-512.png') } },
+          mainEntityOfPage: { '@type': 'WebPage', '@id': url }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'НОШЕНО', item: 'https://theboyslikeitru-glitch.github.io/nosheno/' },
+            { '@type': 'ListItem', position: 2, name: 'Журнал', item: 'https://theboyslikeitru-glitch.github.io/nosheno/#/journal' },
+            { '@type': 'ListItem', position: 3, name: article.title, item: url }
+          ]
+        }
+      ]
+    });
+    document.head.appendChild(schema);
+  }
+
+  function updateRouteMeta(route) {
+    if (route.name !== 'journal') { restoreDefaultMeta(); return; }
+    if (!route.id) { applyJournalIndexMeta(); return; }
+    var article = journalArticleBySlug(route.id);
+    if (article) applyJournalArticleMeta(article);
+    else applyJournalIndexMeta();
+  }
+
+  var journalProgressHandler = null;
+  var journalTocObserver = null;
+
+  function unbindJournalArticleUi() {
+    if (journalProgressHandler) {
+      window.removeEventListener('scroll', journalProgressHandler);
+      window.removeEventListener('resize', journalProgressHandler);
+      journalProgressHandler = null;
+    }
+    if (journalTocObserver) {
+      journalTocObserver.disconnect();
+      journalTocObserver = null;
+    }
+  }
+
+  function bindJournalArticleUi() {
+    unbindJournalArticleUi();
+    var article = document.querySelector('.journal-article');
+    var progress = document.querySelector('#journalProgress span');
+    if (!article || !progress) return;
+    var updateProgress = function () {
+      var rect = article.getBoundingClientRect();
+      var start = window.scrollY + rect.top - 110;
+      var end = window.scrollY + rect.bottom - window.innerHeight * 0.72;
+      var ratio = end > start ? (window.scrollY - start) / (end - start) : 0;
+      ratio = Math.max(0, Math.min(1, ratio));
+      progress.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    };
+    journalProgressHandler = updateProgress;
+    window.addEventListener('scroll', journalProgressHandler, { passive: true });
+    window.addEventListener('resize', journalProgressHandler);
+    updateProgress();
+
+    var tocLinks = Array.prototype.slice.call(document.querySelectorAll('[data-journal-toc]'));
+    var headings = Array.prototype.slice.call(document.querySelectorAll('.journal-subhead[id]'));
+    if (!tocLinks.length || !headings.length || !('IntersectionObserver' in window)) return;
+    journalTocObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        tocLinks.forEach(function (link) {
+          link.classList.toggle('is-active', link.getAttribute('data-journal-toc') === entry.target.id);
+        });
+      });
+    }, { rootMargin: '-112px 0px -62% 0px', threshold: 0 });
+    headings.forEach(function (heading) { journalTocObserver.observe(heading); });
   }
 
   function homeJournalBlockHtml() {
@@ -14612,6 +15122,31 @@
       case 'notif-open':
         openNotification(id);
         break;
+      case 'journal-category':
+        journalState.category = el.getAttribute('data-category') || 'all';
+        journalState.limit = 3;
+        journalRefreshFeed(true);
+        break;
+      case 'journal-reload':
+        location.reload();
+        break;
+      case 'journal-load-more': {
+        if (el.getAttribute('aria-busy') === 'true') break;
+        var journalBefore = document.querySelectorAll('.journal-feed-grid .journal-card').length;
+        el.setAttribute('aria-busy', 'true');
+        el.classList.add('is-loading');
+        var journalLoadLabel = el.querySelector('.journal-load-label');
+        if (journalLoadLabel) journalLoadLabel.textContent = 'Загружаем ещё';
+        setTimeout(function () {
+          journalState.limit = Math.max(3, journalState.limit || 3) + 3;
+          journalRefreshFeed(true);
+          var cards = document.querySelectorAll('.journal-feed-grid .journal-card');
+          if (cards[journalBefore] && window.innerWidth > 820) {
+            try { cards[journalBefore].focus({ preventScroll: true }); } catch (err) {}
+          }
+        }, 180);
+        break;
+      }
       case 'age-gate-confirm':
         setAgeGateStatus('adult');
         render();
@@ -15953,6 +16488,18 @@
   });
   window.addEventListener('scroll', closeMobileSortMenus, { passive: true });
   window.addEventListener('resize', closeMobileSortMenus);
+
+  var headerScrollFrame = null;
+  function syncHeaderScrolled() {
+    headerScrollFrame = null;
+    var header = document.getElementById('siteHeader');
+    if (header) header.classList.toggle('is-scrolled', window.scrollY > 8);
+  }
+  window.addEventListener('scroll', function () {
+    if (headerScrollFrame) return;
+    headerScrollFrame = requestAnimationFrame(syncHeaderScrolled);
+  }, { passive: true });
+  syncHeaderScrolled();
 
   /* On touch screens a message opens its reaction bar only after a real tap.
      Another tap elsewhere closes it, so the chat stays uncluttered. */
