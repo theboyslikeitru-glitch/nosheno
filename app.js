@@ -1471,22 +1471,39 @@
     info: { icon: 'info', label: 'Информация' }
   };
 
-  function toast(message, type) {
+  function toast(message, type, opts) {
     var root = $('#toastRoot');
-    if (!root) return;
+    if (!root) return null;
+    opts = opts || {};
     var kind = TOAST_META[type] ? type : 'success';
     var meta = TOAST_META[kind];
     var el = document.createElement('div');
-    el.className = 'toast is-' + kind;
+    el.className = 'toast is-' + kind + (opts.actionLabel ? ' has-action' : '');
     el.setAttribute('role', kind === 'error' || kind === 'warning' ? 'alert' : 'status');
     el.innerHTML = '<span class="toast-icon">' + icon(meta.icon, 15) + '</span>' +
       '<span class="toast-copy"><span class="toast-label">' + meta.label + '</span>' +
-      '<span class="toast-text">' + esc(message) + '</span></span>';
+      '<span class="toast-text">' + esc(message) + '</span></span>' +
+      (opts.actionLabel
+        ? '<button type="button" class="toast-action">' + esc(opts.actionLabel) + '</button>'
+        : '');
     root.appendChild(el);
-    setTimeout(function () {
+    var closed = false;
+    function dismiss() {
+      if (closed) return;
+      closed = true;
       el.classList.add('out');
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220);
-    }, 3200);
+    }
+    var timer = setTimeout(dismiss, opts.duration || 3200);
+    var actionBtn = el.querySelector('.toast-action');
+    if (actionBtn) {
+      actionBtn.addEventListener('click', function () {
+        clearTimeout(timer);
+        dismiss();
+        if (typeof opts.onAction === 'function') opts.onAction();
+      });
+    }
+    return el;
   }
 
   /* ============================================================
@@ -1776,7 +1793,8 @@
         chatQuery: '',
         scentFilterOpen: true,
         auctionNew: false,
-        notifOpen: false
+        notifOpen: false,
+        favoritesSort: 'added'
       }
     };
   }
@@ -1825,6 +1843,7 @@
     }
     s.settings = Object.assign({}, base.settings, s.settings || {});
     s.ui = Object.assign({}, base.ui, s.ui || {});
+    if (['added', 'price_asc', 'price_desc'].indexOf(s.ui.favoritesSort) === -1) s.ui.favoritesSort = 'added';
     s.ui.filters = Object.assign({}, base.ui.filters, (s.ui && s.ui.filters) || {});
     var storedPriceMin = normalizeStoredFilterPrice(s.ui.filters.priceMin);
     var storedPriceMax = normalizeStoredFilterPrice(s.ui.filters.priceMax);
@@ -2037,6 +2056,7 @@
     if (typeof s.balance !== 'number' || isNaN(s.balance)) s.balance = 45;
     if (typeof s.showDemo !== 'boolean') s.showDemo = false;
     s.ui = Object.assign({}, base.ui, s.ui || {});
+    if (['added', 'price_asc', 'price_desc'].indexOf(s.ui.favoritesSort) === -1) s.ui.favoritesSort = 'added';
     s.ui.view = 'grid';
     s.ui.filters = Object.assign({}, base.ui.filters, s.ui.filters || {});
     if (typeof s.ui.scentFilterOpen !== 'boolean') s.ui.scentFilterOpen = true;
@@ -5073,18 +5093,24 @@
       '</aside>';
   }
 
-  function staleFavoriteCardHtml(lot, statusOverride) {
+  function staleFavoriteCardHtml(lot, statusOverride, wishId) {
     var seller = lot ? sellerForLot(lot) : null;
     var title = lot ? lot.title : 'Объявление недоступно';
     var status = statusOverride || (lot ? profileStatusLabel(lot) : 'Снято с продажи');
     var img = lot ? lotImages(lot)[0] : placeholderImage();
     var priceHtml = lot ? '<span class="product-price">' + rub(lot.price) + '</span><span class="product-price-usd">≈ ' + usd(lot.price) + '</span>' : '<span class="product-price stale-price">—</span>';
+    /* Unavailable lots still have to be removable, otherwise they clutter
+       favourites forever — the corner button appears only in that context. */
+    var removeHtml = wishId
+      ? '<button type="button" class="fav-btn is-remove is-stale-remove" data-action="toggle-wish" data-id="' + esc(wishId) + '" aria-label="Убрать из избранного" title="Убрать из избранного">' + icon('x', 15) + '</button>'
+      : '';
     return '' +
-      '<article class="product-card is-stale" data-lot-card="' + esc(lot ? lot.id : '') + '" aria-disabled="true">' +
+      '<article class="product-card is-stale" data-lot-card="' + esc(lot ? lot.id : '') + '"' + (wishId ? '' : ' aria-disabled="true"') + '>' +
         '<div class="product-media">' +
-          (img ? '<img src="' + esc(img) + '" alt="' + esc(title) + '" loading="lazy">' : '<span class="stale-media-empty">' + icon('image', 34) + '</span>') +
+          (img ? '<img src="' + esc(img) + '" alt="' + esc(title) + '" loading="lazy" decoding="async">' : '<span class="stale-media-empty">' + icon('image', 34) + '</span>') +
           '<span class="stale-media-cover"><span class="stale-pill">' + esc(status) + '</span><span>Товар больше недоступен</span></span>' +
         '</div>' +
+        removeHtml +
         '<div class="product-body">' +
           '<div class="product-title-row"><span class="product-title">' + esc(title) + '</span></div>' +
           '<div class="product-seller">' +
@@ -5412,9 +5438,11 @@
     var sellerNameHtml = preview
       ? '<span class="seller-name">' + esc(seller.name) + '</span>'
       : '<a class="seller-name" href="#/seller/' + encodeURIComponent(seller.id) + '" data-action="seller-profile" data-seller="' + esc(seller.id) + '">' + esc(seller.name) + '</a>';
+    var favoriteContext = !!opts.favorites;
+    var favLabel = wished ? 'Убрать из избранного' : 'В избранное';
     var favHtml = own ? '' : (preview
       ? '<span class="fav-btn is-preview-disabled" aria-hidden="true">' + icon('heart', 17) + '</span>'
-      : '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="В избранное">' + icon('heart', 17) + '</button>');
+      : '<button type="button" class="fav-btn ' + (wished ? 'active' : '') + (favoriteContext ? ' is-remove' : '') + '" data-action="toggle-wish" data-id="' + esc(lot.id) + '" aria-label="' + favLabel + '" aria-pressed="' + (wished ? 'true' : 'false') + '" title="' + favLabel + '">' + icon('heart', 17) + (favoriteContext ? icon('x', 14, 'fav-x') : '') + '</button>');
     var cartHtml = preview
       ? '<span class="btn-cart' + (premium ? ' premium-cta' : '') + '">' + icon('cart', 15) + 'В корзину</span>'
       : (own
@@ -6854,7 +6882,11 @@
      ============================================================ */
 
   function sadCatIllustration() {
-    return '<img class="sad-cat-illustration" src="assets/SadCat.png" alt="" aria-hidden="true" decoding="async">';
+    /* WebP is ~10× lighter than the PNG and keeps the alpha outline crisp. */
+    return '<picture class="sad-cat-art">' +
+      '<source type="image/webp" srcset="assets/SadCat.webp">' +
+      '<img class="sad-cat-illustration" src="assets/SadCat.png" alt="" aria-hidden="true" decoding="async" width="720" height="646">' +
+    '</picture>';
   }
 
   function lotIsUnavailable(lot) {
@@ -6864,36 +6896,129 @@
     return ['sold', 'archived', 'draft', 'moderation', 'hidden'].indexOf(lot.status || 'active') !== -1;
   }
 
+  var FAVORITES_SORTS = [
+    { id: 'added', label: 'Добавленные', icon: 'clock' },
+    { id: 'price_asc', label: 'Дешевле', icon: 'arrowDown' },
+    { id: 'price_desc', label: 'Дороже', icon: 'arrowUp' }
+  ];
+  /* Sorting is only worth the extra row of controls once the list gets long. */
+  var FAVORITES_SORT_MIN = 4;
+  var favoritesLastCount = null;
+
+  function favoritesSort() {
+    var stored = state.ui && state.ui.favoritesSort;
+    return FAVORITES_SORTS.some(function (s) { return s.id === stored; }) ? stored : 'added';
+  }
+
+  function sortedFavoriteEntries(entries) {
+    var sort = favoritesSort();
+    var list = entries.slice();
+    if (sort === 'price_asc' || sort === 'price_desc') {
+      var dir = sort === 'price_asc' ? 1 : -1;
+      return list.sort(function (a, b) {
+        var pa = a.lot ? Number(a.lot.price) : NaN;
+        var pb = b.lot ? Number(b.lot.price) : NaN;
+        /* Lots that lost their price (sold, removed) always sink to the end. */
+        var va = isFinite(pa) && pa > 0 ? pa : null;
+        var vb = isFinite(pb) && pb > 0 ? pb : null;
+        if (va === null && vb === null) return b.order - a.order;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (va === vb) return b.order - a.order;
+        return (va - vb) * dir;
+      });
+    }
+    /* «Добавленные»: the freshest save comes first, like the catalogue's «Новые». */
+    return list.sort(function (a, b) { return b.order - a.order; });
+  }
+
+  function favoritesArtHtml() {
+    return '<div class="fav-art" aria-hidden="true">' +
+      '<span class="fav-art-halo"></span>' +
+      '<span class="fav-art-ring"></span>' +
+      '<span class="fav-art-ring is-inner"></span>' +
+      '<span class="fav-art-floor"></span>' +
+      '<span class="fav-art-cat">' + sadCatIllustration() + '</span>' +
+      '<span class="fav-art-heart">' + icon('heart', 17) + '</span>' +
+      '<span class="fav-art-heart is-small">' + icon('heart', 10) + '</span>' +
+      '<span class="fav-art-spark is-a">' + icon('sparkles', 15) + '</span>' +
+      '<span class="fav-art-spark is-b">' + icon('sparkles', 11) + '</span>' +
+    '</div>';
+  }
+
   function renderFavoritesPage() {
-    var entries = state.wishlist.map(function (id) { return { id: id, lot: getLotById(id) }; });
+    var entries = state.wishlist.map(function (id, index) { return { id: id, lot: getLotById(id), order: index }; });
     var ordered = {};
     (state.orders || []).forEach(function (order) {
       (order.items || []).forEach(function (item) {
         if (item && item.lotId) ordered[item.lotId] = true;
       });
     });
-    var cards = entries.map(function (entry) {
-      if (!entry.lot) return staleFavoriteCardHtml(entry.lot);
-      if (ordered[entry.id]) return staleFavoriteCardHtml(entry.lot, 'Заказан');
-      if (lotIsUnavailable(entry.lot)) return staleFavoriteCardHtml(entry.lot);
-      return productCardHtml(entry.lot);
-    }).join('');
     var count = entries.length;
-    var content = count
-      ? '<div class="product-grid favorites-grid">' + cards + '</div>'
-      : '<div class="empty-state empty-stagger">' +
-          '<div class="empty-cat">' + sadCatIllustration() + '</div>' +
-          '<h2 class="empty-title">Нет избранных</h2>' +
-          '<p class="empty-text">Нажмите на сердечко у товара, чтобы сохранить его здесь.</p>' +
-          '<div class="empty-actions"><a class="btn btn-primary" href="#/catalog">' + icon('grid', 15) + 'Перейти в каталог</a></div>' +
-        '</div>';
+    var cards = sortedFavoriteEntries(entries).map(function (entry) {
+      if (!entry.lot) return staleFavoriteCardHtml(entry.lot, '', entry.id);
+      if (ordered[entry.id]) return staleFavoriteCardHtml(entry.lot, 'Заказан', entry.id);
+      if (lotIsUnavailable(entry.lot)) return staleFavoriteCardHtml(entry.lot, '', entry.id);
+      return productCardHtml(entry.lot, { favorites: true });
+    }).join('');
 
-    return '<div class="full-layout">' +
-      '<div class="favorites-head">' +
-        '<div><h1>Избранное</h1><div class="count">' + count + ' ' + plural(count, ['товар', 'товара', 'товаров']) + '</div></div>' +
+    var word = plural(count, ['товар', 'товара', 'товаров']);
+    var countBumped = favoritesLastCount !== null && favoritesLastCount !== count;
+    favoritesLastCount = count;
+
+    var sortHtml = count >= FAVORITES_SORT_MIN
+      ? '<div class="fav-sort" role="group" aria-label="Сортировка избранного">' +
+          FAVORITES_SORTS.map(function (item) {
+            var active = favoritesSort() === item.id;
+            return '<button type="button" class="sort-tab' + (active ? ' active' : '') + '" data-action="favorites-sort" data-sort="' + item.id + '" aria-pressed="' + active + '">' +
+              icon(item.icon, 14) + '<span>' + item.label + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>'
+      : '';
+
+    var head = '<header class="favorites-head">' +
+      '<div class="fav-head-main">' +
+        '<span class="fav-kicker">' + icon('heart', 12) + 'Личная подборка</span>' +
+        '<h1 class="fav-title">Избранное</h1>' +
+        '<div class="fav-count' + (countBumped ? ' is-bumping' : '') + '" role="status" aria-live="polite">' +
+          '<strong>' + count + '</strong><span class="fav-count-word">' + word + '</span>' +
+          (count ? '<span class="fav-count-sep"></span><span class="fav-count-note">сохранено для себя</span>' : '') +
+        '</div>' +
       '</div>' +
-      content +
-    '</div>';
+      (sortHtml ? '<div class="fav-head-aside">' + sortHtml + '</div>' : '') +
+    '</header>';
+
+    var content;
+    if (count) {
+      content = '<div class="fav-grid-wrap">' +
+        '<div class="product-grid favorites-grid' + (count <= 3 ? ' is-sparse' : '') + '">' + cards + '</div>' +
+        '<div class="fav-tail">' +
+          '<span class="fav-tail-note">' + icon('heart', 13) + 'Здесь хранится всё, что вам понравилось</span>' +
+          '<a class="fav-tail-link" href="#/catalog">Смотреть каталог' + icon('arrowRight', 13) + '</a>' +
+        '</div>' +
+      '</div>';
+    } else {
+      content = '<section class="fav-empty empty-stagger" aria-labelledby="favEmptyTitle">' +
+        favoritesArtHtml() +
+        '<h2 class="fav-empty-title" id="favEmptyTitle">Здесь пока пусто</h2>' +
+        '<p class="fav-empty-text">Сохраняйте понравившиеся товары, чтобы легко находить их и возвращаться к ним позже.</p>' +
+        '<a class="btn btn-primary fav-empty-cta" href="#/catalog">' + icon('grid', 16) + '<span>Перейти в каталог</span>' + icon('arrowRight', 15, 'fav-cta-arrow') + '</a>' +
+      '</section>';
+    }
+
+    return '<div class="full-layout favorites-page">' + head + content + '</div>';
+  }
+
+  function restoreFavorite(lotId, index) {
+    if (!lotId || state.wishlist.indexOf(lotId) !== -1) return;
+    var at = Math.max(0, Math.min(Number(index) || 0, state.wishlist.length));
+    state.wishlist.splice(at, 0, lotId);
+    var lot = getLotById(lotId);
+    if (lot) lot.favorites = Math.max(0, (Number(lot.favorites) || 0) + 1);
+    saveState();
+    if (currentRoute.name === 'favorites') render();
+    toast('Товар вернулся в избранное', 'success', { duration: 2600 });
   }
 
   function addToCart(lotId) {
@@ -15345,6 +15470,17 @@
         saveState();
         render();
         break;
+      case 'favorites-sort': {
+        var nextFavSort = el.getAttribute('data-sort');
+        var knownFavSort = FAVORITES_SORTS.some(function (item) { return item.id === nextFavSort; });
+        if (!knownFavSort || favoritesSort() === nextFavSort) break;
+        state.ui.favoritesSort = nextFavSort;
+        saveState();
+        render();
+        var activeFavSortBtn = document.querySelector('.fav-sort [data-action="favorites-sort"][data-sort="' + nextFavSort + '"]');
+        if (activeFavSortBtn) { try { activeFavSortBtn.focus({ preventScroll: true }); } catch (e) {} }
+        break;
+      }
       case 'view-mode':
         state.ui.view = el.getAttribute('data-view');
         bumpAnim();
@@ -15385,12 +15521,17 @@
       case 'toggle-wish': {
         var wid = id;
         var wishLot = getLotById(wid);
-        if (isOwnLot(wishLot)) { toast('Своё объявление нельзя добавить в избранное', 'info'); break; }
-        if (lotIsUnavailable(wishLot)) { toast('Объявление больше недоступно', 'info'); break; }
         var idx = state.wishlist.indexOf(wid);
         var added = idx === -1;
-        if (added) state.wishlist.push(wid);
-        else state.wishlist.splice(idx, 1);
+        /* Guards only apply to saving: anything already saved — including lots
+           that were sold or delisted since — must stay removable. */
+        if (added) {
+          if (isOwnLot(wishLot)) { toast('Своё объявление нельзя добавить в избранное', 'info'); break; }
+          if (lotIsUnavailable(wishLot)) { toast('Объявление больше недоступно', 'info'); break; }
+          state.wishlist.push(wid);
+        } else {
+          state.wishlist.splice(idx, 1);
+        }
         var likedLot = getLotById(wid);
         if (likedLot) {
           likedLot.favorites = Math.max(0, (Number(likedLot.favorites) || 0) + (added ? 1 : -1));
@@ -15401,6 +15542,10 @@
         $$('[data-action="toggle-wish"][data-id="' + wid + '"]').forEach(function (heart) {
           heart.classList.toggle('active', added);
           heart.classList.toggle('is-active', added);
+          heart.setAttribute('aria-pressed', added ? 'true' : 'false');
+          var nextLabel = added ? 'Убрать из избранного' : 'В избранное';
+          heart.setAttribute('aria-label', nextLabel);
+          heart.setAttribute('title', nextLabel);
           heart.classList.remove('is-popping');
           void heart.offsetWidth;
           heart.classList.add('is-popping');
@@ -15409,6 +15554,16 @@
           if (wishLabel) wishLabel.textContent = added ? 'В избранном' : 'Добавить в избранное';
         });
         if (currentRoute.name === 'favorites') {
+          if (!added) {
+            /* Let the card leave before the grid closes the gap, then offer undo. */
+            var leavingCard = el.closest ? el.closest('.product-card') : null;
+            if (leavingCard) leavingCard.classList.add('is-fav-leaving');
+            toast('Убрано из избранного', 'info', {
+              actionLabel: 'Вернуть',
+              duration: 6500,
+              onAction: function () { restoreFavorite(wid, idx); }
+            });
+          }
           setTimeout(function () {
             if (currentRoute.name === 'favorites') render();
           }, 260);
@@ -17287,6 +17442,20 @@
     document.fonts.ready.then(function () { updateSortTabsFade(); });
   }
 
+  /* Short viewports collapse the long footer blurb behind a disclosure;
+     desktop keeps it open so the legal copy stays visible. */
+  function syncFooterAbout() {
+    var about = document.getElementById('footerAbout');
+    if (!about || !window.matchMedia) return;
+    about.open = !window.matchMedia('(max-width: 640px)').matches;
+  }
+
+  if (window.matchMedia) {
+    var footerAboutMq = window.matchMedia('(max-width: 640px)');
+    if (footerAboutMq.addEventListener) footerAboutMq.addEventListener('change', syncFooterAbout);
+    else if (footerAboutMq.addListener) footerAboutMq.addListener(syncFooterAbout);
+  }
+
   window.addEventListener('resize', function () {
     updateSortTabsFade();
     var modal = document.querySelector('.modal.publish-modal');
@@ -17516,6 +17685,7 @@
     }
     bindEvents();
     bindAuthViewportRefresh();
+    syncFooterAbout();
     syncAccessBlockOverlay();
     processBuyerRequestTimers();
     render();
