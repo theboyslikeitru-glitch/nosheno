@@ -5048,23 +5048,58 @@
       return '<button type="button" class="wear-pill ' + (filters.wear === w.id ? 'active' : '') + '" data-action="filter-wear" data-wear="' + w.id + '">' + w.label + '</button>';
     }).join('');
 
+    var activeChips = [];
+    if (filters.wear !== 'all') {
+      var wearMeta = WEAR_FILTERS.filter(function (w) { return w.id === filters.wear; })[0];
+      activeChips.push({ kind: 'wear', value: filters.wear, label: 'Срок: ' + ((wearMeta && wearMeta.label) || filters.wear) });
+    }
+    filters.categories.forEach(function (id) {
+      var meta = CATEGORIES.filter(function (c) { return c.id === id; })[0];
+      activeChips.push({ kind: 'cat', value: id, label: (meta && meta.label) || id });
+    });
+    filters.scents.forEach(function (id) {
+      var meta = SCENTS.filter(function (c) { return c.id === id; })[0];
+      activeChips.push({ kind: 'scent', value: id, label: 'Аромат: ' + ((meta && meta.label) || id) });
+    });
+    (filters.extras || []).forEach(function (id) {
+      var meta = SCENARIO_FILTER_OPTIONS.filter(function (o) { return o.id === id; })[0];
+      activeChips.push({ kind: 'extra', value: id, label: (meta && meta.label) || id });
+    });
+    if (filters.priceMin !== '' || filters.priceMax !== '') {
+      var priceMinText = filters.priceMin === '' || filters.priceMin == null ? String(MIN_FILTER_PRICE_RUB) : String(Math.round(Number(filters.priceMin) * RUB_RATE));
+      var priceMaxText = filters.priceMax === '' || filters.priceMax == null ? String(MAX_FILTER_PRICE_RUB) : String(Math.round(Number(filters.priceMax) * RUB_RATE));
+      activeChips.push({ kind: 'price', value: '', label: 'Цена: ' + priceMinText + '–' + priceMaxText + ' ₽' });
+    }
+    var chipsHtml = activeChips.length
+      ? '<div class="filter-chips" aria-label="Выбранные фильтры">' + activeChips.map(function (chip) {
+          return '<button type="button" class="filter-chip" data-action="remove-filter" data-kind="' + chip.kind + '" data-value="' + esc(chip.value) + '" aria-label="Убрать фильтр: ' + esc(chip.label) + '">' +
+            '<span>' + esc(chip.label.length > 26 ? chip.label.slice(0, 25) + '…' : chip.label) + '</span>' + icon('x', 10) +
+          '</button>';
+        }).join('') + '</div>'
+      : '';
+    var catSelected = filters.categories.length ? '<span class="filter-label-count">' + filters.categories.length + '</span>' : '';
+    var scentSelected = filters.scents.length ? '<span class="filter-label-count">' + filters.scents.length + '</span>' : '';
+    var extrasSelected = filters.extras && filters.extras.length ? '<span class="filter-label-count">' + filters.extras.length + '</span>' : '';
+    var resultsWord = plural(total, ['товар', 'товара', 'товаров']);
+
     return '' +
       '<aside class="catalog-sidebar" id="catalogSidebar">' +
         '<div class="sidebar-head">' +
-          '<div class="sidebar-title">' + icon('sliders', 18) + '<span>Фильтры</span></div>' +
-          (hasActiveFilters() ? '<button type="button" class="btn-reset is-visible" data-action="reset-filters">Сбросить все</button>' : '') +
+          '<div class="sidebar-title">' + icon('sliders', 16) + '<span>Фильтры</span>' + (activeChips.length ? '<span class="sidebar-active-count">' + activeChips.length + '</span>' : '') + '</div>' +
+          (hasActiveFilters() ? '<button type="button" class="btn-reset is-visible" data-action="reset-filters">Сбросить</button>' : '') +
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
+        chipsHtml +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('clock', 15) + 'Срок носки</div>' +
+          '<div class="filter-label">' + icon('clock', 14) + '<span>Срок носки</span></div>' +
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, ₽</div>' +
+          '<div class="filter-label">' + icon('wallet', 14) + '<span>Цена, ₽</span></div>' +
           '<div class="price-range">' +
-            '<label class="price-field"><span>От</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="350" aria-label="Минимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"></label>' +
-            '<span class="price-range-sep">—</span>' +
-            '<label class="price-field"><span>До</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="99 000" aria-label="Максимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"></label>' +
+            '<label class="price-field"><span>От</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="350" aria-label="Минимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"><em>₽</em></label>' +
+            '<span class="price-range-sep" aria-hidden="true"></span>' +
+            '<label class="price-field"><span>До</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="99 000" aria-label="Максимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"><em>₽</em></label>' +
           '</div>' +
           '<div class="price-slider" data-price-slider>' +
             '<div class="price-slider-track"><span class="price-slider-fill" style="left:' + sliderMinPct + '%;right:' + (100 - sliderMaxPct) + '%"></span></div>' +
@@ -5075,20 +5110,22 @@
           '<div class="price-range-note">Допустимый диапазон: 350–99 000 ₽</div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
+          '<div class="filter-label">' + icon('hanger', 14) + '<span>Категории</span>' + catSelected + '</div>' +
           '<div class="check-list">' + catHtml + '</div>' +
         '</div>' +
         '<div class="filter-group filter-collapse' + (state.ui.scentFilterOpen ? ' is-open' : '') + '" id="scentFilterGroup">' +
           '<button type="button" class="filter-collapse-head" data-action="toggle-scent-filter" aria-expanded="' + (state.ui.scentFilterOpen ? 'true' : 'false') + '" aria-controls="scentFilterBody">' +
-            icon('perfume', 15) + '<span>Аромат</span>' +
-            (filters.scents.length ? '<span class="filter-scent-count">' + filters.scents.length + '</span>' : '') +
+            icon('perfume', 14) + '<span>Аромат</span>' + scentSelected +
             icon('chevronDown', 14, 'filter-collapse-chevron') +
           '</button>' +
           '<div class="filter-collapse-body" id="scentFilterBody"><div class="filter-collapse-inner"><div class="check-list">' + scentHtml + '</div></div></div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('heart', 15) + 'Опции</div>' +
+          '<div class="filter-label">' + icon('heart', 14) + '<span>Опции</span>' + extrasSelected + '</div>' +
           '<div class="check-list">' + extraHtml + '</div>' +
+        '</div>' +
+        '<div class="sidebar-apply">' +
+          '<button type="button" class="btn btn-primary sidebar-apply-btn" data-action="close-filters">Показать ' + total + ' ' + resultsWord + '</button>' +
         '</div>' +
       '</aside>';
   }
@@ -5145,9 +5182,10 @@
 
   function cardMediaSlideHtml(item, lot) {
     if (item.type === 'video') {
+      var poster = item.poster || lotImages(lot)[0] || '';
       return '<div class="card-media-slide is-video">' +
         '<video class="product-card-video" src="' + esc(item.src) + '"' +
-          (item.poster ? ' poster="' + esc(item.poster) + '"' : '') +
+          (poster ? ' poster="' + esc(poster) + '"' : '') +
           ' muted loop playsinline disablepictureinpicture preload="none"></video>' +
       '</div>';
     }
@@ -5448,7 +5486,7 @@
       : (own
         ? '<span class="btn-cart is-own-lot">' + icon('user', 14) + 'Ваше объявление</span>'
         : (inCart ? '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lot.id) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>' : '') +
-          '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + (premium ? ' premium-cta' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + (inCart ? 'В корзине' : 'В корзину') + '</button>');
+          '<button type="button" class="btn-cart ' + (inCart ? 'added' : '') + (premium ? ' premium-cta' : '') + '" data-action="add-to-cart" data-id="' + esc(lot.id) + '">' + icon('cart', 15) + '<span class="cart-label">' + (inCart ? 'В корзине' : 'В корзину') + '</span></button>');
     return '' +
       '<article class="' + cardCls + (preview ? ' is-preview-card' : '') + '"' + (preview ? '' : ' data-lot-card="' + esc(lot.id) + '"') + '>' +
         mediaOpen +
@@ -6257,6 +6295,11 @@
     var visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     var hasAnyLots = publicLots().length > 0;
     var hasFilters = state.ui.query.trim() || state.ui.filters.wear !== 'all' || state.ui.filters.categories.length || state.ui.filters.scents.length || state.ui.filters.extras.length || state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '';
+    var activeFilterCount = (state.ui.filters.wear !== 'all' ? 1 : 0) +
+      state.ui.filters.categories.length +
+      state.ui.filters.scents.length +
+      (state.ui.filters.extras || []).length +
+      ((state.ui.filters.priceMin !== '' || state.ui.filters.priceMax !== '') ? 1 : 0);
     var isHomeView = !hasFilters && page === 1;
 
     var sortItems = [
@@ -6268,7 +6311,7 @@
     ];
     var activeSort = sortItems.filter(function (s) { return s.id === state.ui.sort; })[0] || sortItems[0];
     var sortHtml = sortItems.map(function (s) {
-      return '<button type="button" class="sort-tab ' + (state.ui.sort === s.id ? 'active' : '') + '" data-action="sort" data-sort="' + s.id + '">' + icon(s.icon, 14) + s.label + '</button>';
+      return '<button type="button" class="sort-tab ' + (state.ui.sort === s.id ? 'active' : '') + '" data-action="sort" data-sort="' + s.id + '" aria-pressed="' + (state.ui.sort === s.id ? 'true' : 'false') + '">' + icon(s.icon, 13) + '<span>' + s.label + '</span></button>';
     }).join('');
     var sortMenuHtml = sortItems.map(function (s) {
       var selected = state.ui.sort === s.id;
@@ -6317,7 +6360,7 @@
     var demoBanner = state.showDemo ? '' +
       '<div class="demo-banner">' +
         icon('sparkles', 15) +
-        '<span><strong>Демо-витрина.</strong> Товары добавлены для примера — их можно скрыть в любой момент.</span>' +
+        '<span><strong>Демо-витрина.</strong> <em class="demo-rest">Товары добавлены для примера — их можно скрыть в любой момент.</em></span>' +
         '<span class="badge badge-pink">DEMO</span>' +
         '<button type="button" data-action="hide-demo">Скрыть демо</button>' +
       '</div>' : '';
@@ -6338,10 +6381,10 @@
                 '</button>' +
                 '<div class="mobile-sort-menu" id="mobileSortMenu" role="menu" aria-label="Сортировка лотов">' + sortMenuHtml + '</div>' +
               '</div>' +
-              '<button type="button" class="mobile-filter-btn" data-action="toggle-filters">' + icon('filter', 15) + 'Фильтры</button>' +
+              '<button type="button" class="mobile-filter-btn' + (activeFilterCount ? ' is-active' : '') + '" data-action="toggle-filters" aria-label="Фильтры' + (activeFilterCount ? ' (' + activeFilterCount + ')' : '') + '">' + icon('filter', 15) + '<span>Фильтры</span>' + (activeFilterCount ? '<span class="mobile-filter-count">' + activeFilterCount + '</span>' : '') + '</button>' +
               '<div class="sort-tabs" id="sortTabs">' + sortHtml + '</div>' +
             '</div>' +
-            '<div class="toolbar-right">' +
+            '<div class="toolbar-right' + (state.showDemo ? ' has-demo-banner' : '') + '">' +
               '<button type="button" class="catalog-demo-btn' + (state.showDemo ? ' is-active' : '') + '" data-action="' + (state.showDemo ? 'hide-demo' : 'load-demo') + '" title="' + (state.showDemo ? 'Скрыть витрину-пример' : 'Открыть витрину-пример') + '" aria-label="' + (state.showDemo ? 'Скрыть витрину-пример' : 'Открыть витрину-пример') + '">' +
                 icon(state.showDemo ? 'eyeOff' : 'eye', 14) +
                 '<span class="catalog-demo-label">' + (state.showDemo ? 'Скрыть пример' : 'Витрина-пример') + '</span>' +
@@ -7043,7 +7086,7 @@
     var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + lotId + '"]');
     if (btn) {
       btn.classList.add('added');
-      btn.innerHTML = icon('check', 14) + 'В корзине';
+      btn.innerHTML = icon('check', 14) + '<span class="cart-label">В корзине</span>';
       var cartWrap = btn.closest('.cart-btn-wrap');
       if (cartWrap && !cartWrap.querySelector('.cart-btn-remove')) {
         cartWrap.insertAdjacentHTML('afterbegin', '<button type="button" class="cart-btn-remove" data-action="remove-cart" data-inline="1" data-id="' + esc(lotId) + '" aria-label="Убрать из корзины">' + icon('minus', 14) + '</button>');
@@ -7124,7 +7167,7 @@
       var btn = document.querySelector('[data-action="add-to-cart"][data-id="' + id + '"]');
       if (btn) {
         btn.classList.remove('added');
-        btn.innerHTML = icon('cart', 14) + 'В корзину';
+        btn.innerHTML = icon('cart', 14) + '<span class="cart-label">В корзину</span>';
       }
       $$('.cart-btn-remove[data-id="' + id + '"]').forEach(function (b) { b.remove(); });
     }
@@ -15697,6 +15740,21 @@
         saveState();
         rerenderKeepingFilters();
         break;
+      case 'remove-filter': {
+        var removeKind = el.getAttribute('data-kind');
+        var removeValue = el.getAttribute('data-value') || '';
+        var activeFilters = state.ui.filters;
+        if (removeKind === 'wear') activeFilters.wear = 'all';
+        else if (removeKind === 'cat') activeFilters.categories = activeFilters.categories.filter(function (x) { return x !== removeValue; });
+        else if (removeKind === 'scent') activeFilters.scents = activeFilters.scents.filter(function (x) { return x !== removeValue; });
+        else if (removeKind === 'extra') activeFilters.extras = (activeFilters.extras || []).filter(function (x) { return x !== removeValue; });
+        else if (removeKind === 'price') { activeFilters.priceMin = ''; activeFilters.priceMax = ''; }
+        bumpAnim();
+        state.ui.page = 1;
+        saveState();
+        rerenderKeepingFilters();
+        break;
+      }
       case 'toggle-sort-menu': {
         var sortWrap = el.closest('.mobile-sort-wrap');
         if (!sortWrap) break;
