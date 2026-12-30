@@ -19490,6 +19490,12 @@ html[data-theme="light"] .footer-links { color: #6d6175; }
 html[data-theme="light"] .footer-links a { color: #6d6175; }
 
 /* --- Tablet / mobile --- */
+/* Below this width the link row no longer fits beside the blurb: give it
+   its own left-aligned line instead of a lonely right-aligned row. */
+@media (max-width: 1100px) {
+  .footer-links { width: 100%; margin-left: 0; }
+}
+
 @media (max-width: 900px) {
   .favorites-head { padding-top: 22px; gap: 14px; }
   .favorites-head .fav-title { font-size: clamp(28px, 6vw, 34px); }
