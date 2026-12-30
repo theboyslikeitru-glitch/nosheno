@@ -56,7 +56,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="assets/fonts/fonts.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=65">
+  <link rel="stylesheet" href="styles.css?v=66">
 </head>
 <body>
   <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
@@ -174,7 +174,13 @@
         <span>NOSHENO</span>
         <span class="footer-age">18+</span>
       </div>
-      <p class="footer-note">P2P-маркетплейс для совершеннолетних. Пользователи общаются под никнеймами; аккаунт, профиль и переписка хранятся на платформе. Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки.</p>
+      <details class="footer-about" id="footerAbout" open>
+        <summary class="footer-about-summary">
+          <span>О платформе</span>
+          <svg class="footer-about-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <p class="footer-note">P2P-маркетплейс для совершеннолетних. Пользователи общаются под никнеймами; аккаунт, профиль и переписка хранятся на платформе. Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки.</p>
+      </details>
       <div class="footer-links">
         <a href="#/auctions">Аукционы</a>
         <a href="#/journal">Журнал</a>
@@ -216,6 +222,6 @@
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
   <script src="access-blocks.js?v=1"></script>
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
 </body>
 </html>
