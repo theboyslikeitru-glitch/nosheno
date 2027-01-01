@@ -20582,3 +20582,139 @@ html[data-theme="light"] .pf-sold-mark {
 .support-telegram-copy .support-telegram-lines p {
   margin: 0;
 }
+
+/* ============================================================
+   Round 64 — stats entrance, order-tab counters, filter reset,
+   media badges on hover and the floating cart window
+   ============================================================ */
+
+/* 1. «Моя статистика»: the same staggered entrance as profile/orders/settings/support. */
+#viewRoot[data-route="stats"].route-enter .account-head,
+#viewRoot[data-route="stats"].route-enter .account-nav {
+  animation: walletItemIn .26s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-toolbar {
+  animation: walletItemIn .3s .05s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-metric:nth-child(1) {
+  animation: walletItemIn .3s .1s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-metric:nth-child(2) {
+  animation: walletItemIn .3s .15s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-metric:nth-child(3) {
+  animation: walletItemIn .3s .2s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-metric:nth-child(4) {
+  animation: walletItemIn .3s .25s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-metric:nth-child(5) {
+  animation: walletItemIn .3s .3s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-note,
+#viewRoot[data-route="stats"].route-enter .stats-warning {
+  animation: walletItemIn .3s .35s cubic-bezier(.22, .8, .28, 1) both;
+}
+#viewRoot[data-route="stats"].route-enter .stats-lots-panel,
+#viewRoot[data-route="stats"].route-enter .stats-access-empty {
+  animation: walletItemIn .32s .4s cubic-bezier(.22, .8, .28, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #viewRoot[data-route="stats"].route-enter .account-head,
+  #viewRoot[data-route="stats"].route-enter .account-nav,
+  #viewRoot[data-route="stats"].route-enter .stats-toolbar,
+  #viewRoot[data-route="stats"].route-enter .stats-metric,
+  #viewRoot[data-route="stats"].route-enter .stats-note,
+  #viewRoot[data-route="stats"].route-enter .stats-warning,
+  #viewRoot[data-route="stats"].route-enter .stats-lots-panel,
+  #viewRoot[data-route="stats"].route-enter .stats-access-empty {
+    animation: none;
+  }
+}
+
+/* 2. Order tab counters: plain text, no pill behind the number. */
+.filter-tabs .filter-tab .count,
+html[data-theme="light"] .filter-tabs .filter-tab .count,
+html[data-theme="light"] .filter-tabs .filter-tab.active .count {
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  min-width: 0;
+  height: auto;
+  box-shadow: none;
+  margin-left: 5px;
+  color: #7e7189;
+}
+html[data-theme="light"] .filter-tabs .filter-tab .count { color: #8b8093; }
+html[data-theme="light"] .filter-tabs .filter-tab.active .count { color: #d01554; }
+
+/* 3. Filter reset button: always in the layout, fades in with the first filter. */
+.catalog-sidebar .btn-reset { transition: opacity .2s ease, transform .2s ease, visibility .2s ease, color .16s ease, border-color .16s ease; }
+.catalog-sidebar .btn-reset.is-visible { animation: none; }
+
+/* 4. Wear/video badges stay on the bottom edge of the card on hover. */
+.product-media.has-card-media .media-bottom-badges,
+.product-card:hover .product-media.has-card-media .media-bottom-badges,
+.product-card:focus-within .product-media.has-card-media .media-bottom-badges {
+  bottom: 11px;
+}
+@media (max-width: 760px) {
+  .media-bottom-badges,
+  .product-media.has-card-media .media-bottom-badges,
+  .product-card:hover .product-media.has-card-media .media-bottom-badges,
+  .product-card:focus-within .product-media.has-card-media .media-bottom-badges {
+    bottom: 8px;
+  }
+}
+/* Photo dots move to the free bottom-right corner instead of pushing the badges up. */
+.card-media-dots {
+  left: auto;
+  right: 10px;
+  bottom: 10px;
+  transform: translateY(4px);
+}
+.product-card:hover .card-media-dots,
+.product-card:focus-within .card-media-dots {
+  transform: none;
+}
+@media (hover: none) {
+  .card-media-dots {
+    left: auto;
+    right: 10px;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .card-media-dots { right: 8px; bottom: 8px; }
+}
+
+/* 5. Cart: a rounded window floating on the right, touching no page edge. */
+.modal-backdrop.drawer {
+  align-items: center;
+  justify-content: flex-end;
+  padding: 18px;
+}
+.drawer-panel {
+  width: 100%;
+  max-width: 438px;
+  height: auto;
+  max-height: calc(100dvh - 36px);
+  border: 1px solid #30253a;
+  border-radius: 20px;
+  box-shadow: -18px 22px 60px rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+@media (max-width: 760px) {
+  .modal-backdrop.drawer { align-items: center; padding: 12px; }
+  .drawer-panel {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    border-radius: 18px;
+    border-left: 1px solid #30253a;
+  }
+}
+html[data-theme="light"] .drawer-panel { border-color: #e6dfeb; box-shadow: -18px 22px 60px rgba(48, 22, 42, .18); }
