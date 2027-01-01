@@ -4696,6 +4696,9 @@
     lastRouteKey = routeKey;
     lastAnimTick = animTick;
 
+    /* Round 64: keep the filter reset button in the DOM so it can fade out. */
+    catalogResetHint = !!document.querySelector('.catalog-sidebar .btn-reset.is-visible');
+
     var html = '';
 
     switch (route.name) {
@@ -4725,6 +4728,7 @@
     root.innerHTML = html;
     root.classList.remove('route-enter', 'anim-cards');
     root.setAttribute('data-route', route.name);
+    syncCatalogResetButton();
     if (routeChanged) root.classList.add('route-enter');
     if (routeChanged || tickChanged) {
       void root.offsetWidth;
@@ -4975,6 +4979,30 @@
     if (priceFilterTimer) { clearTimeout(priceFilterTimer); priceFilterTimer = null; }
   }
 
+  var catalogResetHint = false;
+
+  function syncCatalogResetButton() {
+    var btn = document.querySelector('.catalog-sidebar .btn-reset');
+    if (!btn) { catalogResetHint = false; return; }
+    var shouldShow = hasActiveFilters();
+    if (shouldShow) {
+      if (!btn.classList.contains('is-visible')) {
+        void btn.offsetWidth;
+        btn.classList.add('is-visible');
+      }
+      btn.removeAttribute('aria-hidden');
+      btn.removeAttribute('tabindex');
+    } else {
+      if (btn.classList.contains('is-visible')) {
+        void btn.offsetWidth;
+        btn.classList.remove('is-visible');
+      }
+      btn.setAttribute('aria-hidden', 'true');
+      btn.setAttribute('tabindex', '-1');
+    }
+    catalogResetHint = false;
+  }
+
   function hasActiveFilters() {
     var f = (state.ui && state.ui.filters) || {};
     return (f.wear && f.wear !== 'all') ||
@@ -5053,7 +5081,7 @@
       '<aside class="catalog-sidebar" id="catalogSidebar">' +
         '<div class="sidebar-head">' +
           '<div class="sidebar-title">' + icon('sliders', 18) + '<span>Фильтры</span></div>' +
-          (hasActiveFilters() ? '<button type="button" class="btn-reset is-visible" data-action="reset-filters">Сбросить все</button>' : '') +
+          '<button type="button" class="btn-reset' + (catalogResetHint ? ' is-visible' : '') + '" data-action="reset-filters"' + (catalogResetHint ? '' : ' aria-hidden="true" tabindex="-1"') + '>Сбросить все</button>' +
           '<button type="button" class="sidebar-close" data-action="close-filters" aria-label="Закрыть фильтры">' + icon('x', 16) + '</button>' +
         '</div>' +
         '<div class="filter-group">' +
