@@ -4782,8 +4782,7 @@
         saveState();
         updateHeader();
       }
-      var scroller = $('.chat-scroll');
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      bindChatStreamAutoScroll();
       if (route.id === 'support') {
         var supStream = $('#supportChatStream');
         if (supStream) supStream.scrollTop = supStream.scrollHeight;
@@ -10155,21 +10154,16 @@
 
   function chatPreview(chat) {
     if (chat.blockedByMe || chat.blockedBySeller) return { icon: 'lock', text: 'Отправка сообщений ограничена' };
-    for (var pi = chat.messages.length - 1; pi >= 0; pi--) {
-      var pm = chat.messages[pi];
-      if (pm.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
-      if (pm.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
-      if (pm.type === 'buyer_request_offer') return { icon: 'tag', text: 'Предложение по запросу покупателя' };
-      if (pm.type === 'text' && pm.from === 'seller') return { icon: 'message', text: pm.text };
-    }
     var last = chat.messages[chat.messages.length - 1];
     if (!last) return { icon: 'message', text: 'Начните диалог' };
-    if (last.type === 'blocked') return { icon: 'lock', text: 'Контакт заблокирован' };
+    if (last.deleted) return { icon: 'trash', text: 'Сообщение удалено' };
+    if (last.type === 'blocked') return { icon: 'lock', text: 'Попытка отправить контакт заблокирована' };
     if (last.type === 'delivery_request') return { icon: 'truck', text: 'Запрос доставки · нужно рассчитать доставку' };
     if (last.type === 'delivery_offer') return { icon: 'package', text: 'Предложение продавца по доставке' };
     if (last.type === 'buyer_request_offer') return { icon: 'tag', text: 'Предложение по запросу покупателя' };
-    if (last.type === 'ppv') return { icon: 'lock', text: 'Пруф' };
-    if (last.type === 'image') return { icon: 'image', text: 'Фото' };
+    if (last.type === 'ppv') return { icon: 'lock', text: last.unlocked ? 'Платный пруф · доступ открыт' : 'Платный пруф · ' + rub(last.price) };
+    if (last.type === 'image') return { icon: 'image', text: last.from === 'me' ? 'Вы отправили фото' : 'Фото' };
+    if (last.type === 'system') return { icon: 'checkCircle', text: last.text || '' };
     return { icon: last.from === 'me' ? 'check' : 'message', text: last.text || '' };
   }
 
@@ -10195,111 +10189,574 @@
     '</a>';
   }
 
+  function chatContextLotCard(lot, order) {
+    var img = lot ? lotThumbImages(lot)[0] : placeholderImage();
+    var title = lot ? lot.title : (order ? orderTitle(order) : 'Товар из каталога');
+    var price = lot ? lot.price : (order ? order.total : 0);
+    var metaBits = [];
+    if (lot) {
+      metaBits.push(wearLabel(lot.wear));
+      if (lot.size) metaBits.push('размер ' + lot.size);
+      metaBits.push(rub(price));
+    } else if (order) {
+      metaBits.push(rub(price));
+    }
+    var statusHtml = '';
+    if (order) {
+      var status = orderStatusInfo(order.status);
+      statusHtml = '<div class="chat-product-deal">' +
+        '<span class="chat-product-deal-label">Заказ #' + esc(order.id) + '</span>' +
+        '<span class="status-badge status-' + esc(status.tone || 'gold') + '">' + esc(status.label) + '</span>' +
+      '</div>';
+    }
+    var hrefLot = lot ? '#/product/' + encodeURIComponent(lot.id) : '';
+    var hrefOrder = order ? '#/order/' + encodeURIComponent(order.id) : '';
+    return '<div class="chat-product' + (order ? ' has-order' : '') + '">' +
+      '<a class="chat-product-media"' + (hrefLot ? ' href="' + hrefLot + '"' : '') + ' aria-hidden="true" tabindex="-1">' +
+        '<img src="' + esc(safeImage(img)) + '" alt="">' +
+      '</a>' +
+      '<div class="chat-product-body">' +
+        '<span class="chat-product-kicker">' + icon(order ? 'package' : 'hanger', 11) + (order ? 'Товар из заказа' : 'Товар в переписке') + '</span>' +
+        (hrefLot
+          ? '<a class="chat-product-title" href="' + hrefLot + '">' + esc(title) + '</a>'
+          : '<span class="chat-product-title">' + esc(title) + '</span>') +
+        '<div class="chat-product-meta">' + metaBits.map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('<span class="chat-product-sep">·</span>') + '</div>' +
+        statusHtml +
+      '</div>' +
+      '<div class="chat-product-actions">' +
+        (hrefLot ? '<a class="chat-product-open" href="' + hrefLot + '">Лот ' + icon('arrowRight', 11) + '</a>' : '') +
+        (hrefOrder ? '<a class="chat-product-open is-order" href="' + hrefOrder + '">Заказ ' + icon('arrowRight', 11) + '</a>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
   function chatContextHtml(chat) {
     var order = chat.orderId ? orderById(chat.orderId) : null;
     var lot = chat.lotId ? getLotById(chat.lotId) : null;
     if (order) {
       var firstItem = (order.items || [])[0] || {};
-      var status = orderStatusInfo(order.status);
-      return '<div class="chat-context is-order">' +
-        '<span class="chat-context-icon">' + icon('package', 17) + '</span>' +
-        '<div class="chat-context-copy">' +
-          '<span class="chat-context-label">Заказ #' + esc(order.id) + ' · ' + esc(status.label) + '</span>' +
-          '<strong>' + esc(firstItem.title || orderTitle(order)) + '</strong>' +
-          '<span class="chat-context-meta">' + rub(order.total) + ' · оплата через НОШЕНО</span>' +
-        '</div>' +
-        '<a class="chat-context-link" href="#/order/' + esc(order.id) + '">Открыть заказ ' + icon('arrowRight', 11) + '</a>' +
-      '</div>';
+      if (!lot && firstItem.lotId) lot = getLotById(firstItem.lotId);
+      if (!lot && firstItem.image) {
+        return chatContextLotCard({ id: firstItem.lotId || '', title: firstItem.title || orderTitle(order), price: firstItem.price || order.total, images: [firstItem.image], wear: firstItem.wear || '' }, order);
+      }
+      return chatContextLotCard(lot, order);
     }
-    if (lot) {
-      return '<div class="chat-context is-lot">' +
-        '<span class="chat-context-icon">' + icon('hanger', 17) + '</span>' +
-        '<div class="chat-context-copy">' +
-          '<span class="chat-context-label">Лот</span>' +
-          '<strong>' + esc(lot.title) + '</strong>' +
-          '<span class="chat-context-meta">' + rub(lot.price) + ' · ' + esc(wearLabel(lot.wear)) + '</span>' +
-        '</div>' +
-        '<a class="chat-context-link" href="#/product/' + encodeURIComponent(lot.id) + '">Открыть лот ' + icon('arrowRight', 11) + '</a>' +
-      '</div>';
-    }
-    return '<div class="chat-context is-general">' +
-      '<span class="chat-context-icon">' + icon('message', 17) + '</span>' +
-      '<div class="chat-context-copy">' +
-        '<span class="chat-context-label">Общий чат</span>' +
-        '<strong>Без привязки к заказу</strong>' +
-        '<span class="chat-context-meta">Выберите лот в профиле продавца, чтобы обсуждать конкретную вещь.</span>' +
+    if (lot) return chatContextLotCard(lot, null);
+    return '<div class="chat-general-card">' +
+      '<span class="chat-general-icon">' + icon('message', 17) + '</span>' +
+      '<div class="chat-general-copy">' +
+        '<strong>Общий чат с продавцом</strong>' +
+        '<span>Без привязки к заказу. Откройте лот в профиле продавца, чтобы обсуждать конкретную вещь — карточка товара появится здесь.</span>' +
       '</div>' +
-      '<a class="chat-context-link" href="#/seller/' + encodeURIComponent(chat.sellerId) + '">К лотам ' + icon('arrowRight', 11) + '</a>' +
+      '<a class="chat-product-open" href="#/seller/' + encodeURIComponent(chat.sellerId) + '">К лотам ' + icon('arrowRight', 11) + '</a>' +
+    '</div>';
+  }
+
+  function chatMessageById(chatId, msgId) {
+    var chat = chatById(chatId);
+    if (!chat) return { chat: null, msg: null };
+    var msg = (chat.messages || []).filter(function (m) { return m.id === msgId; })[0] || null;
+    return { chat: chat, msg: msg };
+  }
+
+  function editChatMessageModal(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    if (!found.msg || found.msg.from !== 'me' || found.msg.type !== 'text') return;
+    var html = '<div class="modal-head">' +
+        '<div class="modal-head-text"><div class="modal-title">Изменить сообщение</div><div class="modal-sub">Получатель увидит отметку «изм.» рядом со временем</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<div class="modal-body">' +
+        '<label class="chat-edit-field">' +
+          '<span class="chat-edit-label">Текст сообщения</span>' +
+          '<textarea class="chat-edit-input" id="chatEditInput" maxlength="800" rows="4">' + esc(found.msg.text || '') + '</textarea>' +
+          '<span class="chat-edit-counter" id="chatEditCounter">' + String(found.msg.text || '').length + ' / 800</span>' +
+        '</label>' +
+        '<div class="info-callout">' + icon('info', 14) + '<span>Отредактировать можно только своё текстовое сообщение. Контакты и ссылки по-прежнему запрещены.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>' +
+        '<button type="button" class="btn btn-primary" data-action="confirm-chat-edit" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">Сохранить</button></div>';
+    openModal(html, { className: 'chat-edit-modal' });
+    setTimeout(function () {
+      var input = $('#chatEditInput');
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }, 80);
+  }
+
+  function saveChatMessageEdit(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    var input = $('#chatEditInput');
+    if (!found.msg || !input) return;
+    var next = String(input.value || '').replace(/\s+/g, ' ').trim();
+    if (!next) { toast('Сообщение не может быть пустым', 'error'); return; }
+    if (next === found.msg.text) { closeModal(); return; }
+    if (DLP_REGEX.test(next)) { toast('Нельзя отправлять контакты и ссылки', 'error'); return; }
+    found.msg.text = next;
+    found.msg.edited = true;
+    found.msg.editedAt = Date.now();
+    saveState();
+    closeModal();
+    render();
+    toast('Сообщение изменено', 'success');
+  }
+
+  function deleteChatMessageModal(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    if (!found.msg || found.msg.from !== 'me') return;
+    var html = '<div class="modal-head">' +
+        '<div class="modal-head-text"><div class="modal-title">Удалить сообщение?</div><div class="modal-sub">В чате останется отметка «Сообщение удалено»</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<div class="modal-body">' +
+        '<div class="chat-delete-preview">' + esc(String(found.msg.text || 'Вложение').slice(0, 160)) + '</div>' +
+        '<div class="info-callout">' + icon('info', 14) + '<span>Удаление не отменяет сделку и не влияет на оплату. История заказа остаётся в разделе «Мои заказы».</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>' +
+        '<button type="button" class="btn btn-danger" data-action="confirm-chat-delete" data-chat="' + esc(chatId) + '" data-msg="' + esc(msgId) + '">Удалить</button></div>';
+    openModal(html, { className: 'chat-delete-modal' });
+  }
+
+  function deleteChatMessage(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    if (!found.msg) return;
+    found.msg.deleted = true;
+    found.msg.text = '';
+    found.msg.image = null;
+    found.msg.video = null;
+    found.msg.reactions = {};
+    saveState();
+    closeModal();
+    render();
+    toast('Сообщение удалено', 'info');
+  }
+
+  function restorePpvAccess(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    if (!found.msg) return;
+    if (!found.msg.unlocked) {
+      buyPpvModal(chatId, msgId);
+      return;
+    }
+    toast('Доступ восстановлен · материал остался в этом чате', 'success');
+    openPpvFull(chatId, msgId);
+  }
+
+  function chatGalleryModal(chatId) {
+    var chat = chatById(chatId);
+    if (!chat) return;
+    var items = (chat.messages || []).filter(function (m) {
+      return m && !m.deleted && (m.type === 'image' || m.type === 'ppv') && (m.image || m.video);
+    });
+    var photos = items.filter(function (m) { return !m.video && m.type === 'image'; }).length;
+    var ppvItems = items.filter(function (m) { return m.type === 'ppv'; });
+    var paidOpened = ppvItems.filter(function (m) { return m.unlocked; }).length;
+    var tabs = '<div class="chat-gallery-tabs">' +
+      '<button type="button" class="chat-gallery-tab is-active" data-action="chat-gallery-tab" data-kind="all">Все <b>' + items.length + '</b></button>' +
+      '<button type="button" class="chat-gallery-tab" data-action="chat-gallery-tab" data-kind="photo">Фото <b>' + photos + '</b></button>' +
+      '<button type="button" class="chat-gallery-tab" data-action="chat-gallery-tab" data-kind="paid">Платные <b>' + ppvItems.length + '</b></button>' +
+    '</div>';
+    var grid = items.length
+      ? '<div class="chat-gallery-grid">' + items.map(function (m) {
+          var isPpv = m.type === 'ppv';
+          var locked = isPpv && !m.unlocked;
+          var thumb = m.image ? safeImage(m.image) : '';
+          var action = isPpv ? 'buy-ppv' : (m.video ? 'ppv-full' : 'chat-gallery-view');
+          var attrs = 'data-action="' + action + '" data-chat="' + esc(chatId) + '" data-msg="' + esc(m.id) + '"';
+          if (action === 'buy-ppv' && !locked) attrs = 'data-action="ppv-full" data-chat="' + esc(chatId) + '" data-msg="' + esc(m.id) + '"';
+          return '<button type="button" class="chat-gallery-item' + (locked ? ' is-locked' : '') + '" data-kind="' + (isPpv ? 'paid' : 'photo') + '" ' + attrs + '>' +
+            (thumb ? '<img src="' + esc(thumb) + '" alt="">' : '<span class="chat-gallery-empty">' + icon('video', 18) + '</span>') +
+            (isPpv ? '<span class="chat-gallery-tag">' + (locked ? icon('lock', 10) + rub(m.price) : icon('unlock', 10) + 'открыто') + '</span>' : '') +
+            (m.video ? '<span class="chat-gallery-play">' + icon('play', 13) + '</span>' : '') +
+          '</button>';
+        }).join('') + '</div>'
+      : '<div class="chat-gallery-empty-state">' + icon('image', 24) + '<strong>Пока нет вложений</strong><span>Фото и платные материалы из этого диалога появятся здесь.</span></div>';
+    var restoreNote = ppvItems.length
+      ? '<div class="chat-gallery-restore">' + icon('refreshCw', 13) +
+          '<span>Купленные материалы (' + paidOpened + ' из ' + ppvItems.length + ') доступны всегда — откройте их здесь или в чате.</span>' +
+        '</div>'
+      : '';
+    var html = '<div class="modal-head">' +
+        '<div class="modal-head-text"><div class="modal-title">Вложения диалога</div><div class="modal-sub">' + esc((sellerById(chat.sellerId) || {}).name || 'Продавец') + ' · фото, видео и платные пруфы</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<div class="modal-body chat-gallery-body">' + tabs + restoreNote + grid + '</div>';
+    openModal(html, { className: 'chat-gallery-modal', wide: true });
+  }
+
+  function filterChatGallery(kind) {
+    $$('.chat-gallery-tab').forEach(function (tab) {
+      tab.classList.toggle('is-active', tab.getAttribute('data-kind') === kind);
+    });
+    $$('.chat-gallery-item').forEach(function (item) {
+      var match = kind === 'all' || item.getAttribute('data-kind') === kind;
+      item.classList.toggle('hidden', !match);
+    });
+  }
+
+  function chatNotifySettings() {
+    var s = state.settings || {};
+    var prefs = s.chatNotify || {};
+    function on(key, fallback) { return prefs[key] === undefined ? fallback : !!prefs[key]; }
+    var rows = [
+      { key: 'sound', icon: 'bell', title: 'Звук новых сообщений', text: 'Короткий сигнал при ответе продавца', on: on('sound', true) },
+      { key: 'visual', icon: 'message', title: 'Всплывающие уведомления', text: 'Показывать тост, когда вы не в чате', on: on('visual', true) },
+      { key: 'preview', icon: 'eye', title: 'Текст в уведомлениях', text: 'Показывать первые слова сообщения', on: on('preview', false) },
+      { key: 'push', icon: 'telegram', title: 'Уведомления вне сайта', text: 'Дублировать в Telegram или на почту', on: on('push', false) }
+    ];
+    var html = '<div class="modal-head">' +
+        '<div class="modal-head-text"><div class="modal-title">Уведомления о сообщениях</div><div class="modal-sub">Настройте, как узнавать о новых сообщениях и ответах продавцов</div></div>' +
+        '<button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button>' +
+      '</div>' +
+      '<div class="modal-body">' +
+        '<div class="chat-notify-list">' + rows.map(function (r) {
+          return '<div class="chat-notify-row">' +
+            '<span class="chat-notify-icon">' + icon(r.icon, 16) + '</span>' +
+            '<span class="chat-notify-copy"><strong>' + r.title + '</strong><span>' + r.text + '</span></span>' +
+            '<button type="button" class="switch' + (r.on ? ' is-on' : '') + '" data-action="chat-notify-toggle" data-key="' + r.key + '" role="switch" aria-checked="' + (r.on ? 'true' : 'false') + '" aria-label="' + r.title + '"><span class="switch-knob"></span></button>' +
+          '</div>';
+        }).join('') + '</div>' +
+        '<div class="info-callout">' + icon('shield', 14) + '<span>Даже при выключенных уведомлениях сообщения сохраняются в чате. Настройки действуют для этого устройства.</span></div>' +
+      '</div>';
+    openModal(html, { className: 'chat-notify-modal' });
+  }
+
+  function toggleChatNotifyPref(key) {
+    if (!state.settings) state.settings = {};
+    if (!state.settings.chatNotify) state.settings.chatNotify = {};
+    var prefs = state.settings.chatNotify;
+    prefs[key] = !prefs[key];
+    saveState();
+    var btn = document.querySelector('[data-action="chat-notify-toggle"][data-key="' + key + '"]');
+    if (btn) {
+      btn.classList.toggle('is-on', !!prefs[key]);
+      btn.setAttribute('aria-checked', prefs[key] ? 'true' : 'false');
+    }
+    toast(prefs[key] ? 'Уведомление включено' : 'Уведомление выключено', 'info');
+  }
+
+  function chatNotifyPref(key, fallback) {
+    var prefs = (state.settings && state.settings.chatNotify) || {};
+    return prefs[key] === undefined ? fallback : !!prefs[key];
+  }
+
+  var chatPingCtx = null;
+  function playChatPing() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!chatPingCtx) chatPingCtx = new Ctx();
+      if (chatPingCtx.state === 'suspended') chatPingCtx.resume();
+      var now = chatPingCtx.currentTime;
+      var osc = chatPingCtx.createOscillator();
+      var gain = chatPingCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.1);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc.connect(gain).connect(chatPingCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } catch (e) { /* sound is a bonus, never an error */ }
+  }
+
+  function openChatImage(chatId, msgId) {
+    var found = chatMessageById(chatId, msgId);
+    if (!found.msg) return;
+    if (found.msg.type === 'ppv') { restorePpvAccess(chatId, msgId); return; }
+    var html = '<div class="ppv-full-head"><div class="modal-head-text"><div class="modal-title">Фото из диалога</div><div class="modal-sub">' +
+        esc((sellerById(found.chat.sellerId) || {}).name || 'Продавец') + ' · ' + esc(formatChatDay(found.msg.ts) + ', ' + formatTimeHM(found.msg.ts)) +
+      '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+      '<div class="ppv-full-body"><img class="ppv-full-media" src="' + esc(safeImage(found.msg.image)) + '" alt="Фото"></div>';
+    openModal(html, { className: 'ppv-full-modal', wide: true });
+  }
+
+  function renderChatAttachments() {
+    var box = $('#chatAttachments');
+    if (!box) return;
+    box.innerHTML = chatAttachmentsHtml();
+    box.classList.toggle('hidden', !chatAttachments.length);
+    syncChatSendState();
+  }
+
+  function syncChatSendState() {
+    var input = $('#chatInput');
+    var btn = $('#chatSendBtn');
+    if (!input || !btn) return;
+    var hasText = !!String(input.value || '').trim();
+    var uploading = chatAttachments.some(function (a) { return a.status === 'uploading'; });
+    var ready = chatAttachments.some(function (a) { return a.status === 'ready'; });
+    btn.disabled = uploading || (!hasText && !ready);
+  }
+
+  function autosizeChatInput(input) {
+    if (!input) return;
+    input.style.height = 'auto';
+    var max = 148;
+    var next = Math.min(max, Math.max(24, input.scrollHeight));
+    input.style.height = next + 'px';
+    input.style.overflowY = input.scrollHeight > max ? 'auto' : 'hidden';
+  }
+
+  function removeChatAttachment(index) {
+    if (index < 0 || index >= chatAttachments.length) return;
+    chatAttachments.splice(index, 1);
+    renderChatAttachments();
+  }
+
+  function clearChatAttachments() {
+    chatAttachments = [];
+    renderChatAttachments();
+  }
+
+  var chatTypingIds = {};
+  var chatAttachments = [];
+
+  function chatSortComparator(a, b) {
+    var pa = a && a.pinned ? 1 : 0;
+    var pb = b && b.pinned ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    return (Number(b && b.updatedAt) || 0) - (Number(a && a.updatedAt) || 0);
+  }
+
+  function chatUnreadTotal() {
+    return (state.chats || []).reduce(function (sum, c) { return sum + (Number(c && c.unread) || 0); }, 0);
+  }
+
+  function chatLastSender(chat) {
+    var messages = (chat && chat.messages) || [];
+    for (var i = messages.length - 1; i >= 0; i--) {
+      var m = messages[i];
+      if (!m || m.type === 'system' || m.type === 'blocked') continue;
+      if (m.from === 'me') return 'me';
+      if (m.from === 'seller') return 'seller';
+    }
+    return '';
+  }
+
+  function chatDayKey(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  }
+
+  function chatDayDividerHtml(ts) {
+    return '<div class="chat-day"><span>' + formatChatDay(ts) + '</span></div>';
+  }
+
+  function chatIsSystemMessage(msg) {
+    if (!msg) return true;
+    return ['system', 'blocked', 'ppv', 'buyer_request_offer', 'delivery_request', 'delivery_offer'].indexOf(msg.type) !== -1;
+  }
+
+  function setChatTypingUi(chatId, on) {
+    if (on) chatTypingIds[chatId] = true; else delete chatTypingIds[chatId];
+    var sub = $('#chatHeadSub');
+    if (!sub) return;
+    var status = sub.querySelector('.chat-head-status');
+    if (!status) return;
+    if (on) {
+      sub.classList.add('is-typing');
+      status.textContent = 'печатает…';
+    } else {
+      sub.classList.remove('is-typing');
+      status.textContent = status.getAttribute('data-default') || status.textContent;
+    }
+  }
+
+  function markChatMessagesRead(chat) {
+    if (!chat) return false;
+    var changed = false;
+    (chat.messages || []).forEach(function (m) {
+      if (m && m.from === 'me' && !m.deleted && !m.read) { m.read = true; changed = true; }
+    });
+    return changed;
+  }
+
+  function chatPinToggle(chatId) {
+    var chat = chatById(chatId);
+    if (!chat) return;
+    chat.pinned = !chat.pinned;
+    chat.pinnedAt = chat.pinned ? Date.now() : null;
+    saveState();
+    render();
+    toast(chat.pinned ? 'Диалог закреплён' : 'Диалог откреплён', chat.pinned ? 'success' : 'info');
+  }
+
+  function chatPreviewText(chat) {
+    var preview = chatPreview(chat);
+    var text = String(preview.text || '').replace(/\s+/g, ' ').trim();
+    if (!text) text = 'Начните диалог';
+    return { icon: preview.icon, text: text };
+  }
+
+  function chatPinButtonHtml(chat) {
+    var label = chat.pinned ? 'Открепить диалог' : 'Закрепить диалог';
+    return '<button type="button" class="chat-pin-toggle' + (chat.pinned ? ' is-pinned' : '') + '" data-action="chat-pin" data-id="' + esc(chat.id) + '" aria-label="' + label + '" title="' + label + '">' + icon('pin', 13) + '</button>';
+  }
+
+  function chatListItemHtml(chat, active) {
+    var seller = sellerById(chat.sellerId);
+    if (!seller) return '';
+    var preview = chatPreviewText(chat);
+    var unread = Number(chat.unread) || 0;
+    var classes = ['chat-item'];
+    if (active) classes.push('active');
+    if (unread) classes.push('is-unread');
+    var typing = !!chatTypingIds[chat.id];
+    var fromMe = chatLastSender(chat) === 'me';
+    var previewHtml = typing
+      ? '<span class="chat-item-typing"><span class="typing-dots"><span></span><span></span><span></span></span>печатает…</span>'
+      : '<span class="chat-item-preview-line">' +
+          '<span class="chat-item-icon">' + icon(preview.icon, 12) + '</span>' +
+          (fromMe ? '<span class="chat-item-mine">Вы:</span> ' : '') +
+          '<span class="txt">' + esc(preview.text) + '</span>' +
+        '</span>';
+    return '<div class="chat-item-wrap' + (chat.pinned ? ' is-pinned' : '') + '">' +
+      '<a class="' + classes.join(' ') + '" draggable="false" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
+        '<span class="chat-avatar-wrap">' +
+          '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
+          (seller.online ? '<span class="chat-avatar-online" aria-hidden="true"></span>' : '') +
+        '</span>' +
+        '<span class="chat-item-main">' +
+          '<span class="chat-item-top">' +
+            '<span class="chat-item-name">' + esc(seller.name) +
+              (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки" style="width:13px;height:13px;margin-left:4px">' + icon('check', 8, '', 3) + '</span>' : '') +
+              (chat.pinned ? '<span class="chat-item-pin" title="Закреплённый диалог">' + icon('pin', 9, '', 2) + '</span>' : '') +
+            '</span>' +
+            '<span class="chat-item-time">' + formatChatTime(chat.updatedAt) + '</span>' +
+          '</span>' +
+          '<span class="chat-item-preview">' + previewHtml +
+            (unread ? '<span class="unread-badge" aria-label="' + unread + ' непрочитанных">' + (unread > 99 ? '99+' : unread) + '</span>' : '') +
+          '</span>' +
+        '</span>' +
+      '</a>' +
+      chatPinButtonHtml(chat) +
+    '</div>';
+  }
+
+  function chatAttachmentsHtml() {
+    if (!chatAttachments.length) return '';
+    return chatAttachments.map(function (item, index) {
+      if (item.status === 'uploading') {
+        return '<div class="composer-attach-tile is-uploading" data-index="' + index + '">' +
+          '<span class="composer-attach-progress"><span style="width:' + Math.max(8, Math.min(100, Number(item.progress) || 12)) + '%"></span></span>' +
+          '<span class="composer-attach-label">Загрузка…</span>' +
+        '</div>';
+      }
+      return '<div class="composer-attach-tile" data-index="' + index + '">' +
+        '<img src="' + esc(item.data) + '" alt="Вложение ' + (index + 1) + '">' +
+        '<button type="button" class="composer-attach-remove" data-action="chat-attach-remove" data-index="' + index + '" aria-label="Удалить вложение">' + icon('x', 11) + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function chatStreamHtml(chat, seller) {
+    var html = '';
+    var lastDay = '';
+    var prev = null;
+    var messages = (chat && chat.messages) || [];
+    messages.forEach(function (msg) {
+      if (!msg) return;
+      var day = chatDayKey(msg.ts);
+      if (day !== lastDay) {
+        html += chatDayDividerHtml(msg.ts);
+        lastDay = day;
+        prev = null;
+      }
+      var system = chatIsSystemMessage(msg);
+      var grouped = !!(prev && !system && msg.from === prev.from && (Number(msg.ts) - Number(prev.ts) < 5 * 60000));
+      html += messageHtml(msg, seller, chat, { grouped: grouped });
+      prev = system ? null : msg;
+    });
+    return html;
+  }
+
+  function scrollChatToBottom() {
+    var sc = $('#chatScroll');
+    if (!sc) return;
+    sc.scrollTop = sc.scrollHeight;
+    requestAnimationFrame(function () {
+      var again = $('#chatScroll');
+      if (again) again.scrollTop = again.scrollHeight;
+    });
+  }
+
+  function bindChatStreamAutoScroll() {
+    var sc = $('#chatScroll');
+    if (!sc) return;
+    var stick = function () { sc.scrollTop = sc.scrollHeight; };
+    stick();
+    Array.prototype.forEach.call(sc.querySelectorAll('img, video'), function (media) {
+      if (media.tagName === 'IMG' && media.complete) return;
+      media.addEventListener('load', stick, { once: true });
+      media.addEventListener('loadedmetadata', stick, { once: true });
+    });
+    setTimeout(stick, 60);
+    setTimeout(stick, 220);
+  }
+
+  function chatDealStatusLine(chat) {
+    var order = chat && chat.orderId ? orderById(chat.orderId) : null;
+    if (!order) return '';
+    var status = orderStatusInfo(order.status);
+    return '<span class="chat-head-deal" title="Сделка по заказу">' + icon('package', 10) + esc(status.label) + '</span>';
+  }
+
+  function chatEmptyStateHtml() {
+    return '<div class="chat-panel empty">' +
+      '<div class="chat-empty-art">' + icon('message', 30) + '</div>' +
+      '<div class="chat-empty-title">Выберите диалог</div>' +
+      '<div class="chat-empty-text">Переписка всегда связана с товаром и сделкой. Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения заказа.</div>' +
+      '<div class="chat-empty-points">' +
+        '<span>' + icon('shieldCheck', 13) + 'Защита сделки</span>' +
+        '<span>' + icon('image', 13) + 'Платные пруфы</span>' +
+        '<span>' + icon('truck', 13) + 'Доставка в чате</span>' +
+      '</div>' +
     '</div>';
   }
 
   function renderMessagesPage(chatId) {
     if (chatId === 'support') return renderSupportPage();
-    var supportActive = false;
-    var chats = state.chats.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    var chats = state.chats.slice().sort(chatSortComparator);
     var activeChat = chatId ? chatById(chatId) : null;
     if (activeChat && activeChat.unread) { activeChat.unread = 0; saveState(); }
     if (activeChat && ensureChatWelcome(activeChat, activeChat.sellerId)) { saveState(); updateHeader(); }
     state.ui.chatQuery = '';
+    if (activeChat) {
+      var lastMineTs = 0;
+      var lastSellerTs = 0;
+      (activeChat.messages || []).forEach(function (m) {
+        if (!m || m.type === 'system') return;
+        if (m.from === 'me' && Number(m.ts) > lastMineTs) lastMineTs = Number(m.ts);
+        if (m.from === 'seller' && Number(m.ts) > lastSellerTs) lastSellerTs = Number(m.ts);
+      });
+      if (lastSellerTs > lastMineTs && markChatMessagesRead(activeChat)) saveState();
+    }
 
-    var chatListHtml = chats.map(function (chat) {
-      var seller = sellerById(chat.sellerId);
-      if (!seller) return '';
-      var preview = chatPreview(chat);
-      return '<a class="chat-item ' + (activeChat && activeChat.id === chat.id ? 'active' : '') + '" draggable="false" href="#/messages/' + encodeURIComponent(chat.id) + '">' +
-        '<img class="chat-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
-        '<div class="chat-item-main">' +
-          '<div class="chat-item-top">' +
-            '<span class="chat-item-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки" style="width:13px;height:13px;margin-left:4px">' + icon('check', 8, '', 3) + '</span>' : '') + '</span>' +
-            '<span class="chat-item-time">' + formatChatTime(chat.updatedAt) + '</span>' +
-          '</div>' +
-          '<div class="chat-item-preview">' + icon(preview.icon, 12) + '<span class="txt">' + esc(preview.text) + '</span>' +
-            (chat.unread ? '<span class="unread-badge">' + chat.unread + '</span>' : '') +
-          '</div>' +
+    var unreadTotal = chatUnreadTotal();
+    var chatListHtml = chats.map(function (chat) { return chatListItemHtml(chat, !!(activeChat && activeChat.id === chat.id)); }).join('');
+    if (!chatListHtml) {
+      chatListHtml = '<div class="chat-list-empty"><span>' + icon('message', 22) + '</span>Пока нет диалогов. Напишите продавцу со страницы товара.</div>';
+    }
+    var listPanel = '<div class="chat-list-panel ' + (activeChat ? 'hide-mobile' : '') + '">' +
+      '<div class="chat-list-head">' +
+        '<div class="chat-list-title"><h1>Сообщения</h1>' + (unreadTotal ? '<span class="chat-list-unread">' + (unreadTotal > 99 ? '99+' : unreadTotal) + '</span>' : '') + '</div>' +
+        '<div class="chat-list-actions">' +
+          '<button type="button" class="chat-list-icon" data-action="chat-notify-settings" aria-label="Настройки уведомлений" title="Настройки уведомлений">' + icon('bell', 17) + '</button>' +
         '</div>' +
-      '</a>';
-    }).join('');
-    var listPanel = '<div class="chat-list-panel ' + (supportActive || activeChat ? 'hide-mobile' : '') + '">' +
-      '<div class="chat-list-head"><h1>Сообщения</h1></div>' +
+      '</div>' +
       '<div class="chat-list" id="chatList">' + chatListHtml + '</div>' +
     '</div>';
 
     var chatPanel = '';
-    if (supportActive) {
-      var supMsgs = state.supportChat.messages || [];
-      var supReply = supportReplyTo ? supMsgs.filter(function (m) { return m.id === supportReplyTo; })[0] : null;
-      chatPanel = '<div class="chat-panel active support-inline">' +
-        '<div class="chat-head support-inline-head">' +
-          '<a class="chat-back icon-btn" href="#/messages" aria-label="К списку чатов">' + icon('chevronLeft', 17) + '</a>' +
-          '<div class="chat-head-person support-head-person">' +
-            '<span class="support-avatar-wrap"><img src="assets/support-avatar.jpg" alt="Аня, поддержка NOSHENO"><span class="online-dot"></span></span>' +
-            '<span class="chat-head-text"><span class="chat-head-name">Ассистент Аня</span><span class="chat-head-sub"><span class="status-dot"></span>Поддержка NOSHENO · онлайн</span></span>' +
-          '</div>' +
-          '<div class="chat-head-actions"><span class="badge badge-green">' + icon('clock', 10) + 'Поддержка</span></div>' +
-        '</div>' +
-        '<div class="support-chat-note">' + icon('info', 12) + 'Отвечаем в порядке очереди. В пиковые часы задержка может достигать нескольких часов.</div>' +
-        '<div class="support-chat-stream" id="supportChatStream">' + supMsgs.map(supportMessageHtml).join('') + '</div>' +
-        '<div class="support-reply-strip ' + (supReply ? '' : 'hidden') + '" id="supportReplyStrip">' + icon('reply', 12) + '<span class="support-reply-text">' + (supReply ? 'Ответ на: ' + esc(String(supReply.text).slice(0, 70)) : '') + '</span><button type="button" data-action="support-cancel-reply" aria-label="Отменить">' + icon('x', 13) + '</button></div>' +
-        '<form class="support-composer" data-form="support-chat">' +
-          '<textarea name="message" id="supportInput" rows="1" maxlength="1200" placeholder="Опишите вопрос — мы поможем..."></textarea>' +
-          '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
-        '</form>' +
-        '<div class="support-chat-foot">' + icon('checkCircle', 11) + 'Официальный чат NOSHENO · никогда не просим пароль или seed-фразу</div>' +
-      '</div>';
-    } else if (!activeChat) {
-      chatPanel = '<div class="chat-panel empty">' +
-        icon('message', 36) +
-        '<div style="font-size:15px;font-weight:600;color:#d7cbdf">Выберите диалог</div>' +
-        '<div style="font-size:12px;max-width:300px">Переписка хранится на площадке. Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки.</div>' +
-      '</div>';
+    if (!activeChat) {
+      chatPanel = chatEmptyStateHtml();
     } else {
       var seller = sellerById(activeChat.sellerId);
       var sellerReviewsCount = sellerReviewTotal(seller, sellerReviewsFor(seller));
-      var messagesHtml = '';
-      activeChat.messages.forEach(function (msg) {
-        messagesHtml += messageHtml(msg, seller, activeChat);
-      });
-      var banner = '';
       var chatBlocked = !!(activeChat.blockedByMe || activeChat.blockedBySeller);
       var chatBlockNote = activeChat.blockedByMe
         ? 'Вы заблокировали этот чат. Разблокировать можно в меню «Ещё».'
@@ -10316,48 +10773,63 @@
           '<span class="chat-review-cta-text"><strong>Заказ получен</strong><span>Расскажите, как прошла покупка</span></span>' +
           '<button type="button" class="btn btn-primary btn-sm" data-action="open-review" data-from="chat" data-order="' + esc(reviewOrder.id) + '" data-seller="' + esc(activeChat.sellerId) + '">Оставить отзыв</button>' +
         '</div>' : '';
+      var typing = !!chatTypingIds[activeChat.id];
+      var statusText = typing ? 'печатает…' : (seller.online ? 'Онлайн' : 'Был(а) недавно');
+      var banner = '';
       var composerHtml = chatBlocked
-        ? '<div class="composer composer-restricted"><span class="composer-restricted-icon">!</span><span class="composer-restricted-text">Отправка сообщений ограничена.</span><span class="composer-restricted-note">' + esc(chatBlockNote) + '</span></div>'
+        ? '<div class="composer composer-restricted">' +
+            '<span class="composer-restricted-icon">' + icon('lock', 15) + '</span>' +
+            '<span class="composer-restricted-text">Отправка сообщений ограничена.</span>' +
+            '<span class="composer-restricted-note">' + esc(chatBlockNote) + '</span>' +
+          '</div>'
         : '<form class="composer" data-form="chat" data-id="' + esc(activeChat.id) + '">' +
             '<div class="chat-reply-strip hidden" id="chatReplyStrip"><span class="chat-reply-icon">' + icon('reply', 12) + '</span><span class="chat-reply-text"></span><button type="button" data-action="chat-cancel-reply" aria-label="Отменить ответ">' + icon('x', 13) + '</button></div>' +
+            '<div class="composer-attachments' + (chatAttachments.length ? '' : ' hidden') + '" id="chatAttachments">' + chatAttachmentsHtml() + '</div>' +
             '<div class="composer-inner">' +
               '<button type="button" class="composer-attach" data-action="attach-chat" aria-label="Прикрепить фото">' + icon('paperclip', 18) + '</button>' +
-              '<input type="text" id="chatInput" name="message" placeholder="Написать сообщение..." autocomplete="off" maxlength="800">' +
-              '<span class="composer-emoji">' +
-                '<button type="button" data-action="toggle-emoji" aria-label="Эмодзи">' + icon('smile', 18) + '</button>' +
-              '</span>' +
-              '<button type="submit" class="send-btn" aria-label="Отправить">' + icon('send', 17) + '</button>' +
+              '<textarea id="chatInput" name="message" rows="1" maxlength="800" placeholder="Написать сообщение…" autocomplete="off"></textarea>' +
+              '<span class="composer-emoji"><button type="button" data-action="toggle-emoji" aria-label="Эмодзи">' + icon('smile', 18) + '</button></span>' +
+              '<button type="submit" class="send-btn" id="chatSendBtn" aria-label="Отправить" disabled>' + icon('send', 17) + '</button>' +
             '</div>' +
-            '<input type="file" id="chatFile" accept="image/*" class="hidden">' +
+            '<div class="composer-foot">' +
+              '<span class="composer-hint">' + icon('shieldCheck', 11) + 'Оплата только через НОШЕНО · контакты и ссылки запрещены</span>' +
+              '<span class="composer-keys">Enter — отправить · Shift + Enter — новая строка</span>' +
+            '</div>' +
+            '<input type="file" id="chatFile" accept="image/*" multiple class="hidden">' +
           '</form>';
 
       chatPanel = '<div class="chat-panel active">' +
-        '<div class="chat-head">' +
+        '<div class="chat-head" id="chatHead">' +
           '<a class="chat-back icon-btn" href="#/messages" aria-label="К списку чатов">' + icon('chevronLeft', 17) + '</a>' +
           '<button type="button" class="chat-head-person" data-action="seller-profile" data-seller="' + esc(activeChat.sellerId) + '" title="Открыть профиль продавца">' +
             '<img class="chat-head-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' +
             '<span class="chat-head-text">' +
               '<span class="chat-head-name">' + esc(seller.name) + (seller.verified ? '<span class="verified-mark" title="Проверены личность, возраст и адрес доставки">' + icon('check', 9, '', 3) + '</span>' : '') + '</span>' +
-              '<span class="chat-head-sub"><span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' + (seller.online ? 'Онлайн' : 'Был(а) недавно') + ' · ' + sellerReviewsCount + ' ' + plural(sellerReviewsCount, ['отзыв', 'отзыва', 'отзывов']) + ' · профиль</span>' +
+              '<span class="chat-head-sub" id="chatHeadSub">' +
+                '<span class="status-dot ' + (seller.online ? '' : 'off') + '"></span>' +
+                '<span class="chat-head-status" data-default="' + esc(statusText) + '">' + esc(statusText) + '</span>' +
+                '<span class="chat-head-dot">·</span>' +
+                '<span>' + sellerReviewsCount + ' ' + plural(sellerReviewsCount, ['отзыв', 'отзыва', 'отзывов']) + '</span>' +
+                chatDealStatusLine(activeChat) +
+              '</span>' +
             '</span>' +
           '</button>' +
           '<div class="chat-head-actions">' +
-            '<button type="button" data-action="chat-info" data-id="' + esc(activeChat.id) + '" aria-label="Информация о продавце">' + icon('info', 19) + '</button>' +
-            '<button type="button" data-action="chat-menu" data-id="' + esc(activeChat.id) + '" aria-label="Ещё">' + icon('more', 19) + '</button>' +
+            '<button type="button" data-action="chat-gallery" data-id="' + esc(activeChat.id) + '" aria-label="Вложения диалога" title="Вложения диалога">' + icon('image', 18) + '</button>' +
+            '<button type="button" data-action="chat-notify-settings" aria-label="Уведомления" title="Уведомления">' + icon('bell', 18) + '</button>' +
+            '<button type="button" data-action="chat-info" data-id="' + esc(activeChat.id) + '" aria-label="Информация о продавце" title="О продавце">' + icon('info', 18) + '</button>' +
+            '<button type="button" data-action="chat-menu" data-id="' + esc(activeChat.id) + '" aria-label="Ещё" title="Ещё">' + icon('more', 18) + '</button>' +
           '</div>' +
         '</div>' +
-        chatContextHtml(activeChat) +
+        '<div class="chat-context-slot">' + chatContextHtml(activeChat) + '</div>' +
         banner +
         reviewCta +
-        '<div class="chat-scroll" id="chatScroll">' +
-          '<div class="system-row" style="margin-top:0"><span class="badge badge-muted">' + formatChatDay(activeChat.messages[0] ? activeChat.messages[0].ts : Date.now()) + '</span></div>' +
-          messagesHtml +
-        '</div>' +
+        '<div class="chat-scroll" id="chatScroll">' + chatStreamHtml(activeChat, seller) + '</div>' +
         composerHtml +
       '</div>';
     }
 
-    return '<div class="messages-layout">' + listPanel + chatPanel + '</div>';
+    return '<div class="messages-layout' + (activeChat ? ' has-chat' : '') + '">' + listPanel + chatPanel + '</div>';
   }
 
   function chatReplyPreview(msg) {
@@ -10367,7 +10839,67 @@
     return String(msg.text || '').slice(0, 90);
   }
 
-  function messageHtml(msg, seller, chat) {
+  function chatMsgStatusHtml(msg) {
+    if (msg.from !== 'me' || msg.deleted) return '';
+    var read = !!msg.read;
+    return '<span class="bubble-status' + (read ? ' is-read' : '') + '" title="' + (read ? 'Прочитано' : 'Доставлено, ожидает прочтения') + '">' +
+      icon('check', 9, 'tick tick-1', 2.2) + icon('check', 9, 'tick tick-2', 2.2) +
+    '</span>';
+  }
+
+  function chatPpvTitle(msg) { return msg.title || 'Платный пруф продавца'; }
+
+  function chatPpvKindLabel(msg) { return msg.video ? 'Видео' : 'Фото'; }
+
+  function ppvMessageHtml(msg, chat) {
+    var unlocked = !!msg.unlocked;
+    var isVideo = !!msg.video;
+    var seller = sellerById(chat.sellerId) || {};
+    var mediaTag = isVideo
+      ? '<video class="ppv-media" src="' + esc(msg.video) + '"' + (msg.image ? ' poster="' + esc(safeImage(msg.image)) + '"' : '') + ' muted playsinline preload="metadata"></video>'
+      : '<img class="ppv-media" src="' + esc(safeImage(msg.image)) + '" alt="Пруф" draggable="false">';
+    var mediaHtml = unlocked
+      ? '<button type="button" class="ppv-media-btn" data-action="ppv-full" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Открыть пруф во весь экран">' + mediaTag +
+          '<span class="ppv-expand">' + icon('expand', 15) + '</span>' +
+          (isVideo ? '<span class="ppv-play-badge">' + icon('play', 14) + '</span>' : '') +
+        '</button>'
+      : mediaTag;
+    var badges = '<span class="ppv-kind">' + (isVideo ? icon('video', 11) : icon('image', 11)) + chatPpvKindLabel(msg) + '</span>' +
+      (unlocked ? '<span class="ppv-state is-open">' + icon('unlock', 11) + 'Доступ открыт</span>' : '<span class="ppv-state">' + icon('lock', 11) + 'Закрыто</span>');
+    var body = unlocked
+      ? '<div class="ppv-body">' +
+          '<div class="ppv-kicker">Платный контент · доступ открыт</div>' +
+          '<strong class="ppv-title">' + esc(chatPpvTitle(msg)) + '</strong>' +
+          '<p class="ppv-desc">Вы получили доступ к ' + (isVideo ? 'видео' : 'фотографии') + ' в этом чате. Материал остаётся доступным навсегда — открыть можно в любой момент.</p>' +
+          '<div class="ppv-actions">' +
+            '<button type="button" class="ppv-open" data-action="ppv-full" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('expand', 13) + 'Открыть ' + (isVideo ? 'видео' : 'фото') + '</button>' +
+            '<button type="button" class="ppv-restore" data-action="ppv-restore" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" title="Восстановить доступ к купленному материалу">' + icon('refreshCw', 12) + 'Восстановить доступ</button>' +
+          '</div>' +
+          '<span class="ppv-note">' + icon('checkCircle', 11) + 'Оплачено ' + rub(msg.price) + ' · доступ закреплён за этим аккаунтом</span>' +
+        '</div>'
+      : '<div class="ppv-body">' +
+          '<div class="ppv-kicker">Платный контент · доступ к вложению</div>' +
+          '<strong class="ppv-title">' + esc(chatPpvTitle(msg)) + '</strong>' +
+          '<p class="ppv-desc">Это не товар из каталога. Вы оплачиваете доступ к ' + (isVideo ? 'видео' : 'фото') + ', которое продавец отправил в чат: ' + esc(seller.name || 'продавец') + ' откроет материал сразу после оплаты, и он останется у вас навсегда.</p>' +
+          '<ul class="ppv-points">' +
+            '<li>' + icon('check', 10) + 'Доступ к ' + (isVideo ? 'видео' : 'фото') + ' в этом чате</li>' +
+            '<li>' + icon('check', 10) + 'Без повторной оплаты и без ограничения по времени</li>' +
+            '<li>' + icon('check', 10) + 'Оплата через НОШЕНО, с защитой сделки</li>' +
+          '</ul>' +
+          '<div class="ppv-buy-row">' +
+            '<div class="ppv-price"><span>Стоимость доступа</span><strong>' + rub(msg.price) + '</strong></div>' +
+            '<button type="button" class="ppv-buy" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('unlock', 13) + 'Открыть за ' + rub(msg.price) + '</button>' +
+          '</div>' +
+        '</div>';
+    return '<div class="ppv-wrap"><div class="ppv-card ppv2 ' + (unlocked ? 'unlocked' : 'is-locked') + '" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' +
+      '<div class="ppv-media-wrap">' + mediaHtml + '<div class="ppv-badges">' + badges + '</div></div>' +
+      body +
+      '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
+    '</div></div>';
+  }
+
+  function messageHtml(msg, seller, chat, opts) {
+    opts = opts || {};
     if (msg.type === 'buyer_request_offer') {
       return buyerOfferMessageHtml(msg);
     }
@@ -10375,66 +10907,64 @@
       return deliveryRequestMessageHtml(msg, chat);
     }
     if (msg.type === 'blocked') {
-      return '<div class="system-row"><div class="system-card blocked">' +
-        '<span class="system-icon">' + icon('lock', 12) + '</span>' +
-        '<div><strong>' + esc(msg.text) + '</strong>' + esc(msg.sub || '') + '<span class="system-time">' + formatTimeHM(msg.ts) + '</span></div>' +
+      return '<div class="system-row"><div class="system-card is-warning">' +
+        '<span class="system-icon">' + icon('shield', 13) + '</span>' +
+        '<div class="system-copy">' +
+          '<strong>' + esc(msg.text) + '</strong>' +
+          '<span class="system-text">' + esc(msg.sub || 'Обмен контактами и ссылками запрещён правилами площадки — это защита сделки.') + '</span>' +
+          '<span class="system-meta">' + formatTimeHM(msg.ts) + '</span>' +
+        '</div>' +
       '</div></div>';
     }
     if (msg.type === 'system') {
-      return '<div class="system-row"><div class="system-card"><span class="system-icon" style="border-color:#3c8f68;color:#5fdc9b">' + icon('check', 12) + '</span><div>' + esc(msg.text) + '<span class="system-time">' + formatTimeHM(msg.ts) + '</span></div></div></div>';
+      return '<div class="system-row"><div class="system-card is-notice">' +
+        '<span class="system-icon">' + icon('check', 12) + '</span>' +
+        '<div class="system-copy"><span class="system-text">' + esc(msg.text) + '</span><span class="system-meta">' + formatTimeHM(msg.ts) + '</span></div>' +
+      '</div></div>';
     }
     if (msg.type === 'ppv') {
-      var unlocked = !!msg.unlocked;
-      var isVideo = !!msg.video;
-      var mediaTag = isVideo
-        ? '<video class="ppv-media" src="' + esc(msg.video) + '"' + (msg.image ? ' poster="' + esc(safeImage(msg.image)) + '"' : '') + ' muted playsinline preload="metadata"></video>'
-        : '<img class="ppv-media" src="' + esc(safeImage(msg.image)) + '" alt="Пруф" draggable="false">';
-      var mediaHtml = unlocked
-        ? '<button type="button" class="ppv-media-btn" data-action="ppv-full" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Открыть пруф во весь экран">' + mediaTag +
-            '<span class="ppv-expand">' + icon('expand', 16) + '</span>' +
-            (isVideo ? '<span class="ppv-play-badge">' + icon('play', 15) + '</span>' : '') +
-          '</button>'
-        : mediaTag;
-      return '<div class="ppv-wrap"><div class="ppv-card ' + (unlocked ? 'unlocked' : '') + '" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' +
-        mediaHtml +
-        (unlocked
-          ? '<div class="ppv-details"><strong>' + esc(msg.title || 'Платный пруф продавца') + '</strong><span>' + rub(msg.price) + ' · доступ навсегда в этом чате</span></div>' +
-            '<div class="ppv-unlocked-note">' + icon('checkCircle', 12) + 'Пруф разблокирован · условия доступа: этот аккаунт и этот чат</div>'
-          : '<div class="ppv-overlay"><span class="ppv-lock">' + icon('lock', 34) + '</span><button type="button" class="ppv-btn" data-action="buy-ppv" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '">' + icon('lock', 12) + 'Купить пруф за ' + rub(msg.price) + '</button></div>') +
-        '<span class="ppv-time">' + formatTimeHM(msg.ts) + '</span>' +
-      '</div></div>';
+      return ppvMessageHtml(msg, chat);
     }
 
     var mine = msg.from === 'me';
     var reply = msg.replyTo ? chat.messages.filter(function (m) { return m.id === msg.replyTo; })[0] : null;
     var reactions = msg.reactions || {};
     var reactionKeys = Object.keys(reactions).filter(function (k) { return reactions[k]; });
+    var canEdit = mine && !msg.deleted && msg.type === 'text' && !msg.autoWelcome;
     var actions = '<div class="msg-actions">' +
       '<div class="msg-emojis">' + CHAT_REACTIONS.map(function (em) {
         return '<button type="button" class="reaction-btn" data-action="chat-react" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" data-emoji="' + em + '" aria-label="Реакция ' + em + '">' + em + '</button>';
       }).join('') + '</div>' +
-      '<button type="button" class="msg-action" data-action="chat-reply" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Ответить">' + icon('reply', 12) + '</button>' +
-      '<button type="button" class="msg-action" data-action="chat-copy" data-id="' + esc(msg.id) + '" aria-label="Скопировать">' + icon('copy', 12) + '</button>' +
+      '<button type="button" class="msg-action" data-action="chat-reply" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Ответить" title="Ответить">' + icon('reply', 12) + '</button>' +
+      '<button type="button" class="msg-action" data-action="chat-copy" data-id="' + esc(msg.id) + '" aria-label="Скопировать" title="Скопировать">' + icon('copy', 12) + '</button>' +
+      (canEdit ? '<button type="button" class="msg-action" data-action="chat-edit" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Изменить" title="Изменить">' + icon('edit', 12) + '</button>' : '') +
+      (mine && !msg.deleted ? '<button type="button" class="msg-action is-danger" data-action="chat-delete" data-chat="' + esc(chat.id) + '" data-msg="' + esc(msg.id) + '" aria-label="Удалить" title="Удалить">' + icon('trash', 12) + '</button>' : '') +
     '</div>';
     var reactionsHtml = reactionKeys.length ? '<div class="bubble-reactions">' + reactionKeys.map(function (em) {
       return '<span class="chat-reaction-pill">' + em + '</span>';
     }).join('') + '</div>' : '';
     var quote = reply ? '<div class="bubble-quote"><span>' + (reply.from === 'me' ? 'Вы' : esc(seller.name)) + '</span><p>' + esc(chatReplyPreview(reply)) + '</p></div>' : '';
+    var edited = msg.edited ? '<span class="bubble-edited" title="Сообщение изменено">изм.</span>' : '';
+    var timeLabel = '<span class="bubble-time" title="' + esc(formatChatDay(msg.ts) + ', ' + formatTimeHM(msg.ts)) + '">' + formatTimeHM(msg.ts) + '</span>';
 
-    var bubble = '';
-    if (msg.type === 'image') {
+    var bubble;
+    if (msg.deleted) {
+      bubble = '<div class="bubble ' + (mine ? 'out' : 'in') + ' is-deleted">' + icon('trash', 11) + '<span class="bubble-deleted-text">Сообщение удалено</span>' + timeLabel + '</div>';
+    } else if (msg.type === 'image') {
       bubble = '<div class="bubble bubble-image ' + (mine ? 'out' : 'in') + '">' +
         '<img src="' + esc(safeImage(msg.image)) + '" alt="Фото">' +
-        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) : '') + '</span>' +
+        '<span class="bubble-meta">' + edited + timeLabel + chatMsgStatusHtml(msg) + '</span>' +
       '</div>';
     } else {
-      bubble = '<div class="bubble ' + (mine ? 'out' : 'in') + '">' + esc(msg.text || '') +
-        '<span class="bubble-time">' + formatTimeHM(msg.ts) + (mine ? ' ' + icon('check', 9) + icon('check', 9) : '') + '</span>' +
+      bubble = '<div class="bubble ' + (mine ? 'out' : 'in') + '">' +
+        '<span class="bubble-text">' + esc(msg.text || '') + '</span>' +
+        '<span class="bubble-meta">' + edited + timeLabel + chatMsgStatusHtml(msg) + '</span>' +
       '</div>';
     }
 
-    return '<div class="message-row ' + (mine ? 'out' : '') + '" data-msg-id="' + esc(msg.id) + '">' +
-      (!mine ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '') +
+    var showAvatar = !mine && !opts.grouped;
+    return '<div class="message-row ' + (mine ? 'out' : 'in') + (opts.grouped ? ' grouped' : '') + (msg.deleted ? ' is-deleted' : '') + '" data-msg-id="' + esc(msg.id) + '">' +
+      (!mine ? (showAvatar ? '<img class="msg-avatar" src="' + esc(avatarUrl(seller.name, seller.avatar)) + '" alt="">' : '<span class="msg-avatar-spacer"></span>') : '') +
       '<div class="message-stack">' + quote + bubble + reactionsHtml + actions + '</div>' +
     '</div>';
   }
@@ -10616,7 +11146,7 @@
     render();
   }
 
-  function sendChatMessage(chatId, text, replyTo) {
+  function sendChatMessage(chatId, text, replyTo, attachments) {
     var chat = chatById(chatId);
     if (!chat) return { ok: false };
     if (chat.blockedByMe || chat.blockedBySeller) return { ok: false, blocked: true };
@@ -10626,7 +11156,8 @@
       return { ok: false, restricted: true };
     }
     text = String(text || '').trim();
-    if (!text) return { ok: false };
+    var files = (attachments || []).filter(function (src) { return !!src; }).slice(0, 4);
+    if (!text && !files.length) return { ok: false };
     if (text.indexOf('@') !== -1) {
       toast('Символ @ запрещён в чатах', 'error');
       var atInput = $('#chatInput');
@@ -10634,7 +11165,7 @@
       return { ok: false, blocked: true };
     }
 
-    if (DLP_REGEX.test(text)) {
+    if (text && DLP_REGEX.test(text)) {
       var blockedTs = nextChatTs(chat);
       chat.messages.push({
         id: uid('msg'),
@@ -10655,12 +11186,26 @@
     }
 
     var msgTs = nextChatTs(chat);
-    chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false, replyTo: replyTo || null });
-    chat.updatedAt = msgTs;
+    if (text) {
+      chat.messages.push({ id: uid('msg'), type: 'text', from: 'me', text: text, ts: msgTs, read: false, replyTo: replyTo || null });
+    }
+    files.forEach(function (src, index) {
+      chat.messages.push({
+        id: uid('msg'),
+        type: 'image',
+        from: 'me',
+        image: src,
+        ts: msgTs + index + 1,
+        read: false,
+        replyTo: (index === 0 && !text) ? (replyTo || null) : null
+      });
+    });
+    chat.updatedAt = msgTs + files.length;
     saveState();
     clearChatReply();
+    clearChatAttachments();
     render();
-    scheduleSellerReply(chatId, text);
+    scheduleSellerReply(chatId, text || 'фото');
     return { ok: true };
   }
 
@@ -10673,12 +11218,18 @@
     var typing = document.createElement('div');
     typing.className = 'chat-typing';
     typing.id = 'chatTypingIndicator';
-    typing.innerHTML = '<span class="typing-dots"><span></span><span></span><span></span></span> Продавец печатает…';
+    var sellerForTyping = sellerById(chat.sellerId) || { name: 'Продавец' };
+    typing.innerHTML = '<img class="chat-typing-avatar" src="' + esc(avatarUrl(sellerForTyping.name, sellerForTyping.avatar)) + '" alt="">' +
+      '<span class="chat-typing-bubble"><span class="typing-dots"><span></span><span></span><span></span></span></span>' +
+      '<span class="chat-typing-text">печатает…</span>';
     var scroll = $('#chatScroll');
     if (scroll) {
+      var oldTyping = $('#chatTypingIndicator');
+      if (oldTyping) oldTyping.parentNode.removeChild(oldTyping);
       scroll.appendChild(typing);
       scroll.scrollTop = scroll.scrollHeight;
     }
+    setChatTypingUi(chatId, true);
 
     replyTimers[chatId] = setTimeout(function () {
       var c = chatById(chatId);
@@ -10699,9 +11250,13 @@
         text = variants[Math.floor(Math.random() * variants.length)];
       }
       var replyTs = nextChatTs(c);
+      markChatMessagesRead(c);
       c.messages.push({ id: uid('msg'), type: 'text', from: 'seller', text: text, ts: replyTs });
       c.updatedAt = replyTs;
       replyTimers[chatId] = null;
+      setChatTypingUi(chatId, false);
+      var typingEl = $('#chatTypingIndicator');
+      if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
       if (c.requestId) {
         pushNotification({
           type: 'buyer-request',
@@ -10713,8 +11268,13 @@
       var isOpen = currentRoute.name === 'messages' && currentRoute.id === chatId;
       if (!isOpen) c.unread = (c.unread || 0) + 1;
       saveState();
-      if (isOpen) render();
-      else updateHeader();
+      if (isOpen) { render(); } else { updateHeader(); }
+      if (!isOpen && chatNotifyPref('visual', true)) {
+        toast(chatNotifyPref('preview', false)
+          ? (sellerForTyping.name + ': ' + String(text).slice(0, 60))
+          : (sellerForTyping.name + ' ответил(а) в чате'), 'info');
+      }
+      if (chatNotifyPref('sound', true)) playChatPing();
     }, 1500);
   }
 
@@ -10799,6 +11359,9 @@
   function chatMenuModal(chatId) {
     var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Действия с чатом</div><div class="modal-sub">Управление диалогом и безопасностью</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="settings-group" style="margin:0">' +
+        '<button type="button" class="account-link" style="width:100%" data-action="chat-pin" data-id="' + esc(chatId) + '">' + icon('pin', 17) + '<span>' + (chatById(chatId) && chatById(chatId).pinned ? 'Открепить диалог' : 'Закрепить диалог') + '</span></button>' +
+        '<button type="button" class="account-link" style="width:100%" data-action="chat-gallery" data-id="' + esc(chatId) + '">' + icon('image', 17) + '<span>Вложения диалога</span></button>' +
+        '<button type="button" class="account-link" style="width:100%" data-action="chat-notify-settings">' + icon('bell', 17) + '<span>Уведомления о сообщениях</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="clear-chat" data-id="' + esc(chatId) + '">' + icon('trash', 17) + '<span>Очистить переписку</span></button>' +
         '<button type="button" class="account-link' + (chatById(chatId) && chatById(chatId).blockedByMe ? ' is-danger' : '') + '" style="width:100%" data-action="toggle-chat-block" data-id="' + esc(chatId) + '">' + icon(chatById(chatId) && chatById(chatId).blockedByMe ? 'unlock' : 'lock', 17) + '<span>' + (chatById(chatId) && chatById(chatId).blockedByMe ? 'Разблокировать чат' : 'Заблокировать чат') + '</span></button>' +
         '<button type="button" class="account-link" style="width:100%" data-action="report-user" data-id="' + esc(chatId) + '">' + icon('alert', 17) + '<span>Пожаловаться на продавца</span></button>' +
@@ -16125,6 +16688,42 @@
         if (chatFileInput) chatFileInput.click();
         break;
       }
+      case 'chat-attach-remove':
+        removeChatAttachment(Number(el.getAttribute('data-index')));
+        break;
+      case 'chat-pin':
+        chatPinToggle(el.getAttribute('data-id'));
+        break;
+      case 'chat-gallery':
+        chatGalleryModal(el.getAttribute('data-id'));
+        break;
+      case 'chat-gallery-view':
+        openChatImage(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'chat-gallery-tab':
+        filterChatGallery(el.getAttribute('data-kind'));
+        break;
+      case 'chat-notify-settings':
+        chatNotifySettings();
+        break;
+      case 'chat-notify-toggle':
+        toggleChatNotifyPref(el.getAttribute('data-key'));
+        break;
+      case 'chat-edit':
+        editChatMessageModal(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'confirm-chat-edit':
+        saveChatMessageEdit(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'chat-delete':
+        deleteChatMessageModal(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'confirm-chat-delete':
+        deleteChatMessage(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
+      case 'ppv-restore':
+        restorePpvAccess(el.getAttribute('data-chat'), el.getAttribute('data-msg'));
+        break;
       case 'toggle-emoji': {
         var wrap = el.closest('.composer-emoji');
         if (!wrap) break;
@@ -16945,6 +17544,22 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    var chatField = e.target && e.target.id === 'chatInput' ? e.target : null;
+    if (chatField && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      var chatForm = chatField.closest('form[data-form="chat"]');
+      if (chatForm) {
+        var submitBtn = chatForm.querySelector('.send-btn');
+        if (submitBtn && submitBtn.disabled) return;
+        if (typeof chatForm.requestSubmit === 'function') chatForm.requestSubmit();
+        else chatForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+      return;
+    }
+    if (chatField && e.key === 'Enter' && e.shiftKey) {
+      /* Shift + Enter keeps the default textarea behaviour (new line). */
+      return;
+    }
     if (e.key === 'Escape') {
       closeMobileSortMenus();
       $$('.brq-filter-select.is-open').forEach(function (item) {
@@ -17097,10 +17712,18 @@
     } else if (type === 'buyer-offer') {
       submitBuyerOffer(form);
     } else if (type === 'chat') {
-      var input = form.querySelector('input[name="message"]');
-      if (input && input.value.trim()) {
-        sendChatMessage(id, input.value, chatReplyTo && chatReplyTo.chatId === id ? chatReplyTo.msgId : null);
+      var chatField = form.querySelector('[name="message"]');
+      var chatText = chatField ? chatField.value : '';
+      var uploading = chatAttachments.some(function (a) { return a.status === 'uploading'; });
+      if (uploading) { toast('Дождитесь загрузки вложения', 'info'); return; }
+      var readyFiles = chatAttachments.filter(function (a) { return a.status === 'ready' && a.data; }).map(function (a) { return a.data; });
+      if (!String(chatText || '').trim() && !readyFiles.length) {
+        if (chatField) chatField.focus();
+        return;
       }
+      sendChatMessage(id, chatText, chatReplyTo && chatReplyTo.chatId === id ? chatReplyTo.msgId : null, readyFiles);
+      if (chatField) { chatField.value = ''; autosizeChatInput(chatField); }
+      syncChatSendState();
     } else if (type === 'arbitration') {
       var dispute = disputeById(id);
       var message = String(form.message.value || '').trim();
@@ -17196,6 +17819,11 @@
 
   document.addEventListener('input', function (e) {
     var t = e.target;
+
+    if (t && t.id === 'chatInput') {
+      autosizeChatInput(t);
+      syncChatSendState();
+    }
 
     if (t && (t.id === 'chatInput' || t.id === 'supportInput') && t.value.indexOf('@') !== -1) {
       t.value = t.value.replace(/@/g, '');
@@ -17689,18 +18317,44 @@
       return;
     }
 
-    if (t.id === 'chatFile' && t.files && t.files[0] && currentRoute.name === 'messages') {
+    if (t.id === 'chatFile' && t.files && t.files.length && currentRoute.name === 'messages') {
       var chatId = currentRoute.id;
       var chat = chatById(chatId);
       if (!chat) return;
-      compressImage(t.files[0], 900, 900, 0.8, function (data) {
-        if (!data) { toast('Не удалось загрузить фото', 'error'); return; }
-        var imgTs = nextChatTs(chat);
-        chat.messages.push({ type: 'image', from: 'me', image: data, ts: imgTs });
-        chat.updatedAt = imgTs;
-        saveState();
-        render();
-        scheduleSellerReply(chatId, 'фото');
+      var picked = Array.prototype.slice.call(t.files);
+      t.value = '';
+      var free = Math.max(0, 4 - chatAttachments.filter(function (a) { return !a.error; }).length);
+      if (!picked.length || free <= 0) {
+        toast('К одному сообщению можно прикрепить до 4 фото', 'info');
+        return;
+      }
+      picked.slice(0, free).forEach(function (file) {
+        if (!/^image\//.test(file.type || '')) {
+          toast('Можно прикреплять только изображения', 'error');
+          return;
+        }
+        var item = { status: 'uploading', progress: 12, data: '', name: file.name || 'фото' };
+        chatAttachments.push(item);
+        renderChatAttachments();
+        var tick = setInterval(function () {
+          if (chatAttachments.indexOf(item) === -1 || item.status !== 'uploading') { clearInterval(tick); return; }
+          item.progress = Math.min(90, (item.progress || 12) + 16);
+          renderChatAttachments();
+        }, 150);
+        compressImage(file, 900, 900, 0.8, function (data) {
+          clearInterval(tick);
+          if (chatAttachments.indexOf(item) === -1) return;
+          if (!data) {
+            chatAttachments = chatAttachments.filter(function (a) { return a !== item; });
+            renderChatAttachments();
+            toast('Не удалось загрузить фото — попробуйте ещё раз', 'error');
+            return;
+          }
+          item.status = 'ready';
+          item.data = data;
+          item.progress = 100;
+          renderChatAttachments();
+        });
       });
       return;
     }
