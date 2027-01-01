@@ -20537,3 +20537,48 @@ html[data-theme="light"] .pf-sold-mark {
   .pf-actions .pf-edit-action,
   .pf-actions .pf-follow-btn { width: auto; }
 }
+
+/* ============================================================
+   Round 63 — profile banner, cover action, support copy
+   ============================================================ */
+
+/* The profile banner keeps exactly the ratio used by the cropper
+   (1224 × 282), so the area picked in the crop window is the area
+   shown on the profile at every viewport width. */
+.pf-cover {
+  height: auto;
+  aspect-ratio: 1224 / 282;
+}
+
+/* "Заменить обложку" appears smoothly when the banner is hovered. */
+.pf-cover-edit {
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease, background .16s ease, border-color .16s ease;
+}
+.pf-cover:hover .pf-cover-edit,
+.pf-cover:focus-within .pf-cover-edit,
+.pf-cover-edit:focus-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .pf-cover-edit { opacity: 1; transform: none; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-cover-edit { transition: none; transform: none; }
+}
+
+/* Support card: three sentences flow as one block, without the
+   extra paragraph gaps that used to stretch the copy. */
+.support-telegram-lines {
+  display: grid;
+  gap: 0;
+  max-width: 620px;
+  margin: 0 0 14px;
+}
+.support-telegram-copy .support-telegram-lines p {
+  margin: 0;
+}
