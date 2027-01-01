@@ -1713,7 +1713,6 @@
         rating: 4.9,
         reviews: 7,
         deals: 0,
-        responseTime: '1–2 часа',
         delivery: { '5post': true, yandex: true, cdek: true, ozon: true, russianpost: false },
         packaging: true
       },
@@ -1814,6 +1813,8 @@
     if (typeof s.user.bio !== 'string') s.user.bio = base.user.bio;
     if (s.user.banner === undefined) s.user.banner = base.user.banner;
     if (s.user.banner === PROFILE_BANNER_FALLBACK) { s.user.banner = null; stateNeedsSave = true; }
+    /* Round 63: the average response time metric is no longer tracked. */
+    if (s.user.responseTime !== undefined) { delete s.user.responseTime; stateNeedsSave = true; }
     if (s.user.nickname) {
       var legacyNickname = String(s.user.nickname);
       var cleanNickname = legacyNickname.replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '');
@@ -6515,7 +6516,7 @@
 
             '<div class="ref-delivery-note">' +
               '<span class="ref-delivery-note-icon">' + icon('truck', 16) + '</span>' +
-              '<div class="ref-delivery-note-copy"><p><strong>Доставка не включена.</strong> Продавец сообщит её стоимость и итоговую сумму до оплаты.</p><small>Цена на карточке — только цена самого товара.</small></div>' +
+              '<div class="ref-delivery-note-copy"><p><strong>Доставка не включена в стоимость.</strong> Продавец сообщит её стоимость и итоговую сумму до оплаты.</p><small>Цена на карточке — только цена самого товара.</small></div>' +
             '</div>' +
 
             '<hr class="ref-divider">' +
@@ -11074,7 +11075,6 @@
       deals: Number(state.user.deals) || 0,
       followers: Math.max(0, Number(state.user.followers) || 0),
       online: !state.settings.hideOnline,
-      responseTime: state.user.responseTime || '1–2 часа',
       joinedAt: state.user.joinedAt,
       delivery: sellerDeliveryMap(state.user),
       online: true
@@ -11087,7 +11087,6 @@
       bio: seller.bio || 'Красивое бельё, быстрая доставка',
       deals: Number(seller.deals) || Number(seller.reviews || 0) + 14,
       followers: Math.max(0, Number(seller.followers) || 0),
-      responseTime: seller.responseTime || '1–2 часа',
       joinedAt: seller.joinedAt || new Date(2024, 5, 1).getTime(),
       delivery: Object.assign(defaultDeliveryMap(), seller.delivery || {})
     });
@@ -11652,7 +11651,6 @@
     var deals = Number(seller.deals) || 0;
     if (deals > 0) chips.push('<span class="pf-chip">' + icon('package', 13) + deals + ' ' + plural(deals, ['завершённая сделка', 'завершённые сделки', 'завершённых сделок']) + '</span>');
     if (opts.reviewStats && opts.reviewStats.count >= 3) chips.push('<span class="pf-chip">' + icon('star', 13) + opts.reviewStats.positive + '% положительных</span>');
-    if (seller.responseTime && opts.isSeller !== false) chips.push('<span class="pf-chip">' + icon('clock', 13) + 'Отвечает за ' + esc(seller.responseTime) + '</span>');
     if (!chips.length) return '';
     return '<div class="pf-trust-chips">' + chips.join('') + '</div>';
   }
@@ -11727,13 +11725,10 @@
       '</div></div>';
     var reviewStats = profileReviewStats((isOwner ? ownProfileReviews() : sellerReviewsFor(seller)));
     var trustChips = profileTrustChipsHtml(seller, { reviewStats: reviewStats, isSeller: !!isSeller });
-    var onlinePill = (onlineVisible && seller.online)
-      ? '<span class="pf-cover-status is-online"><i></i>Онлайн</span>'
-      : '';
     return '<section class="pf-hero">' +
       '<div class="pf-cover' + (seller.banner ? ' has-image' : ' no-image') + '"' + banner + '>' +
         '<div class="pf-cover-fallback"></div>' +
-        '<div class="pf-cover-top">' + onlinePill +
+        '<div class="pf-cover-top">' +
           (isOwner
             ? '<button type="button" class="pf-cover-edit" data-action="open-profile-settings">' + icon('camera', 14) + '<span>' + (seller.banner ? 'Заменить обложку' : 'Добавить обложку') + '</span></button>'
             : '') +
@@ -11964,9 +11959,11 @@
           '<div class="support-telegram-copy">' +
             '<span class="support-telegram-kicker">Официальная поддержка</span>' +
             '<h2>Поддержка НОШЕНО</h2>' +
-            '<p>Есть вопрос по аккаунту, объявлению или заказу? Напиши в официальный бот: <b>@nosheno_help_bot</b>.</p>' +
-            '<p>Чтобы мы быстрее помогли, укажи свой ID пользователя НОШЕНО и, если обращение по заказу, его номер.</p>' +
-            '<p>Это единственный официальный канал поддержки.</p>' +
+            '<div class="support-telegram-lines">' +
+              '<p>Есть вопрос по аккаунту, объявлению или заказу? Напиши в официальный бот: <b>@nosheno_help_bot</b>.</p>' +
+              '<p>Чтобы мы быстрее помогли, укажи свой ID пользователя НОШЕНО и, если обращение по заказу, его номер.</p>' +
+              '<p>Это единственный официальный канал поддержки.</p>' +
+            '</div>' +
             '<a class="btn btn-primary support-telegram-btn" href="' + TELEGRAM_SUPPORT_URL + '" target="_blank" rel="noopener noreferrer">' + icon('telegram', 16) + 'Написать в поддержку</a>' +
           '</div>' +
         '</section>' +
