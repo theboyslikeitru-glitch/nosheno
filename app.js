@@ -14289,7 +14289,6 @@
 
   var publishDraftState = null;
   var publishVideo = null;
-  var publishPreviewPeek = false;
   var publishDraftTimer = null;
   var publishSubmitting = false;
   var publishPromoPaid = false;
@@ -14512,34 +14511,6 @@
       }).join('') + '</div>';
   }
 
-  function publishDraftNoteText() {
-    var draft = state.publishDraft;
-    if (!draft || !draft.savedAt) return 'Черновик сохраняется автоматически';
-    var t = new Date(draft.savedAt);
-    return 'Черновик сохранён в ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' · восстанавливается автоматически';
-  }
-
-  function syncPublishDraftNote() {
-    var note = $('#publishDraftNote');
-    if (!note) return;
-    var span = note.querySelector('span');
-    if (span) span.textContent = publishDraftNoteText();
-  }
-
-  function syncPublishTotals() {
-    var box = $('#publishTotals');
-    if (box) box.outerHTML = publishTotalsHtml();
-  }
-
-  function savePublishDraftManually() {
-    if (!publishDraftState) return;
-    savePublishDraft(true);
-    var d = publishDraftState;
-    var empty = !String(d.title || '').trim() && !String(d.description || '').trim() && !(d.photos || []).length;
-    syncPublishDraftNote();
-    toast(empty ? 'Пустой черновик не сохранён' : 'Черновик сохранён', empty ? 'info' : 'success');
-  }
-
   function publishPromoPanelHtml() {
     var d = publishDraftState;
     if (!d) return '';
@@ -14613,67 +14584,9 @@
 
   function refreshPublishPromoPanel() {
     var box = $('#publishPromoPanel');
-    var scroller = document.querySelector('.publish-side-scroll');
-    var keepScroll = scroller ? scroller.scrollTop : 0;
     if (box) box.outerHTML = publishPromoPanelHtml();
-    if (scroller) scroller.scrollTop = keepScroll;
-    syncPublishTotals();
-    syncPublishCompletion();
     updatePublishInlinePreview();
     syncPublishSubmitState();
-  }
-
-  function publishServicesCostRub(d) {
-    if (!d || !Array.isArray(d.optionRows)) return 0;
-    var sumUsd = d.optionRows.reduce(function (acc, o) {
-      if (!o || !o.on) return acc;
-      return acc + (Number(o.price) || 0);
-    }, 0);
-    return Math.round(sumUsd * RUB_RATE);
-  }
-
-  function publishTotalsHtml() {
-    var d = publishDraftState || {};
-    var services = publishServicesCostRub(d);
-    var promo = promotionCostRub(d);
-    var total = services + promo;
-    return '<div class="publish-totals" id="publishTotals">' +
-      '<div class="publish-totals-head">' + icon('creditCard', 14) + 'Стоимость размещения</div>' +
-      '<div class="publish-totals-row"><span>Платные опции лота</span><b>' + rubles(services) + '</b></div>' +
-      '<div class="publish-totals-row"><span>Продвижение' + (promo ? ' · ' + (d.premium ? 'Premium' : '') + (d.premium && d.pin ? ' + ' : '') + (d.pin ? 'закрепление ' + d.pin + ' ч' : '') : '') + '</span><b>' + rubles(promo) + '</b></div>' +
-      '<div class="publish-totals-total"><span>К оплате</span><strong>' + rubles(total) + '</strong></div>' +
-      '<div class="publish-totals-note">' + (total
-        ? 'Оплата картой или через СБП после публикации. Сама публикация бесплатна.'
-        : 'Публикация бесплатна. Платные опции и продвижение выключены.') + '</div>' +
-    '</div>';
-  }
-
-  function publishCompletionInfo() {
-    var d = publishDraftState || {};
-    var checks = [
-      String(d.title || '').trim().length >= 10,
-      String(d.description || '').trim().length >= 20,
-      (d.photos || []).length > 0 || !!publishVideo,
-      Number(d.mode === 'auction' ? d.startBid : d.price) > 0,
-      !!d.category,
-      !!d.delivery,
-      !!d.rules
-    ];
-    var done = checks.filter(Boolean).length;
-    return { done: done, total: checks.length, percent: Math.round(done / checks.length * 100) };
-  }
-
-  function publishCompletionHtml() {
-    var info = publishCompletionInfo();
-    return '<div class="publish-completion">' +
-      '<div class="publish-completion-bar"><i style="width:' + info.percent + '%"></i></div>' +
-      '<span class="publish-completion-text">' + info.percent + '% · ' + info.done + ' из ' + info.total + ' шагов</span>' +
-    '</div>';
-  }
-
-  function syncPublishCompletion() {
-    var host = $('#publishHeadMeta');
-    if (host) host.innerHTML = publishCompletionHtml();
   }
 
   function publishFormHtml(draft) {
@@ -14706,12 +14619,12 @@
     '</section>';
 
     var sectionDescription = '<section class="publish-section">' +
-      '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажите о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
+      '<div class="publish-section-head"><span class="publish-step">3</span><div><h3>Описание</h3><p>Расскажи о вещи, носке и аромате. Без контактов и ссылок.</p></div></div>' +
       '<div class="publish-editor">' +
-        '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>К</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
-        '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Расскажите о товаре: состояние, носка, аромат" data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
+        '<div class="publish-toolbar"><button type="button" data-action="publish-format" data-format="bold" title="Жирный"><b>B</b></button><button type="button" data-action="publish-format" data-format="italic" title="Курсив"><i>I</i></button><button type="button" data-action="publish-format" data-format="underline" title="Подчеркнутый"><u>U</u></button></div>' +
+        '<div class="publish-editor-area" id="publishDesc" contenteditable="true" data-placeholder="Напиши что-нибудь о товаре" data-publish-desc>' + (d.descriptionHtml ? sanitizeRichTextHtml(d.descriptionHtml) : esc(d.description).replace(/\n/g, '<br>')) + '</div>' +
         '<input type="hidden" name="description" id="publishDescription" value="' + esc(d.description) + '">' +
-        '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/1500</span>' +
+        '<span class="publish-counter publish-desc-counter" id="publishDescCount">' + descCount + '/500</span>' +
       '</div>' +
       '<div class="publish-inline-error" id="publishDlpError">' + icon('alert', 13) + '<span>Упоминание контактов запрещено. Убери @ник, ссылки и телефоны.</span></div>' +
     '</section>';
@@ -14777,23 +14690,13 @@
     '</section>';
 
     var preview = '<section class="publish-inline-preview" id="publishInlinePreview">' +
-      '<div class="publish-inline-head"><span>' + icon('eye', 13) + 'Предпросмотр</span>' +
-        '<span class="publish-inline-head-actions">' +
-          '<button type="button" class="publish-inline-peek' + (publishPreviewPeek ? ' is-active' : '') + '" data-action="publish-premium-peek" title="Как выглядит карточка с Premium">' + icon('sparkles', 12) + 'Premium-вид</button>' +
-          '<button type="button" class="publish-inline-toggle" data-action="publish-inline-toggle" aria-expanded="true" aria-label="Свернуть предпросмотр">' + icon('minus', 14) + '</button>' +
-        '</span>' +
-      '</div>' +
+      '<div class="publish-inline-head"><span>' + icon('eye', 13) + 'Предпросмотр</span><button type="button" class="publish-inline-toggle" data-action="publish-inline-toggle" aria-expanded="true" aria-label="Свернуть предпросмотр">' + icon('minus', 14) + '</button></div>' +
       '<div class="publish-inline-body" id="publishInlinePreviewBody"></div>' +
     '</section>';
 
     return '<div class="publish-shell">' +
       '<header class="publish-head">' +
-        '<div class="publish-head-main">' +
-          '<div class="publish-kicker">Продать вещь<span> · черновик</span></div>' +
-          '<h2>Новое объявление</h2>' +
-          '<div class="publish-head-sub">Предпросмотр обновляется сразу — карточку можно проверить до публикации.</div>' +
-          '<div class="publish-head-meta" id="publishHeadMeta">' + publishCompletionHtml() + '</div>' +
-        '</div>' +
+        '<div class="publish-head-main"><div class="publish-kicker">Новый лот</div><h2>Публикация объявления</h2></div>' +
         '<button type="button" class="publish-close" data-action="close-publish" aria-label="Закрыть">' + icon('x', 19) + '</button>' +
       '</header>' +
       '<form class="publish-form" data-form="publish-lot" novalidate>' +
@@ -14801,22 +14704,15 @@
           '<div class="publish-main">' +
             sectionFormat + sectionTitle + sectionDescription + sectionPrice + sectionParams + sectionMedia + sectionOptions + sectionReady + rules +
           '</div>' +
-          '<aside class="publish-side">' +
-            '<div class="publish-side-scroll">' + preview + publishPromoPanelHtml() + '</div>' +
-            '<div class="publish-side-total">' + publishTotalsHtml() + '</div>' +
-          '</aside>' +
+          '<aside class="publish-side">' + preview + publishPromoPanelHtml() + '</aside>' +
         '</div>' +
         '<footer class="publish-foot">' +
           '<div class="publish-inline-error publish-foot-error" id="publishFormError"></div>' +
           '<div class="publish-foot-status">' +
-            '<div class="publish-foot-note" id="publishDraftNote">' + icon('checkCircle', 12) + '<span>' + publishDraftNoteText() + '</span></div>' +
+            '<div class="publish-foot-note">' + icon('lock', 12) + 'Черновик сохраняется автоматически</div>' +
             publishFillIndicatorsHtml() +
           '</div>' +
-          '<div class="publish-foot-actions">' +
-            '<button type="button" class="publish-preview-jump" data-action="publish-preview-jump" title="Показать предпросмотр" aria-label="Показать предпросмотр">' + icon('eye', 16) + '</button>' +
-            '<button type="button" class="publish-draft-btn" data-action="save-publish-draft" title="Сохранить черновик и вернуться позже">' + icon('clock', 14) + 'Сохранить черновик</button>' +
-            '<button type="submit" class="publish-submit" id="publishSubmit">Опубликовать ' + icon('send', 15) + '</button>' +
-          '</div>' +
+          '<div class="publish-foot-actions"><button type="submit" class="publish-submit" id="publishSubmit">Опубликовать ' + icon('send', 15) + '</button></div>' +
         '</footer>' +
       '</form>' +
     '</div>';
@@ -15007,8 +14903,8 @@
     var descCount = $('#publishDescCount');
     var descLength = desc ? String(desc.innerText || '').length : 0;
     if (descCount) {
-      descCount.textContent = descLength + '/1500';
-      markPublishLimit(descCount, descLength, 1500);
+      descCount.textContent = descLength + '/500';
+      markPublishLimit(descCount, descLength, 500);
     }
     updatePublishFillIndicators();
     syncPublishSubmitState();
@@ -15521,7 +15417,7 @@
       problems.push({ selector: '#publishTitle', message: 'Заголовок: от 10 до 60 символов' });
     }
     if (description.length < 30 || description.length > 500) {
-      problems.push({ selector: '.publish-editor', message: 'Описание: от 30 до 1500 символов' });
+      problems.push({ selector: '.publish-editor', message: 'Описание: от 30 до 500 символов' });
     }
     if (DLP_REGEX.test(title + ' ' + description)) {
       var dlp = $('#publishDlpError');
@@ -15812,7 +15708,7 @@
       if (rubEl) rubEl.textContent = '≈ ' + usd(lot.price);
       if (wearEl) wearEl.textContent = wearLabel(d.wear);
       if (cartEl) cartEl.classList.toggle('premium-cta', !!d.premium);
-      card.classList.toggle('is-premium', !!d.premium || publishPreviewPeek);
+      card.classList.toggle('is-premium', !!d.premium);
       card.classList.toggle('is-promoted', !!d.pin);
       var media = card.querySelector('.product-media');
       var badges = card.querySelector('.media-badges');
@@ -15828,10 +15724,7 @@
       }
     }
     var preview = $('#publishInlinePreview');
-    if (preview) preview.classList.toggle('is-premium', !!d.premium || publishPreviewPeek);
-    syncPublishTotals();
-    syncPublishCompletion();
-    syncPublishDraftNote();
+    if (preview) preview.classList.toggle('is-premium', !!d.premium);
   }
 
   function openPublishPreview() {
@@ -17074,18 +16967,6 @@
         }
         break;
       }
-      case 'publish-preview-jump': {
-        var previewBox = document.querySelector('#publishInlinePreview');
-        if (previewBox) {
-          var inline = previewBox.querySelector('.publish-inline-toggle');
-          if (previewBox.classList.contains('is-collapsed') && inline) inline.click();
-          previewBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        break;
-      }
-      case 'save-publish-draft':
-        savePublishDraftManually();
-        break;
       case 'publish-promo-premium':
         if (publishDraftState && !editingPublishLotId) {
           var premiumInfo = premiumLimitInfo(publishDraftState.category);
@@ -17180,14 +17061,6 @@
         el.setAttribute('aria-expanded', optionInfoOpen ? 'true' : 'false');
         break;
       }
-      case 'publish-premium-peek':
-        publishPreviewPeek = !publishPreviewPeek;
-        updatePublishInlinePreview();
-        {
-          var peekBtn = document.querySelector('[data-action="publish-premium-peek"]');
-          if (peekBtn) peekBtn.classList.toggle('is-active', publishPreviewPeek);
-        }
-        break;
       case 'publish-inline-toggle': {
         var inlinePreview = $('#publishInlinePreview');
         var inlineBody = $('#publishInlinePreviewBody');
@@ -18069,8 +17942,8 @@
       }
       if (t.id === 'publishDesc') {
         var descText = String(t.innerText || '');
-        if (descText.length > 1500) {
-          t.innerText = descText.slice(0, 1500);
+        if (descText.length > 500) {
+          t.innerText = descText.slice(0, 500);
           try {
             var descRange = document.createRange();
             descRange.selectNodeContents(t);
