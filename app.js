@@ -11,11 +11,15 @@
   var RUB_RATE = 86.04;
   var MIN_FILTER_PRICE_RUB = 350;
   var MAX_FILTER_PRICE_RUB = 99000;
+  var MIN_FILTER_PRICE_USDT = Math.round((MIN_FILTER_PRICE_RUB / RUB_RATE) * 100) / 100;
+  var MAX_FILTER_PRICE_USDT = Math.round((MAX_FILTER_PRICE_RUB / RUB_RATE) * 100) / 100;
   var PAGE_SIZE = 50;
   var EXTRA_PRICES = { perfume: 5, video: 3 };
   var PLATFORM_FEE = 0.10;
   var MAX_LOT_PRICE = 1000;
   var MIN_LOT_PRICE_RUB = 430;
+  var MIN_LOT_PRICE_USDT = 5;
+  var MAX_LOT_PRICE_USDT = 1000;
   var MAX_LOT_PRICE_RUB = Math.round(MAX_LOT_PRICE * RUB_RATE);
   var stateNeedsSave = false;
 
@@ -702,9 +706,14 @@
 
   function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
+  /* Основная валюта площадки — USDT. Рублёвый эквивалент показывается
+     справочно через usd() рядом с ценой. */
   function rub(n) {
-    var value = Math.round((Number(n) || 0) * RUB_RATE);
-    return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+    return money(n) + ' USDT';
+  }
+
+  function rubApprox(n) {
+    return new Intl.NumberFormat('ru-RU').format(Math.round((Number(n) || 0) * RUB_RATE)) + ' ₽';
   }
 
   function rubles(n) {
@@ -712,8 +721,18 @@
     return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
   }
 
-  /* USD is only a small reference next to the rouble price. */
+  /* Сумма хранится в рублях (наследие), показываем USDT и справочно рубли. */
+  function rubPrice(value) {
+    var v = round2(rubToUsdt(Number(value) || 0));
+    return usdt(v) + ' ≈ ' + rubles(value);
+  }
+
+  /* Рублёвая справка рядом с ценой в USDT. */
   function usd(n) {
+    return rubApprox(n);
+  }
+
+  function usdLegacy(n) {
     var v = Math.round((Number(n) || 0) * 100) / 100;
     return '$' + new Intl.NumberFormat('en-US', {
       minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
@@ -724,6 +743,12 @@
   function rubFieldToUsdt(value) {
     var n = Number(String(value == null ? '' : value).replace(/[^0-9]/g, ''));
     return n > 0 ? round2(n / RUB_RATE) : 0;
+  }
+
+  function parsePublishAmount(value) {
+    var raw = String(value == null ? '' : value).replace(/\s/g, '').replace(',', '.');
+    var n = Number(raw);
+    return isFinite(n) && n > 0 ? n : 0;
   }
 
   function usdtToRubField(value) {
@@ -1804,6 +1829,12 @@
     var s = saved;
     s.v = 1;
     s.user = Object.assign({}, base.user, s.user || {});
+    if (!s.wallet || typeof s.wallet !== 'object') s.wallet = { version: 1, ops: [], requests: [], log: [] };
+    if (!Array.isArray(s.wallet.ops)) s.wallet.ops = [];
+    if (!Array.isArray(s.wallet.requests)) s.wallet.requests = [];
+    if (!Array.isArray(s.wallet.log)) s.wallet.log = [];
+    if (!s.ui) s.ui = {};
+    if (!s.ui.walletFilter) s.ui.walletFilter = { type: 'all', status: 'all' };
     s.user.welcomeMessage = String(s.user.welcomeMessage || '').slice(0, 500);
     if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(String(s.user.welcomePhoto || ''))) s.user.welcomePhoto = '';
     s.user.delivery = Object.assign({}, base.user.delivery, s.user.delivery || {});
@@ -2733,7 +2764,7 @@
       name = 'how-orders-work';
       try { history.replaceState(null, '', '#/how-orders-work'); } catch (e) {}
     }
-    var known = ['catalog', 'product', 'favorites', 'messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal', 'stats'];
+    var known = ['catalog', 'product', 'favorites', 'messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'seller', 'settings', 'support', 'sell', 'how-orders-work', 'auctions', 'auction', 'verify', 'requests', 'journal', 'stats', 'balance'];
     if (name === 'disputes' && id) name = 'dispute';
     if (name === 'dispute' && !id) name = 'disputes';
     if (name === 'auctions' && id) name = 'auction';
@@ -2867,6 +2898,18 @@
     if (sellBtn) sellBtn.classList.toggle('hidden', blocked);
     document.body.classList.toggle('sell-blocked', blocked);
 
+    var balChip = $('#headerBalance');
+    if (balChip) {
+      balChip.classList.toggle('hidden', !authed);
+      var balValue = $('#headerBalanceValue');
+      if (balValue) {
+        var walletInfo = walletBalances('USDT');
+        balValue.textContent = money(walletInfo.available);
+        balChip.classList.toggle('is-empty', walletInfo.available <= 0);
+        balChip.setAttribute('title', 'Баланс НОШЕНО: ' + money(walletInfo.available) + ' USDT ≈ ' + rubApprox(walletInfo.available));
+      }
+    }
+
     var headerOnlineDot = document.querySelector('#avatarButton .online-dot');
     if (headerOnlineDot) headerOnlineDot.classList.toggle('hidden', !!state.settings.hideOnline);
     var media = $('#headerAvatarMedia');
@@ -2980,7 +3023,7 @@
     return !!(state.auth && state.auth.authenticated);
   }
 
-  var AUTH_ROUTE_GUARDS = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests', 'stats'];
+  var AUTH_ROUTE_GUARDS = ['messages', 'orders', 'order', 'disputes', 'dispute', 'profile', 'settings', 'sell', 'verify', 'favorites', 'requests', 'stats', 'balance'];
   var AUTH_GATE_COPY = {
     checkout: 'Войдите или создайте аккаунт, чтобы оформить заказ.',
     delivery: 'Войдите, чтобы отправить продавцу запрос на расчёт доставки.',
@@ -4686,7 +4729,7 @@
     document.body.classList.remove('auth-input-focus');
     document.documentElement.removeAttribute('data-auth-boot');
     stopAuthSlider();
-    document.title = route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'НОШЕНО — бельё 18+';
+    document.title = route.name === 'balance' ? 'Баланс — НОШЕНО' : route.name === 'journal' ? (route.id ? 'Журнал НОШЕНО — статья' : 'Журнал НОШЕНО') : route.name === 'requests' ? (currentUserIsSeller() ? 'Запросы покупателей — NOSHENO' : 'Мои запросы — NOSHENO') : route.name === 'stats' ? 'Статистика — NOSHENO' : 'НОШЕНО — бельё 18+';
     updateRouteMeta(route);
 
     var routeKey = route.name + '/' + (route.id || '');
@@ -4711,6 +4754,7 @@
       case 'disputes': html = renderDisputesPage(); break;
       case 'dispute': html = renderDisputeDetailPage(route.id); break;
       case 'profile': html = renderProfilePage(); break;
+      case 'balance': html = renderBalancePage(); break;
       case 'seller': html = renderSellerPage(route.id); break;
       case 'settings': html = renderSettingsPage(); break;
       case 'support': html = renderSupportPage(); break;
@@ -4915,12 +4959,12 @@
       showPriceFilterError(input, 'Введите сумму цифрами.');
       return false;
     }
-    if (value < MIN_FILTER_PRICE_RUB) {
-      showPriceFilterError(input, 'Минимальная сумма — 350 ₽.');
+    if (value < MIN_FILTER_PRICE_USDT) {
+      showPriceFilterError(input, 'Минимальная сумма — ' + Math.ceil(MIN_FILTER_PRICE_USDT) + ' USDT.');
       return false;
     }
-    if (value > MAX_FILTER_PRICE_RUB) {
-      showPriceFilterError(input, 'Максимальная сумма — 99 000 ₽.');
+    if (value > MAX_FILTER_PRICE_USDT) {
+      showPriceFilterError(input, 'Максимальная сумма — ' + Math.floor(MAX_FILTER_PRICE_USDT) + ' USDT.');
       return false;
     }
     var whichBound = input.getAttribute('data-filter-price');
@@ -4938,9 +4982,9 @@
     if (!slider) return;
     var fill = slider.querySelector('.price-slider-fill');
     if (!fill) return;
-    var span = MAX_FILTER_PRICE_RUB - MIN_FILTER_PRICE_RUB;
-    var left = ((minValue - MIN_FILTER_PRICE_RUB) / span) * 100;
-    var right = ((maxValue - MIN_FILTER_PRICE_RUB) / span) * 100;
+    var span = MAX_FILTER_PRICE_USDT - MIN_FILTER_PRICE_USDT;
+    var left = ((minValue - MIN_FILTER_PRICE_USDT) / span) * 100;
+    var right = ((maxValue - MIN_FILTER_PRICE_USDT) / span) * 100;
     left = Math.max(0, Math.min(100, left));
     right = Math.max(0, Math.min(100, right));
     fill.style.left = left + '%';
@@ -4956,21 +5000,21 @@
     if (!minRange || !maxRange) return;
     var minValue = Number(minRange.value);
     var maxValue = Number(maxRange.value);
-    if (!isFinite(minValue)) minValue = MIN_FILTER_PRICE_RUB;
-    if (!isFinite(maxValue)) maxValue = MAX_FILTER_PRICE_RUB;
-    minValue = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, minValue));
-    maxValue = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, maxValue));
+    if (!isFinite(minValue)) minValue = MIN_FILTER_PRICE_USDT;
+    if (!isFinite(maxValue)) maxValue = MAX_FILTER_PRICE_USDT;
+    minValue = Math.min(MAX_FILTER_PRICE_USDT, Math.max(MIN_FILTER_PRICE_USDT, minValue));
+    maxValue = Math.min(MAX_FILTER_PRICE_USDT, Math.max(MIN_FILTER_PRICE_USDT, maxValue));
     if (which === 'min' && minValue > maxValue) minValue = maxValue;
     if (which === 'max' && maxValue < minValue) maxValue = minValue;
     minRange.value = String(minValue);
     maxRange.value = String(maxValue);
     updatePriceSliderVisual(slider, minValue, maxValue);
     if (which === 'min') {
-      state.ui.filters.priceMin = String(round2(minValue / RUB_RATE));
+      state.ui.filters.priceMin = String(round2(minValue));
       var minField = document.querySelector('[data-filter-price="min"]');
       if (minField) { minField.value = String(minValue); clearPriceFilterError(minField); }
     } else {
-      state.ui.filters.priceMax = String(round2(maxValue / RUB_RATE));
+      state.ui.filters.priceMax = String(round2(maxValue));
       var maxField = document.querySelector('[data-filter-price="max"]');
       if (maxField) { maxField.value = String(maxValue); clearPriceFilterError(maxField); }
     }
@@ -5028,16 +5072,16 @@
       });
     });
     var filters = state.ui.filters;
-    var sliderMinRub = filters.priceMin === '' || filters.priceMin == null ? MIN_FILTER_PRICE_RUB : Math.round(Number(filters.priceMin) * RUB_RATE);
-    var sliderMaxRub = filters.priceMax === '' || filters.priceMax == null ? MAX_FILTER_PRICE_RUB : Math.round(Number(filters.priceMax) * RUB_RATE);
-    if (!isFinite(sliderMinRub)) sliderMinRub = MIN_FILTER_PRICE_RUB;
-    if (!isFinite(sliderMaxRub)) sliderMaxRub = MAX_FILTER_PRICE_RUB;
-    sliderMinRub = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, sliderMinRub));
-    sliderMaxRub = Math.min(MAX_FILTER_PRICE_RUB, Math.max(MIN_FILTER_PRICE_RUB, sliderMaxRub));
+    var sliderMinRub = filters.priceMin === '' || filters.priceMin == null ? MIN_FILTER_PRICE_USDT : Number(filters.priceMin);
+    var sliderMaxRub = filters.priceMax === '' || filters.priceMax == null ? MAX_FILTER_PRICE_USDT : Number(filters.priceMax);
+    if (!isFinite(sliderMinRub)) sliderMinRub = MIN_FILTER_PRICE_USDT;
+    if (!isFinite(sliderMaxRub)) sliderMaxRub = MAX_FILTER_PRICE_USDT;
+    sliderMinRub = Math.min(MAX_FILTER_PRICE_USDT, Math.max(MIN_FILTER_PRICE_USDT, sliderMinRub));
+    sliderMaxRub = Math.min(MAX_FILTER_PRICE_USDT, Math.max(MIN_FILTER_PRICE_USDT, sliderMaxRub));
     if (sliderMinRub > sliderMaxRub) sliderMinRub = sliderMaxRub;
-    var sliderSpan = MAX_FILTER_PRICE_RUB - MIN_FILTER_PRICE_RUB;
-    var sliderMinPct = ((sliderMinRub - MIN_FILTER_PRICE_RUB) / sliderSpan) * 100;
-    var sliderMaxPct = ((sliderMaxRub - MIN_FILTER_PRICE_RUB) / sliderSpan) * 100;
+    var sliderSpan = MAX_FILTER_PRICE_USDT - MIN_FILTER_PRICE_USDT;
+    var sliderMinPct = ((sliderMinRub - MIN_FILTER_PRICE_USDT) / sliderSpan) * 100;
+    var sliderMaxPct = ((sliderMaxRub - MIN_FILTER_PRICE_USDT) / sliderSpan) * 100;
 
     var catHtml = CATEGORIES.map(function (c) {
       var checked = filters.categories.indexOf(c.id) !== -1;
@@ -5088,19 +5132,19 @@
           '<div class="wear-pills">' + wearHtml + '</div>' +
         '</div>' +
         '<div class="filter-group">' +
-          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, ₽</div>' +
+          '<div class="filter-label">' + icon('wallet', 15) + 'Цена, USDT</div>' +
           '<div class="price-range">' +
-            '<label class="price-field"><span>От</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="350" aria-label="Минимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : Math.round(Number(filters.priceMin) * RUB_RATE)) + '"></label>' +
+            '<label class="price-field"><span>От</span><input type="number" inputmode="decimal" min="' + MIN_FILTER_PRICE_USDT + '" max="' + MAX_FILTER_PRICE_USDT + '" step="1" placeholder="5" aria-label="Минимальная цена в USDT" aria-describedby="priceFilterError" data-filter-price="min" value="' + esc(filters.priceMin === '' || filters.priceMin == null ? '' : round2(filters.priceMin)) + '"></label>' +
             '<span class="price-range-sep">—</span>' +
-            '<label class="price-field"><span>До</span><input type="number" inputmode="numeric" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" placeholder="99 000" aria-label="Максимальная цена в рублях" aria-describedby="priceFilterError" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : Math.round(Number(filters.priceMax) * RUB_RATE)) + '"></label>' +
+            '<label class="price-field"><span>До</span><input type="number" inputmode="decimal" min="' + MIN_FILTER_PRICE_USDT + '" max="' + MAX_FILTER_PRICE_USDT + '" step="1" placeholder="1 150" aria-label="Максимальная цена в USDT" aria-describedby="priceFilterError" data-filter-price="max" value="' + esc(filters.priceMax === '' || filters.priceMax == null ? '' : round2(filters.priceMax)) + '"></label>' +
           '</div>' +
           '<div class="price-slider" data-price-slider>' +
             '<div class="price-slider-track"><span class="price-slider-fill" style="left:' + sliderMinPct + '%;right:' + (100 - sliderMaxPct) + '%"></span></div>' +
-            '<input type="range" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" value="' + sliderMinRub + '" data-price-range="min" aria-label="Минимальная цена, ползунок">' +
-            '<input type="range" min="' + MIN_FILTER_PRICE_RUB + '" max="' + MAX_FILTER_PRICE_RUB + '" step="50" value="' + sliderMaxRub + '" data-price-range="max" aria-label="Максимальная цена, ползунок">' +
+            '<input type="range" min="' + MIN_FILTER_PRICE_USDT + '" max="' + MAX_FILTER_PRICE_USDT + '" step="1" value="' + sliderMinRub + '" data-price-range="min" aria-label="Минимальная цена, ползунок">' +
+            '<input type="range" min="' + MIN_FILTER_PRICE_USDT + '" max="' + MAX_FILTER_PRICE_USDT + '" step="1" value="' + sliderMaxRub + '" data-price-range="max" aria-label="Максимальная цена, ползунок">' +
           '</div>' +
           '<div class="price-range-error" id="priceFilterError" role="status" hidden></div>' +
-          '<div class="price-range-note">Допустимый диапазон: 350–99 000 ₽</div>' +
+          '<div class="price-range-note">Допустимый диапазон: ' + Math.ceil(MIN_FILTER_PRICE_USDT) + '–' + Math.floor(MAX_FILTER_PRICE_USDT) + ' USDT</div>' +
         '</div>' +
         '<div class="filter-group">' +
           '<div class="filter-label">' + icon('hanger', 15) + 'Категории</div>' +
@@ -6555,7 +6599,7 @@
             '<div class="ref-config-card">' +
               '<div class="ref-config-title">' + icon('package', 17) + '<span>Параметры лота</span></div>' +
               '<div class="ref-sum-row"><span>Цена товара</span><strong id="sumBase">' + rub(lot.price) + '</strong></div>' +
-              '<div class="ref-sum-row"><span>Доп. опции</span><strong id="sumOptions">0 ₽</strong></div>' +
+              '<div class="ref-sum-row"><span>Доп. опции</span><strong id="sumOptions">0.00 USDT</strong></div>' +
               (optionRows ? '<div class="ref-options" id="optionList">' + optionRows + '</div>' : '') +
               '<div class="ref-sum-total">' +
                 '<span class="ref-sum-label">Итого</span>' +
@@ -7360,6 +7404,19 @@
     };
     state.orders.unshift(order);
     state.balance = round2(state.balance - total);
+    walletAppendOp({
+      type: 'purchase',
+      coin: 'USDT',
+      network: 'TRON',
+      networkCode: 'TRC20',
+      direction: 'debit',
+      amount: total,
+      fee: 0,
+      status: 'done',
+      orderId: order.id,
+      note: 'Оплата заказа #' + order.id + ' с внутреннего баланса',
+      idem: 'order-' + order.id + '-pay'
+    });
     addTransaction({ type: 'escrow_hold', title: 'Оплата заказа', amount: -total, status: 'hold', ref: '#' + order.id });
     if (pendingCheckout.source === 'cart') {
       state.cart = [];
@@ -7435,8 +7492,8 @@
     expired: { label: 'Истекло', tone: 'expired', icon: 'clock' },
     withdrawn: { label: 'Отозвано продавцом', tone: 'closed', icon: 'arrowLeft' }
   };
-  var BUYER_REQUEST_REWARD_MIN = 1000;
-  var BUYER_REQUEST_REWARD_MAX = 99000;
+  var BUYER_REQUEST_REWARD_MIN = 12;
+  var BUYER_REQUEST_REWARD_MAX = 1150;
   var BUYER_REQUEST_COMMISSION = 0.1;
   var BUYER_REQUEST_EXTRA_LABELS = SCENARIO_LABELS;
   var BUYER_REQUEST_DELIVERY_PAYERS = {
@@ -7728,7 +7785,7 @@
             pushNotification({
               type: 'buyer-request',
               title: 'Новый запрос в вашей категории',
-              text: buyerRequestCategoryLabel(req) + ' · вознаграждение ' + rubles(buyerRequestRewardRub(req)) + (req.city ? ' · ' + req.city : '') + '. Можно предложить свой лот.',
+              text: buyerRequestCategoryLabel(req) + ' · вознаграждение ' + usdt(buyerRequestRewardRub(req)) + (req.city ? ' · ' + req.city : '') + '. Можно предложить свой лот.',
               link: '#/requests'
             });
           }
@@ -7866,7 +7923,7 @@
     pushNotification({
       type: 'buyer-request',
       title: 'Продавец прислал предложение по твоему запросу',
-      text: lot.title + ' · Итого ' + rubles(offer.totalRub) + '. Предложение действует 24 часа.',
+      text: lot.title + ' · Итого ' + rubPrice(offer.totalRub) + '. Предложение действует 24 часа.',
       link: chat ? '#/messages/' + chat.id : '#/requests/' + req.id
     });
     saveState();
@@ -7938,7 +7995,7 @@
         other.declineReason = 'request_closed';
       }
     });
-    buyerRequestLog(req, 'Покупатель принял предложение ' + rubles(offer.totalRub) + '. Заказ №' + order.id);
+    buyerRequestLog(req, 'Покупатель принял предложение ' + rubPrice(offer.totalRub) + '. Заказ №' + order.id);
     if (lot) {
       lot.reserved = true;
       lot.reservedFor = order.id;
@@ -7951,7 +8008,7 @@
       chat.orderId = order.id;
       chat.lotId = offer.lotId;
       var ts = nextChatTs(chat);
-      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель принял предложение. Заказ №' + order.id + ' создан: товар ' + rubles(offer.itemRub) + (offer.deliveryPayer === 'seller' ? ', доставка за счёт продавца' : ', доставка ' + rubles(offer.deliveryRub)) + ', итого ' + rubles(offer.totalRub) + '.', ts: ts });
+      chat.messages.push({ id: uid('msg'), type: 'system', from: 'system', text: 'Покупатель принял предложение. Заказ №' + order.id + ' создан: товар ' + rubPrice(offer.itemRub) + (offer.deliveryPayer === 'seller' ? ', доставка за счёт продавца' : ', доставка ' + rubles(offer.deliveryRub)) + ', итого ' + rubles(offer.totalRub) + '.', ts: ts });
       chat.updatedAt = ts;
       chat.unread = 0;
     }
@@ -7959,7 +8016,7 @@
       type: 'order',
       ownerId: String(seller.id),
       title: 'Покупатель принял предложение',
-      text: 'Заказ №' + order.id + ' · ' + rubles(offer.totalRub) + '. Цена товара и доставки зафиксирована.',
+      text: 'Заказ №' + order.id + ' · ' + rubPrice(offer.totalRub) + '. Цена товара и доставки зафиксирована.',
       link: '#/order/' + order.id
     });
     pushNotification({
@@ -8004,7 +8061,7 @@
         (open ? '<button type="button" class="btn btn-ghost" data-action="open-close-buyer-request" data-request="' + esc(req.id) + '">Закрыть</button>' : '');
     } else if (open) {
       if (myOffer) {
-        actions = '<span class="brq-my-offer">' + buyerOfferStatusBadge(myOffer) + '<strong>' + rubles(myOffer.totalRub) + '</strong></span>' +
+        actions = '<span class="brq-my-offer">' + buyerOfferStatusBadge(myOffer) + '<strong>' + rubPrice(myOffer.totalRub) + '</strong></span>' +
           (myOffer.status === 'sent' ? '<button type="button" class="btn btn-ghost" data-action="withdraw-buyer-offer" data-offer="' + esc(myOffer.id) + '">Отозвать</button>' : '');
       } else {
         actions = '<button type="button" class="btn btn-primary" data-action="open-buyer-offer" data-request="' + esc(req.id) + '">' + icon('plus', 14) + 'Предложить лот</button>';
@@ -8026,7 +8083,7 @@
         '<div class="brq-kicker">' + icon('user', 14) + '<span>' + (own ? 'Мой запрос' : 'Запрос покупателя') + '</span></div>' +
         buyerRequestStatusBadge(req) +
       '</div>' +
-      '<div class="brq-title-row"><h2>' + esc(buyerRequestCategoryLabel(req)) + '</h2><strong class="brq-budget"><span>вознаграждение</span>' + rubles(buyerRequestRewardRub(req)) + '</strong></div>' +
+      '<div class="brq-title-row"><h2>' + esc(buyerRequestCategoryLabel(req)) + '</h2><strong class="brq-budget"><span>вознаграждение</span>' + usdt(buyerRequestRewardRub(req)) + '<em>≈ ' + rubApprox(buyerRequestRewardRub(req)) + '</em></strong></div>' +
       locationHtml +
       (buyerRequestParamChips(req, true) ? '<div class="brq-chips">' + buyerRequestParamChips(req, true) + '</div>' : '') +
       ((req.comment || req.scentNote) ? '<p class="brq-comment">«' + esc(req.comment || req.scentNote) + '»</p>' : '') +
@@ -8077,9 +8134,9 @@
       '<a class="brq-offer-lot" href="#/product/' + encodeURIComponent(offer.lotId) + '">' + esc(offer.lotTitle) + '</a>' +
       '<div class="brq-offer-seller">' + icon('hanger', 12) + esc(offer.sellerName || 'Продавец') + (offer.note ? '<span>· ' + esc(offer.note) + '</span>' : '') + '</div>' +
       '<div class="brq-offer-lines">' +
-        '<div class="brq-line"><span>Товар</span><strong>' + rubles(offer.itemRub) + '</strong></div>' +
-        '<div class="brq-line"><span>Доставка' + (offer.deliveryPayer === 'seller' ? ' · оплачивает продавец' : '') + '</span><strong>' + rubles(offer.deliveryRub) + '</strong></div>' +
-        '<div class="brq-line is-total"><span>Итого для покупателя</span><strong>' + rubles(offer.totalRub) + '</strong></div>' +
+        '<div class="brq-line"><span>Товар</span><strong>' + rubPrice(offer.itemRub) + '</strong></div>' +
+        '<div class="brq-line"><span>Доставка' + (offer.deliveryPayer === 'seller' ? ' · оплачивает продавец' : '') + '</span><strong>' + rubPrice(offer.deliveryRub) + '</strong></div>' +
+        '<div class="brq-line is-total"><span>Итого для покупателя</span><strong>' + rubPrice(offer.totalRub) + '</strong></div>' +
       '</div>' +
       '<div class="brq-offer-method"><span>Служба и пункт выдачи</span><strong>' + esc(method) + '</strong></div>' +
       (meta.tone === 'sent' ? '<div class="brq-offer-expiry">' + icon('clock', 12) + 'Действительно до ' + esc(buyerOfferExpiryLabel(offer)) + '</div>' : '') +
@@ -8127,7 +8184,7 @@
       '</div>' +
       modNote + orderNote +
       '<div class="brq-detail-grid">' +
-        '<div class="brq-detail-card"><span>Вознаграждение продавцу</span><strong>' + rubles(buyerRequestRewardRub(req)) + '</strong><small>10% комиссии — ' + rubles(buyerRequestCommissionRub(req)) + ' · продавцу ' + rubles(buyerRequestSellerPayoutRub(req)) + '</small></div>' +
+        '<div class="brq-detail-card"><span>Вознаграждение продавцу</span><strong>' + usdt(buyerRequestRewardRub(req)) + ' <em>≈ ' + rubApprox(buyerRequestRewardRub(req)) + '</em></strong><small>10% комиссии — ' + usdt(buyerRequestCommissionRub(req)) + ' · продавцу ' + usdt(buyerRequestSellerPayoutRub(req)) + '</small></div>' +
         (req.city ? '<div class="brq-detail-card"><span>Город получения</span><strong>' + esc(req.city) + '</strong><small>точный адрес не публикуется</small></div>' : '') +
         '<div class="brq-detail-card"><span>Предложений</span><strong>' + offers.length + '</strong><small>активных: ' + sent.length + '</small></div>' +
       '</div>' +
@@ -8269,7 +8326,7 @@
     if (step === 4) {
       var reward = Math.round(Number(draft.rewardRub));
       if (!reward || reward < BUYER_REQUEST_REWARD_MIN || reward > BUYER_REQUEST_REWARD_MAX) {
-        return 'Вознаграждение: от 1 000 до 99 000 ₽';
+        return 'Вознаграждение: от 12 до 1 150 USDT (≈ 1 000 – 99 000 ₽)';
       }
     }
     return '';
@@ -8290,7 +8347,7 @@
       wearDays: 3,
       scent: 'natural',
       scentNote: '',
-      rewardRub: 5000,
+      rewardRub: 58,
       deliveryPayer: 'buyer'
     };
     var currentStep = 0;
@@ -8428,12 +8485,12 @@
         var payerBuyer = draft.deliveryPayer !== 'seller';
         body = '<div class="brq-reward-card">' +
           '<span class="brq-step-label">Предложенное вознаграждение</span>' +
-          '<div class="brq-reward-input"><input type="text" id="brqReward" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" value="' + reward + '" aria-label="Предложенное вознаграждение"><span>₽</span></div>' +
-          '<small>От 1 000 до 99 000 ₽. Сумма до вычета комиссии сервиса.</small>' +
+          '<div class="brq-reward-input"><input type="text" id="brqReward" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" value="' + reward + '" aria-label="Предложенное вознаграждение"><span>USDT</span></div>' +
+          '<small>От 12 до 1 150 USDT · ≈ 1 000 – 99 000 ₽. Сумма до вычета комиссии сервиса.</small>' +
         '</div>' +
         '<div class="brq-commission" aria-live="polite">' +
-          '<div class="brq-commission-line"><span>Комиссия сервису 10%</span><strong id="brqCommission">' + rubles(commission) + '</strong></div>' +
-          '<div class="brq-commission-line is-payout"><span>Продавец получит</span><strong id="brqPayout">' + rubles(payout) + '</strong></div>' +
+          '<div class="brq-commission-line"><span>Комиссия сервису 10%</span><strong id="brqCommission">' + usdt(commission) + ' <small>≈ ' + rubApprox(commission) + '</small></strong></div>' +
+          '<div class="brq-commission-line is-payout"><span>Продавец получит</span><strong id="brqPayout">' + usdt(payout) + ' <small>≈ ' + rubApprox(payout) + '</small></strong></div>' +
         '</div>' +
         '<div class="brq-payer-block"><span class="brq-step-label">Оплата доставки</span><div class="brq-payer-toggle">' +
           '<button type="button" class="brq-payer-btn' + (payerBuyer ? ' is-active' : '') + '" data-brq-payer="buyer" aria-pressed="' + payerBuyer + '"><strong>Покупатель</strong><small>добавится к сумме заказа</small></button>' +
@@ -8453,9 +8510,9 @@
           ['Срок носки', draft.wearDays + ' ' + plural(draft.wearDays, ['день', 'дня', 'дней'])],
           ['Аромат', scentText],
           ['Свой аромат', String(draft.scentNote || '').trim() || '—'],
-          ['Вознаграждение', rubles(rewardR)],
-          ['Комиссия сервису 10%', rubles(commissionR)],
-          ['Продавец получит', rubles(payoutR)],
+          ['Вознаграждение', usdt(rewardR) + ' ≈ ' + rubApprox(rewardR)],
+          ['Комиссия сервису 10%', usdt(commissionR) + ' ≈ ' + rubApprox(commissionR)],
+          ['Продавец получит', usdt(payoutR) + ' ≈ ' + rubApprox(payoutR)],
           ['Оплата доставки', buyerRequestDeliveryPayerLabel(draft)]
         ];
         body = '<div class="brq-review">' +
@@ -8560,8 +8617,8 @@
       var payout = Math.max(0, reward - commission);
       var commissionEl = $('#brqCommission');
       var payoutEl = $('#brqPayout');
-      if (commissionEl) commissionEl.textContent = rubles(commission);
-      if (payoutEl) payoutEl.textContent = rubles(payout);
+      if (commissionEl) commissionEl.innerHTML = usdt(commission) + ' <small>≈ ' + rubApprox(commission) + '</small>';
+      if (payoutEl) payoutEl.innerHTML = usdt(payout) + ' <small>≈ ' + rubApprox(payout) + '</small>';
     }
 
     var html = '<div class="modal-head brq-modal-head"><button type="button" class="brq-back-btn is-off" id="brqBack" aria-label="Назад">' + icon('arrowLeft', 18) + '</button><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Индивидуальный запрос</div><div class="modal-sub">Шесть коротких шагов: что ищете, размер, опции, носка и аромат, вознаграждение.</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
@@ -8800,7 +8857,7 @@
       return;
     }
     function offerLotPrice(lot) {
-      return rubles(Math.round((Number(lot.price) || 0) * RUB_RATE));
+      return rubPrice(Math.round((Number(lot.price) || 0) * RUB_RATE));
     }
     function offerLotMeta(lot) {
       var bits = [offerLotPrice(lot)];
@@ -8828,7 +8885,7 @@
       return '<option value="' + key + '"' + ((req.service || 'cdek') === key ? ' selected' : '') + '>' + esc(deliveryServiceLabel(key)) + '</option>';
     }).join('');
     var requestPayer = buyerRequestDeliveryPayer(req);
-    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Предложить лот</div><div class="modal-sub">' + esc(buyerRequestCategoryLabel(req)) + ' · вознаграждение ' + rubles(buyerRequestRewardRub(req)) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
+    var html = '<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Запрос покупателя</div><div class="modal-title">Предложить лот</div><div class="modal-sub">' + esc(buyerRequestCategoryLabel(req)) + ' · вознаграждение ' + usdt(buyerRequestRewardRub(req)) + ' ≈ ' + rubApprox(buyerRequestRewardRub(req)) + '</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<form data-form="buyer-offer" data-id="' + esc(req.id) + '" novalidate>' +
         '<div class="modal-body brq-form">' +
           '<div class="brq-offer-request-strip"><span>Запрос покупателя</span><strong>' + esc(buyerRequestCategoryLabel(req)) + '</strong><small>' + (req.city ? esc(req.city) : '') + (req.size ? (req.city ? ' · ' : '') + 'размер ' + esc(req.size) : '') + (req.footSize ? (req.city || req.size ? ' · ' : '') + 'размер ноги ' + esc(req.footSize) : '') + (buyerRequestExtrasLabel(req) ? ' · ' + esc(buyerRequestExtrasLabel(req)) : '') + '</small><small>' + esc(buyerRequestDeliveryPayerLabel(req)) + '</small></div>' +
@@ -8845,7 +8902,7 @@
           '</div>' +
           '<div class="brq-form-grid">' +
             '<label class="brq-field"><span>Цена товара</span><div class="brq-fixed-price" id="brqOfferItem">—</div><small>Берётся из объявления и не редактируется.</small></label>' +
-            '<label class="brq-field"><span>Стоимость доставки, ₽</span><input class="input" type="number" name="delivery" id="brqOfferDelivery" min="0" max="10000" step="10" value="350" inputmode="numeric" required><small>Введите расчёт по выбранной службе.</small></label>' +
+            '<label class="brq-field"><span>Стоимость доставки, USDT</span><input class="input" type="number" name="delivery" id="brqOfferDelivery" min="0" max="115" step="1" value="4" inputmode="decimal" required><small>Расчёт по выбранной службе. ≈ 4 USDT — это примерно 344 ₽.</small></label>' +
           '</div>' +
           '<div class="brq-form-grid">' +
             '<label class="brq-field"><span>Служба доставки</span><select class="input" name="service" id="brqOfferService">' + serviceOptions + '</select></label>' +
@@ -8904,15 +8961,16 @@
     function refreshCalc() {
       var lot = lotById(lotSelect ? lotSelect.value : '');
       var itemRub = lot ? Math.round((Number(lot.price) || 0) * RUB_RATE) : 0;
-      var deliveryRub = Math.max(0, Math.round(Number(deliveryInput && deliveryInput.value) || 0));
+      var deliveryUsdt = Math.max(0, Number(deliveryInput && deliveryInput.value) || 0);
+      var deliveryRub = Math.round(deliveryUsdt * RUB_RATE);
       var itemEl = $('#brqOfferItem');
       var calcItem = $('#brqCalcItem');
       var calcDelivery = $('#brqCalcDelivery');
       var calcTotal = $('#brqCalcTotal');
-      if (itemEl) itemEl.textContent = rubles(itemRub);
-      if (calcItem) calcItem.textContent = rubles(itemRub);
-      if (calcDelivery) calcDelivery.textContent = rubles(deliveryRub) + (requestPayer === 'seller' ? ' · платит продавец' : '');
-      if (calcTotal) calcTotal.textContent = rubles(itemRub + (requestPayer === 'seller' ? 0 : deliveryRub));
+      if (itemEl) itemEl.textContent = rubPrice(itemRub);
+      if (calcItem) calcItem.textContent = rubPrice(itemRub);
+      if (calcDelivery) calcDelivery.textContent = rubPrice(deliveryRub) + (requestPayer === 'seller' ? ' · платит продавец' : '');
+      if (calcTotal) calcTotal.textContent = rubPrice(itemRub + (requestPayer === 'seller' ? 0 : deliveryRub));
     }
     if (lotSelect) lotSelect.addEventListener('change', refreshCalc);
     if (deliveryInput) deliveryInput.addEventListener('input', refreshCalc);
@@ -8930,12 +8988,13 @@
       if (err) { err.textContent = 'Этот лот больше нельзя предложить. Выберите другой.'; err.classList.add('show'); }
       return;
     }
-    var deliveryRub = Math.round(Number(form.elements.delivery.value));
-    if (!isFinite(deliveryRub) || deliveryRub < 0 || deliveryRub > 10000) {
+    var deliveryUsdt = Number(String(form.elements.delivery.value || '').replace(',', '.'));
+    if (!isFinite(deliveryUsdt) || deliveryUsdt < 0 || deliveryUsdt > 115) {
       var errD = $('#brqOfferError');
-      if (errD) { errD.textContent = 'Укажите стоимость доставки от 0 до 10 000 ₽'; errD.classList.add('show'); }
+      if (errD) { errD.textContent = 'Укажите стоимость доставки от 0 до 115 USDT (≈ 10 000 ₽)'; errD.classList.add('show'); }
       return;
     }
+    var deliveryRub = Math.round(deliveryUsdt * RUB_RATE);
     var itemRub = Math.round((Number(lot.price) || 0) * RUB_RATE);
     var now = Date.now();
     var offer = {
@@ -9238,7 +9297,7 @@
       var amounts = deliveryRequestAmounts(req);
       var summaryLabel = req.offer.payer === 'separate' ? 'Общие расходы' : 'Итого';
       offerSummary = '<div class="dr-request-offer-summary">' +
-        '<div><span>' + summaryLabel + '</span><strong>' + rubles(amounts.totalRub) + '</strong></div>' +
+        '<div><span>' + summaryLabel + '</span><strong>' + rubPrice(amounts.totalRub) + '</strong></div>' +
         '<small>' + esc(deliveryServiceLabel(req.offer.service) + (req.offer.pickupPoint ? ' · ' + req.offer.pickupPoint : '')) + '</small>' +
       '</div>';
     }
@@ -9276,7 +9335,7 @@
         '<img class="dr-lot-thumb" src="' + esc(safeImage(req.lotImage)) + '" alt="">' +
         '<div class="dr-lot-copy">' +
           '<a class="dr-lot-title" href="' + itemHref + '">' + esc(title) + '</a>' +
-          '<span class="dr-lot-price">' + rubles(itemRub) + '<small>' + icon('lock', 10) + 'цена зафиксирована</small></span>' +
+          '<span class="dr-lot-price">' + rubPrice(itemRub) + '<small>' + icon('lock', 10) + 'цена зафиксирована</small></span>' +
         '</div>' +
       '</div>' +
       '<div class="dr-details">' + rows + '</div>' +
@@ -9299,13 +9358,13 @@
     var statusBadge = statusKey === 'offer_sent' ? '<span class="dr-offer-timer">' + icon('clock', 12) + esc(remaining || '24 часа') + '</span>' : '<span class="badge ' + st.cls + '">' + esc(st.label) + '</span>';
 
     var lines = '' +
-      '<div class="dr-offer-line"><span>Товар</span><strong>' + rubles(amounts.itemRub) + '</strong></div>' +
+      '<div class="dr-offer-line"><span>Товар</span><strong>' + rubPrice(amounts.itemRub) + '</strong></div>' +
       (separate
-        ? '<div class="dr-offer-line"><span>Оплата продавцу</span><strong>' + rubles(amounts.itemRub) + '</strong></div>' +
-          '<div class="dr-offer-line"><span>Доставка перевозчику при получении</span><strong>' + rubles(amounts.deliveryRub) + '</strong></div>' +
-          '<div class="dr-offer-line is-total"><span>Общие расходы</span><strong>' + rubles(amounts.totalRub) + '</strong></div>'
-        : '<div class="dr-offer-line"><span>Доставка</span><strong>' + rubles(amounts.deliveryRub) + '</strong></div>' +
-          '<div class="dr-offer-line is-total"><span>Итого</span><strong>' + rubles(amounts.totalRub) + '</strong></div>');
+        ? '<div class="dr-offer-line"><span>Оплата продавцу</span><strong>' + rubPrice(amounts.itemRub) + '</strong></div>' +
+          '<div class="dr-offer-line"><span>Доставка перевозчику при получении</span><strong>' + rubPrice(amounts.deliveryRub) + '</strong></div>' +
+          '<div class="dr-offer-line is-total"><span>Общие расходы</span><strong>' + rubPrice(amounts.totalRub) + '</strong></div>'
+        : '<div class="dr-offer-line"><span>Доставка</span><strong>' + rubPrice(amounts.deliveryRub) + '</strong></div>' +
+          '<div class="dr-offer-line is-total"><span>Итого</span><strong>' + rubPrice(amounts.totalRub) + '</strong></div>');
 
     var footer = '';
     if (statusKey === 'offer_sent') {
@@ -9481,7 +9540,7 @@
         '<div class="modal-body dr-modal-body">' +
           '<div class="dr-seller-request">' +
             '<a class="dr-seller-request-title" href="#/product/' + encodeURIComponent(req.lotId) + '">' + esc(req.lotTitle || 'Товар') + '</a>' +
-            '<div class="dr-seller-request-price">' + rubles(itemRub) + ' <small>цена зафиксирована</small></div>' +
+            '<div class="dr-seller-request-price">' + rubPrice(itemRub) + ' <small>цена зафиксирована</small></div>' +
             '<div class="dr-seller-request-grid">' +
               '<span>Город</span><strong>' + esc(req.city || '—') + '</strong>' +
               '<span>Служба</span><strong>' + esc(deliveryServiceLabel(req.service)) + '</strong>' +
@@ -9493,7 +9552,7 @@
           '<div class="dr-form-grid">' +
             '<label class="dr-field"><span>Служба доставки <b>*</b></span><select name="service">' + serviceOptions + '</select></label>' +
             '<label class="dr-field"><span>Пункт выдачи или постамат</span><input type="text" name="pickupPoint" maxlength="120" placeholder="Если известен" value="' + esc(point) + '"></label>' +
-            '<label class="dr-field"><span>Стоимость доставки, ₽ <b>*</b></span><input type="number" name="cost" min="0" max="999999" step="10" inputmode="numeric" placeholder="350" required></label>' +
+            '<label class="dr-field"><span>Стоимость доставки, USDT <b>*</b></span><input type="number" name="cost" min="0" max="115" step="1" inputmode="decimal" placeholder="4" required></label>' +
             '<label class="dr-field"><span>Срок доставки</span><input type="text" name="eta" maxlength="60" placeholder="Например, 2–4 дня"></label>' +
           '</div>' +
           '<fieldset class="dr-payer-field"><legend>Кто и когда оплачивает доставку</legend>' +
@@ -9501,9 +9560,9 @@
             '<label class="dr-radio"><input type="radio" name="payer" value="separate"><span><strong>Оплачивается перевозчику отдельно</strong><small>Покупатель платит за товар на сайте, а доставку — при получении.</small></span></label>' +
           '</fieldset>' +
           '<div class="dr-offer-preview">' +
-            '<div><span>Товар</span><strong>' + rubles(itemRub) + '</strong></div>' +
-            '<div><span>Доставка</span><strong data-offer-delivery>0 ₽</strong></div>' +
-            '<div class="is-total"><span data-offer-total-label>Итого</span><strong data-offer-total>' + rubles(itemRub) + '</strong></div>' +
+            '<div><span>Товар</span><strong>' + rubPrice(itemRub) + '</strong></div>' +
+            '<div><span>Доставка</span><strong data-offer-delivery>0.00 USDT ≈ 0 ₽</strong></div>' +
+            '<div class="is-total"><span data-offer-total-label>Итого</span><strong data-offer-total>' + rubPrice(itemRub) + '</strong></div>' +
           '</div>' +
           '<div class="dr-form-note">' + icon('lock', 13) + '<span>Цена товара зафиксирована в момент запроса и не редактируется. Итоговая сумма рассчитывается автоматически.</span></div>' +
           '<div class="dr-form-error" id="deliveryOfferError" role="alert"></div>' +
@@ -9529,15 +9588,16 @@
     if (!req) return;
     var itemRub = deliveryRequestAmounts(req).itemRub;
     var costField = form.querySelector('[name="cost"]');
-    var cost = Number(String(costField ? costField.value : '').replace(/[^0-9]/g, ''));
-    if (!isFinite(cost) || cost < 0) cost = 0;
-    var total = itemRub + Math.round(cost);
+    var costUsdt = Number(String(costField ? costField.value : '').replace(',', '.').replace(/[^0-9.]/g, ''));
+    if (!isFinite(costUsdt) || costUsdt < 0) costUsdt = 0;
+    var cost = Math.round(costUsdt * RUB_RATE);
+    var total = itemRub + cost;
     var payer = (form.querySelector('[name="payer"]:checked') || {}).value || 'included';
     var deliveryEl = form.querySelector('[data-offer-delivery]');
     var totalEl = form.querySelector('[data-offer-total]');
     var labelEl = form.querySelector('[data-offer-total-label]');
-    if (deliveryEl) deliveryEl.textContent = rubles(cost);
-    if (totalEl) totalEl.textContent = rubles(total);
+    if (deliveryEl) deliveryEl.textContent = rubPrice(cost);
+    if (totalEl) totalEl.textContent = rubPrice(total);
     if (labelEl) labelEl.textContent = payer === 'separate' ? 'Общие расходы' : 'Итого';
   }
 
@@ -9547,8 +9607,9 @@
     if (deliveryRequestDisplayStatus(req) !== 'awaiting_seller') { toast('По этому запросу уже есть ответ', 'info'); closeModal(); return; }
     var service = String((form.querySelector('[name="service"]') || {}).value || '');
     var pickupPoint = String((form.querySelector('[name="pickupPoint"]') || {}).value || '').trim();
-    var costRaw = String((form.querySelector('[name="cost"]') || {}).value || '').replace(/[^0-9]/g, '');
-    var cost = Number(costRaw);
+    var costRaw = String((form.querySelector('[name="cost"]') || {}).value || '').replace(',', '.').replace(/[^0-9.]/g, '');
+    var costUsdt = Number(costRaw);
+    var cost = Math.round((isFinite(costUsdt) ? costUsdt : 0) * RUB_RATE);
     var payer = ((form.querySelector('[name="payer"]:checked') || {}).value === 'separate') ? 'separate' : 'included';
     var eta = String((form.querySelector('[name="eta"]') || {}).value || '').trim();
     var error = $('#deliveryOfferError');
@@ -9556,8 +9617,8 @@
       if (error) { error.textContent = 'Выберите службу доставки.'; error.classList.add('is-show'); }
       return;
     }
-    if (!costRaw || !isFinite(cost) || cost < 0) {
-      if (error) { error.textContent = 'Укажите стоимость доставки в рублях.'; error.classList.add('is-show'); }
+    if (!costRaw || !isFinite(costUsdt) || costUsdt < 0 || costUsdt > 115) {
+      if (error) { error.textContent = 'Укажите стоимость доставки в USDT — от 0 до 115 (≈ 10 000 ₽).'; error.classList.add('is-show'); }
       var costField = form.querySelector('[name="cost"]');
       if (costField) { costField.classList.add('is-error'); try { costField.focus(); } catch (e) {} }
       return;
@@ -9572,7 +9633,7 @@
     req.offer = {
       service: service,
       pickupPoint: pickupPoint.slice(0, 120) || String(req.pickupPoint || '').slice(0, 120),
-      deliveryPrice: round2(cost / RUB_RATE),
+      deliveryPrice: round2(costUsdt),
       deliveryCostRub: Math.round(cost),
       payer: payer,
       eta: eta.slice(0, 60),
@@ -9828,7 +9889,7 @@
     var dispute = orderSupportRequest(order);
     var paymentPending = !!order.paymentPending;
     var frozenPriceNote = order.totalRub
-      ? 'Товар ' + rubles(order.itemTotalRub || 0) + ' · Доставка ' + rubles(order.deliveryCostRub || 0) + ' · Итого ' + rubles(order.totalRub) + '.'
+      ? 'Товар ' + rubPrice(order.itemTotalRub || 0) + ' · Доставка ' + rubPrice(order.deliveryCostRub || 0) + ' · Итого ' + rubPrice(order.totalRub) + '.'
       : '';
 
     var timeline = '' +
@@ -12639,7 +12700,7 @@
           '<div class="preview-label">' + icon('eye', 13) + 'Предпросмотр карточки</div>' +
           '<div class="sell-preview-wrap"><div class="preview-card">' +
             '<div class="preview-media" id="previewMedia">' + (sellPhotos[0] ? '<img src="' + esc(sellPhotos[0]) + '" alt="">' : icon('image', 34)) + '</div>' +
-            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0 ₽</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
+            '<div class="preview-body"><div class="preview-title" id="previewTitle">Название товара</div><div class="preview-price" id="previewPrice">0.00 USDT</div><div class="preview-meta" id="previewMeta">Комплекты белья · Новый лот</div></div>' +
           '</div></div>' +
           '<div class="preview-notes">' +
             '<div class="preview-note">' + icon('info', 14) + '<span>Оплата заказов проходит через НОШЕНО. Комиссия сервиса 10% оплачивается отдельно.</span></div>' +
@@ -12665,8 +12726,8 @@
     var catSelect = document.querySelector('select[name="category"]');
     if (titleEl) titleEl.textContent = (titleInput && titleInput.value.trim()) || 'Название товара';
     if (priceEl) {
-      var previewValue = priceInput && priceInput.value ? rubFieldToUsdt(priceInput.value) : 0;
-      priceEl.textContent = previewValue > 0 ? rub(previewValue) + ' · ≈ ' + usd(previewValue) : '0 ₽';
+      var previewValue = priceInput && priceInput.value ? parsePublishAmount(priceInput.value) : 0;
+      priceEl.textContent = previewValue > 0 ? rub(previewValue) + ' · ≈ ' + rubApprox(previewValue) : '0.00 USDT';
     }
     if (metaEl && catSelect) {
       var cat = CATEGORY_LABELS[catSelect.value] || 'Категория';
@@ -12765,7 +12826,7 @@
         '<p>Оплата проходит через НОШЕНО: площадка принимает и хранит средства до завершения сделки.</p>' +
         '<div class="escrow-hero-actions"><a class="btn btn-primary" href="#/catalog">Перейти в каталог ' + icon('arrowRight', 14) + '</a><a class="btn btn-secondary" href="#/support">Задать вопрос</a></div>' +
         '<div class="escrow-hero-stats">' +
-          '<div><strong>0 ₽</strong><span>комиссия покупателя</span></div>' +
+          '<div><strong>0 USDT</strong><span>комиссия покупателя</span></div>' +
           '<div><strong>24 ч</strong><span>срок ответа поддержки</span></div>' +
           '<div><strong>18+</strong><span>только для взрослых</span></div>' +
         '</div>' +
@@ -13073,7 +13134,7 @@
       '<div class="auctions-stats">' +
         '<div><strong>' + live.length + '</strong><span>активных лотов</span></div>' +
         '<div><strong>' + totalBids + '</strong><span>ставок сделано</span></div>' +
-        '<div><strong>0 ₽</strong><span>комиссия покупателя</span></div>' +
+        '<div><strong>0 USDT</strong><span>комиссия покупателя</span></div>' +
       '</div>' +
     '</div>' +
     (live.length ? '<div class="auctions-section-head"><h2>Сейчас на торгах</h2><span class="live-caption"><span class="live-dot"></span>Ставки обновляются в реальном времени</span></div><div class="auction-grid">' + cardsLive + '</div>' : '<div class="empty-state compact"><div class="empty-orbit">' + icon('gavel', 26) + '</div><h2 class="empty-title">Активных аукционов пока нет</h2><p class="empty-text">Продавцы регулярно выставляют новые лоты.</p><a class="btn btn-secondary" href="#/catalog">Перейти в каталог</a></div>') +
@@ -13438,7 +13499,7 @@
         '<div class="stats-lot-metric"><span>В избранном</span><strong>' + statsNumber(row.favorites) + '</strong></div>' +
         '<div class="stats-lot-metric"><span>Запросы</span><strong>' + statsNumber(row.requests) + '</strong></div>' +
         '<div class="stats-lot-metric"><span>Завершено</span><strong>' + statsNumber(row.completed) + '</strong></div>' +
-        '<div class="stats-lot-metric is-earned"><span>Заработано</span><strong>' + rubles(row.earned) + '</strong></div>' +
+        '<div class="stats-lot-metric is-earned"><span>Заработано</span><strong>' + rubPrice(row.earned) + '</strong></div>' +
       '</article>';
     }).join('');
   }
@@ -13454,8 +13515,8 @@
     var periodId = statsPeriodId();
     var sortId = statsSortId();
     var totals = stats.totals;
-    var earnedHtml = rubles(totals.earned);
-    var allTimeHtml = 'За всё время: ' + rubles(totals.allTimeEarned);
+    var earnedHtml = rubPrice(totals.earned);
+    var allTimeHtml = 'За всё время: ' + rubPrice(totals.allTimeEarned);
     var requestNote = 'Получено ' + statsNumber(totals.requests) + ' · отменено ' + statsNumber(totals.requestsCancelled) + ' · принято ' + statsNumber(totals.requestsAccepted);
     var head = '<div class="account-head"><div><h1>Статистика</h1><p class="page-subtitle">Показатели твоих объявлений и заказов</p></div></div>';
     var sidebar = accountSidebar('stats');
@@ -13578,7 +13639,7 @@
     var stats = null;
     try { stats = buildSellerStats('me', statsPeriodId()); } catch (e) { stats = null; }
     var deliveryLine = stats && stats.totals.deliveryIncome > 0
-      ? '<div><span>Доставка, переданная продавцу</span><strong>' + rubles(stats.totals.deliveryIncome) + ' · отдельно, в «Заработано» не входит</strong></div>'
+      ? '<div><span>Доставка, переданная продавцу</span><strong>' + rubPrice(stats.totals.deliveryIncome) + ' · отдельно, в «Заработано» не входит</strong></div>'
       : '';
     openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-kicker">Статистика</div><div class="modal-title">Как считается «Заработано»</div></div><button type="button" class="modal-close" data-action="close-modal" aria-label="Закрыть">' + icon('x', 18) + '</button></div>' +
       '<div class="modal-body"><div class="stats-info-callout">' + icon('info', 18) + '<p>Доход рассчитан по завершённым заказам с подтверждённой оплатой. Доставка в сумму не входит.</p></div>' +
@@ -13850,6 +13911,661 @@
       '</div>';
     }
     return '';
+  }
+
+  /* ============================================================
+     Баланс НОШЕНО: учётный журнал, пополнение и вывод криптовалюты
+     ============================================================ */
+
+  /* Первая версия включает одну связку «монета + сеть». Остальные варианты
+     видны в списке как «скоро» — выбрать неподдерживаемую сеть нельзя. */
+  var WALLET_NETWORKS = [
+    {
+      id: 'usdt-trc20', coin: 'USDT', network: 'TRON', networkCode: 'TRC20',
+      label: 'USDT · TRON (TRC20)', short: 'TRC20',
+      enabled: true, address: 'TNoshanoDemo9xQ2vKb4Ld7Wm3RpZc8Ta5',
+      memoRequired: false, min: 5, max: 5000, withdrawFee: 1, confirmations: 19,
+      addressHint: 'Адрес TRON начинается с T, 34 символа',
+      addressRe: /^T[1-9A-HJ-NP-Za-km-z]{33}$/
+    },
+    { id: 'usdt-erc20', coin: 'USDT', network: 'Ethereum', networkCode: 'ERC20', label: 'USDT · Ethereum (ERC20)', short: 'ERC20', enabled: false },
+    { id: 'usdc-erc20', coin: 'USDC', network: 'Ethereum', networkCode: 'ERC20', label: 'USDC · Ethereum (ERC20)', short: 'ERC20', enabled: false },
+    { id: 'usdc-polygon', coin: 'USDC', network: 'Polygon PoS', networkCode: 'Polygon', label: 'USDC · Polygon PoS', short: 'Polygon', enabled: false },
+    { id: 'btc', coin: 'BTC', network: 'Bitcoin', networkCode: 'Bitcoin', label: 'BTC · Bitcoin', short: 'Bitcoin', enabled: false },
+    { id: 'eth', coin: 'ETH', network: 'Ethereum', networkCode: 'ERC20', label: 'ETH · Ethereum', short: 'ERC20', enabled: false }
+  ];
+
+  var WALLET_DEPOSIT_TTL = 60 * 60 * 1000;
+
+  var WALLET_STATUS = {
+    /* Пополнение */
+    awaiting: { label: 'Ожидает перевода', tone: 'wait' },
+    found: { label: 'Перевод найден', tone: 'wait' },
+    confirming: { label: 'Ожидает подтверждений сети', tone: 'wait' },
+    credited: { label: 'Зачислено', tone: 'ok' },
+    review: { label: 'Нужна проверка', tone: 'warn' },
+    expired: { label: 'Просрочено', tone: 'mute' },
+    failed: { label: 'Не удалось обработать', tone: 'bad' },
+    /* Вывод */
+    pending: { label: 'Ожидает подтверждения', tone: 'wait' },
+    processing: { label: 'В обработке', tone: 'wait' },
+    sent: { label: 'Отправлено в сеть', tone: 'warn' },
+    done: { label: 'Выполнено', tone: 'ok' },
+    rejected: { label: 'Отклонено', tone: 'bad' },
+    cancel_lost: { label: 'Не удалось отправить', tone: 'bad' },
+    cancelled: { label: 'Отменено', tone: 'mute' }
+  };
+
+  var WALLET_TYPE_LABEL = {
+    deposit: 'Пополнение',
+    withdraw: 'Вывод',
+    purchase: 'Покупка',
+    sale: 'Начисление продавцу',
+    fee: 'Комиссия площадки',
+    adjustment: 'Корректировка'
+  };
+
+  function walletNetworkById(id) {
+    return WALLET_NETWORKS.filter(function (n) { return n.id === id; })[0] || WALLET_NETWORKS[0];
+  }
+
+  function walletEnabledNetworks() {
+    return WALLET_NETWORKS.filter(function (n) { return n.enabled; });
+  }
+
+  function walletStatusInfo(status) {
+    return WALLET_STATUS[status] || { label: status || '—', tone: 'mute' };
+  }
+
+  function ensureWallet() {
+    if (!state.wallet || typeof state.wallet !== 'object') {
+      state.wallet = { version: 1, ops: [], requests: [], log: [] };
+      var opening = round2(Number(state.balance) || 0);
+      if (opening > 0) {
+        state.wallet.ops.push({
+          id: uid('wo'),
+          type: 'adjustment',
+          coin: 'USDT',
+          network: 'TRON',
+          networkCode: 'TRC20',
+          direction: 'credit',
+          amount: opening,
+          fee: 0,
+          status: 'done',
+          txid: '',
+          orderId: '',
+          note: 'Вступительный остаток при включении журнала',
+          author: 'Система',
+          idem: 'opening-balance',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+      }
+    }
+    if (!Array.isArray(state.wallet.ops)) state.wallet.ops = [];
+    if (!Array.isArray(state.wallet.requests)) state.wallet.requests = [];
+    if (!Array.isArray(state.wallet.log)) state.wallet.log = [];
+    return state.wallet;
+  }
+
+  function walletSave() {
+    walletSyncBalance();
+    saveState();
+  }
+
+  function walletSyncBalance() {
+    state.balance = round2(Math.max(0, walletBalances('USDT').available));
+  }
+
+  function walletBalances(coin) {
+    var w = ensureWallet();
+    var journal = 0;
+    var pending = 0;
+    var reserved = 0;
+    w.ops.forEach(function (op) {
+      if (op.coin !== coin || op.status !== 'done') return;
+      journal += op.direction === 'credit' ? Number(op.amount) || 0 : -(Number(op.amount) || 0);
+    });
+    w.requests.forEach(function (r) {
+      if (r.coin !== coin) return;
+      if (r.kind === 'deposit' && ['awaiting', 'found', 'confirming', 'review'].indexOf(r.status) !== -1) {
+        pending += Number(r.amount) || 0;
+      }
+      if (r.kind === 'withdraw' && ['review', 'processing'].indexOf(r.status) !== -1) {
+        reserved += (Number(r.amount) || 0) + (Number(r.fee) || 0);
+      }
+    });
+    return {
+      available: round2(Math.max(0, journal - reserved)),
+      pending: round2(pending),
+      reserved: round2(reserved)
+    };
+  }
+
+  /* Журнал нельзя менять напрямую: каждая операция добавляется один раз.
+     Ключ идемпотентности защищает от двойного начисления одного события. */
+  function walletAppendOp(op) {
+    var w = ensureWallet();
+    if (op.idem && w.ops.some(function (o) { return o.idem === op.idem; })) return null;
+    var record = Object.assign({
+      id: uid('wo'),
+      type: 'adjustment',
+      coin: 'USDT',
+      network: 'TRON',
+      networkCode: 'TRC20',
+      direction: 'credit',
+      amount: 0,
+      fee: 0,
+      status: 'done',
+      txid: '',
+      orderId: '',
+      note: '',
+      author: '',
+      idem: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }, op || {});
+    record.amount = round2(record.amount);
+    record.fee = round2(record.fee);
+    w.ops.unshift(record);
+    walletSave();
+    return record;
+  }
+
+  function walletRequestById(id) {
+    return ensureWallet().requests.filter(function (r) { return r.id === id; })[0] || null;
+  }
+
+  function walletOpById(id) {
+    return ensureWallet().ops.filter(function (o) { return o.id === id; })[0] || null;
+  }
+
+  function walletPushRequestHistory(req, status, note) {
+    req.history = Array.isArray(req.history) ? req.history : [];
+    req.history.push({ status: status, at: Date.now(), note: note || '' });
+    req.status = status;
+    req.updatedAt = Date.now();
+  }
+
+  function walletLogAction(text) {
+    var w = ensureWallet();
+    w.log.unshift({ id: uid('wl'), text: String(text || ''), at: Date.now() });
+    w.log = w.log.slice(0, 200);
+  }
+
+  /* ---------- пополнение ---------- */
+
+  function walletCreateDepositRequest(networkId, amount) {
+    var net = walletNetworkById(networkId);
+    var w = ensureWallet();
+    amount = round2(amount);
+    if (!net.enabled) return { error: 'Эта сеть пока не поддерживается.' };
+    if (!isFinite(amount) || amount < net.min) return { error: 'Минимальная сумма — ' + money(net.min) + ' USDT.' };
+    if (amount > net.max) return { error: 'Максимальная сумма — ' + money(net.max) + ' USDT.' };
+    var now = Date.now();
+    var seq = w.requests.filter(function (r) { return r.kind === 'deposit'; }).length + 1;
+    var req = {
+      id: 'DEP-' + String(1000 + seq),
+      kind: 'deposit',
+      coin: net.coin,
+      network: net.network,
+      networkCode: net.networkCode,
+      networkId: net.id,
+      amount: amount,
+      fee: 0,
+      address: net.address,
+      memo: '',
+      status: 'awaiting',
+      txid: '',
+      createdAt: now,
+      updatedAt: now,
+      expiresAt: now + WALLET_DEPOSIT_TTL,
+      history: [{ status: 'awaiting', at: now, note: 'Заявка создана, ожидается перевод' }]
+    };
+    w.requests.unshift(req);
+    walletSave();
+    return { request: req };
+  }
+
+  function walletMarkDepositSent(req, txid) {
+    if (!req) return false;
+    txid = String(txid || '').trim();
+    if (!txid) return false;
+    req.txid = txid;
+    walletPushRequestHistory(req, 'review', 'Пользователь указал TXID — нужна проверка оператором');
+    walletLogAction('Пополнение ' + req.id + ': указан TXID, отправлено на проверку');
+    walletSave();
+    return true;
+  }
+
+  /* ---------- вывод ---------- */
+
+  function walletValidateWithdraw(networkId, amount, address, memo) {
+    var net = walletNetworkById(networkId);
+    var problems = [];
+    amount = round2(amount);
+    if (!net.enabled) problems.push('Эта сеть пока не поддерживается.');
+    if (!isFinite(amount) || amount <= 0) problems.push('Укажите сумму вывода.');
+    if (net.enabled) {
+      if (amount > 0 && amount < net.min) problems.push('Минимальная сумма — ' + money(net.min) + ' USDT.');
+      if (amount > net.max) problems.push('Максимальная сумма — ' + money(net.max) + ' USDT.');
+    }
+    var balances = walletBalances(net.coin);
+    var total = round2(amount + (Number(net.withdrawFee) || 0));
+    if (amount > 0 && total > balances.available) {
+      problems.push('Недостаточно доступных средств: доступно ' + money(balances.available) + ' USDT, с комиссией нужно ' + money(total) + ' USDT.');
+    }
+    address = String(address || '').trim();
+    if (!address) problems.push('Укажите адрес получателя.');
+    else if (net.addressRe && !net.addressRe.test(address)) problems.push('Адрес не похож на адрес сети ' + net.network + '. ' + (net.addressHint || ''));
+    if (net.memoRequired && !String(memo || '').trim()) problems.push('Для этой сети обязателен memo/tag.');
+    return { problems: problems, total: total, fee: Number(net.withdrawFee) || 0, receive: round2(Math.max(0, amount)), net: net };
+  }
+
+  function walletCreateWithdrawRequest(networkId, amount, address, memo) {
+    var check = walletValidateWithdraw(networkId, amount, address, memo);
+    if (check.problems.length) return { error: check.problems[0], problems: check.problems };
+    var net = check.net;
+    var w = ensureWallet();
+    var now = Date.now();
+    var seq = w.requests.filter(function (r) { return r.kind === 'withdraw'; }).length + 1;
+    var req = {
+      id: 'WD-' + String(2000 + seq),
+      kind: 'withdraw',
+      coin: net.coin,
+      network: net.network,
+      networkCode: net.networkCode,
+      networkId: net.id,
+      amount: round2(amount),
+      fee: check.fee,
+      total: check.total,
+      address: String(address || '').trim(),
+      memo: String(memo || '').trim(),
+      status: 'review',
+      txid: '',
+      createdAt: now,
+      updatedAt: now,
+      history: [{ status: 'review', at: now, note: 'Сумма зарезервирована, заявка на проверке' }]
+    };
+    w.requests.unshift(req);
+    walletSave();
+    return { request: req };
+  }
+
+  function walletCancelRequest(id) {
+    var req = walletRequestById(id);
+    if (!req) return false;
+    if (req.kind === 'withdraw') {
+      if (['review', 'processing'].indexOf(req.status) === -1) return false;
+      walletPushRequestHistory(req, 'cancelled', 'Отменено пользователем, сумма возвращена в доступный баланс');
+      walletLogAction('Вывод ' + req.id + ' отменён пользователем, резерв возвращён');
+      walletSave();
+      return true;
+    }
+    if (req.kind === 'deposit') {
+      if (['awaiting', 'found'].indexOf(req.status) === -1) return false;
+      walletPushRequestHistory(req, 'cancelled_deposit', 'Заявка отменена пользователем');
+      req.status = 'expired';
+      walletLogAction('Пополнение ' + req.id + ' отменено пользователем');
+      walletSave();
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- история ---------- */
+
+  function walletHistoryEntries() {
+    var w = ensureWallet();
+    var entries = [];
+    w.ops.forEach(function (op) {
+      entries.push({
+        key: 'op:' + op.id,
+        id: op.id,
+        kind: 'op',
+        type: op.type,
+        coin: op.coin,
+        network: op.network,
+        networkCode: op.networkCode,
+        amount: op.direction === 'credit' ? Number(op.amount) : -Number(op.amount),
+        fee: Number(op.fee) || 0,
+        status: op.status === 'done' ? 'done' : op.status,
+        txid: op.txid || '',
+        orderId: op.orderId || '',
+        createdAt: op.createdAt,
+        raw: op
+      });
+    });
+    w.requests.forEach(function (r) {
+      entries.push({
+        key: 'req:' + r.id,
+        id: r.id,
+        kind: 'request',
+        type: r.kind,
+        coin: r.coin,
+        network: r.network,
+        networkCode: r.networkCode,
+        amount: r.kind === 'deposit' ? Number(r.amount) : -(Number(r.amount) + (Number(r.fee) || 0)),
+        fee: Number(r.fee) || 0,
+        status: r.status,
+        txid: r.txid || '',
+        orderId: '',
+        createdAt: r.createdAt,
+        raw: r
+      });
+    });
+    entries.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    return entries;
+  }
+
+  function walletFilteredHistory() {
+    var f = (state.ui && state.ui.walletFilter) || {};
+    var type = f.type || 'all';
+    var status = f.status || 'all';
+    return walletHistoryEntries().filter(function (e) {
+      if (type !== 'all') {
+        if (type === 'deposit' && e.type !== 'deposit') return false;
+        if (type === 'withdraw' && e.type !== 'withdraw') return false;
+        if (type === 'other' && ['deposit', 'withdraw'].indexOf(e.type) !== -1) return false;
+      }
+      if (status === 'all') return true;
+      var tone = walletStatusInfo(e.status).tone;
+      if (status === 'active') return tone === 'wait' || tone === 'warn';
+      if (status === 'done') return tone === 'ok';
+      if (status === 'problem') return tone === 'bad';
+      return true;
+    });
+  }
+
+  /* ---------- страница ---------- */
+
+  function walletStatusChip(status) {
+    var info = walletStatusInfo(status);
+    return '<span class="bal-chip is-' + info.tone + '">' + esc(info.label) + '</span>';
+  }
+
+  function walletCoinCardHtml(coin) {
+    var b = walletBalances(coin);
+    var net = walletEnabledNetworks()[0];
+    return '<article class="bal-coin">' +
+      '<header class="bal-coin-head">' +
+        '<span class="bal-coin-badge">' + esc(coin) + '</span>' +
+        '<div class="bal-coin-title"><strong>' + esc(coin) + '</strong><span>Сеть ' + esc(net ? net.network + ' · ' + net.networkCode : '—') + '</span></div>' +
+      '</header>' +
+      '<div class="bal-coin-rows">' +
+        '<div class="bal-coin-row is-main"><span>Доступно</span><strong>' + money(b.available) + ' ' + esc(coin) + '</strong></div>' +
+        '<div class="bal-coin-row"><span>Ожидает</span><b>' + money(b.pending) + '</b></div>' +
+        '<div class="bal-coin-row"><span>В резерве</span><b>' + money(b.reserved) + '</b></div>' +
+      '</div>' +
+      '<div class="bal-coin-note">' + icon('checkCircle', 12) + 'Учётный баланс внутри НОШЕНО — не кошелёк в блокчейне.</div>' +
+    '</article>';
+  }
+
+  function walletHistoryRowHtml(e) {
+    var sign = e.amount > 0 ? '+' : '−';
+    var amount = money(Math.abs(e.amount));
+    var title = WALLET_TYPE_LABEL[e.type] || 'Операция';
+    var sub = esc(e.coin) + ' · ' + esc(e.network) + ' · ' + formatDate(e.createdAt) + ', ' + formatTimeHM(e.createdAt);
+    return '<button type="button" class="bal-op' + (e.amount > 0 ? ' is-in' : ' is-out') + '" data-action="wallet-op-open" data-kind="' + e.kind + '" data-id="' + esc(e.id) + '">' +
+      '<span class="bal-op-icon">' + icon(e.type === 'deposit' ? 'arrowDown' : e.type === 'withdraw' ? 'arrowUp' : e.type === 'adjustment' ? 'scale' : 'wallet', 15) + '</span>' +
+      '<span class="bal-op-main"><strong>' + esc(title) + '</strong><small>' + sub + '</small></span>' +
+      '<span class="bal-op-side"><b class="' + (e.amount > 0 ? 'is-plus' : 'is-minus') + '">' + sign + amount + ' ' + esc(e.coin) + '</b>' + walletStatusChip(e.status) + '</span>' +
+    '</button>';
+  }
+
+  function renderBalancePage() {
+    ensureWallet();
+    var coins = ['USDT'];
+    var filter = (state.ui.walletFilter = state.ui.walletFilter || { type: 'all', status: 'all' });
+    var entries = walletFilteredHistory();
+    var typeChips = [
+      { id: 'all', label: 'Все' },
+      { id: 'deposit', label: 'Пополнения' },
+      { id: 'withdraw', label: 'Выводы' },
+      { id: 'other', label: 'Прочее' }
+    ];
+    var statusChips = [
+      { id: 'all', label: 'Любой статус' },
+      { id: 'active', label: 'В процессе' },
+      { id: 'done', label: 'Завершённые' },
+      { id: 'problem', label: 'Проблемные' }
+    ];
+    return '<section class="bal-page">' +
+      '<div class="bal-head">' +
+        '<div class="bal-head-text">' +
+          '<h1>Баланс</h1>' +
+          '<p>Внутренний учётный баланс НОШЕНО. Им можно оплачивать заказы на площадке и выводить на свой криптокошелёк.</p>' +
+        '</div>' +
+        '<div class="bal-head-actions">' +
+          '<button type="button" class="btn btn-secondary" data-action="wallet-open-withdraw">' + icon('arrowUp', 15) + 'Вывести</button>' +
+          '<button type="button" class="btn btn-primary" data-action="wallet-open-deposit">' + icon('plus', 15) + 'Пополнить</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bal-demo-note">' + icon('info', 14) + '<span><b>Демо-режим.</b> Операции сохраняются в этом браузере и не являются реальными деньгами. В рабочей версии баланс считается по серверному журналу, а переводы подтверждает провайдер или биржа. Автоматического зачисления по скриншоту или введённому вручную TXID нет — такие случаи попадают на проверку.</span></div>' +
+      '<div class="bal-coins">' + coins.map(walletCoinCardHtml).join('') + '</div>' +
+      '<div class="bal-history">' +
+        '<div class="bal-history-head"><h2>История операций</h2><span class="bal-history-count">' + entries.length + '</span></div>' +
+        '<div class="bal-filters">' +
+          '<div class="bal-filter-row">' + typeChips.map(function (c) {
+            return '<button type="button" class="bal-filter' + (filter.type === c.id ? ' is-active' : '') + '" data-action="wallet-filter" data-group="type" data-value="' + c.id + '">' + c.label + '</button>';
+          }).join('') + '</div>' +
+          '<div class="bal-filter-row">' + statusChips.map(function (c) {
+            return '<button type="button" class="bal-filter' + (filter.status === c.id ? ' is-active' : '') + '" data-action="wallet-filter" data-group="status" data-value="' + c.id + '">' + c.label + '</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+        (entries.length
+          ? '<div class="bal-ops">' + entries.map(walletHistoryRowHtml).join('') + '</div>'
+          : '<div class="bal-empty">' + icon('wallet', 24) + '<b>Операций пока нет</b><span>Пополните баланс или оплатите заказ — операции появятся здесь.</span></div>') +
+      '</div>' +
+      '<div class="bal-faq">' +
+        '<div class="bal-faq-item"><b>Как быстро зачисляется пополнение</b><span>После подтверждений сети — сразу. Если перевод не удалось однозначно сопоставить с заявкой, он попадает на ручную проверку.</span></div>' +
+        '<div class="bal-faq-item"><b>Комиссия вывода</b><span>' + money(walletEnabledNetworks()[0].withdrawFee) + ' USDT за перевод в сети ' + esc(walletEnabledNetworks()[0].network) + '. Сумма фиксируется до подтверждения заявки.</span></div>' +
+        '<div class="bal-faq-item"><b>Что нельзя сделать</b><span>Обменять одну монету на другую внутри НОШЕНО и вернуть оплату заказа этим разделом нельзя.</span></div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ---------- модалки ---------- */
+
+  function walletNetworksOptionsHtml(selectedId) {
+    return WALLET_NETWORKS.map(function (n) {
+      var active = (selectedId || WALLET_NETWORKS[0].id) === n.id;
+      return '<button type="button" class="bal-net' + (active ? ' is-active' : '') + (n.enabled ? '' : ' is-disabled') + '" data-action="wallet-pick-net" data-id="' + esc(n.id) + '"' + (n.enabled ? '' : ' disabled') + '>' +
+        '<span>' + esc(n.label) + '</span>' + (n.enabled ? '' : '<small>скоро</small>') +
+      '</button>';
+    }).join('');
+  }
+
+  var walletFlow = { netId: 'usdt-trc20', amount: '', address: '', memo: '', txid: '', requestId: '', step: 1 };
+
+  function walletDepositModal() {
+    ensureWallet();
+    walletFlow = { netId: 'usdt-trc20', amount: '', address: '', memo: '', txid: '', requestId: '', step: 1 };
+    openModal(walletDepositHtml(), { className: 'bal-modal', narrow: false });
+  }
+
+  function walletDepositHtml() {
+    var net = walletNetworkById(walletFlow.netId);
+    var amount = Number(walletFlow.amount) || 0;
+    return '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Пополнение баланса</div><div class="modal-sub">Шаг 1 из 2 · реквизиты</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-field"><span class="bal-label">Монета и сеть</span>' + walletNetworksOptionsHtml(walletFlow.netId) + '</div>' +
+        '<div class="bal-field"><label class="bal-label" for="walletDepositAmount">Сумма пополнения</label>' +
+          '<div class="bal-amount"><input id="walletDepositAmount" type="text" inputmode="decimal" value="' + esc(walletFlow.amount) + '" placeholder="0.00" autocomplete="off"><span>USDT</span></div>' +
+          '<div class="bal-hint">От ' + money(net.min) + ' до ' + money(net.max) + ' USDT. Комиссия за пополнение не берётся — зачисляется вся сумма перевода.</div>' +
+        '</div>' +
+        '<div class="bal-warn">' + icon('alert', 14) + '<span>Проверьте монету и сеть перед отправкой. Перевод в неподдерживаемой сети может не зачислиться, а после подтверждения в блокчейне его нельзя отменить.</span></div>' +
+        '<div class="bal-sum"><span>К зачислению</span><strong>' + (amount > 0 ? money(amount) + ' USDT' : '0.00 USDT') + '</strong></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button>' +
+        '<button type="button" class="btn btn-primary" data-action="wallet-deposit-next">Получить реквизиты</button></div>';
+  }
+
+  function walletDepositCreate() {
+    var amountInput = $('#walletDepositAmount');
+    walletFlow.amount = amountInput ? amountInput.value : '';
+    var res = walletCreateDepositRequest(walletFlow.netId, Number(String(walletFlow.amount).replace(',', '.')));
+    if (res.error) {
+      toast(res.error, 'error');
+      return;
+    }
+    walletFlow.requestId = res.request.id;
+    walletFlow.step = 2;
+    openModal(walletDepositReadyHtml(res.request), { className: 'bal-modal' });
+  }
+
+  function walletDepositReadyHtml(req) {
+    var left = Math.max(0, Math.round(((req.expiresAt || Date.now()) - Date.now()) / 60000));
+    return '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Реквизиты для перевода</div><div class="modal-sub">Заявка ' + esc(req.id) + ' · действует ' + left + ' мин</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-addr"><span class="bal-label">' + esc(req.coin) + ' · ' + esc(req.network) + ' (' + esc(req.networkCode) + ')</span>' +
+          '<div class="bal-addr-value" id="walletDepositAddress">' + esc(req.address) + '</div>' +
+          '<button type="button" class="btn btn-secondary btn-block" data-action="wallet-copy" data-copy="' + esc(req.address) + '">' + icon('copy', 14) + 'Скопировать адрес</button>' +
+        '</div>' +
+        '<div class="bal-kv"><span>Сумма</span><b>' + money(req.amount) + ' ' + esc(req.coin) + '</b></div>' +
+        '<div class="bal-kv"><span>Memo/tag</span><b>не требуется</b></div>' +
+        '<div class="bal-warn">' + icon('alert', 14) + '<span>Отправляйте только ' + esc(req.coin) + ' в сети ' + esc(req.network) + ' (' + esc(req.networkCode) + '). Если перевод уйдёт в другой сети, он может не зачислиться.</span></div>' +
+        '<div class="bal-hint">После перевода нажмите «Я отправил перевод» и укажите TXID — оператор сверит поступление. Зачисление не происходит по одному лишь TXID: перевод должен быть подтверждён провайдером.</div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="wallet-deposit-cancel" data-id="' + esc(req.id) + '">Отменить заявку</button>' +
+        '<button type="button" class="btn btn-primary" data-action="wallet-deposit-sent" data-id="' + esc(req.id) + '">Я отправил перевод</button></div>';
+  }
+
+  function walletOpenDepositSent(id) {
+    var req = walletRequestById(id);
+    if (!req) return;
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Подтверждение перевода</div><div class="modal-sub">Заявка ' + esc(req.id) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-field"><label class="bal-label" for="walletTxid">TXID перевода</label><input id="walletTxid" type="text" placeholder="например, 0x9f3c…" autocomplete="off"><div class="bal-hint">Необязательно, но ускоряет проверку. Скриншот не является подтверждением платежа.</div></div>' +
+        '<div class="bal-warn">' + icon('info', 14) + '<span>Сумма зачислится только после подтверждения перевода. Если перевод не удастся сопоставить с заявкой, он попадёт в очередь проверки.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="wallet-deposit-confirm" data-id="' + esc(req.id) + '">Отправить на проверку</button></div>', { className: 'bal-modal' });
+  }
+
+  function walletWithdrawModal() {
+    ensureWallet();
+    walletFlow = { netId: 'usdt-trc20', amount: '', address: '', memo: '', txid: '', requestId: '', step: 1 };
+    openModal(walletWithdrawHtml(), { className: 'bal-modal' });
+  }
+
+  function walletWithdrawHtml() {
+    var net = walletNetworkById(walletFlow.netId);
+    var balances = walletBalances(net.coin);
+    return '<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Вывод на кошелёк</div><div class="modal-sub">Доступно ' + money(balances.available) + ' USDT</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-field"><span class="bal-label">Монета и сеть</span>' + walletNetworksOptionsHtml(walletFlow.netId) + '</div>' +
+        '<div class="bal-field"><label class="bal-label" for="walletWithdrawAmount">Сумма</label>' +
+          '<div class="bal-amount"><input id="walletWithdrawAmount" type="text" inputmode="decimal" value="' + esc(walletFlow.amount) + '" placeholder="0.00" autocomplete="off"><span>USDT</span></div>' +
+          '<div class="bal-hint">Комиссия сети — ' + money(net.withdrawFee) + ' USDT, она списывается сверх суммы.</div>' +
+        '</div>' +
+        '<div class="bal-field"><label class="bal-label" for="walletWithdrawAddress">Адрес получателя</label><input id="walletWithdrawAddress" type="text" value="' + esc(walletFlow.address) + '" placeholder="Адрес в сети ' + esc(net.network) + '" autocomplete="off" spellcheck="false"><div class="bal-hint">' + esc(net.addressHint || 'Проверьте адрес и сеть — перевод нельзя отменить.') + '</div></div>' +
+        '<div class="bal-field"><label class="bal-label" for="walletWithdrawMemo">Memo/tag (если требуется)</label><input id="walletWithdrawMemo" type="text" value="' + esc(walletFlow.memo) + '" placeholder="Необязательно" autocomplete="off"></div>' +
+        '<div class="bal-warn">' + icon('alert', 14) + '<span>Комиссия и итоговая сумма фиксируются на следующем шаге до подтверждения. Сумма сразу переходит в резерв, пока заявка обрабатывается.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="close-modal">Отмена</button><button type="button" class="btn btn-primary" data-action="wallet-withdraw-next">Продолжить</button></div>';
+  }
+
+  function walletWithdrawPreview() {
+    var amountInput = $('#walletWithdrawAmount');
+    var addrInput = $('#walletWithdrawAddress');
+    var memoInput = $('#walletWithdrawMemo');
+    walletFlow.amount = amountInput ? amountInput.value : '';
+    walletFlow.address = addrInput ? addrInput.value : '';
+    walletFlow.memo = memoInput ? memoInput.value : '';
+    var check = walletValidateWithdraw(walletFlow.netId, Number(String(walletFlow.amount).replace(',', '.')), walletFlow.address, walletFlow.memo);
+    if (check.problems.length) {
+      toast(check.problems[0], 'error');
+      return;
+    }
+    walletFlow.step = 2;
+    var net = check.net;
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">Проверьте заявку</div><div class="modal-sub">Шаг 2 из 2 · подтверждение</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-kv"><span>Списание с баланса</span><b>' + money(check.total) + ' USDT</b></div>' +
+        '<div class="bal-kv"><span>Сумма вывода</span><b>' + money(Number(String(walletFlow.amount).replace(',', '.'))) + ' USDT</b></div>' +
+        '<div class="bal-kv"><span>Комиссия сети</span><b>' + money(check.fee) + ' USDT</b></div>' +
+        '<div class="bal-kv"><span>К получению</span><b>' + money(check.receive) + ' USDT</b></div>' +
+        '<div class="bal-kv"><span>Сеть</span><b>' + esc(net.label) + '</b></div>' +
+        '<div class="bal-field"><span class="bal-label">Адрес получателя</span><div class="bal-addr-value is-small">' + esc(walletFlow.address) + '</div></div>' +
+        (walletFlow.memo ? '<div class="bal-kv"><span>Memo/tag</span><b>' + esc(walletFlow.memo) + '</b></div>' : '') +
+        '<div class="bal-warn">' + icon('alert', 14) + '<span>После отправки в блокчейн перевод нельзя отменить. Проверьте адрес и сеть ещё раз.</span></div>' +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-secondary" data-action="wallet-withdraw-back">Назад</button><button type="button" class="btn btn-primary" data-action="wallet-withdraw-confirm">Подтвердить вывод</button></div>', { className: 'bal-modal' });
+  }
+
+  function walletWithdrawConfirm() {
+    var res = walletCreateWithdrawRequest(walletFlow.netId, Number(String(walletFlow.amount).replace(',', '.')), walletFlow.address, walletFlow.memo);
+    if (res.error) {
+      toast(res.error, 'error');
+      return;
+    }
+    closeAllModals();
+    toast('Заявка ' + res.request.id + ' создана: сумма в резерве до проверки', 'success');
+    render();
+  }
+
+  function walletOpModal(kind, id) {
+    var item = kind === 'request' ? walletRequestById(id) : walletOpById(id);
+    if (!item) return;
+    var isRequest = kind === 'request';
+    var title = isRequest ? (item.kind === 'deposit' ? 'Заявка на пополнение' : 'Заявка на вывод') : (WALLET_TYPE_LABEL[item.type] || 'Операция');
+    var history = isRequest ? (item.history || []) : [{ status: item.status, at: item.createdAt, note: item.note || '' }];
+    var rows = [
+      ['Номер', item.id],
+      ['Дата', formatDate(item.createdAt) + ', ' + formatTimeHM(item.createdAt)],
+      ['Сумма', (isRequest && item.kind === 'withdraw' ? '−' : item.kind === 'deposit' ? '+' : '') + money(item.amount) + ' ' + item.coin],
+      ['Монета и сеть', item.coin + ' · ' + item.network + ' (' + (item.networkCode || '—') + ')']
+    ];
+    if (isRequest && item.kind === 'withdraw') {
+      rows.push(['Комиссия', money(item.fee) + ' USDT']);
+      rows.push(['К получению', money(item.amount) + ' USDT']);
+      rows.push(['Адрес', item.address || '—']);
+      if (item.memo) rows.push(['Memo/tag', item.memo]);
+    }
+    if (isRequest && item.kind === 'deposit') rows.push(['Адрес заявки', item.address || '—']);
+    rows.push(['Статус', walletStatusInfo(item.status).label]);
+    if (item.txid) rows.push(['TXID', item.txid]);
+    if (!isRequest && item.orderId) rows.push(['Заказ', '#' + item.orderId]);
+    if (!isRequest && item.author) rows.push(['Автор', item.author]);
+    openModal('<div class="modal-head"><div class="modal-head-text"><div class="modal-title">' + esc(title) + '</div><div class="modal-sub">' + esc(item.id) + '</div></div><button type="button" class="modal-close" data-action="close-modal">' + icon('x', 18) + '</button></div>' +
+      '<div class="modal-body bal-flow">' +
+        '<div class="bal-kvs">' + rows.map(function (r) { return '<div class="bal-kv"><span>' + esc(r[0]) + '</span><b' + (r[0] === 'TXID' || r[0] === 'Адрес' ? ' class="is-mono"' : '') + '>' + esc(r[1]) + '</b></div>'; }).join('') + '</div>' +
+        '<div class="bal-timeline"><span class="bal-label">Статусы</span>' + history.map(function (h) {
+          return '<div class="bal-tl-item"><span class="bal-tl-dot"></span><div><b>' + esc(walletStatusInfo(h.status).label) + '</b><small>' + formatDate(h.at) + ', ' + formatTimeHM(h.at) + (h.note ? ' · ' + esc(h.note) : '') + '</small></div></div>';
+        }).join('') + '</div>' +
+        (isRequest && item.kind === 'withdraw' && ['review', 'processing'].indexOf(item.status) !== -1
+          ? '<button type="button" class="btn btn-secondary btn-block" data-action="wallet-request-cancel" data-id="' + esc(item.id) + '">Отменить заявку</button>' : '') +
+      '</div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-primary" data-action="close-modal">Понятно</button></div>', { className: 'bal-modal' });
+  }
+
+  function walletCancelFromModal(id) {
+    if (walletCancelRequest(id)) {
+      closeAllModals();
+      toast('Заявка отменена, сумма возвращена в доступный баланс', 'success');
+      render();
+    } else {
+      toast('Эту заявку уже нельзя отменить', 'error');
+    }
+  }
+
+  function walletCopy(text) {
+    var value = String(text || '');
+    if (!value) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value);
+      else {
+        var tmp = document.createElement('textarea');
+        tmp.value = value;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      toast('Адрес скопирован', 'success');
+    } catch (e) {
+      toast('Не удалось скопировать', 'error');
+    }
   }
 
   /* ============================================================
@@ -14524,22 +15240,22 @@
         '<button type="button" class="publish-promo-option' + (d.premium ? ' is-active' : '') + (!editable || !premiumInfo.available ? ' is-disabled' : '') + '" data-action="publish-promo-premium"' + (!editable || !premiumInfo.available ? ' disabled' : '') + '>' +
           '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
           '<span class="publish-promo-copy"><strong>Premium-карточка</strong><span>' + (editable ? (premiumInfo.available ? 'Аккуратный премиальный стиль, шиммер и бейдж Premium. Лимит: 1 лот на продавца и не более 10% активных лотов категории.' : premiumInfo.reason) : 'Доступно при публикации нового лота') + '</span></span>' +
-          '<span class="publish-promo-price">' + PREMIUM_PRICE_RUB + ' ₽<small> / ' + PREMIUM_DAYS + ' дней</small></span>' +
+          '<span class="publish-promo-price">' + usdt(rubToUsdt(PREMIUM_PRICE_RUB)) + '<small> ≈ ' + rubles(PREMIUM_PRICE_RUB) + ' / ' + PREMIUM_DAYS + ' дней</small></span>' +
         '</button>' +
         '<button type="button" class="publish-promo-option' + (d.pin === '12' ? ' is-active' : '') + (!editable ? ' is-disabled' : '') + '" data-action="publish-promo-pin" data-pin="12"' + (!editable ? ' disabled' : '') + '>' +
           '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
           '<span class="publish-promo-copy"><strong>Закрепить в каталоге · 12 ч</strong><span>Выше бесплатных лотов только в этой категории и в поиске. Среди платных — ротация.</span></span>' +
-          '<span class="publish-promo-price">' + PIN_PRICES_RUB['12'] + ' ₽</span>' +
+          '<span class="publish-promo-price">' + usdt(rubToUsdt(PIN_PRICES_RUB['12'])) + '<small> ≈ ' + rubles(PIN_PRICES_RUB['12']) + '</small></span>' +
         '</button>' +
         '<button type="button" class="publish-promo-option' + (d.pin === '24' ? ' is-active' : '') + (!editable ? ' is-disabled' : '') + '" data-action="publish-promo-pin" data-pin="24"' + (!editable ? ' disabled' : '') + '>' +
           '<span class="publish-promo-check">' + icon('check', 10, '', 2.6) + '</span>' +
           '<span class="publish-promo-copy"><strong>Закрепить в каталоге · 24 ч</strong><span>Тот же приоритет на сутки, с меткой «Продвигается» и таймером после одобрения.</span></span>' +
-          '<span class="publish-promo-price">' + PIN_PRICES_RUB['24'] + ' ₽</span>' +
+          '<span class="publish-promo-price">' + usdt(rubToUsdt(PIN_PRICES_RUB['24'])) + '<small> ≈ ' + rubles(PIN_PRICES_RUB['24']) + '</small></span>' +
         '</button>' +
       '</div>' +
       '<div class="publish-promo-total">' +
         '<span>К оплате за продвижение</span>' +
-        '<strong>' + (costRub ? costRub + ' ₽' : '0 ₽') + '</strong>' +
+        '<strong>' + (costRub ? usdt(rubToUsdt(costRub)) : '0.00 USDT') + '</strong>' +
         '<small>картой или через СБП</small>' +
       '</div>' +
       '<div class="publish-promo-pay-note">Оплата через НОШЕНО · карта или СБП · без автопродления</div>' +
@@ -14564,7 +15280,7 @@
         '<button type="button" class="publish-payment-close" data-action="promo-pay-cancel" aria-label="Отменить оплату">' + icon('x', 17) + '</button>' +
       '</div>' +
       '<div class="publish-payment-body">' +
-        '<div class="publish-payment-summary"><span>' + esc(summary.join(' · ') || 'Продвижение') + '</span><strong>' + rubles(amountRub) + '</strong></div>' +
+        '<div class="publish-payment-summary"><span>' + esc(summary.join(' · ') || 'Продвижение') + '</span><strong>' + usdt(rubToUsdt(amountRub)) + ' <small>≈ ' + rubles(amountRub) + '</small></strong></div>' +
         '<div class="publish-payment-label">Способ оплаты</div>' +
         '<div class="publish-payment-methods">' +
           '<button type="button" class="publish-payment-method is-active" data-action="promo-pay-method" data-method="sbp"><span>СБП</span><small>По QR-коду</small></button>' +
@@ -14574,7 +15290,7 @@
       '</div>' +
       '<div class="publish-payment-foot">' +
         '<button type="button" class="btn btn-secondary" data-action="promo-pay-cancel">Отмена</button>' +
-        '<button type="button" class="btn btn-primary" data-action="promo-pay-confirm">Оплатить ' + rubles(amountRub) + '</button>' +
+        '<button type="button" class="btn btn-primary" data-action="promo-pay-confirm">Оплатить ' + usdt(rubToUsdt(amountRub)) + '</button>' +
       '</div>' +
     '</div>';
     host.appendChild(overlay);
@@ -14597,13 +15313,14 @@
     var descCount = String(d.description || '').length;
     var priceValue = isAuction ? d.startBid : d.price;
     var priceIsReal = isFinite(priceValue) && priceValue > 0;
-    var usdValue = priceIsReal ? usd(Number(priceValue)) : '';
-    var priceRubField = usdtToRubField(d.price);
-    var startRubField = usdtToRubField(d.startBid);
-    var buyoutRubField = usdtToRubField(d.buyout);
-    var payoutBaseRub = Number(isAuction ? startRubField : priceRubField) || 0;
-    var payoutValue = payoutBaseRub ? rubles(payoutBaseRub * (1 - PLATFORM_FEE)) : '0 ₽';
-    var maxRubField = MAX_LOT_PRICE_RUB;
+    var usdValue = priceIsReal ? rubApprox(Number(priceValue)) : '';
+    var priceRubField = d.price === '' || d.price == null ? '' : money(d.price);
+    var startRubField = d.startBid === '' || d.startBid == null ? '' : money(d.startBid);
+    var buyoutRubField = d.buyout === '' || d.buyout == null ? '' : money(d.buyout);
+    var payoutBase = Number(isAuction ? startRubField : priceRubField) || 0;
+    var payoutValue = payoutBase
+      ? usdt(payoutBase * (1 - PLATFORM_FEE)) + ' <small>≈ ' + rubApprox(payoutBase * (1 - PLATFORM_FEE)) + '</small>'
+      : '0.00 USDT';
 
     var sectionFormat = '<section class="publish-section">' +
       '<div class="publish-section-head"><span class="publish-step">1</span><div><h3>Формат продажи</h3><p>Обычная продажа или аукцион с таймером.</p></div></div>' +
@@ -14630,17 +15347,17 @@
     '</section>';
 
     var sectionPrice = '<section class="publish-section publish-price-section">' +
-      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB) + '.</p></div></div>' +
+      '<div class="publish-section-head"><span class="publish-step">4</span><div><h3>Цена и доход</h3><p>Цена лота от ' + MIN_LOT_PRICE_USDT + ' до ' + MAX_LOT_PRICE_USDT + ' USDT. Ориентир: ≈ ' + rubApprox(MAX_LOT_PRICE_USDT) + '.</p></div></div>' +
       '<div id="publishFixedPrice" class="publish-price-block publish-price-fixed' + (isAuction ? ' is-collapsed' : ' is-open') + '">' +
         '<label class="publish-label" for="publishPrice">Стоимость</label>' +
-        '<div class="publish-price-input"><span>₽</span><input id="publishPrice" name="price" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(priceRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
+        '<div class="publish-price-input"><input id="publishPrice" name="price" type="text" inputmode="decimal" pattern="[0-9.,]*" maxlength="8" value="' + esc(priceRubField) + '" placeholder="0.00"><em>USDT</em></div>' +
       '</div>' +
       '<div id="publishAuctionPrice" class="publish-price-block publish-price-auction' + (!isAuction ? ' is-collapsed' : ' is-open') + '">' +
-        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><span>₽</span><input id="publishStartBid" name="startBid" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(startRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
-        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><span>₽</span><input id="publishBuyout" name="buyout" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" value="' + esc(buyoutRubField) + '" placeholder="0 ₽"><em>RUB</em></div>' +
+        '<label class="publish-label publish-label-info" for="publishStartBid">Стартовая ставка<span class="publish-info" tabindex="0" aria-label="Что такое стартовая ставка">' + icon('info', 11) + '<span class="publish-info-tip">Ставка, с которой начинается аукцион. Покупатели повышают её до блиц-цены или до конца таймера.</span></span></label><div class="publish-price-input"><input id="publishStartBid" name="startBid" type="text" inputmode="decimal" pattern="[0-9.,]*" maxlength="8" value="' + esc(startRubField) + '" placeholder="0.00"><em>USDT</em></div>' +
+        '<label class="publish-label publish-label-info" for="publishBuyout">Блиц-цена выкупа<span class="publish-info" tabindex="0" aria-label="Что такое блиц-цена">' + icon('info', 11) + '<span class="publish-info-tip">Цена, по которой покупатель может сразу забрать лот, не дожидаясь окончания аукциона.</span></span></label><div class="publish-price-input"><input id="publishBuyout" name="buyout" type="text" inputmode="decimal" pattern="[0-9.,]*" maxlength="8" value="' + esc(buyoutRubField) + '" placeholder="0.00"><em>USDT</em></div>' +
         '<div class="publish-label">Длительность</div>' + publishPillGroup('publish-duration', PUBLISH_AUCTION_DURATIONS.map(function (h) { return { id: h, label: h + ' ч' }; }), d.duration) +
       '</div>' +
-      '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishUsd">' + usdValue + '</b> · курс ' + RUB_RATE + ' ₽</span></div>' +
+      '<div class="publish-convert' + (priceIsReal ? ' is-visible' : '') + '"><span>≈ <b id="publishUsd">' + usdValue + '</b> · 1 USDT ≈ ' + RUB_RATE + ' ₽</span></div>' +
       '<div class="publish-calc"><span>Комиссия сервиса ' + Math.round(PLATFORM_FEE * 100) + '%</span><strong>Ты получишь <b id="publishPayout">' + payoutValue + '</b></strong></div>' +
       '<div class="publish-inline-error" id="publishPriceError"></div>' +
     '</section>';
@@ -14817,9 +15534,9 @@
     d.description = descEl ? String(descEl.innerText || descEl.textContent || '').replace(/\u00a0/g, ' ').trim() : d.description;
     d.descriptionHtml = descEl ? sanitizeRichTextHtml(descEl.innerHTML) : (d.descriptionHtml || '');
     var priceFieldValue = String(get('price') || '').trim();
-    d.price = priceFieldValue === '' ? '' : String(rubFieldToUsdt(priceFieldValue));
-    d.startBid = String(rubFieldToUsdt(get('startBid')) || '');
-    d.buyout = String(rubFieldToUsdt(get('buyout')) || '');
+    d.price = priceFieldValue === '' ? '' : String(round2(parsePublishAmount(priceFieldValue)) || '');
+    d.startBid = String(round2(parsePublishAmount(get('startBid'))) || '');
+    d.buyout = String(round2(parsePublishAmount(get('buyout'))) || '');
     var customEl = form.querySelector('[name="customCategory"]');
     if (customEl) d.customCategory = String(customEl.value || '').slice(0, 40);
     var delivery = form.querySelector('[name="delivery"]:checked');
@@ -14916,17 +15633,19 @@
     if (!form) return;
     var auction = publishDraftState.mode === 'auction';
     var raw = auction ? form.querySelector('[name="startBid"]').value : form.querySelector('[name="price"]').value;
-    var rubAmount = Number(String(raw || '').replace(/[^0-9]/g, ''));
-    var val = isFinite(rubAmount) && rubAmount > 0 ? round2(rubAmount / RUB_RATE) : 0;
+    var amount = parsePublishAmount(raw);
+    var val = amount > 0 ? round2(amount) : 0;
     var usdEl = $('#publishUsd');
     var payoutEl = $('#publishPayout');
     var real = isFinite(val) && val > 0;
-    if (usdEl) usdEl.textContent = real ? usd(val) : '';
+    if (usdEl) usdEl.textContent = real ? rubApprox(val) : '';
     var convert = document.querySelector('.publish-convert');
     if (convert) convert.classList.toggle('is-visible', real);
     var section = document.querySelector('.publish-price-section');
     if (section) section.classList.toggle('has-real-price', real);
-    if (payoutEl) payoutEl.textContent = real ? rubles(rubAmount * (1 - PLATFORM_FEE)) : '0 ₽';
+    if (payoutEl) payoutEl.innerHTML = real
+      ? usdt(val * (1 - PLATFORM_FEE)) + ' <small>≈ ' + rubApprox(val * (1 - PLATFORM_FEE)) + '</small>'
+      : '0.00 USDT';
     validatePublishPriceRange();
     updatePublishFillIndicators();
   }
@@ -14944,20 +15663,20 @@
     var startInput = $('#publishStartBid');
     var buyoutInput = $('#publishBuyout');
     var message = '';
-    var priceText = priceInput ? String(priceInput.value || '').replace(/[^0-9]/g, '') : '';
-    var startText = startInput ? String(startInput.value || '').replace(/[^0-9]/g, '') : '';
-    var buyoutText = buyoutInput ? String(buyoutInput.value || '').replace(/[^0-9]/g, '') : '';
+    var priceText = priceInput ? String(priceInput.value || '').replace(/[^0-9.,]/g, '').replace(',', '.') : '';
+    var startText = startInput ? String(startInput.value || '').replace(/[^0-9.,]/g, '').replace(',', '.') : '';
+    var buyoutText = buyoutInput ? String(buyoutInput.value || '').replace(/[^0-9.,]/g, '').replace(',', '.') : '';
     var priceValue = priceText ? Number(priceText) : 0;
     var startValue = startText ? Number(startText) : 0;
     var buyoutValue = buyoutText ? Number(buyoutText) : 0;
-    var priceInvalid = !auction && !!priceText && (priceValue < MIN_LOT_PRICE_RUB || priceValue > MAX_LOT_PRICE_RUB);
-    var startInvalid = auction && !!startText && (startValue < MIN_LOT_PRICE_RUB || startValue > MAX_LOT_PRICE_RUB);
-    var buyoutInvalid = auction && !!buyoutText && (buyoutValue < MIN_LOT_PRICE_RUB || buyoutValue > MAX_LOT_PRICE_RUB || (startValue > 0 && buyoutValue < startValue));
+    var priceInvalid = !auction && !!priceText && (priceValue < MIN_LOT_PRICE_USDT || priceValue > MAX_LOT_PRICE_USDT);
+    var startInvalid = auction && !!startText && (startValue < MIN_LOT_PRICE_USDT || startValue > MAX_LOT_PRICE_USDT);
+    var buyoutInvalid = auction && !!buyoutText && (buyoutValue < MIN_LOT_PRICE_USDT || buyoutValue > MAX_LOT_PRICE_USDT || (startValue > 0 && buyoutValue < startValue));
     if (!auction) setPublishPriceFieldInvalid(priceInput, priceInvalid);
     setPublishPriceFieldInvalid(startInput, startInvalid);
     setPublishPriceFieldInvalid(buyoutInput, buyoutInvalid);
-    if (priceInvalid || startInvalid) message = 'Цена лота — от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB);
-    else if (buyoutInvalid) message = 'Блиц-цена должна быть не ниже стартовой и не выше ' + rubles(MAX_LOT_PRICE_RUB);
+    if (priceInvalid || startInvalid) message = 'Цена лота — от ' + MIN_LOT_PRICE_USDT + ' до ' + MAX_LOT_PRICE_USDT + ' USDT';
+    else if (buyoutInvalid) message = 'Блиц-цена должна быть не ниже стартовой и не выше ' + MAX_LOT_PRICE_USDT + ' USDT';
     var box = $('#publishPriceError');
     if (box) {
       box.innerHTML = message ? icon('alert', 13) + '<span>' + esc(message) + '</span>' : '';
@@ -15458,12 +16177,12 @@
     }
     var price = d.mode === 'auction' ? Number(d.startBid) : Number(d.price);
     if (!isFinite(price) || price < MIN_LOT_PRICE_RUB / RUB_RATE || price > MAX_LOT_PRICE_RUB / RUB_RATE) {
-      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от ' + rubles(MIN_LOT_PRICE_RUB) + ' до ' + rubles(MAX_LOT_PRICE_RUB) });
+      problems.push({ selector: d.mode === 'auction' ? '#publishStartBid' : '#publishPrice', message: 'Цена лота — от ' + MIN_LOT_PRICE_USDT + ' до ' + MAX_LOT_PRICE_USDT + ' USDT' });
     }
     if (d.mode === 'auction') {
       var buyout = Number(d.buyout);
       if (!isFinite(buyout) || buyout < price || buyout > MAX_LOT_PRICE_RUB / RUB_RATE) {
-        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше ' + rubles(MAX_LOT_PRICE_RUB) });
+        problems.push({ selector: '#publishBuyout', message: 'Блиц-цена должна быть не ниже стартовой и не выше ' + MAX_LOT_PRICE_USDT + ' USDT' });
       }
     }
     (d.optionRows || []).forEach(function (o, i) {
@@ -15603,7 +16322,7 @@
           pushNotification({
             type: 'order',
             title: 'Продвижение оплачено',
-            text: 'Оплата ' + rubles(promoRub) + ' прошла через НОШЕНО. Premium и закрепление активированы на ' + (d.premium ? PREMIUM_DAYS + ' дней' : '') + (d.premium && d.pin ? ' и ' : '') + (d.pin ? d.pin + ' ч' : '') + '. Автопродления нет.',
+            text: 'Оплата ' + rubPrice(promoRub) + ' прошла через НОШЕНО. Premium и закрепление активированы на ' + (d.premium ? PREMIUM_DAYS + ' дней' : '') + (d.premium && d.pin ? ' и ' : '') + (d.pin ? d.pin + ' ч' : '') + '. Автопродления нет.',
             link: '#/product/' + lot.id
           });
         }
@@ -16967,6 +17686,76 @@
         }
         break;
       }
+      case 'open-balance':
+        navigateTo('#/balance');
+        break;
+      case 'wallet-open-deposit':
+        walletDepositModal();
+        break;
+      case 'wallet-open-withdraw':
+        walletWithdrawModal();
+        break;
+      case 'wallet-deposit-next':
+        walletDepositCreate();
+        break;
+      case 'wallet-deposit-cancel':
+        if (walletCancelRequest(el.getAttribute('data-id'))) {
+          closeAllModals();
+          toast('Заявка отменена', 'info');
+          render();
+        }
+        break;
+      case 'wallet-deposit-sent':
+        walletOpenDepositSent(el.getAttribute('data-id'));
+        break;
+      case 'wallet-deposit-confirm': {
+        var depReq = walletRequestById(el.getAttribute('data-id'));
+        var txField = $('#walletTxid');
+        if (!walletMarkDepositSent(depReq, txField ? txField.value : '')) {
+          toast('Укажите TXID перевода', 'error');
+          break;
+        }
+        closeAllModals();
+        toast('Перевод отправлен на проверку', 'success');
+        render();
+        break;
+      }
+      case 'wallet-withdraw-next':
+        walletWithdrawPreview();
+        break;
+      case 'wallet-withdraw-back':
+        walletWithdrawModal();
+        break;
+      case 'wallet-withdraw-confirm':
+        walletWithdrawConfirm();
+        break;
+      case 'wallet-request-cancel':
+        walletCancelFromModal(el.getAttribute('data-id'));
+        break;
+      case 'wallet-op-open':
+        walletOpModal(el.getAttribute('data-kind'), el.getAttribute('data-id'));
+        break;
+      case 'wallet-filter': {
+        var group = el.getAttribute('data-group');
+        var value = el.getAttribute('data-value');
+        state.ui.walletFilter = state.ui.walletFilter || { type: 'all', status: 'all' };
+        state.ui.walletFilter[group] = value;
+        saveState();
+        render();
+        break;
+      }
+      case 'wallet-pick-net':
+        if (!el.classList.contains('is-disabled')) {
+          walletFlow.netId = el.getAttribute('data-id');
+          var amountVal = document.querySelector('#walletDepositAmount, #walletWithdrawAmount');
+          walletFlow.amount = amountVal ? amountVal.value : '';
+          if (document.querySelector('#walletWithdrawAmount')) walletWithdrawModal();
+          else walletDepositModal();
+        }
+        break;
+      case 'wallet-copy':
+        walletCopy(el.getAttribute('data-copy'));
+        break;
       case 'publish-promo-premium':
         if (publishDraftState && !editingPublishLotId) {
           var premiumInfo = premiumLimitInfo(publishDraftState.category);

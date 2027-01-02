@@ -21663,3 +21663,247 @@ html[data-theme="light"] .chat-edit-input { background: #fff; border-color: #e5d
 }
 .ppv-card.ppv2 .ppv-time { background: transparent; }
 html[data-theme="light"] .send-btn:disabled { background: #f2edf5; color: #a99fb3; border-color: #e8dfec; }
+
+/* ============================================================
+   Раунд 66 — баланс: чип в шапке, страница, модалки
+   ============================================================ */
+.header-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid #2a2432;
+  background: #14131a;
+  color: #F5F3F6;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color .15s ease, background .15s ease;
+}
+.header-balance svg { color: #FF3985; flex-shrink: 0; }
+.header-balance span { color: #8D8397; font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+.header-balance b { font-variant-numeric: tabular-nums; }
+.header-balance:hover { border-color: rgba(255, 57, 133, .5); background: #1B1821; }
+.header-balance.is-empty b { color: #9A8FA5; }
+
+.bal-page { max-width: 1120px; margin: 0 auto; padding: 22px 0 40px; }
+.bal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.bal-head-text h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: #F5F3F6; }
+.bal-head-text p { margin: 0; max-width: 620px; color: #8D8397; font-size: 12.5px; line-height: 1.6; }
+.bal-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bal-demo-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; margin-bottom: 16px;
+  border: 1px solid rgba(255, 176, 92, .28);
+  background: rgba(255, 176, 92, .07);
+  border-radius: 12px;
+  color: #E7C9A4; font-size: 11.5px; line-height: 1.6;
+}
+.bal-demo-note svg { flex-shrink: 0; margin-top: 2px; color: #FFB05C; }
+.bal-demo-note b { color: #FFD3A3; }
+
+.bal-coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.bal-coin {
+  border: 1px solid #232028; border-radius: 14px; background: #14131A;
+  padding: 16px;
+}
+.bal-coin-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.bal-coin-badge {
+  width: 34px; height: 34px; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(38, 208, 124, .12); color: #26D07C;
+  font-size: 8.5px; font-weight: 700; letter-spacing: .04em;
+}
+.bal-coin-title { display: flex; flex-direction: column; gap: 2px; }
+.bal-coin-title strong { font-size: 13.5px; color: #F5F3F6; }
+.bal-coin-title span { font-size: 10.5px; color: #857B90; }
+.bal-coin-rows { display: flex; flex-direction: column; gap: 8px; }
+.bal-coin-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 11.5px; color: #8D8397; }
+.bal-coin-row b { color: #D7CEE0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bal-coin-row.is-main { padding-bottom: 9px; border-bottom: 1px solid #232028; }
+.bal-coin-row.is-main strong { font-size: 20px; letter-spacing: -.02em; color: #F5F3F6; font-variant-numeric: tabular-nums; }
+.bal-coin-note { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 10.5px; color: #7C7387; }
+.bal-coin-note svg { color: #4FBF8B; }
+
+.bal-history { border: 1px solid #232028; border-radius: 14px; background: #0D0C12; overflow: hidden; }
+.bal-history-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; }
+.bal-history-head h2 { margin: 0; font-size: 14px; color: #F5F3F6; }
+.bal-history-count {
+  min-width: 20px; height: 18px; padding: 0 6px; border-radius: 99px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #1D1B24; color: #9A8FA5; font-size: 10px; font-weight: 600;
+}
+.bal-filters { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 12px; }
+.bal-filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.bal-filter {
+  height: 28px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid #26212D; background: #14131A; color: #A79CB2;
+  font-size: 11px; font-weight: 600;
+}
+.bal-filter:hover { border-color: #3A2D45; color: #fff; }
+.bal-filter.is-active { border-color: rgba(255, 57, 133, .55); background: rgba(255, 57, 133, .14); color: #fff; }
+.bal-ops { display: flex; flex-direction: column; }
+.bal-op {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 12px 16px; text-align: left;
+  border-top: 1px solid #1C1A22;
+  background: none; color: inherit;
+}
+.bal-op:hover { background: #121119; }
+.bal-op-icon {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #1B1821; color: #A79CB2;
+}
+.bal-op.is-in .bal-op-icon { color: #4FBF8B; background: rgba(79, 191, 139, .12); }
+.bal-op.is-out .bal-op-icon { color: #FF8FB4; background: rgba(255, 57, 133, .12); }
+.bal-op-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.bal-op-main strong { font-size: 12.5px; color: #F0EAF4; font-weight: 600; }
+.bal-op-main small { font-size: 10.5px; color: #7C7387; }
+.bal-op-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+.bal-op-side b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bal-op-side b.is-plus { color: #4FBF8B; }
+.bal-op-side b.is-minus { color: #E3D9EC; }
+.bal-chip { display: inline-flex; align-items: center; height: 19px; padding: 0 8px; border-radius: 99px; font-size: 9.5px; font-weight: 600; }
+.bal-chip.is-ok { background: rgba(79, 191, 139, .14); color: #6FE0AC; }
+.bal-chip.is-wait { background: rgba(140, 130, 160, .16); color: #B9AEC6; }
+.bal-chip.is-warn { background: rgba(255, 176, 92, .16); color: #FFC489; }
+.bal-chip.is-bad { background: rgba(255, 86, 105, .16); color: #FF8D9B; }
+.bal-chip.is-mute { background: #1D1B24; color: #8D8397; }
+.bal-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 20px; color: #857B90; text-align: center; }
+.bal-empty b { color: #D7CEE0; font-size: 13px; }
+.bal-empty span { font-size: 11.5px; max-width: 320px; line-height: 1.5; }
+.bal-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+.bal-faq-item { border: 1px solid #232028; border-radius: 12px; background: #121119; padding: 13px 14px; display: flex; flex-direction: column; gap: 5px; }
+.bal-faq-item b { font-size: 12px; color: #E9E2EF; }
+.bal-faq-item span { font-size: 11px; color: #857B90; line-height: 1.55; }
+
+/* Модалки баланса */
+.modal.bal-modal { width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 40px); overflow-y: auto; }
+.bal-flow { display: flex; flex-direction: column; gap: 14px; }
+.bal-field { display: flex; flex-direction: column; gap: 7px; }
+.bal-label { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: #9A8FA5; font-weight: 600; }
+.bal-field input, .bal-amount input {
+  height: 44px; border-radius: 11px; border: 1px solid #2C2635; background: #1B1821;
+  color: #F5F3F6; font-size: 13px; padding: 0 12px; width: 100%;
+}
+.bal-field input:focus, .bal-amount:focus-within { border-color: rgba(255, 57, 133, .55); outline: none; }
+.bal-amount { display: flex; align-items: center; gap: 8px; border: 1px solid #2C2635; background: #1B1821; border-radius: 11px; padding-right: 12px; }
+.bal-amount input { border: 0; background: none; height: 44px; }
+.bal-amount span { color: #8D8397; font-size: 11px; font-weight: 600; }
+.bal-hint { font-size: 10.5px; color: #857B90; line-height: 1.5; }
+.bal-net {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; padding: 11px 12px; border-radius: 11px;
+  border: 1px solid #26212D; background: #14131A; color: #C3B9CD; font-size: 12px; text-align: left;
+}
+.bal-net:hover:not(.is-disabled) { border-color: #3A2D45; color: #fff; }
+.bal-net.is-active { border-color: rgba(255, 57, 133, .55); background: rgba(255, 57, 133, .12); color: #fff; }
+.bal-net.is-disabled { opacity: .45; cursor: not-allowed; }
+.bal-net small { font-size: 9.5px; color: #8D8397; text-transform: uppercase; letter-spacing: .05em; }
+.bal-warn { display: flex; gap: 9px; align-items: flex-start; padding: 11px 12px; border-radius: 11px; border: 1px solid rgba(255, 176, 92, .26); background: rgba(255, 176, 92, .07); color: #E7C9A4; font-size: 11px; line-height: 1.55; }
+.bal-warn svg { flex-shrink: 0; margin-top: 1px; color: #FFB05C; }
+.bal-sum { display: flex; align-items: baseline; justify-content: space-between; padding-top: 12px; border-top: 1px solid #232028; font-size: 12px; color: #9A8FA5; }
+.bal-sum strong { font-size: 18px; color: #F5F3F6; }
+.bal-addr-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; line-height: 1.5; color: #F0EAF4;
+  background: #1B1821; border: 1px solid #2C2635; border-radius: 11px;
+  padding: 12px; word-break: break-all;
+}
+.bal-addr-value.is-small { font-size: 11px; padding: 10px; }
+.bal-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 11.5px; color: #8D8397; }
+.bal-kv b { color: #E9E2EF; font-weight: 600; text-align: right; }
+.bal-kv b.is-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; }
+.bal-kvs { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px; border: 1px solid #232028; border-radius: 12px; background: #121119; }
+.bal-timeline { display: flex; flex-direction: column; gap: 10px; }
+.bal-tl-item { display: flex; gap: 10px; align-items: flex-start; }
+.bal-tl-dot { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: #FF3985; flex-shrink: 0; }
+.bal-tl-item div { display: flex; flex-direction: column; gap: 2px; }
+.bal-tl-item b { font-size: 11.5px; color: #E9E2EF; }
+.bal-tl-item small { font-size: 10.5px; color: #7C7387; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .header-balance { height: 34px; padding: 0 9px; font-size: 11px; }
+  .header-balance span { display: none; }
+  .bal-page { padding: 16px 0 30px; }
+  .bal-head-text h1 { font-size: 22px; }
+  .bal-head-actions { width: 100%; }
+  .bal-head-actions .btn { flex: 1; justify-content: center; }
+  .bal-op { padding: 11px 13px; gap: 10px; }
+  .bal-op-side b { font-size: 11.5px; }
+  .modal.bal-modal { width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; }
+}
+/* Ширина шапки: чип баланса не должен выталкивать аватар */
+.header-inner { gap: 14px; }
+.header-search { width: clamp(200px, 24vw, 360px); min-width: 0; }
+.header-actions { min-width: 0; gap: 8px; }
+@media (max-width: 1560px) {
+  .header-search { width: clamp(180px, 20vw, 300px); }
+  .header-balance { padding: 0 9px; gap: 5px; }
+  .header-balance span { font-size: 9px; }
+}
+@media (max-width: 1400px) {
+  .header-balance span { display: none; }
+}
+@media (max-width: 1180px) {
+  /* На мобильных чип остаётся рядом с уведомлениями, но в компактном виде */
+  .header-balance { padding: 0 7px; gap: 4px; font-size: 10.5px; height: 32px; }
+  .header-balance span { display: none; }
+  .header-balance svg { width: 12px; height: 12px; }
+}
+@media (max-width: 760px) {
+  /* На телефоне в шапке нет места: баланс доступен на экране «Баланс» */
+  .header-balance { display: none; }
+}
+@media (max-width: 1560px) {
+  .header-inner { padding: 0 20px; gap: 10px; }
+  .nav-link { padding: 0 10px; }
+  .header-actions { gap: 6px; }
+  .header-search { width: clamp(150px, 17vw, 280px); }
+}
+@media (max-width: 1420px) {
+  .header-search { width: clamp(130px, 14vw, 220px); }
+  .header-balance { padding: 0 8px; font-size: 11px; }
+}
+@media (max-width: 1560px) {
+  .header-balance span { display: inline; font-size: 9px; }
+  .nav-link { padding: 0 8px; font-size: 12.5px; }
+  .header-inner { padding: 0 16px; }
+  .header-balance { padding: 0 8px; }
+}
+@media (max-width: 1500px) {
+  .header-search { width: clamp(150px, 12vw, 195px); }
+  .nav-link { padding: 0 4px; font-size: 11.5px; letter-spacing: -0.01em; }
+  .header-actions { gap: 5px; }
+}
+
+/* Раунд 66 — приблизительный рублёвый ориентир рядом с ценой в USDT */
+.brq-budget em,
+.brq-detail-card strong em,
+.brq-my-offer strong em,
+.brq-commission-line strong small,
+.publish-calc strong small,
+.publish-price-section .publish-calc b small {
+  margin-left: 7px;
+  color: #9c8fa8;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.brq-commission-line strong small { font-size: 11.5px; }
+.brq-budget em { display: block; margin: 2px 0 0; font-size: 11px; }
+.publish-price-hint { display: block; margin-top: 6px; color: #8d8098; font-size: 11.5px; }
+html[data-theme="light"] .brq-budget em,
+html[data-theme="light"] .brq-detail-card strong em,
+html[data-theme="light"] .brq-my-offer strong em,
+html[data-theme="light"] .brq-commission-line strong small,
+html[data-theme="light"] .publish-calc strong small { color: #837789; }
+@media (max-width: 480px) {
+  .brq-budget em, .brq-commission-line strong small { font-size: 10.5px; }
+}
