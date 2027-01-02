@@ -56,7 +56,7 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="assets/fonts/fonts.css?v=1">
-  <link rel="stylesheet" href="styles.css?v=81">
+  <link rel="stylesheet" href="styles.css?v=82">
 </head>
 <body>
   <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
@@ -136,6 +136,12 @@
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.3 12.1a1.8 1.8 0 0 1-1.8 1.9H6.5a1.8 1.8 0 0 1-1.8-1.9L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
           <span class="cart-badge hidden" id="cartBadge">0</span>
         </button>
+
+        <a class="header-balance hidden" id="headerBalance" href="#/balance" data-action="open-balance" aria-label="Баланс НОШЕНО" title="Баланс НОШЕНО">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16V7H5"/><path d="M16 13h.01"/></svg>
+          <b id="headerBalanceValue">0.00</b>
+          <span>USDT</span>
+        </a>
 
         <div class="notif-wrap hidden" id="notifWrap">
           <button type="button" class="notif-button" id="notifButton" data-action="notif-toggle" aria-label="Уведомления" aria-expanded="false" aria-controls="notifPanel" title="Уведомления">
@@ -222,6 +228,6 @@
   <div class="toast-root" id="toastRoot" aria-live="polite"></div>
 
   <script src="access-blocks.js?v=1"></script>
-  <script src="app.js?v=81"></script>
+  <script src="app.js?v=82"></script>
 </body>
 </html>

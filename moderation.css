@@ -2216,3 +2216,49 @@ html[data-theme="light"] { color-scheme: light; }
 @media (max-width: 720px) {
   .mdr-journal-form { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   Финансы: заявки на пополнение и вывод
+   ============================================================ */
+.mdr-fin-note {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 12px 14px; margin-bottom: 18px;
+  border: 1px solid rgba(255, 176, 92, .28);
+  background: rgba(255, 176, 92, .07);
+  border-radius: 12px;
+  color: #E7C9A4; font-size: 12px; line-height: 1.55;
+}
+.mdr-fin-note svg { flex-shrink: 0; margin-top: 2px; color: #FFB05C; }
+.mdr-fin-section { margin-bottom: 22px; }
+.mdr-fin-section h2 {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 10px; font-size: 14px; color: inherit;
+}
+.mdr-fin-count {
+  min-width: 20px; height: 18px; padding: 0 6px; border-radius: 99px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 57, 133, .16); color: #FF7DAE; font-size: 10px; font-weight: 700;
+}
+.mdr-fin-card {
+  display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+  padding: 14px 16px; margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .02);
+}
+.mdr-fin-card[data-tone="warn"] { border-color: rgba(255, 176, 92, .32); }
+.mdr-fin-card[data-tone="bad"] { border-color: rgba(255, 86, 105, .3); }
+.mdr-fin-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mdr-fin-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.mdr-fin-amount { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mdr-fin-amount span { font-size: 11px; font-weight: 500; opacity: .6; margin-left: 4px; }
+.mdr-fin-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; opacity: .72; }
+.mdr-fin-meta b { font-weight: 600; }
+.mdr-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-all; }
+.mdr-fin-history { display: flex; flex-direction: column; gap: 2px; font-size: 11px; opacity: .55; }
+.mdr-action-stack { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+@media (max-width: 760px) {
+  .mdr-fin-card { flex-direction: column; }
+  .mdr-action-stack { width: 100%; flex-direction: row; }
+  .mdr-action-stack .mdr-btn { flex: 1; justify-content: center; }
+}

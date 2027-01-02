@@ -132,6 +132,11 @@
     catch (e) { toast('Не удалось сохранить данные: хранилище заполнено', 'danger'); return false; }
   }
 
+  function money(n) {
+    var v = Math.round((Number(n) || 0) * 100) / 100;
+    return new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+  }
+
   function uid(prefix) {
     return prefix + '-' + Date.now().toString(36).slice(-5).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
   }
@@ -185,6 +190,7 @@
     if (section === 'applications') return can('applications');
     if (section === 'users') return can('restrictions') || can('blocks') || can('lots') || can('admin');
     if (section === 'journal') return can('journal');
+    if (section === 'finance') return can('admin');
     return false;
   }
 
@@ -620,7 +626,10 @@
     var lots = allLots().filter(function (item) { return item.status === 'pending'; }).length;
     var reports = store.reports.filter(function (item) { return ['new', 'review'].indexOf(item.status) !== -1; }).length;
     var apps = allApplications().filter(function (item) { return ['pending', 'clarify', 'review'].indexOf(item.status) !== -1; }).length;
-    return { lots: lots, reports: reports, applications: apps, restrictions: activeRestrictions().length };
+    var finance = financialRequests().filter(function (item) {
+      return ['review', 'processing'].indexOf(item.request.status) !== -1;
+    }).length;
+    return { lots: lots, reports: reports, applications: apps, restrictions: activeRestrictions().length, finance: finance };
   }
 
   function findLot(id) {
@@ -678,6 +687,7 @@
     else if (ui.section === 'applications') pageEl.innerHTML = renderApplications();
     else if (ui.section === 'users') pageEl.innerHTML = renderUsers();
     else if (ui.section === 'journal') pageEl.innerHTML = renderJournal();
+    else if (ui.section === 'finance') pageEl.innerHTML = renderFinance();
     else pageEl.innerHTML = renderHome();
     pageEl.classList.remove('mdr-page-enter');
     void pageEl.offsetWidth;
@@ -928,6 +938,308 @@
   function journalSettings() {
     var data = readJSON(JOURNAL_SETTINGS_KEY, null);
     return data && typeof data === 'object' ? data : {};
+  }
+
+  /* ============================================================
+     Финансы: пополнения и выводы, требующие проверки
+     ============================================================ */
+
+  var FIN_STATUS = {
+    awaiting: { label: 'Ожидает перевода', tone: 'muted' },
+    found: { label: 'Перевод найден', tone: 'muted' },
+    confirming: { label: 'Ожидает подтверждений', tone: 'muted' },
+    credited: { label: 'Зачислено', tone: 'ok' },
+    review: { label: 'Нужна проверка', tone: 'warn' },
+    expired: { label: 'Просрочено', tone: 'muted' },
+    failed: { label: 'Не удалось обработать', tone: 'bad' },
+    pending: { label: 'Ожидает подтверждения', tone: 'muted' },
+    processing: { label: 'В обработке', tone: 'warn' },
+    sent: { label: 'Отправлено в сеть', tone: 'ok' },
+    done: { label: 'Выполнено', tone: 'ok' },
+    rejected: { label: 'Отклонено', tone: 'bad' },
+    cancelled: { label: 'Отменено', tone: 'muted' }
+  };
+
+  function financialRequests() {
+    var out = [];
+    var seen = {};
+    scanStates().forEach(function (entry) {
+      var wallet = entry.state && entry.state.wallet;
+      if (!wallet || !Array.isArray(wallet.requests)) return;
+      wallet.requests.forEach(function (request) {
+        /* Одна и та же заявка лежит и в активном состоянии, и в снимке
+           аккаунта — показываем её один раз, приоритет у основного ключа. */
+        if (!request || !request.id || seen[request.id]) return;
+        seen[request.id] = true;
+        out.push({ entry: entry, request: request });
+      });
+    });
+    out.sort(function (a, b) { return Number(b.request.createdAt || 0) - Number(a.request.createdAt || 0); });
+    return out;
+  }
+
+  function finWallet(entry) {
+    var state = entry.state;
+    if (!state.wallet || typeof state.wallet !== 'object') state.wallet = { version: 1, ops: [], requests: [], log: [] };
+    if (!Array.isArray(state.wallet.ops)) state.wallet.ops = [];
+    if (!Array.isArray(state.wallet.requests)) state.wallet.requests = [];
+    if (!Array.isArray(state.wallet.log)) state.wallet.log = [];
+    return state.wallet;
+  }
+
+  function finBalances(entry) {
+    var wallet = finWallet(entry);
+    var available = 0;
+    var reserved = 0;
+    wallet.ops.forEach(function (op) {
+      if (op.status !== 'done') return;
+      available += op.direction === 'credit' ? Number(op.amount) || 0 : -(Number(op.amount) || 0);
+    });
+    wallet.requests.forEach(function (r) {
+      if (r.kind === 'withdraw' && ['review', 'processing'].indexOf(r.status) !== -1) {
+        reserved += (Number(r.amount) || 0) + (Number(r.fee) || 0);
+      }
+    });
+    return { available: Math.round((available - reserved) * 100) / 100, reserved: Math.round(reserved * 100) / 100 };
+  }
+
+  function finSave(entry) {
+    var balances = finBalances(entry);
+    entry.state.balance = Math.max(0, balances.available);
+    var ok = writeJSON(entry.key, entry.state);
+    var accountId = String((entry.state.auth && entry.state.auth.accountId) || '');
+    var accountKey = accountId ? ACCOUNT_PREFIX + accountId : '';
+    if (ok && entry.key === MARKET_KEY) {
+      if (accountKey && localStorage.getItem(accountKey)) writeJSON(accountKey, entry.state);
+    } else if (ok) {
+      writeJSON(MARKET_KEY, entry.state);
+      if (accountKey) writeJSON(accountKey, entry.state);
+    }
+    return ok;
+  }
+
+  function finAppendOp(entry, op) {
+    var wallet = finWallet(entry);
+    if (op.idem && wallet.ops.some(function (o) { return o.idem === op.idem; })) return false;
+    wallet.ops.unshift(Object.assign({
+      id: uid('wo'),
+      type: 'adjustment',
+      coin: 'USDT',
+      network: 'TRON',
+      networkCode: 'TRC20',
+      direction: 'credit',
+      amount: 0,
+      fee: 0,
+      status: 'done',
+      txid: '',
+      orderId: '',
+      note: '',
+      author: staff ? staff.login : 'moderator',
+      idem: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }, op || {}));
+    return true;
+  }
+
+  function finLog(entry, text) {
+    var wallet = finWallet(entry);
+    wallet.log.unshift({ id: uid('wl'), text: String(text || ''), at: Date.now(), author: staff ? staff.login : 'moderator' });
+    wallet.log = wallet.log.slice(0, 300);
+  }
+
+  function finSetStatus(request, status, note) {
+    request.history = Array.isArray(request.history) ? request.history : [];
+    request.history.push({ status: status, at: Date.now(), note: note || '', author: staff ? staff.login : 'moderator' });
+    request.status = status;
+    request.updatedAt = Date.now();
+  }
+
+  function finFind(id) {
+    return financialRequests().filter(function (item) { return String(item.request.id) === String(id); })[0] || null;
+  }
+
+  function finRowHtml(item) {
+    var r = item.request;
+    var isDeposit = r.kind === 'deposit';
+    var tone = (FIN_STATUS[r.status] || { tone: 'muted' }).tone;
+    var actions = '';
+    if (isDeposit && ['review', 'found', 'confirming'].indexOf(r.status) !== -1) {
+      actions = '<div class="mdr-action-stack">' +
+        '<button type="button" class="mdr-btn mdr-btn-primary" data-fin-action="deposit-approve" data-fin-id="' + esc(r.id) + '">Зачислить</button>' +
+        '<button type="button" class="mdr-btn mdr-btn-ghost" data-fin-action="deposit-reject" data-fin-id="' + esc(r.id) + '">Не зачислять</button>' +
+      '</div>';
+    } else if (!isDeposit && r.status === 'review') {
+      actions = '<div class="mdr-action-stack">' +
+        '<button type="button" class="mdr-btn mdr-btn-primary" data-fin-action="withdraw-send" data-fin-id="' + esc(r.id) + '">Отправить в сеть</button>' +
+        '<button type="button" class="mdr-btn mdr-btn-ghost" data-fin-action="withdraw-reject" data-fin-id="' + esc(r.id) + '">Отклонить</button>' +
+      '</div>';
+    } else if (!isDeposit && r.status === 'processing') {
+      actions = '<div class="mdr-action-stack"><button type="button" class="mdr-btn mdr-btn-primary" data-fin-action="withdraw-send" data-fin-id="' + esc(r.id) + '">Отправить в сеть</button></div>';
+    } else if (!isDeposit && r.status === 'sent') {
+      actions = '<div class="mdr-action-stack"><button type="button" class="mdr-btn mdr-btn-primary" data-fin-action="withdraw-done" data-fin-id="' + esc(r.id) + '">Отметить выполненным</button></div>';
+    }
+    return '<div class="mdr-fin-card" data-tone="' + tone + '">' +
+      '<div class="mdr-fin-main">' +
+        '<div class="mdr-fin-top"><strong>' + (isDeposit ? 'Пополнение' : 'Вывод') + ' · ' + esc(r.id) + '</strong>' + statusChip(r.status, FIN_STATUS) + '</div>' +
+        '<div class="mdr-fin-amount">' + (isDeposit ? '+' : '−') + money(r.amount) + ' ' + esc(r.coin) + ' <span>' + esc(r.network) + ' · ' + esc(r.networkCode || '') + '</span></div>' +
+        '<div class="mdr-fin-meta">' +
+          '<span>Пользователь: <b>' + esc(String((item.entry.state.user && item.entry.state.user.nickname) || item.entry.userId || '—')) + '</b></span>' +
+          '<span>Создано: ' + formatDT(r.createdAt) + '</span>' +
+          (r.txid ? '<span>TXID: <b class="mdr-mono">' + esc(r.txid) + '</b></span>' : '') +
+          (!isDeposit && r.address ? '<span>Адрес: <b class="mdr-mono">' + esc(r.address) + '</b></span>' : '') +
+          (!isDeposit && r.fee ? '<span>Комиссия: ' + money(r.fee) + ' USDT</span>' : '') +
+        '</div>' +
+        (r.history && r.history.length ? '<div class="mdr-fin-history">' + r.history.slice(-3).map(function (h) {
+          return '<span>' + esc((FIN_STATUS[h.status] || {}).label || h.status) + ' · ' + formatDT(h.at) + (h.note ? ' · ' + esc(h.note) : '') + '</span>';
+        }).join('') + '</div>' : '') +
+      '</div>' + actions +
+    '</div>';
+  }
+
+  function renderFinance() {
+    var items = financialRequests();
+    var reviewDeposits = items.filter(function (i) { return i.request.kind === 'deposit' && ['review', 'found', 'confirming'].indexOf(i.request.status) !== -1; });
+    var withdraws = items.filter(function (i) { return i.request.kind === 'withdraw' && ['review', 'processing', 'sent'].indexOf(i.request.status) !== -1; });
+    var recent = items.filter(function (i) { return ['credited', 'done', 'rejected', 'failed', 'cancelled'].indexOf(i.request.status) !== -1; }).slice(0, 8);
+    return sectionHead('Финансы', 'Пополнения и выводы, которые нужно проверить вручную. Каждое решение фиксируется в журнале операций.', '<button type="button" class="mdr-btn mdr-btn-ghost" data-refresh="finance">' + ico('refresh', 15) + 'Обновить</button>') +
+      '<div class="mdr-fin-note">' + ico('alert', 15) + '<span>Зачисление по одному TXID без подтверждения провайдера не выполняется. Перед зачислением сверьте сумму, монету и сеть. Для вывода обязательно сохраните TXID отправленного перевода.</span></div>' +
+      '<section class="mdr-fin-section"><h2>Пополнения на проверке <span class="mdr-fin-count">' + reviewDeposits.length + '</span></h2>' +
+        (reviewDeposits.length ? reviewDeposits.map(finRowHtml).join('') : emptyState('Нет пополнений на проверке', 'Заявки появятся, когда пользователь сообщит об отправке перевода.', 'wallet')) +
+      '</section>' +
+      '<section class="mdr-fin-section"><h2>Выводы в работе <span class="mdr-fin-count">' + withdraws.length + '</span></h2>' +
+        (withdraws.length ? withdraws.map(finRowHtml).join('') : emptyState('Нет выводов в работе', 'Новые заявки на вывод появятся здесь.', 'wallet')) +
+      '</section>' +
+      '<section class="mdr-fin-section"><h2>Завершённые операции</h2>' +
+        (recent.length ? recent.map(finRowHtml).join('') : emptyState('История пуста', 'Здесь появятся обработанные заявки.', 'clock')) +
+      '</section>';
+  }
+
+  /* Любое решение по заявке требует комментария оператора:
+     он попадает в историю заявки и в журнал операций. */
+  function finAskComment(title, subtitle, hint, onSubmit) {
+    openModal('<div class="mod-modal-head mdr-modal-head"><div><span class="mdr-kicker">Финансы</span><h2>' + esc(title) + '</h2><p>' + esc(subtitle) + '</p></div><button type="button" class="mdr-modal-close" data-modal-close aria-label="Закрыть">' + ico('x', 18) + '</button></div>' +
+      '<div class="mdr-modal-body">' +
+        '<label class="mdr-field"><span>Комментарий оператора</span><textarea id="mdrFinComment" rows="3" placeholder="Что проверили и почему приняли такое решение"></textarea></label>' +
+        '<p class="mdr-hint">' + esc(hint) + '</p>' +
+      '</div>' +
+      '<div class="mdr-modal-foot"><button type="button" class="mdr-btn mdr-btn-ghost" data-modal-close>Отмена</button><button type="button" class="mdr-btn mdr-btn-primary" id="mdrFinCommentOk">Подтвердить решение</button></div>');
+    var ok = document.getElementById('mdrFinCommentOk');
+    if (!ok) return;
+    ok.addEventListener('click', function () {
+      var area = document.getElementById('mdrFinComment');
+      var text = area ? String(area.value || '').trim() : '';
+      if (text.length < 3) { toast('Комментарий обязателен: минимум 3 символа', 'error'); return; }
+      closeModal();
+      onSubmit(text);
+    });
+  }
+
+  function finApproveDeposit(id, comment) {
+    var item = finFind(id);
+    if (!item) return;
+    var r = item.request;
+    if (['review', 'found', 'confirming'].indexOf(r.status) === -1) { toast('Заявка уже обработана', 'info'); return; }
+    var credited = finAppendOp(item.entry, {
+      type: 'deposit',
+      coin: r.coin,
+      network: r.network,
+      networkCode: r.networkCode,
+      direction: 'credit',
+      amount: Number(r.amount) || 0,
+      status: 'done',
+      txid: r.txid || '',
+      note: 'Пополнение по заявке ' + r.id + ' подтверждено оператором' + (comment ? ': ' + comment : ''),
+      idem: 'dep-' + r.id + '-credit'
+    });
+    if (credited === false) {
+      /* Дубль события: тот же перевод уже зачислялся — второй операции в журнале нет. */
+      finSetStatus(r, 'credited', 'Перевод уже зачислен ранее, повторного начисления нет');
+      finLog(item.entry, 'Пополнение ' + r.id + ': повторное событие, начисление не продублировано');
+      if (finSave(item.entry)) { toast('Перевод уже зачислен — повторного начисления нет', 'info'); renderPage(); }
+      return;
+    }
+    finSetStatus(r, 'credited', 'Зачислено · ' + (comment || 'перевод подтверждён'));
+    finLog(item.entry, 'Пополнение ' + r.id + ': зачислено ' + money(r.amount) + ' ' + r.coin);
+    if (finSave(item.entry)) {
+      toast('Зачислено ' + money(r.amount) + ' ' + r.coin, 'success');
+      renderPage();
+    }
+  }
+
+  function finRejectDeposit(id, comment) {
+    var item = finFind(id);
+    if (!item) return;
+    var r = item.request;
+    finSetStatus(r, 'failed', 'Не зачислено · ' + (comment || 'перевод не подтверждён'));
+    finLog(item.entry, 'Пополнение ' + r.id + ': отказано в зачислении' + (comment ? ' · ' + comment : ''));
+    if (finSave(item.entry)) { toast('Заявка отклонена', 'info'); renderPage(); }
+  }
+
+  function finOpenWithdrawSend(id) {
+    var item = finFind(id);
+    if (!item) return;
+    openModal('<div class="mod-modal-head mdr-modal-head"><div><span class="mdr-kicker">Финансы</span><h2>Отправка вывода</h2><p>Заявка ' + esc(id) + ' · ' + money(item.request.amount) + ' USDT</p></div><button type="button" class="mdr-modal-close" data-modal-close aria-label="Закрыть">' + ico('x', 18) + '</button></div>' +
+      '<div class="mdr-modal-body">' +
+        '<label class="mdr-field"><span>TXID отправленного перевода</span><input type="text" id="mdrFinTxid" placeholder="0x…" autocomplete="off"></label>' +
+        '<label class="mdr-field"><span>Комментарий оператора</span><textarea id="mdrFinSendNote" rows="2" placeholder="Куда и чем отправлено"></textarea></label>' +
+        '<p class="mdr-hint">Без TXID вывод нельзя перевести в статус «Отправлено в сеть». Сумма спишется с баланса пользователя в момент отправки.</p>' +
+      '</div>' +
+      '<div class="mdr-modal-foot"><button type="button" class="mdr-btn mdr-btn-ghost" data-modal-close>Отмена</button><button type="button" class="mdr-btn mdr-btn-primary" data-fin-action="withdraw-send-confirm" data-fin-id="' + esc(id) + '">Подтвердить отправку</button></div>');
+  }
+
+  function finSendWithdraw(id) {
+    var item = finFind(id);
+    if (!item) return;
+    var input = document.getElementById('mdrFinTxid');
+    var txid = input ? String(input.value || '').trim() : '';
+    if (!txid) { toast('Укажите TXID перевода', 'error'); return; }
+    var noteField = document.getElementById('mdrFinSendNote');
+    var sendNote = noteField ? String(noteField.value || '').trim() : '';
+    var r = item.request;
+    var debited = finAppendOp(item.entry, {
+      type: 'withdraw',
+      coin: r.coin,
+      network: r.network,
+      networkCode: r.networkCode,
+      direction: 'debit',
+      amount: (Number(r.amount) || 0) + (Number(r.fee) || 0),
+      fee: Number(r.fee) || 0,
+      status: 'done',
+      txid: txid,
+      note: 'Вывод по заявке ' + r.id + ', TXID ' + txid,
+      idem: 'wd-' + r.id + '-debit'
+    });
+    r.txid = txid;
+    if (debited === false) {
+      finSetStatus(r, 'sent', 'Вывод уже был отправлен ранее, повторного списания нет');
+      finLog(item.entry, 'Вывод ' + r.id + ': повторная отправка, списание не продублировано');
+      if (finSave(item.entry)) { closeModal(); toast('Вывод уже отправлен — повторного списания нет', 'info'); renderPage(); }
+      return;
+    }
+    finSetStatus(r, 'sent', 'Отправлено в сеть · TXID ' + txid + (sendNote ? ' · ' + sendNote : ''));
+    finLog(item.entry, 'Вывод ' + r.id + ': отправлено ' + money(r.amount) + ' ' + r.coin + ', TXID ' + txid + (sendNote ? ' · ' + sendNote : ''));
+    if (finSave(item.entry)) {
+      closeModal();
+      toast('Вывод отправлен, TXID сохранён', 'success');
+      renderPage();
+    }
+  }
+
+  function finDoneWithdraw(id) {
+    var item = finFind(id);
+    if (!item) return;
+    finSetStatus(item.request, 'done', 'Перевод подтверждён сетью');
+    finLog(item.entry, 'Вывод ' + item.request.id + ': подтверждено получение');
+    if (finSave(item.entry)) { toast('Вывод завершён', 'success'); renderPage(); }
+  }
+
+  function finRejectWithdraw(id, comment) {
+    var item = finFind(id);
+    if (!item) return;
+    finSetStatus(item.request, 'rejected', 'Отклонено · ' + (comment || 'резерв возвращён в доступный баланс'));
+    finLog(item.entry, 'Вывод ' + item.request.id + ': отклонён, резерв возвращён' + (comment ? ' · ' + comment : ''));
+    if (finSave(item.entry)) { toast('Заявка отклонена, резерв возвращён', 'info'); renderPage(); }
   }
 
   function renderJournal() {
@@ -1776,6 +2088,29 @@
     if (node.hasAttribute('data-open-lot')) { openLot(node.getAttribute('data-open-lot')); return; }
     if (node.hasAttribute('data-open-report')) { openReport(node.getAttribute('data-open-report')); return; }
     if (node.hasAttribute('data-open-app')) { openApplication(node.getAttribute('data-open-app')); return; }
+
+    if (node.hasAttribute('data-fin-action')) {
+      var finAction = node.getAttribute('data-fin-action');
+      var finId = node.getAttribute('data-fin-id');
+      if (finAction === 'deposit-approve') {
+        event.preventDefault();
+        finAskComment('Зачислить пополнение', 'Заявка ' + finId, 'Зачисление выполняется только после подтверждения перевода провайдером. Сверьте сумму, монету и сеть.', function (comment) { finApproveDeposit(finId, comment); });
+        return;
+      }
+      if (finAction === 'deposit-reject') {
+        event.preventDefault();
+        finAskComment('Не зачислять пополнение', 'Заявка ' + finId, 'Сумма не попадёт на баланс пользователя. Причина сохранится в истории заявки.', function (comment) { finRejectDeposit(finId, comment); });
+        return;
+      }
+      if (finAction === 'withdraw-send') { event.preventDefault(); finOpenWithdrawSend(finId); return; }
+      if (finAction === 'withdraw-send-confirm') { event.preventDefault(); finSendWithdraw(finId); return; }
+      if (finAction === 'withdraw-done') { event.preventDefault(); finDoneWithdraw(finId); return; }
+      if (finAction === 'withdraw-reject') {
+        event.preventDefault();
+        finAskComment('Отклонить вывод', 'Заявка ' + finId, 'Резерв вернётся в «Доступно» пользователя. Причина сохранится в истории заявки.', function (comment) { finRejectWithdraw(finId, comment); });
+        return;
+      }
+    }
 
     if (node.hasAttribute('data-lot-action')) {
       event.preventDefault();
